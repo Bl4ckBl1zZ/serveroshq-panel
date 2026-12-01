@@ -7294,5 +7294,10 @@
     "The panel couldn’t reach cloudflared’s ready check. Check the cloudflared container is running.": "पैनल cloudflared के रेडी चेक तक नहीं पहुंच पाया। देखें कि cloudflared कंटेनर चल रहा है।",
     "The panel’s certificate and how visitors reach it.": "पैनल का सर्टिफिकेट और विज़िटर उस तक कैसे पहुंचते हैं।",
     "has an expired HTTPS certificate": "का HTTPS सर्टिफिकेट एक्सपायर हो गया है",
-    "has an HTTPS certificate that expires": "का HTTPS सर्टिफिकेट एक्सपायर होगा"
+    "has an HTTPS certificate that expires": "का HTTPS सर्टिफिकेट एक्सपायर होगा",
+    "Rows on a page": "एक पेज पर पंक्तियाँ",
+    ":from to :to of :total": ":total में से :from से :to",
+    "Page :page of :pages": "पेज :page / :pages",
+    "Previous page": "पिछला पेज",
+    "Next page": "अगला पेज"
 }

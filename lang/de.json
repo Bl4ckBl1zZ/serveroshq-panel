@@ -7294,5 +7294,10 @@
     "The panel couldn’t reach cloudflared’s ready check. Check the cloudflared container is running.": "Das Panel hat die Bereitschaftsprüfung von cloudflared nicht erreicht. Prüfen Sie, ob der cloudflared-Container läuft.",
     "The panel’s certificate and how visitors reach it.": "Das Zertifikat des Panels und wie Besucher es erreichen.",
     "has an expired HTTPS certificate": "hat ein abgelaufenes HTTPS-Zertifikat",
-    "has an HTTPS certificate that expires": "hat ein HTTPS-Zertifikat, das abläuft"
+    "has an HTTPS certificate that expires": "hat ein HTTPS-Zertifikat, das abläuft",
+    "Rows on a page": "Zeilen pro Seite",
+    ":from to :to of :total": ":from bis :to von :total",
+    "Page :page of :pages": "Seite :page von :pages",
+    "Previous page": "Vorherige Seite",
+    "Next page": "Nächste Seite"
 }

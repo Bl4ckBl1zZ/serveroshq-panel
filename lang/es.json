@@ -7294,5 +7294,10 @@
     "The panel couldn’t reach cloudflared’s ready check. Check the cloudflared container is running.": "El panel no pudo llegar a la comprobación de cloudflared. Comprueba que el contenedor cloudflared está en marcha.",
     "The panel’s certificate and how visitors reach it.": "El certificado del panel y cómo llegan a él los visitantes.",
     "has an expired HTTPS certificate": "tiene un certificado HTTPS caducado",
-    "has an HTTPS certificate that expires": "tiene un certificado HTTPS que caduca"
+    "has an HTTPS certificate that expires": "tiene un certificado HTTPS que caduca",
+    "Rows on a page": "Filas por página",
+    ":from to :to of :total": ":from a :to de :total",
+    "Page :page of :pages": "Página :page de :pages",
+    "Previous page": "Página anterior",
+    "Next page": "Página siguiente"
 }

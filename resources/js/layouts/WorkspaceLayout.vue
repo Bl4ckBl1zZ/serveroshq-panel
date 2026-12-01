@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/sheet';
 import NotchToaster from '@/components/workspace/NotchToaster.vue';
 import type AssistantPanelComponent from '@/components/workspace/AssistantPanel.vue';
+import PageLoadingSkeleton from '@/components/workspace/PageLoadingSkeleton.vue';
 import WorkspacePageSkeleton from '@/components/workspace/WorkspacePageSkeleton.vue';
 import AgentsSidebar from '@/components/agents/AgentsSidebar.vue';
 import AppHeader from '@/components/workspace/shell/AppHeader.vue';
@@ -28,6 +29,7 @@ import { useAssistant } from '@/composables/useAssistant';
 import { useCommandPalette } from '@/composables/useCommandPalette';
 import { useDashShell } from '@/composables/useDashShell';
 import { useWorkspaceSwitch } from '@/composables/useWorkspaceSwitch';
+import { usePageLoading } from '@/composables/usePageLoading';
 import { usePanelUpdates } from '@/composables/usePanelUpdates';
 
 const AssistantPanel = defineAsyncComponent(
@@ -49,6 +51,7 @@ const OWN_HEADER = ['workspace/AgentTaskShow', 'workspace/Agents'];
 const page = usePage();
 const shell = useDashShell();
 const { switchingTo } = useWorkspaceSwitch();
+const { loading: pageLoading, shape: pageShape } = usePageLoading();
 const { open: searching } = useCommandPalette();
 const mobileOpen = ref(false);
 
@@ -236,6 +239,18 @@ watch(
                         <WorkspacePageSkeleton v-if="switchingTo" />
                         <slot v-else />
                     </div>
+                    <Transition
+                        enter-active-class="transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                        enter-from-class="opacity-0"
+                        leave-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none"
+                        leave-to-class="opacity-0"
+                    >
+                        <PageLoadingSkeleton
+                            v-if="pageLoading && !switchingTo"
+                            :shape="pageShape"
+                            class="absolute inset-0 z-10 overflow-hidden"
+                        />
+                    </Transition>
                 </main>
             </div>
 
