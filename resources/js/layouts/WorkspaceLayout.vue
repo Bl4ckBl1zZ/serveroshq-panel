@@ -46,7 +46,7 @@ const subscriptionNotice = useSubscriptionNotice();
 usePanelUpdates();
 
 const NO_SIDEBAR = ['workspace/WorkflowEditor'];
-const OWN_HEADER = ['workspace/AgentTaskShow', 'workspace/Agents'];
+const OWN_HEADER = ['workspace/AgentTaskShow'];
 
 const page = usePage();
 const shell = useDashShell();
@@ -55,7 +55,9 @@ const { loading: pageLoading, shape: pageShape } = usePageLoading();
 const { open: searching } = useCommandPalette();
 const mobileOpen = ref(false);
 
-const inAgents = computed(() => page.component.startsWith('workspace/Agent'));
+// A task's own page keeps the agents sidebar (its other tasks, like threads). The Agents
+// overview is a page of the workspace like any other, on the workspace's sidebar.
+const inAgents = computed(() => page.component === 'workspace/AgentTaskShow');
 
 const sidebarMode = computed(
     () =>
