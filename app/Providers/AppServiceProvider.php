@@ -33,6 +33,7 @@ use App\Support\Extensions\TrialCards;
 use App\Support\GitHub\StoredGitHubApp;
 use App\Support\Licensing\CommunityLicense;
 use App\Support\Mail\BrandMail;
+use App\Support\Mail\MailHealth;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\CurrentDeviceLogout;
 use Illuminate\Auth\Events\Login;
@@ -42,6 +43,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +97,8 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->isLocal() && $this->app->runningInConsole()) {
             $this->commands([DevAgents::class, DevDaemon::class, DevNode::class]);
         }
+
+        Event::listen(MessageSent::class, fn () => MailHealth::sent());
 
         Event::listen(Login::class, function (Login $event): void {
             if (RecordAccountEvents::signInMethod(request()->route()?->getName()) === null) {
