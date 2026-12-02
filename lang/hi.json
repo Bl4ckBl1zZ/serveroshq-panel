@@ -7312,5 +7312,8 @@
     ":from to :to of :total": ":total में से :from से :to",
     "Page :page of :pages": "पेज :page / :pages",
     "Previous page": "पिछला पेज",
-    "Next page": "अगला पेज"
+    "Next page": "अगला पेज",
+    "Passwords, keys, tokens and cookies are removed. Look it over before you share it.": "पासवर्ड, keys, टोकन और cookies हटा दिए जाते हैं। शेयर करने से पहले इसे देख लें।",
+    "Support bundle": "सपोर्ट बंडल",
+    "Versions, health checks and recent logs, to share when you ask for help.": "वर्ज़न, हेल्थ चेक और हाल के लॉग, जिन्हें आप मदद माँगते समय शेयर कर सकते हैं।"
 }

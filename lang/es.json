@@ -7312,5 +7312,8 @@
     ":from to :to of :total": ":from a :to de :total",
     "Page :page of :pages": "Página :page de :pages",
     "Previous page": "Página anterior",
-    "Next page": "Página siguiente"
+    "Next page": "Página siguiente",
+    "Passwords, keys, tokens and cookies are removed. Look it over before you share it.": "Se quitan las contraseñas, claves, tokens y cookies. Revísalo antes de compartirlo.",
+    "Support bundle": "Paquete de soporte",
+    "Versions, health checks and recent logs, to share when you ask for help.": "Versiones, comprobaciones de estado y registros recientes, para compartir cuando pidas ayuda."
 }
