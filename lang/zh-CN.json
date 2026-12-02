@@ -7315,5 +7315,22 @@
     "Next page": "下一页",
     "Passwords, keys, tokens and cookies are removed. Look it over before you share it.": "密码、密钥、令牌和 Cookie 已被移除。分享前请先检查一遍。",
     "Support bundle": "支持包",
-    "Versions, health checks and recent logs, to share when you ask for help.": "版本、健康检查和最近的日志，便于你在寻求帮助时分享。"
+    "Versions, health checks and recent logs, to share when you ask for help.": "版本、健康检查和最近的日志，便于你在寻求帮助时分享。",
+    "Monday": "星期一",
+    "Tuesday": "星期二",
+    "Wednesday": "星期三",
+    "Thursday": "星期四",
+    "Friday": "星期五",
+    "Saturday": "星期六",
+    "Sunday": "星期日",
+    "At": "时间",
+    "How often": "频率",
+    "Backups to keep": "保留的备份数",
+    "In the server’s time zone. Each backup has the database, storage and .env.": "按服务器的时区。每个备份包含数据库、存储和 .env。",
+    "The server picks up a change within a minute.": "服务器会在一分钟内应用更改。",
+    "The server picks up a change after its next backup, or right away with serveros-panel schedule.": "服务器会在下次备份后应用更改，或运行 serveros-panel schedule 立即应用。",
+    "When the server backs up ServerOS, and how many it keeps.": "服务器何时备份 ServerOS，以及保留多少个备份。",
+    "Backup schedule saved.": "备份计划已保存。",
+    "Enter a time like 03:17.": "请输入类似 03:17 的时间。",
+    "changed the backup schedule of": "更改了备份计划，对象为"
 }

@@ -7315,5 +7315,22 @@
     "Next page": "अगला पेज",
     "Passwords, keys, tokens and cookies are removed. Look it over before you share it.": "पासवर्ड, keys, टोकन और cookies हटा दिए जाते हैं। शेयर करने से पहले इसे देख लें।",
     "Support bundle": "सपोर्ट बंडल",
-    "Versions, health checks and recent logs, to share when you ask for help.": "वर्ज़न, हेल्थ चेक और हाल के लॉग, जिन्हें आप मदद माँगते समय शेयर कर सकते हैं।"
+    "Versions, health checks and recent logs, to share when you ask for help.": "वर्ज़न, हेल्थ चेक और हाल के लॉग, जिन्हें आप मदद माँगते समय शेयर कर सकते हैं।",
+    "Monday": "सोमवार",
+    "Tuesday": "मंगलवार",
+    "Wednesday": "बुधवार",
+    "Thursday": "गुरुवार",
+    "Friday": "शुक्रवार",
+    "Saturday": "शनिवार",
+    "Sunday": "रविवार",
+    "At": "समय",
+    "How often": "कितनी बार",
+    "Backups to keep": "कितने बैकअप रखें",
+    "In the server’s time zone. Each backup has the database, storage and .env.": "सर्वर के टाइम ज़ोन में। हर बैकअप में डेटाबेस, स्टोरेज और .env होते हैं।",
+    "The server picks up a change within a minute.": "सर्वर एक मिनट के अंदर बदलाव ले लेता है।",
+    "The server picks up a change after its next backup, or right away with serveros-panel schedule.": "सर्वर अगले बैकअप के बाद बदलाव ले लेता है, या serveros-panel schedule से तुरंत।",
+    "When the server backs up ServerOS, and how many it keeps.": "सर्वर ServerOS का बैकअप कब लेता है, और कितने रखता है।",
+    "Backup schedule saved.": "बैकअप शेड्यूल सेव हो गया।",
+    "Enter a time like 03:17.": "03:17 जैसा समय डालें।",
+    "changed the backup schedule of": "ने बैकअप शेड्यूल बदला:"
 }

@@ -21,6 +21,8 @@ import AppButton from '@/components/workspace/AppButton.vue';
 import DangerButton from '@/components/workspace/DangerButton.vue';
 import MailHealthTile from '@/components/workspace/MailHealthTile.vue';
 import type { MailHealthState } from '@/components/workspace/MailHealthTile.vue';
+import PanelBackupsTile from '@/components/workspace/PanelBackupsTile.vue';
+import type { PanelBackupsState } from '@/components/workspace/PanelBackupsTile.vue';
 import PanelHealthTile from '@/components/workspace/PanelHealthTile.vue';
 import type { PanelHealthState } from '@/components/workspace/PanelHealthTile.vue';
 import PanelUpdateTile from '@/components/workspace/PanelUpdateTile.vue';
@@ -65,6 +67,7 @@ type Props = {
     } | null;
     panelUpdate: PanelUpdateState | null;
     mailHealth: MailHealthState | null;
+    panelBackups: PanelBackupsState | null;
     panelHealth: PanelHealthState | null;
     registries:
         | {
@@ -685,6 +688,7 @@ const fieldLabel =
     <PanelUpdateTile v-if="panelUpdate" :state="panelUpdate" />
 
     <MailHealthTile v-if="mailHealth" :state="mailHealth" />
+    <PanelBackupsTile v-if="panelBackups" :state="panelBackups" />
     <PanelHealthTile v-if="panelHealth" :state="panelHealth" />
     <SupportBundleTile v-if="panelUpdate" />
 
