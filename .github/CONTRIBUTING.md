@@ -21,7 +21,7 @@ The first time you open a pull request, a bot asks you to sign our [Contributor 
 - Fill in the template: what changed, why, and how you tested it.
 - Add or update tests for what you change.
 - Don't mix in unrelated formatting or renames.
-- Keep CI green. If you're new here, a maintainer has to start CI on your pull request, so it can take a little while to run.
+- Keep CI green. A maintainer has to start CI on your pull request, so it can take a little while to run. Once a maintainer has given you a role on the repository, it starts by itself.
 - Write plain, short user-facing copy. No em dashes in the UI.
 
 ## How review works
