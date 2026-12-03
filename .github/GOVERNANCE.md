@@ -11,6 +11,10 @@ The ServerOS panel is run by ServerOS Cloud Ltd, the company that makes ServerOS
 
 Maintainers are listed in [CODEOWNERS](CODEOWNERS) through the `serveroshq/maintainers` team, and one of them reviews every change.
 
+## Trusted contributors
+
+People whose work the maintainers know well are listed in [TRUSTED](TRUSTED). Their pull requests, and the ones they approve, go to a maintainer ready to merge, except for the paths in [MAINTAINER_PATHS](MAINTAINER_PATHS), which a maintainer always reads. Being listed gives no access to the repository: only maintainers merge. The maintainers add and remove people, and a pull request that changes either file needs a maintainer's approval like any other change under `.github/`.
+
 ## How decisions get made
 
 - Day-to-day changes: a maintainer reviews and merges.
