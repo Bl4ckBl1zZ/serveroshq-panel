@@ -36,6 +36,7 @@ jobs:
         outputs:
             release: ${{ steps.plan.outputs.release }}
             version: ${{ steps.plan.outputs.version }}
+            sha: ${{ steps.plan.outputs.sha }}
         steps:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,23 +76,47 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   REPO: ${{ github.repository }}
                   VERSION: ${{ needs.plan.outputs.version }}
+                  SHA: ${{ needs.plan.outputs.sha }}
               run: |
-                  if ! gh api -X POST "repos/$REPO/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA" --silent; then
+                  if gh api "repos/$REPO/git/ref/tags/v$VERSION" --silent 2> /dev/null; then
+                      echo "v$VERSION is tagged already."
+                      exit 0
+                  fi
+                  if ! gh api -X POST "repos/$REPO/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$SHA" --silent; then
                       echo "::error::Couldn't create v$VERSION. The Release tags rule has to let GitHub Actions create v* tags."
                       exit 1
                   fi
 
+    # Started as its own run on the tag, not called from here: the image's
+    # environment only hands its secrets to a run of that workflow.
     image:
         name: Image
         needs: [plan, tag]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 120
         permissions:
-            contents: read
-            packages: write # push ghcr.io/serveroshq/panel
-        # actionlint 1.7.12 doesn't know the $/ form yet. A job-level call can't be
-        # swapped out by an earlier step, which is what that form guards against.
-        uses: ./.github/workflows/self-hosted-image.yml # zizmor: ignore[self-repository]
-        with:
-            version: ${{ needs.plan.outputs.version }}
+            actions: write # start the Self-hosted image workflow and follow it
+        steps:
+            - name: Build the image and wait for it
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPO: ${{ github.repository }}
+                  VERSION: ${{ needs.plan.outputs.version }}
+              run: |
+                  started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                  gh workflow run self-hosted-image.yml --repo "$REPO" --ref "v$VERSION" -f "version=$VERSION"
+                  run=""
+                  for _ in $(seq 1 30); do
+                      sleep 5
+                      run="$(gh run list --repo "$REPO" --workflow self-hosted-image.yml --event workflow_dispatch --branch "v$VERSION" --created ">=$started" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+                      [ -z "$run" ] || break
+                  done
+                  if [ -z "$run" ]; then
+                      echo "::error::The image build for v$VERSION didn't start."
+                      exit 1
+                  fi
+                  echo "Image build: https://github.com/$REPO/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
+                  gh run watch "$run" --repo "$REPO" --exit-status --interval 30 > /dev/null
 
     publish:
         name: Publish v${{ needs.plan.outputs.version }}

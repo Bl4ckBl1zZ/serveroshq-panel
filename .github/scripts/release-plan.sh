@@ -24,10 +24,21 @@ if [ "${REF_NAME:-main}" != "main" ]; then
     exit 1
 fi
 
-previous="$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
+tags="$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+previous="$(sed -n 1p <<< "$tags")"
 if [ -z "$previous" ]; then
     echo "::error::No release tag to count up from."
     exit 1
+fi
+
+# A tag with no release is a release that stopped halfway, after the tag and
+# before the image or the notes. Finish that one instead of starting another.
+version=""
+if ! gh release view "$previous" --repo "$REPO" > /dev/null 2>&1; then
+    version="${previous#v}"
+    sha="$(git rev-list -n 1 "$previous")"
+    previous="$(sed -n 2p <<< "$tags")"
+    echo "v$version was tagged and never published. Finishing it."
 fi
 if ! git merge-base --is-ancestor "$previous" "$sha"; then
     echo "::error::$previous isn't part of main's history."
@@ -35,7 +46,8 @@ if ! git merge-base --is-ancestor "$previous" "$sha"; then
 fi
 
 # Only what a running panel is made of counts as something to release.
-if git diff --quiet "$previous" "$sha" -- . ':(exclude).github' ':(exclude)tests' ':(exclude)docs' ':(exclude,glob)**/*.md'; then
+panel=(. ':(exclude).github' ':(exclude)tests' ':(exclude)docs' ':(exclude,glob)**/*.md')
+if [ -z "$version" ] && git diff --quiet "$previous" "$sha" -- "${panel[@]}"; then
     skip "Nothing a panel would run has changed since $previous."
 fi
 
@@ -45,24 +57,30 @@ if [ "$ci" != "success" ]; then
     exit 1
 fi
 
-IFS=. read -r major minor patch <<< "${previous#v}"
-case "$BUMP" in
-    major) version="$((major + 1)).0.0" ;;
-    minor) version="$major.$((minor + 1)).0" ;;
-    patch) version="$major.$minor.$((patch + 1))" ;;
-    *) echo "::error::Unknown bump: $BUMP"; exit 1 ;;
-esac
+if [ -z "$version" ]; then
+    IFS=. read -r major minor patch <<< "${previous#v}"
+    case "$BUMP" in
+        major) version="$((major + 1)).0.0" ;;
+        minor) version="$major.$((minor + 1)).0" ;;
+        patch) version="$major.$minor.$((patch + 1))" ;;
+        *) echo "::error::Unknown bump: $BUMP"; exit 1 ;;
+    esac
+fi
 
 changes=""
 dependencies=""
-while IFS=$'\t' read -r subject login; do
+while IFS=$'\t' read -r commit subject login; do
     [ -n "$subject" ] || continue
+    # Leave out commits that only touched the repository's own workings.
+    if git diff --quiet "$commit^" "$commit" -- "${panel[@]}" 2> /dev/null; then
+        continue
+    fi
     case "$login" in
         'dependabot[bot]') dependencies+="- $subject"$'\n' ;;
         '') changes+="- $subject"$'\n' ;;
         *) changes+="- $subject, by @$login"$'\n' ;;
     esac
-done < <(gh api "repos/$REPO/compare/$previous...$sha" --paginate --jq '.commits[] | [(.commit.message | split("\n")[0]), (.author.login // "")] | @tsv')
+done < <(gh api "repos/$REPO/compare/$previous...$sha" --paginate --jq '.commits[] | [.sha, (.commit.message | split("\n")[0]), (.author.login // "")] | @tsv')
 
 {
     if [ -n "$changes" ]; then
@@ -87,6 +105,7 @@ UPGRADING
 {
     echo "release=true"
     echo "version=$version"
+    echo "sha=$sha"
 } >> "$out"
 {
     echo "### v$version, after $previous"
