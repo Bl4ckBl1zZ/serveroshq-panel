@@ -1,0 +1,676 @@
+{
+    "now": "2026-12-03T10:00:00+00:00",
+    "humans": [
+        {
+            "offset": 0,
+            "default": "0 seconds ago",
+            "short": "0s ago",
+            "absolute": "0 seconds",
+            "other": "0 seconds before"
+        },
+        {
+            "offset": 0,
+            "default": "0 seconds ago",
+            "short": "0s ago",
+            "absolute": "0 seconds",
+            "other": "0 seconds before"
+        },
+        {
+            "offset": -1,
+            "default": "1 second ago",
+            "short": "1s ago",
+            "absolute": "1 second",
+            "other": "1 second before"
+        },
+        {
+            "offset": 1,
+            "default": "1 second from now",
+            "short": "1s from now",
+            "absolute": "1 second",
+            "other": "1 second after"
+        },
+        {
+            "offset": -30,
+            "default": "30 seconds ago",
+            "short": "30s ago",
+            "absolute": "30 seconds",
+            "other": "30 seconds before"
+        },
+        {
+            "offset": 30,
+            "default": "30 seconds from now",
+            "short": "30s from now",
+            "absolute": "30 seconds",
+            "other": "30 seconds after"
+        },
+        {
+            "offset": -59,
+            "default": "59 seconds ago",
+            "short": "59s ago",
+            "absolute": "59 seconds",
+            "other": "59 seconds before"
+        },
+        {
+            "offset": 59,
+            "default": "59 seconds from now",
+            "short": "59s from now",
+            "absolute": "59 seconds",
+            "other": "59 seconds after"
+        },
+        {
+            "offset": -60,
+            "default": "1 minute ago",
+            "short": "1m ago",
+            "absolute": "1 minute",
+            "other": "1 minute before"
+        },
+        {
+            "offset": 60,
+            "default": "1 minute from now",
+            "short": "1m from now",
+            "absolute": "1 minute",
+            "other": "1 minute after"
+        },
+        {
+            "offset": -61,
+            "default": "1 minute ago",
+            "short": "1m ago",
+            "absolute": "1 minute",
+            "other": "1 minute before"
+        },
+        {
+            "offset": 61,
+            "default": "1 minute from now",
+            "short": "1m from now",
+            "absolute": "1 minute",
+            "other": "1 minute after"
+        },
+        {
+            "offset": -90,
+            "default": "1 minute ago",
+            "short": "1m ago",
+            "absolute": "1 minute",
+            "other": "1 minute before"
+        },
+        {
+            "offset": 90,
+            "default": "1 minute from now",
+            "short": "1m from now",
+            "absolute": "1 minute",
+            "other": "1 minute after"
+        },
+        {
+            "offset": -119,
+            "default": "1 minute ago",
+            "short": "1m ago",
+            "absolute": "1 minute",
+            "other": "1 minute before"
+        },
+        {
+            "offset": 119,
+            "default": "1 minute from now",
+            "short": "1m from now",
+            "absolute": "1 minute",
+            "other": "1 minute after"
+        },
+        {
+            "offset": -120,
+            "default": "2 minutes ago",
+            "short": "2m ago",
+            "absolute": "2 minutes",
+            "other": "2 minutes before"
+        },
+        {
+            "offset": 120,
+            "default": "2 minutes from now",
+            "short": "2m from now",
+            "absolute": "2 minutes",
+            "other": "2 minutes after"
+        },
+        {
+            "offset": -3599,
+            "default": "59 minutes ago",
+            "short": "59m ago",
+            "absolute": "59 minutes",
+            "other": "59 minutes before"
+        },
+        {
+            "offset": 3599,
+            "default": "59 minutes from now",
+            "short": "59m from now",
+            "absolute": "59 minutes",
+            "other": "59 minutes after"
+        },
+        {
+            "offset": -3600,
+            "default": "1 hour ago",
+            "short": "1h ago",
+            "absolute": "1 hour",
+            "other": "1 hour before"
+        },
+        {
+            "offset": 3600,
+            "default": "1 hour from now",
+            "short": "1h from now",
+            "absolute": "1 hour",
+            "other": "1 hour after"
+        },
+        {
+            "offset": -5400,
+            "default": "1 hour ago",
+            "short": "1h ago",
+            "absolute": "1 hour",
+            "other": "1 hour before"
+        },
+        {
+            "offset": 5400,
+            "default": "1 hour from now",
+            "short": "1h from now",
+            "absolute": "1 hour",
+            "other": "1 hour after"
+        },
+        {
+            "offset": -7199,
+            "default": "1 hour ago",
+            "short": "1h ago",
+            "absolute": "1 hour",
+            "other": "1 hour before"
+        },
+        {
+            "offset": 7199,
+            "default": "1 hour from now",
+            "short": "1h from now",
+            "absolute": "1 hour",
+            "other": "1 hour after"
+        },
+        {
+            "offset": -86399,
+            "default": "23 hours ago",
+            "short": "23h ago",
+            "absolute": "23 hours",
+            "other": "23 hours before"
+        },
+        {
+            "offset": 86399,
+            "default": "23 hours from now",
+            "short": "23h from now",
+            "absolute": "23 hours",
+            "other": "23 hours after"
+        },
+        {
+            "offset": -86400,
+            "default": "1 day ago",
+            "short": "1d ago",
+            "absolute": "1 day",
+            "other": "1 day before"
+        },
+        {
+            "offset": 86400,
+            "default": "1 day from now",
+            "short": "1d from now",
+            "absolute": "1 day",
+            "other": "1 day after"
+        },
+        {
+            "offset": -172800,
+            "default": "2 days ago",
+            "short": "2d ago",
+            "absolute": "2 days",
+            "other": "2 days before"
+        },
+        {
+            "offset": 172800,
+            "default": "2 days from now",
+            "short": "2d from now",
+            "absolute": "2 days",
+            "other": "2 days after"
+        },
+        {
+            "offset": -518400,
+            "default": "6 days ago",
+            "short": "6d ago",
+            "absolute": "6 days",
+            "other": "6 days before"
+        },
+        {
+            "offset": 518400,
+            "default": "6 days from now",
+            "short": "6d from now",
+            "absolute": "6 days",
+            "other": "6 days after"
+        },
+        {
+            "offset": -604800,
+            "default": "1 week ago",
+            "short": "1w ago",
+            "absolute": "1 week",
+            "other": "1 week before"
+        },
+        {
+            "offset": 604800,
+            "default": "1 week from now",
+            "short": "1w from now",
+            "absolute": "1 week",
+            "other": "1 week after"
+        },
+        {
+            "offset": -1123200,
+            "default": "1 week ago",
+            "short": "1w ago",
+            "absolute": "1 week",
+            "other": "1 week before"
+        },
+        {
+            "offset": 1123200,
+            "default": "1 week from now",
+            "short": "1w from now",
+            "absolute": "1 week",
+            "other": "1 week after"
+        },
+        {
+            "offset": -1209600,
+            "default": "2 weeks ago",
+            "short": "2w ago",
+            "absolute": "2 weeks",
+            "other": "2 weeks before"
+        },
+        {
+            "offset": 1209600,
+            "default": "2 weeks from now",
+            "short": "2w from now",
+            "absolute": "2 weeks",
+            "other": "2 weeks after"
+        },
+        {
+            "offset": -2332800,
+            "default": "3 weeks ago",
+            "short": "3w ago",
+            "absolute": "3 weeks",
+            "other": "3 weeks before"
+        },
+        {
+            "offset": 2332800,
+            "default": "3 weeks from now",
+            "short": "3w from now",
+            "absolute": "3 weeks",
+            "other": "3 weeks after"
+        },
+        {
+            "offset": -2419200,
+            "default": "4 weeks ago",
+            "short": "4w ago",
+            "absolute": "4 weeks",
+            "other": "4 weeks before"
+        },
+        {
+            "offset": 2419200,
+            "default": "4 weeks from now",
+            "short": "4w from now",
+            "absolute": "4 weeks",
+            "other": "4 weeks after"
+        },
+        {
+            "offset": -2505600,
+            "default": "4 weeks ago",
+            "short": "4w ago",
+            "absolute": "4 weeks",
+            "other": "4 weeks before"
+        },
+        {
+            "offset": 2505600,
+            "default": "4 weeks from now",
+            "short": "4w from now",
+            "absolute": "4 weeks",
+            "other": "4 weeks after"
+        },
+        {
+            "offset": -2592000,
+            "default": "1 month ago",
+            "short": "1mo ago",
+            "absolute": "1 month",
+            "other": "1 month before"
+        },
+        {
+            "offset": 2592000,
+            "default": "4 weeks from now",
+            "short": "4w from now",
+            "absolute": "4 weeks",
+            "other": "4 weeks after"
+        },
+        {
+            "offset": -2678400,
+            "default": "1 month ago",
+            "short": "1mo ago",
+            "absolute": "1 month",
+            "other": "1 month before"
+        },
+        {
+            "offset": 2678400,
+            "default": "1 month from now",
+            "short": "1mo from now",
+            "absolute": "1 month",
+            "other": "1 month after"
+        },
+        {
+            "offset": -3888000,
+            "default": "1 month ago",
+            "short": "1mo ago",
+            "absolute": "1 month",
+            "other": "1 month before"
+        },
+        {
+            "offset": 3888000,
+            "default": "1 month from now",
+            "short": "1mo from now",
+            "absolute": "1 month",
+            "other": "1 month after"
+        },
+        {
+            "offset": -5097600,
+            "default": "1 month ago",
+            "short": "1mo ago",
+            "absolute": "1 month",
+            "other": "1 month before"
+        },
+        {
+            "offset": 5097600,
+            "default": "1 month from now",
+            "short": "1mo from now",
+            "absolute": "1 month",
+            "other": "1 month after"
+        },
+        {
+            "offset": -5184000,
+            "default": "1 month ago",
+            "short": "1mo ago",
+            "absolute": "1 month",
+            "other": "1 month before"
+        },
+        {
+            "offset": 5184000,
+            "default": "1 month from now",
+            "short": "1mo from now",
+            "absolute": "1 month",
+            "other": "1 month after"
+        },
+        {
+            "offset": -31449600,
+            "default": "11 months ago",
+            "short": "11mos ago",
+            "absolute": "11 months",
+            "other": "11 months before"
+        },
+        {
+            "offset": 31449600,
+            "default": "11 months from now",
+            "short": "11mos from now",
+            "absolute": "11 months",
+            "other": "11 months after"
+        },
+        {
+            "offset": -31536000,
+            "default": "1 year ago",
+            "short": "1yr ago",
+            "absolute": "1 year",
+            "other": "1 year before"
+        },
+        {
+            "offset": 31536000,
+            "default": "1 year from now",
+            "short": "1yr from now",
+            "absolute": "1 year",
+            "other": "1 year after"
+        },
+        {
+            "offset": -31622400,
+            "default": "1 year ago",
+            "short": "1yr ago",
+            "absolute": "1 year",
+            "other": "1 year before"
+        },
+        {
+            "offset": 31622400,
+            "default": "1 year from now",
+            "short": "1yr from now",
+            "absolute": "1 year",
+            "other": "1 year after"
+        },
+        {
+            "offset": -63072000,
+            "default": "2 years ago",
+            "short": "2yrs ago",
+            "absolute": "2 years",
+            "other": "2 years before"
+        },
+        {
+            "offset": 63072000,
+            "default": "1 year from now",
+            "short": "1yr from now",
+            "absolute": "1 year",
+            "other": "1 year after"
+        },
+        {
+            "offset": -86400000,
+            "default": "2 years ago",
+            "short": "2yrs ago",
+            "absolute": "2 years",
+            "other": "2 years before"
+        },
+        {
+            "offset": 86400000,
+            "default": "2 years from now",
+            "short": "2yrs from now",
+            "absolute": "2 years",
+            "other": "2 years after"
+        }
+    ],
+    "spans": [
+        {
+            "a": "2026-01-31 00:00:00",
+            "b": "2026-03-01 00:00:00",
+            "a_vs_b": "4 weeks before",
+            "b_vs_a": "1 month after",
+            "diffInSeconds": 2505600.0,
+            "diffInDays": 29.0,
+            "diffInMinutes": -41760.0
+        },
+        {
+            "a": "2026-02-28 12:00:00",
+            "b": "2026-03-28 11:59:59",
+            "a_vs_b": "3 weeks before",
+            "b_vs_a": "3 weeks after",
+            "diffInSeconds": 2419199.0,
+            "diffInDays": 27.999988425925928,
+            "diffInMinutes": -40319.98333333333
+        },
+        {
+            "a": "2025-12-03 10:00:00",
+            "b": "2026-12-03 09:59:59",
+            "a_vs_b": "11 months before",
+            "b_vs_a": "11 months after",
+            "diffInSeconds": 31535999.0,
+            "diffInDays": 364.99998842592595,
+            "diffInMinutes": -525599.9833333333
+        },
+        {
+            "a": "2026-11-03 10:00:00",
+            "b": "2026-12-03 10:00:00",
+            "a_vs_b": "1 month before",
+            "b_vs_a": "1 month after",
+            "diffInSeconds": 2592000.0,
+            "diffInDays": 30.0,
+            "diffInMinutes": -43200.0
+        },
+        {
+            "a": "2026-11-04 10:00:00",
+            "b": "2026-12-03 10:00:00",
+            "a_vs_b": "4 weeks before",
+            "b_vs_a": "4 weeks after",
+            "diffInSeconds": 2505600.0,
+            "diffInDays": 29.0,
+            "diffInMinutes": -41760.0
+        },
+        {
+            "a": "2024-02-29 00:00:00",
+            "b": "2025-02-28 00:00:00",
+            "a_vs_b": "11 months before",
+            "b_vs_a": "11 months after",
+            "diffInSeconds": 31536000.0,
+            "diffInDays": 365.0,
+            "diffInMinutes": -525600.0
+        },
+        {
+            "a": "2026-12-03 10:00:00.250000",
+            "b": "2026-12-03 10:00:01.100000",
+            "a_vs_b": "0 seconds before",
+            "b_vs_a": "0 seconds after",
+            "diffInSeconds": 0.85,
+            "diffInDays": 9.837962962962963e-6,
+            "diffInMinutes": -0.014166666666666666
+        }
+    ],
+    "formats": [
+        {
+            "format": "D j M Y, H:i",
+            "result": "Sat 7 Mar 2026, 14:05"
+        },
+        {
+            "format": "H:i",
+            "result": "14:05"
+        },
+        {
+            "format": "M j H:i",
+            "result": "Mar 7 14:05"
+        },
+        {
+            "format": "Y",
+            "result": "2026"
+        },
+        {
+            "format": "Y-m",
+            "result": "2026-03"
+        },
+        {
+            "format": "Y-m-d H:i:s",
+            "result": "2026-03-07 14:05:09"
+        },
+        {
+            "format": "Y-m-d H:i:s.u",
+            "result": "2026-03-07 14:05:09.123456"
+        },
+        {
+            "format": "Y-m-d",
+            "result": "2026-03-07"
+        },
+        {
+            "format": "Y-m-d-His",
+            "result": "2026-03-07-140509"
+        },
+        {
+            "format": "Y-m-d\\TH:i:s.v\\Z",
+            "result": "2026-03-07T14:05:09.123Z"
+        },
+        {
+            "format": "Ymd",
+            "result": "20260307"
+        },
+        {
+            "format": "Ymd\\THis\\Z",
+            "result": "20260307T140509Z"
+        },
+        {
+            "format": "j F",
+            "result": "7 March"
+        },
+        {
+            "format": "j M H:i",
+            "result": "7 Mar 14:05"
+        },
+        {
+            "format": "j M Y H:i",
+            "result": "7 Mar 2026 14:05"
+        },
+        {
+            "format": "j M Y",
+            "result": "7 Mar 2026"
+        },
+        {
+            "format": "j M Y, H:i",
+            "result": "7 Mar 2026, 14:05"
+        },
+        {
+            "format": "j M",
+            "result": "7 Mar"
+        },
+        {
+            "format": "j M, H:i",
+            "result": "7 Mar, 14:05"
+        },
+        {
+            "format": "j",
+            "result": "7"
+        },
+        {
+            "format": "l jS \\of F Y h:i:s A",
+            "result": "Saturday 7th of March 2026 02:05:09 PM"
+        },
+        {
+            "format": "N w z W t L y a g G h U e T P O c r",
+            "result": "6 6 65 10 31 0 26 pm 2 14 02 1772892309 UTC UTC +00:00 +0000 2026-03-07T14:05:09+00:00 Sat, 07 Mar 2026 14:05:09 +0000"
+        }
+    ],
+    "strings": {
+        "toIso8601String": "2026-03-07T14:05:09+00:00",
+        "toIso8601ZuluString": "2026-03-07T14:05:09Z",
+        "toDateString": "2026-03-07",
+        "toDateTimeString": "2026-03-07 14:05:09",
+        "toAtomString": "2026-03-07T14:05:09+00:00",
+        "toDayDateTimeString": "Sat, Mar 7, 2026 2:05 PM",
+        "toFormattedDateString": "Mar 7, 2026",
+        "toRfc7231String": "Sat, 07 Mar 2026 14:05:09 GMT",
+        "json": "2026-03-07T14:05:09.123456Z",
+        "json_whole_second": "2026-12-03T10:00:00.000000Z",
+        "toString": "2026-03-07 14:05:09"
+    },
+    "arithmetic": {
+        "addMonth from Jan 31": "2026-03-03 08:00:00",
+        "addMonthsNoOverflow from Jan 31": "2026-02-28 08:00:00",
+        "subMonth from Mar 31": "2026-03-03 08:00:00",
+        "addYear from Feb 29": "2025-03-01 08:00:00",
+        "startOfWeek": "2026-03-02 00:00:00",
+        "endOfWeek": "2026-03-08 23:59:59.999999",
+        "startOfMonth": "2026-03-01 00:00:00",
+        "endOfMonth": "2026-03-31 23:59:59.999999",
+        "startOfDay": "2026-03-07 00:00:00.000000",
+        "endOfDay": "2026-03-07 23:59:59.999999",
+        "startOfHour": "2026-03-07 14:00:00",
+        "startOfMinute": "2026-03-07 14:05:00.000000",
+        "setTime": "2026-03-07 09:30:00.000000",
+        "setTimestamp": "2023-11-14T22:13:20+00:00",
+        "dayOfWeekIso": 6,
+        "dayOfWeek": 6,
+        "dayOfYear": 66,
+        "createFromTimestamp": "2023-11-14T22:13:20+00:00",
+        "createFromTimestampMs": "2023-11-14 22:13:20.123",
+        "max": "2027-01-01 00:00:00",
+        "min": "2026-12-03 10:00:00"
+    },
+    "diffs": {
+        "past.diffInSeconds(now)": 90.0,
+        "now.diffInSeconds(past)": -90.0,
+        "now.diffInSeconds(past, absolute)": 90.0,
+        "past.diffInMinutes()": 1.5,
+        "past.diffInDays()": 1.5,
+        "future.diffInHours()": -1.5
+    },
+    "parse": {
+        "2026-12-03": "2026-12-03T00:00:00+00:00",
+        "2026-12-03 10:11:12": "2026-12-03T10:11:12+00:00",
+        "2026-12-03T10:11:12+02:00": "2026-12-03T08:11:12+00:00",
+        "2026-12-03T10:11:12.5Z": "2026-12-03 10:11:12.500000",
+        "tomorrow": "2026-12-04T00:00:00+00:00",
+        "+2 hours": "2026-12-03T12:00:00+00:00",
+        "3 days ago": "2026-11-30T10:00:00+00:00",
+        "@1700000000": "2023-11-14T22:13:20+00:00"
+    }
+}

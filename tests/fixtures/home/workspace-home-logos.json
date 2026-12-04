@@ -1,0 +1,37 @@
+[
+    [
+        {
+            "id": 501,
+            "name": "R2",
+            "logo": "cloudflarestorage.com"
+        }
+    ],
+    [
+        {
+            "id": 502,
+            "name": "MinIO",
+            "logo": "minio.local"
+        }
+    ],
+    [
+        {
+            "id": 503,
+            "name": "Box",
+            "logo": "Hetzner"
+        }
+    ],
+    [
+        {
+            "id": 504,
+            "name": "Blank",
+            "logo": null
+        }
+    ],
+    [
+        {
+            "id": 505,
+            "name": "Local",
+            "logo": "localhost"
+        }
+    ]
+]

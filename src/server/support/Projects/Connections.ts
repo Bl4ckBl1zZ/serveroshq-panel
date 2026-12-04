@@ -1,0 +1,134 @@
+/**
+ * App\Support\Projects\Connections (app/Support/Projects/Connections.php): the templates a
+ * project knows how to connect an app to, which template a deploy came from (by its commit,
+ * the hash of the template's files), and the settings an app gets for one.
+ */
+import { createHash } from 'node:crypto';
+import { phpJsonEncode, rawurlencode } from '@/server/httpClient/php';
+import { app } from '@/server/laravel/container';
+import type { DaemonJob } from '@/server/models/DaemonJob';
+import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
+
+const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** PHP's (string) of a scalar. */
+function str(value: unknown): string {
+    if (value === null || value === undefined || value === false) return '';
+    if (value === true) return '1';
+    return String(value);
+}
+
+export class Connections {
+    static readonly KEY = 'App\\Support\\Projects\\Connections';
+
+    static readonly TEMPLATES: Record<string, { kind: string; bridge: boolean }> = {
+        postgres: { kind: 'database', bridge: true },
+        mysql: { kind: 'database', bridge: true },
+        mariadb: { kind: 'database', bridge: true },
+        mongodb: { kind: 'database', bridge: true },
+        redis: { kind: 'cache', bridge: true },
+        valkey: { kind: 'cache', bridge: true },
+        minio: { kind: 'storage', bridge: false },
+        soketi: { kind: 'websockets', bridge: true },
+    };
+
+    static readonly DEFAULTS: Record<string, string> = {
+        database: 'postgres',
+        cache: 'valkey',
+        storage: 'minio',
+        websockets: 'soketi',
+    };
+
+    constructor(private readonly catalog: ServiceTemplateCatalog = ServiceTemplateCatalog.make()) {}
+
+    static make(): Connections {
+        return app.make<Connections>(Connections.KEY, () => new Connections());
+    }
+
+    templateOf(deploy: DaemonJob): string | null {
+        const command = isRecord(deploy.command) ? deploy.command : {};
+        const job = isRecord(command.job) ? command.job : {};
+        const commit = str(job.commit ?? '');
+        for (const slug of Object.keys(Connections.TEMPLATES)) {
+            const template = this.catalog.find(slug);
+            if (template === null) continue;
+            // json_encode of PHP's array: [] for no files, an object otherwise.
+            const files = Object.keys(template.files).length === 0 ? [] : template.files;
+            if (createHash('sha1').update(`${slug}\n${phpJsonEncode(files)}`).digest('hex') === commit) {
+                return slug;
+            }
+        }
+
+        return null;
+    }
+
+    env(template: string, spec: Record<string, unknown>, host: string): Record<string, string> {
+        const env: Record<string, string> = {};
+        const raw = spec.env;
+        if (isRecord(raw) || Array.isArray(raw)) {
+            for (const [key, value] of Object.entries(raw)) env[key] = str(value);
+        }
+        const port = str(spec.port ?? env.PORT ?? '');
+        const get = (key: string, fallback = '') => env[key] ?? fallback;
+        const url = (scheme: string, user: string, password: string, path = '') => `${scheme}://${rawurlencode(user)}:${rawurlencode(password)}@${host}:${port}${path}`;
+
+        switch (template) {
+            case 'postgres':
+                return {
+                    DATABASE_URL: url('postgres', get('POSTGRES_USER', 'postgres'), get('POSTGRES_PASSWORD'), `/${get('POSTGRES_DB', 'postgres')}`),
+                    DB_CONNECTION: 'pgsql',
+                    DB_HOST: host,
+                    DB_PORT: port,
+                    DB_DATABASE: get('POSTGRES_DB', 'postgres'),
+                    DB_USERNAME: get('POSTGRES_USER', 'postgres'),
+                    DB_PASSWORD: get('POSTGRES_PASSWORD'),
+                };
+            case 'mysql':
+            case 'mariadb': {
+                const prefix = template === 'mysql' ? 'MYSQL' : 'MARIADB';
+
+                return {
+                    DATABASE_URL: url('mysql', get(`${prefix}_USER`), get(`${prefix}_PASSWORD`), `/${get(`${prefix}_DATABASE`)}`),
+                    DB_CONNECTION: template,
+                    DB_HOST: host,
+                    DB_PORT: port,
+                    DB_DATABASE: get(`${prefix}_DATABASE`),
+                    DB_USERNAME: get(`${prefix}_USER`),
+                    DB_PASSWORD: get(`${prefix}_PASSWORD`),
+                };
+            }
+            case 'mongodb':
+                return { MONGODB_URI: url('mongodb', get('MONGO_USER'), get('MONGO_PASSWORD')) };
+            case 'redis':
+            case 'valkey': {
+                const password = get(template === 'redis' ? 'REDIS_PASSWORD' : 'VALKEY_PASSWORD');
+
+                return {
+                    REDIS_URL: `redis://:${rawurlencode(password)}@${host}:${port}`,
+                    REDIS_HOST: host,
+                    REDIS_PORT: port,
+                    REDIS_PASSWORD: password,
+                };
+            }
+            case 'minio':
+                return {
+                    AWS_ENDPOINT: `http://${host}:${port}`,
+                    AWS_ACCESS_KEY_ID: get('MINIO_ROOT_USER'),
+                    AWS_SECRET_ACCESS_KEY: get('MINIO_ROOT_PASSWORD'),
+                    AWS_DEFAULT_REGION: 'us-east-1',
+                    AWS_USE_PATH_STYLE_ENDPOINT: 'true',
+                };
+            case 'soketi':
+                return {
+                    PUSHER_APP_ID: get('APP_ID'),
+                    PUSHER_APP_KEY: get('APP_KEY'),
+                    PUSHER_APP_SECRET: get('APP_SECRET'),
+                    PUSHER_HOST: host,
+                    PUSHER_PORT: port,
+                    PUSHER_SCHEME: 'http',
+                };
+            default:
+                return {};
+        }
+    }
+}

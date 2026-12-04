@@ -400,7 +400,11 @@ until docker compose exec -T web curl -fsS http://127.0.0.1:8081/up >/dev/null 2
     [ "$tries" -lt 150 ] || fail "the panel didn't start in 5 minutes. See what happened: serveros-panel logs web"
     sleep 2
 done
-docker compose exec -T web php artisan daemon:sync-releases --no-interaction >/dev/null 2>&1 \
+# The panel's console: `artisan` in the image, `php artisan` in one from before the panel ran on Node.
+panel_artisan() {
+    docker compose exec -T web sh -c 'if command -v artisan >/dev/null 2>&1; then exec artisan "$@"; else exec php artisan "$@"; fi' artisan "$@"
+}
+panel_artisan daemon:sync-releases --no-interaction >/dev/null 2>&1 \
     || warn "couldn't fetch the daemon releases from serveros.com yet. The panel tries again every hour; until then, machines can't connect."
 
 # Every night (serveros-panel nightly): a new certificate for the gateway
@@ -420,7 +424,7 @@ EOF
 fi
 
 # Until it's set up, the web installer asks for this.
-code="$(docker compose exec -T web php artisan install:code --plain 2>/dev/null | tr -d '\r' | tail -n1 || true)"
+code="$(panel_artisan install:code --plain 2>/dev/null | tr -d '\r' | tail -n1 || true)"
 if [ -n "$code" ]; then
     next="Open https://$DOMAIN to set it up, and enter this setup code:
 
@@ -441,7 +445,7 @@ if [ "$LOCAL" = 1 ]; then
   Open $url (in Chrome or Firefox: Safari doesn't open
   .localhost subdomains) and enter this setup code:
 
-      ${code:-(run: cd $DIR && docker compose exec web php artisan install:code)}
+      ${code:-(run: serveros-panel setup-code)}
 
   The certificate is made on this computer, so the browser warns about it
   the first time. To trust it, save Caddy's root certificate:

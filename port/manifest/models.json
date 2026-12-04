@@ -1,0 +1,6356 @@
+[
+    {
+        "class": "App\\Models\\AccountEvent",
+        "file": "app/Models/AccountEvent.php:33",
+        "table": "account_events",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "meta": "array",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/AccountEvent.php:55"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AccountEvent.php:68",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "impersonation",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AccountEvent.php:74",
+                "related": "App\\Models\\ImpersonationSession",
+                "foreignKeyName": "impersonation_session_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Activity",
+        "file": "app/Models/Activity.php:36",
+        "table": "activities",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "meta": "array",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/Activity.php:44"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "impersonation",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Activity.php:190",
+                "related": "App\\Models\\ImpersonationSession",
+                "foreignKeyName": "impersonation_session_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Activity.php:198",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Activity.php:206",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\AdminAction",
+        "file": "app/Models/AdminAction.php:31",
+        "table": "admin_actions",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "meta": "array",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/AdminAction.php:44"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "admin",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AdminAction.php:57",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "admin_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "impersonation",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AdminAction.php:63",
+                "related": "App\\Models\\ImpersonationSession",
+                "foreignKeyName": "impersonation_session_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\AgentFix",
+        "file": "app/Models/AgentFix.php:38",
+        "table": "agent_fixes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "evidence": "array",
+            "actions": "array",
+            "results": "array",
+            "decided_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "decided_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentFix.php:58",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentFix.php:64",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentFix.php:70",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "decider",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentFix.php:76",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "decided_by",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "jobs",
+                "type": "HasMany",
+                "declared_in": "app/Models/AgentFix.php:82",
+                "related": "App\\Models\\DaemonJob",
+                "foreignKeyName": "agent_fix_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\AgentQueued",
+        "file": "app/Models/AgentQueued.php:25",
+        "table": "agent_task_queue",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "not_before": "datetime",
+            "quiet": "boolean"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "not_before": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "task",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentQueued.php:40",
+                "related": "App\\Models\\AgentTask",
+                "foreignKeyName": "agent_task_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentQueued.php:46",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\AgentTask",
+        "file": "app/Models/AgentTask.php:37",
+        "table": "agent_tasks",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id",
+            "workspace_id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "pull_request": "boolean",
+            "agents": "integer",
+            "context": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentTask.php:54",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentTask.php:60",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "workflow",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentTask.php:66",
+                "related": "App\\Models\\Workflow",
+                "foreignKeyName": "workflow_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AgentTask.php:72",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "queued",
+                "type": "HasMany",
+                "declared_in": "app/Models/AgentTask.php:78",
+                "related": "App\\Models\\AgentQueued",
+                "foreignKeyName": "agent_task_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "runs",
+                "type": "HasMany",
+                "declared_in": "app/Models/AgentTask.php:84",
+                "related": "App\\Models\\WorkflowRun",
+                "foreignKeyName": "workflow_id",
+                "localKeyName": "workflow_id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\AppDeployHook",
+        "file": "app/Models/AppDeployHook.php:26",
+        "table": "app_deploy_hooks",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [
+            "token_hash"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "last_used_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "last_used_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppDeployHook.php:38",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppDeployHook.php:44",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\AppInstall",
+        "file": "app/Models/AppInstall.php:20",
+        "table": "app_installs",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "workspace_id",
+            "machine_id",
+            "user_id",
+            "daemon_job_id",
+            "template",
+            "source",
+            "created_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\AppRemote",
+        "file": "app/Models/AppRemote.php:33",
+        "table": "app_remotes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "ports": "array",
+            "pending_ports": "array",
+            "old_ports": "array",
+            "proxy_owed": "boolean",
+            "failed_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "failed_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppRemote.php:46",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "node",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppRemote.php:52",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "node_machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\AppScalingEvent",
+        "file": "app/Models/AppScalingEvent.php:29",
+        "table": "app_scaling_events",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "metrics": "array",
+            "reason_parts": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "job",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppScalingEvent.php:47",
+                "related": "App\\Models\\DaemonJob",
+                "foreignKeyName": "daemon_job_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppScalingEvent.php:53",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Backup",
+        "file": "app/Models/Backup.php:34",
+        "table": "backups",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "backup_destination_id",
+            "daemon_job_id",
+            "service",
+            "service_name",
+            "trigger",
+            "state"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "finished_at": "datetime",
+            "restored_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "finished_at": "datetime",
+            "restored_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Backup.php:43",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "destination",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Backup.php:49",
+                "related": "App\\Models\\BackupDestination",
+                "foreignKeyName": "backup_destination_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\BackupDestination",
+        "file": "app/Models/BackupDestination.php:31",
+        "table": "backup_destinations",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name",
+            "type",
+            "settings",
+            "machine_id"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [
+            "settings",
+            "private_key"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "settings": "encrypted:array",
+            "private_key": "encrypted"
+        },
+        "sensitive_casts": {
+            "settings": "encrypted:array",
+            "private_key": "encrypted"
+        },
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/BackupDestination.php:45",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/BackupDestination.php:51",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machines",
+                "type": "HasMany",
+                "declared_in": "app/Models/BackupDestination.php:57",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "backup_destination_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ChatIdentity",
+        "file": "app/Models/ChatIdentity.php:24",
+        "table": "chat_identities",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ChatIdentity.php:29",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ChatIdentity.php:35",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ChatPost",
+        "file": "app/Models/ChatPost.php:33",
+        "table": "chat_posts",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "context": "array",
+            "resolved_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "resolved_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "MassPrunable"
+        ],
+        "soft_deletes": false,
+        "prunable": true,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ChatPost.php:58",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ContainerImage",
+        "file": "app/Models/ContainerImage.php:28",
+        "table": "container_images",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "checked_at": "datetime",
+            "available_since": "datetime",
+            "scanned_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "checked_at": "datetime",
+            "available_since": "datetime",
+            "scanned_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ContainerImage.php:44",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ContainerRegistry",
+        "file": "app/Models/ContainerRegistry.php:28",
+        "table": "container_registries",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "host",
+            "username",
+            "password",
+            "user_id"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [
+            "password"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "password": "encrypted"
+        },
+        "sensitive_casts": {
+            "password": "encrypted"
+        },
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ContainerRegistry.php:64",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ContainerRegistry.php:70",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\DaemonEnrolment",
+        "file": "app/Models/DaemonEnrolment.php:22",
+        "table": "daemon_enrolments",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "expires_at": "datetime",
+            "used_at": "datetime",
+            "metadata": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "expires_at": "datetime",
+            "used_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/DaemonEnrolment.php:33",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/DaemonEnrolment.php:39",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\DaemonJob",
+        "file": "app/Models/DaemonJob.php:39",
+        "table": "daemon_jobs",
+        "primaryKey": "id",
+        "keyType": "string",
+        "incrementing": false,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [
+            "command"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "command": "encrypted:array",
+            "log": "array",
+            "result": "array",
+            "error": "array",
+            "then": "array",
+            "finished_at": "datetime",
+            "held": "boolean"
+        },
+        "sensitive_casts": {
+            "command": "encrypted:array"
+        },
+        "custom_casts": {
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "CreditsWhoStartedIt"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/DaemonJob.php:123",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/DaemonJob.php:129",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\DaemonRelease",
+        "file": "app/Models/DaemonRelease.php:22",
+        "table": "daemon_releases",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "version",
+            "arch",
+            "channel",
+            "sha256",
+            "signature",
+            "min_from",
+            "notes_url"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\DeploySource",
+        "file": "app/Models/DeploySource.php:27",
+        "table": "deploy_sources",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "token",
+            "filename",
+            "size",
+            "received",
+            "status",
+            "commit",
+            "files",
+            "detection",
+            "expires_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "detection": "array",
+            "expires_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "expires_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/DeploySource.php:45",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\DockerHubApp",
+        "file": "app/Models/DockerHubApp.php:38",
+        "table": "docker_hub_apps",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "hook_key",
+            "hook_token"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "redeploy_on_push": "boolean",
+            "hook_token": "encrypted",
+            "first_delivery_at": "datetime",
+            "last_delivery_at": "datetime",
+            "last_push_at": "datetime"
+        },
+        "sensitive_casts": {
+            "hook_token": "encrypted"
+        },
+        "custom_casts": {
+            "first_delivery_at": "datetime",
+            "last_delivery_at": "datetime",
+            "last_push_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/DockerHubApp.php:80",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/DockerHubApp.php:86",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\GitHubAppSetting",
+        "file": "app/Models/GitHubAppSetting.php:27",
+        "table": "github_app_settings",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "client_secret",
+            "private_key",
+            "webhook_secret"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "client_secret": "encrypted",
+            "private_key": "encrypted",
+            "webhook_secret": "encrypted"
+        },
+        "sensitive_casts": {
+            "client_secret": "encrypted",
+            "private_key": "encrypted",
+            "webhook_secret": "encrypted"
+        },
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "creator",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/GitHubAppSetting.php:41",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "created_by",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\GitHubInstallation",
+        "file": "app/Models/GitHubInstallation.php:21",
+        "table": "github_installations",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "installation_id",
+            "account_login",
+            "account_type",
+            "connected_by",
+            "repository_ids"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "installation_id": "integer",
+            "repository_ids": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [
+            "booted() app/Models/GitHubInstallation.php:25"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/GitHubInstallation.php:44",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\GitLabProjectHook",
+        "file": "app/Models/GitLabProjectHook.php:27",
+        "table": "gitlab_project_hooks",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [
+            "secret"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "secret": "encrypted",
+            "project_id": "integer",
+            "hook_id": "integer",
+            "last_push_at": "datetime"
+        },
+        "sensitive_casts": {
+            "secret": "encrypted"
+        },
+        "custom_casts": {
+            "last_push_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/GitLabProjectHook.php:44",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ImageVulnerability",
+        "file": "app/Models/ImageVulnerability.php:28",
+        "table": "image_vulnerabilities",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "detected_at": "datetime",
+            "resolved_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "detected_at": "datetime",
+            "resolved_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImageVulnerability.php:41",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "vulnerability",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImageVulnerability.php:47",
+                "related": "App\\Models\\Vulnerability",
+                "foreignKeyName": "vulnerability_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ImpersonationSession",
+        "file": "app/Models/ImpersonationSession.php:29",
+        "table": "impersonation_sessions",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "started_at": "datetime",
+            "last_seen_at": "datetime",
+            "ended_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "started_at": "datetime",
+            "last_seen_at": "datetime",
+            "ended_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/ImpersonationSession.php:37"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "admin",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImpersonationSession.php:58",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "admin_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImpersonationSession.php:64",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "actions",
+                "type": "HasMany",
+                "declared_in": "app/Models/ImpersonationSession.php:70",
+                "related": "App\\Models\\AdminAction",
+                "foreignKeyName": "impersonation_session_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "views",
+                "type": "HasMany",
+                "declared_in": "app/Models/ImpersonationSession.php:76",
+                "related": "App\\Models\\ImpersonationView",
+                "foreignKeyName": "impersonation_session_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ImpersonationView",
+        "file": "app/Models/ImpersonationView.php:16",
+        "table": "impersonation_views",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "parameters": "array",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/ImpersonationView.php:22"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\Import",
+        "file": "app/Models/Import.php:40",
+        "table": "imports",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "credentials",
+            "snapshot"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "credentials": "encrypted:array",
+            "snapshot": "encrypted:array",
+            "read_at": "datetime"
+        },
+        "sensitive_casts": {
+            "credentials": "encrypted:array",
+            "snapshot": "encrypted:array"
+        },
+        "custom_casts": {
+            "read_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Import.php:60",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Import.php:66",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Import.php:72",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Integration",
+        "file": "app/Models/Integration.php:35",
+        "table": "integrations",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [
+            "credentials",
+            "fingerprint"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "credentials": "encrypted:array",
+            "meta": "array",
+            "settings": "array",
+            "last_checked_at": "datetime"
+        },
+        "sensitive_casts": {
+            "credentials": "encrypted:array"
+        },
+        "custom_casts": {
+            "last_checked_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Integration.php:72",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "creator",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Integration.php:78",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "created_by",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "servers",
+                "type": "HasMany",
+                "declared_in": "app/Models/Integration.php:84",
+                "related": "App\\Models\\IntegrationServer",
+                "foreignKeyName": "integration_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "operations",
+                "type": "HasMany",
+                "declared_in": "app/Models/Integration.php:90",
+                "related": "App\\Models\\IntegrationOperation",
+                "foreignKeyName": "integration_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "apps",
+                "type": "HasMany",
+                "declared_in": "app/Models/Integration.php:96",
+                "related": "App\\Models\\IntegrationApp",
+                "foreignKeyName": "integration_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "incidents",
+                "type": "HasMany",
+                "declared_in": "app/Models/Integration.php:102",
+                "related": "App\\Models\\IntegrationIncident",
+                "foreignKeyName": "integration_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "events",
+                "type": "HasMany",
+                "declared_in": "app/Models/Integration.php:108",
+                "related": "App\\Models\\IntegrationEvent",
+                "foreignKeyName": "integration_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\IntegrationApp",
+        "file": "app/Models/IntegrationApp.php:23",
+        "table": "integration_apps",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "settings": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationApp.php:40",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationApp.php:46",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\IntegrationBucket",
+        "file": "app/Models/IntegrationBucket.php:39",
+        "table": "integration_buckets",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "keep_days": "integer",
+            "pending": "array",
+            "usage": "array",
+            "usage_checked_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "usage_checked_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationBucket.php:60",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "destination",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationBucket.php:66",
+                "related": "App\\Models\\BackupDestination",
+                "foreignKeyName": "backup_destination_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\IntegrationDnsRecord",
+        "file": "app/Models/IntegrationDnsRecord.php:36",
+        "table": "integration_dns_records",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "proxied": "boolean",
+            "created_record": "boolean",
+            "synced_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationDnsRecord.php:56",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationDnsRecord.php:62",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\IntegrationEvent",
+        "file": "app/Models/IntegrationEvent.php:31",
+        "table": "integration_events",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "payload": "array",
+            "result": "array",
+            "next_attempt_at": "datetime",
+            "sent_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "next_attempt_at": "datetime",
+            "sent_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationEvent.php:55",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "incident",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationEvent.php:61",
+                "related": "App\\Models\\IntegrationIncident",
+                "foreignKeyName": "integration_incident_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\IntegrationIncident",
+        "file": "app/Models/IntegrationIncident.php:33",
+        "table": "integration_incidents",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "opened_at": "datetime",
+            "resolved_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "opened_at": "datetime",
+            "resolved_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationIncident.php:46",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "monitorIncident",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationIncident.php:52",
+                "related": "App\\Models\\MonitorIncident",
+                "foreignKeyName": "monitor_incident_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "events",
+                "type": "HasMany",
+                "declared_in": "app/Models/IntegrationIncident.php:58",
+                "related": "App\\Models\\IntegrationEvent",
+                "foreignKeyName": "integration_incident_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\IntegrationOperation",
+        "file": "app/Models/IntegrationOperation.php:34",
+        "table": "integration_operations",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "input": "array",
+            "result": "array",
+            "step_started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "step_started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationOperation.php:56",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationOperation.php:62",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationOperation.php:68",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\IntegrationServer",
+        "file": "app/Models/IntegrationServer.php:27",
+        "table": "integration_servers",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "details": "array",
+            "synced_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationServer.php:40",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationServer.php:46",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "enrolment",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/IntegrationServer.php:52",
+                "related": "App\\Models\\DaemonEnrolment",
+                "foreignKeyName": "daemon_enrolment_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\LogEntry",
+        "file": "app/Models/LogEntry.php:19",
+        "table": "log_entries",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "logged_at": "integer"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/LogEntry.php:37",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Machine",
+        "file": "app/Models/Machine.php:90",
+        "table": "machines",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name",
+            "ip_address",
+            "provider",
+            "environment",
+            "services_count",
+            "memory_used_mb",
+            "cpu_percent",
+            "last_backup_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "environment": "App\\Enums\\MachineEnvironment",
+            "last_backup_at": "datetime",
+            "last_seen_at": "datetime",
+            "connected_at": "datetime",
+            "disconnected_at": "datetime",
+            "inventory_scanned_at": "datetime",
+            "facts": "array",
+            "inventory": "array",
+            "service_labels": "array",
+            "app_settings": "array",
+            "rescan_wanted_at": "datetime",
+            "service_icons": "array",
+            "hidden_services": "array",
+            "log_muted_services": "array",
+            "log_skip": "array",
+            "tunnel": "array",
+            "traffic": "array",
+            "traffic_sites": "array",
+            "service_stats": "array",
+            "disks": "array",
+            "load_1": "float",
+            "load_5": "float",
+            "load_15": "float",
+            "processes": "integer",
+            "net_rx_rate": "integer",
+            "net_tx_rate": "integer",
+            "net_rx_bytes": "integer",
+            "net_tx_bytes": "integer",
+            "telemetry_ts": "integer",
+            "alert_state": "array",
+            "maintenance_until": "datetime",
+            "maintenance_public": "boolean",
+            "policy_pending": "boolean",
+            "provider_manual": "boolean",
+            "region_manual": "boolean",
+            "updates_checked_at": "datetime",
+            "reboot_required": "boolean",
+            "held_packages": "array",
+            "os_release": "array",
+            "updates_complete": "boolean",
+            "vulns_scanned_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "environment": "App\\Enums\\MachineEnvironment",
+            "last_backup_at": "datetime",
+            "last_seen_at": "datetime",
+            "connected_at": "datetime",
+            "disconnected_at": "datetime",
+            "inventory_scanned_at": "datetime",
+            "rescan_wanted_at": "datetime",
+            "maintenance_until": "datetime",
+            "updates_checked_at": "datetime",
+            "vulns_scanned_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/Machine.php:100",
+            "trait bootHasTags() app/Models/Concerns/HasTags.php:11"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "HasFactory",
+            "HasTags"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Machine.php:162",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "policy",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Machine.php:168",
+                "related": "App\\Models\\MachinePolicy",
+                "foreignKeyName": "machine_policy_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "packageUpdates",
+                "type": "HasMany",
+                "declared_in": "app/Models/Machine.php:174",
+                "related": "App\\Models\\MachinePackageUpdate",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "vulnerabilities",
+                "type": "HasMany",
+                "declared_in": "app/Models/Machine.php:184",
+                "related": "App\\Models\\MachineVulnerability",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "containerImages",
+                "type": "HasMany",
+                "declared_in": "app/Models/Machine.php:190",
+                "related": "App\\Models\\ContainerImage",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "imageVulnerabilities",
+                "type": "HasMany",
+                "declared_in": "app/Models/Machine.php:196",
+                "related": "App\\Models\\ImageVulnerability",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "serviceGroups",
+                "type": "HasMany",
+                "declared_in": "app/Models/Machine.php:204",
+                "related": "App\\Models\\ServiceGroup",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "statusPage",
+                "type": "HasOne",
+                "declared_in": "app/Models/Machine.php:212",
+                "related": "App\\Models\\StatusPage",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "readme",
+                "type": "HasOne",
+                "declared_in": "app/Models/Machine.php:218",
+                "related": "App\\Models\\MachineReadme",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "backupDestination",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Machine.php:271",
+                "related": "App\\Models\\BackupDestination",
+                "foreignKeyName": "backup_destination_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "cloudServer",
+                "type": "HasOne",
+                "declared_in": "app/Models/Machine.php:277",
+                "related": "App\\Models\\IntegrationServer",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "backups",
+                "type": "HasMany",
+                "declared_in": "app/Models/Machine.php:285",
+                "related": "App\\Models\\Backup",
+                "foreignKeyName": "machine_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "tags",
+                "type": "MorphToMany",
+                "declared_in": "app/Models/Concerns/HasTags.php:17",
+                "related": "App\\Models\\Tag",
+                "qualifiedForeignPivotKeyName": "taggables.taggable_id",
+                "qualifiedRelatedPivotKeyName": "taggables.tag_id",
+                "table": "taggables",
+                "morphType": "taggable_type"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\MachinePackageUpdate",
+        "file": "app/Models/MachinePackageUpdate.php:21",
+        "table": "machine_package_updates",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "security": "boolean"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachinePackageUpdate.php:31",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\MachinePolicy",
+        "file": "app/Models/MachinePolicy.php:30",
+        "table": "machine_policies",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id",
+            "workspace_id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "is_default": "boolean",
+            "discovery": "boolean",
+            "logs": "boolean",
+            "security_watch": "boolean",
+            "error_reports": "boolean",
+            "status_page_new": "boolean",
+            "applies_to": "array",
+            "position": "integer"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachinePolicy.php:76",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machines",
+                "type": "HasMany",
+                "declared_in": "app/Models/MachinePolicy.php:82",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_policy_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\MachineReadme",
+        "file": "app/Models/MachineReadme.php:25",
+        "table": "machine_readmes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "sections": "array",
+            "seen_by": "array",
+            "requested_at": "immutable_datetime",
+            "generated_at": "immutable_datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineReadme.php:45",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\MachineSample",
+        "file": "app/Models/MachineSample.php:25",
+        "table": "machine_samples",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\MachineSshAccess",
+        "file": "app/Models/MachineSshAccess.php:42",
+        "table": "machine_ssh_access",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "requested_at": "datetime",
+            "decided_at": "datetime",
+            "added_at": "datetime",
+            "expires_at": "datetime",
+            "removed_at": "datetime",
+            "external": "boolean"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "requested_at": "datetime",
+            "decided_at": "datetime",
+            "added_at": "datetime",
+            "expires_at": "datetime",
+            "removed_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineSshAccess.php:87",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineSshAccess.php:93",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineSshAccess.php:99",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "decidedBy",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineSshAccess.php:105",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "decided_by_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "removedBy",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineSshAccess.php:111",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "removed_by_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\MachineVulnerability",
+        "file": "app/Models/MachineVulnerability.php:28",
+        "table": "machine_vulnerabilities",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "packages": "array",
+            "detected_at": "datetime",
+            "resolved_at": "datetime",
+            "notified_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "detected_at": "datetime",
+            "resolved_at": "datetime",
+            "notified_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineVulnerability.php:43",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "vulnerability",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MachineVulnerability.php:49",
+                "related": "App\\Models\\Vulnerability",
+                "foreignKeyName": "vulnerability_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\MailFailure",
+        "file": "app/Models/MailFailure.php:14",
+        "table": "mail_failures",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "mailer",
+            "error"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\MaintenanceWindow",
+        "file": "app/Models/MaintenanceWindow.php:30",
+        "table": "maintenance_windows",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "starts_at": "datetime",
+            "ends_at": "datetime",
+            "started_at": "datetime",
+            "finished_at": "datetime",
+            "public": "boolean"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "starts_at": "datetime",
+            "ends_at": "datetime",
+            "started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MaintenanceWindow.php:54",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MaintenanceWindow.php:60",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "creator",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MaintenanceWindow.php:66",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "created_by",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\McpCallPack",
+        "file": "app/Models/McpCallPack.php:17",
+        "table": "mcp_call_packs",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "calls": "integer",
+            "amount": "integer",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpCallPack.php:29",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\McpOAuthClient",
+        "file": "app/Models/McpOAuthClient.php:20",
+        "table": "mcp_oauth_clients",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "redirect_uris": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "tokens",
+                "type": "HasMany",
+                "declared_in": "app/Models/McpOAuthClient.php:32",
+                "related": "App\\Models\\McpToken",
+                "foreignKeyName": "mcp_oauth_client_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "codes",
+                "type": "HasMany",
+                "declared_in": "app/Models/McpOAuthClient.php:38",
+                "related": "App\\Models\\McpOAuthCode",
+                "foreignKeyName": "mcp_oauth_client_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\McpOAuthCode",
+        "file": "app/Models/McpOAuthCode.php:28",
+        "table": "mcp_oauth_codes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "scopes": "array",
+            "expires_at": "datetime",
+            "used_at": "datetime",
+            "redirect_uri_sent": "boolean"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "expires_at": "datetime",
+            "used_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "client",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpOAuthCode.php:42",
+                "related": "App\\Models\\McpOAuthClient",
+                "foreignKeyName": "mcp_oauth_client_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpOAuthCode.php:48",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpOAuthCode.php:54",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\McpToken",
+        "file": "app/Models/McpToken.php:35",
+        "table": "mcp_tokens",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "token_hash",
+            "refresh_hash"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "scopes": "array",
+            "expires_at": "datetime",
+            "refresh_expires_at": "datetime",
+            "last_used_at": "datetime",
+            "revoked_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "expires_at": "datetime",
+            "refresh_expires_at": "datetime",
+            "last_used_at": "datetime",
+            "revoked_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpToken.php:65",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpToken.php:71",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "client",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpToken.php:77",
+                "related": "App\\Models\\McpOAuthClient",
+                "foreignKeyName": "mcp_oauth_client_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\McpToolCall",
+        "file": "app/Models/McpToolCall.php:23",
+        "table": "mcp_tool_calls",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "arguments": "array",
+            "ok": "boolean",
+            "created_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "token",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/McpToolCall.php:37",
+                "related": "App\\Models\\McpToken",
+                "foreignKeyName": "mcp_token_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Membership",
+        "file": "app/Models/Membership.php:21",
+        "table": "user_workspace",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "AsPivot"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\Monitor",
+        "file": "app/Models/Monitor.php:44",
+        "table": "monitors",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id",
+            "workspace_id",
+            "daily"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "paused": "boolean",
+            "alerts": "boolean",
+            "next_check_at": "datetime",
+            "last_checked_at": "datetime",
+            "status_changed_at": "datetime",
+            "ssl_expires_at": "datetime",
+            "ssl_checked_at": "datetime",
+            "ssl_alerted_at": "datetime",
+            "muted_until": "datetime",
+            "daily": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "next_check_at": "datetime",
+            "last_checked_at": "datetime",
+            "status_changed_at": "datetime",
+            "ssl_expires_at": "datetime",
+            "ssl_checked_at": "datetime",
+            "ssl_alerted_at": "datetime",
+            "muted_until": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Monitor.php:77",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Monitor.php:85",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "checks",
+                "type": "HasMany",
+                "declared_in": "app/Models/Monitor.php:93",
+                "related": "App\\Models\\MonitorCheck",
+                "foreignKeyName": "monitor_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "incidents",
+                "type": "HasMany",
+                "declared_in": "app/Models/Monitor.php:101",
+                "related": "App\\Models\\MonitorIncident",
+                "foreignKeyName": "monitor_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "openIncident",
+                "type": "HasOne",
+                "declared_in": "app/Models/Monitor.php:109",
+                "related": "App\\Models\\MonitorIncident",
+                "foreignKeyName": "monitor_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\MonitorCheck",
+        "file": "app/Models/MonitorCheck.php:17",
+        "table": "monitor_checks",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "checked_at": "datetime",
+            "ok": "boolean"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "checked_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\MonitorIncident",
+        "file": "app/Models/MonitorIncident.php:17",
+        "table": "monitor_incidents",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "started_at": "datetime",
+            "resolved_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "started_at": "datetime",
+            "resolved_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "monitor",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/MonitorIncident.php:34",
+                "related": "App\\Models\\Monitor",
+                "foreignKeyName": "monitor_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\PackageRollout",
+        "file": "app/Models/PackageRollout.php:30",
+        "table": "package_rollouts",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "packages": "array",
+            "allow_downgrade": "boolean",
+            "stop_on_failure": "boolean",
+            "scheduled_for": "datetime",
+            "started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "scheduled_for": "datetime",
+            "started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/PackageRollout.php:53",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "creator",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/PackageRollout.php:59",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "created_by",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "targets",
+                "type": "HasMany",
+                "declared_in": "app/Models/PackageRollout.php:65",
+                "related": "App\\Models\\PackageRolloutMachine",
+                "foreignKeyName": "package_rollout_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\PackageRolloutMachine",
+        "file": "app/Models/PackageRolloutMachine.php:26",
+        "table": "package_rollout_machines",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "installed": "array",
+            "started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "rollout",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/PackageRolloutMachine.php:42",
+                "related": "App\\Models\\PackageRollout",
+                "foreignKeyName": "package_rollout_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/PackageRolloutMachine.php:48",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\PanelUpdate",
+        "file": "app/Models/PanelUpdate.php:24",
+        "table": "panel_updates",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/PanelUpdate.php:42",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "requester",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/PanelUpdate.php:48",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "requested_by",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Project",
+        "file": "app/Models/Project.php:26",
+        "table": "projects",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "previews": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [
+            "booted() app/Models/Project.php:37",
+            "trait bootHasTags() app/Models/Concerns/HasTags.php:11"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "HasTags"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Project.php:50",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "nodes",
+                "type": "HasMany",
+                "declared_in": "app/Models/Project.php:56",
+                "related": "App\\Models\\ProjectNode",
+                "foreignKeyName": "project_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "environments",
+                "type": "HasMany",
+                "declared_in": "app/Models/Project.php:62",
+                "related": "App\\Models\\ProjectEnvironment",
+                "foreignKeyName": "project_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "links",
+                "type": "HasMany",
+                "declared_in": "app/Models/Project.php:74",
+                "related": "App\\Models\\ProjectLink",
+                "foreignKeyName": "project_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "members",
+                "type": "HasMany",
+                "declared_in": "app/Models/Project.php:80",
+                "related": "App\\Models\\ProjectMachine",
+                "foreignKeyName": "project_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "tags",
+                "type": "MorphToMany",
+                "declared_in": "app/Models/Concerns/HasTags.php:17",
+                "related": "App\\Models\\Tag",
+                "qualifiedForeignPivotKeyName": "taggables.taggable_id",
+                "qualifiedRelatedPivotKeyName": "taggables.tag_id",
+                "table": "taggables",
+                "morphType": "taggable_type"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ProjectEnvironment",
+        "file": "app/Models/ProjectEnvironment.php:28",
+        "table": "project_environments",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name",
+            "position",
+            "source_id",
+            "refresh"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "refreshed_at": "immutable_datetime",
+            "removing_at": "immutable_datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "project",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectEnvironment.php:38",
+                "related": "App\\Models\\Project",
+                "foreignKeyName": "project_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "source",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectEnvironment.php:44",
+                "related": "App\\Models\\ProjectEnvironment",
+                "foreignKeyName": "source_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "nodes",
+                "type": "HasMany",
+                "declared_in": "app/Models/ProjectEnvironment.php:50",
+                "related": "App\\Models\\ProjectNode",
+                "foreignKeyName": "environment_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ProjectLink",
+        "file": "app/Models/ProjectLink.php:25",
+        "table": "project_links",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "app_node_id",
+            "resource_node_id"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "env": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "project",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectLink.php:36",
+                "related": "App\\Models\\Project",
+                "foreignKeyName": "project_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "app",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectLink.php:42",
+                "related": "App\\Models\\ProjectNode",
+                "foreignKeyName": "app_node_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "resource",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectLink.php:48",
+                "related": "App\\Models\\ProjectNode",
+                "foreignKeyName": "resource_node_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ProjectMachine",
+        "file": "app/Models/ProjectMachine.php:23",
+        "table": "project_machines",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "project",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectMachine.php:28",
+                "related": "App\\Models\\Project",
+                "foreignKeyName": "project_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectMachine.php:34",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ProjectNode",
+        "file": "app/Models/ProjectNode.php:32",
+        "table": "project_nodes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "machine_id",
+            "environment_id",
+            "name",
+            "kind",
+            "template",
+            "origin_id"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "data_at": "immutable_datetime",
+            "removing_at": "immutable_datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "project",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectNode.php:37",
+                "related": "App\\Models\\Project",
+                "foreignKeyName": "project_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectNode.php:43",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "environment",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectNode.php:54",
+                "related": "App\\Models\\ProjectEnvironment",
+                "foreignKeyName": "environment_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "origin",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ProjectNode.php:60",
+                "related": "App\\Models\\ProjectNode",
+                "foreignKeyName": "origin_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\SavedView",
+        "file": "app/Models/SavedView.php:23",
+        "table": "saved_views",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "filters": "array",
+            "position": "integer"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/SavedView.php:39",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/SavedView.php:45",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ServiceGroup",
+        "file": "app/Models/ServiceGroup.php:23",
+        "table": "service_groups",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name",
+            "services"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "services": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ServiceGroup.php:34",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ServiceSample",
+        "file": "app/Models/ServiceSample.php:19",
+        "table": "service_samples",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\SlackMessage",
+        "file": "app/Models/SlackMessage.php:28",
+        "table": "slack_messages",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "payload": "array",
+            "notes": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "post",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/SlackMessage.php:60",
+                "related": "App\\Models\\ChatPost",
+                "foreignKeyName": "chat_post_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/SlackMessage.php:66",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\SocialAccount",
+        "file": "app/Models/SocialAccount.php:17",
+        "table": "social_accounts",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "provider",
+            "provider_id",
+            "email"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/SocialAccount.php:43",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\StatusIncident",
+        "file": "app/Models/StatusIncident.php:28",
+        "table": "status_incidents",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "started_at": "immutable_datetime",
+            "resolved_at": "immutable_datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/StatusIncident.php:47",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/StatusIncident.php:53",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "updates",
+                "type": "HasMany",
+                "declared_in": "app/Models/StatusIncident.php:59",
+                "related": "App\\Models\\StatusIncidentUpdate",
+                "foreignKeyName": "status_incident_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\StatusIncidentUpdate",
+        "file": "app/Models/StatusIncidentUpdate.php:19",
+        "table": "status_incident_updates",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "incident",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/StatusIncidentUpdate.php:24",
+                "related": "App\\Models\\StatusIncident",
+                "foreignKeyName": "status_incident_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\StatusPage",
+        "file": "app/Models/StatusPage.php:36",
+        "table": "status_pages",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id",
+            "machine_id",
+            "uptime"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "enabled": "boolean",
+            "public": "boolean",
+            "include_new": "boolean",
+            "show_uptime": "boolean",
+            "services": "array",
+            "uptime": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [
+            "booted() app/Models/StatusPage.php:46",
+            "trait bootHasStatusBranding() app/Models/Concerns/HasStatusBranding.php:18"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "HasStatusBranding"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "subscribers",
+                "type": "MorphMany",
+                "declared_in": "app/Models/StatusPage.php:75",
+                "related": "App\\Models\\StatusSubscriber",
+                "foreignKeyName": "subscribable_id",
+                "localKeyName": "id",
+                "morphType": "subscribable_type"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/StatusPage.php:81",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\StatusSubscriber",
+        "file": "app/Models/StatusSubscriber.php:21",
+        "table": "status_subscribers",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "token"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "confirmed_at": "immutable_datetime",
+            "confirm_sent_at": "immutable_datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "subscribable",
+                "type": "MorphTo",
+                "declared_in": "app/Models/StatusSubscriber.php:36",
+                "related": "App\\Models\\StatusSubscriber",
+                "foreignKeyName": "subscribable_id",
+                "ownerKeyName": null,
+                "morphType": "subscribable_type"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Tag",
+        "file": "app/Models/Tag.php:25",
+        "table": "tags",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Tag.php:30",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machines",
+                "type": "MorphToMany",
+                "declared_in": "app/Models/Tag.php:36",
+                "related": "App\\Models\\Machine",
+                "qualifiedForeignPivotKeyName": "taggables.tag_id",
+                "qualifiedRelatedPivotKeyName": "taggables.taggable_id",
+                "table": "taggables",
+                "morphType": "taggable_type"
+            },
+            {
+                "name": "projects",
+                "type": "MorphToMany",
+                "declared_in": "app/Models/Tag.php:42",
+                "related": "App\\Models\\Project",
+                "qualifiedForeignPivotKeyName": "taggables.tag_id",
+                "qualifiedRelatedPivotKeyName": "taggables.taggable_id",
+                "table": "taggables",
+                "morphType": "taggable_type"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\TailscaleChange",
+        "file": "app/Models/TailscaleChange.php:40",
+        "table": "tailscale_changes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "manual": "boolean",
+            "tags": "array",
+            "result": "array",
+            "key_expires_at": "datetime",
+            "step_started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "key_expires_at": "datetime",
+            "step_started_at": "datetime",
+            "finished_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/TailscaleChange.php:68",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/TailscaleChange.php:74",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/TailscaleChange.php:80",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\TailscaleDevice",
+        "file": "app/Models/TailscaleDevice.php:35",
+        "table": "tailscale_devices",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "addresses": "array",
+            "tags": "array",
+            "endpoints": "array",
+            "authorized": "boolean",
+            "external": "boolean",
+            "connected": "boolean",
+            "created_at_tailnet": "datetime",
+            "last_seen_at": "datetime",
+            "synced_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at_tailnet": "datetime",
+            "last_seen_at": "datetime",
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/TailscaleDevice.php:79",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/TailscaleDevice.php:85",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\TelegramBot",
+        "file": "app/Models/TelegramBot.php:30",
+        "table": "telegram_bots",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [
+            "secret",
+            "token_hash"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "secret": "encrypted",
+            "last_update_id": "integer",
+            "registered_at": "datetime"
+        },
+        "sensitive_casts": {
+            "secret": "encrypted"
+        },
+        "custom_casts": {
+            "registered_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/TelegramBot.php:50",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ThemeShare",
+        "file": "app/Models/ThemeShare.php:24",
+        "table": "theme_shares",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "token",
+            "name",
+            "css",
+            "user_id"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ThemeShare.php:27",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\TrafficRollup",
+        "file": "app/Models/TrafficRollup.php:34",
+        "table": "traffic_rollups",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "rolled": "boolean"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\User",
+        "file": "app/Models/User.php:53",
+        "table": "users",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name",
+            "email",
+            "password"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [
+            "password",
+            "two_factor_secret",
+            "two_factor_recovery_codes",
+            "remember_token",
+            "avatar_path"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "email_verified_at": "datetime",
+            "password_set_at": "datetime",
+            "password": "hashed",
+            "two_factor_confirmed_at": "datetime",
+            "early_access_at": "datetime",
+            "mcp_terms_accepted_at": "datetime",
+            "trial_used_at": "datetime",
+            "changelog_seen_at": "datetime",
+            "is_admin": "boolean",
+            "suspended_at": "datetime",
+            "signup_source": "array"
+        },
+        "sensitive_casts": {
+            "password": "hashed",
+            "two_factor_secret": "Fortify: Crypt::encrypt (PHP-serialized) outside casts",
+            "two_factor_recovery_codes": "Fortify: Crypt::encrypt(json) (PHP-serialized) outside casts"
+        },
+        "custom_casts": {
+            "email_verified_at": "datetime",
+            "password_set_at": "datetime",
+            "two_factor_confirmed_at": "datetime",
+            "early_access_at": "datetime",
+            "mcp_terms_accepted_at": "datetime",
+            "trial_used_at": "datetime",
+            "changelog_seen_at": "datetime",
+            "suspended_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "Authenticatable",
+            "Authorizable",
+            "CanResetPassword",
+            "MustVerifyEmail",
+            "HasFactory",
+            "Notifiable",
+            "PasskeyAuthenticatable",
+            "TwoFactorAuthenticatable",
+            "HasDatabaseNotifications",
+            "RoutesNotifications",
+            "PasskeyAuthenticatable"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspaces",
+                "type": "BelongsToMany",
+                "declared_in": "app/Models/User.php:89",
+                "related": "App\\Models\\Workspace",
+                "qualifiedForeignPivotKeyName": "user_workspace.user_id",
+                "qualifiedRelatedPivotKeyName": "user_workspace.workspace_id",
+                "table": "user_workspace"
+            },
+            {
+                "name": "ownedWorkspaces",
+                "type": "HasMany",
+                "declared_in": "app/Models/User.php:98",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "owner_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "socialAccounts",
+                "type": "HasMany",
+                "declared_in": "app/Models/User.php:104",
+                "related": "App\\Models\\SocialAccount",
+                "foreignKeyName": "user_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "staffNotes",
+                "type": "HasMany",
+                "declared_in": "app/Models/User.php:110",
+                "related": "App\\Models\\UserNote",
+                "foreignKeyName": "user_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "notifications",
+                "type": "MorphMany",
+                "declared_in": "vendor/laravel/framework/src/Illuminate/Notifications/HasDatabaseNotifications.php:12",
+                "untyped": true,
+                "related": "Illuminate\\Notifications\\DatabaseNotification",
+                "foreignKeyName": "notifiable_id",
+                "localKeyName": "id",
+                "morphType": "notifiable_type"
+            },
+            {
+                "name": "passkeys",
+                "type": "HasMany",
+                "declared_in": "vendor/laravel/passkeys/src/PasskeyAuthenticatable.php:24",
+                "related": "Laravel\\Passkeys\\Passkey",
+                "foreignKeyName": "user_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\UserNote",
+        "file": "app/Models/UserNote.php:20",
+        "table": "user_notes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/UserNote.php:27",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "author",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/UserNote.php:33",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "author_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Vulnerability",
+        "file": "app/Models/Vulnerability.php:35",
+        "table": "vulnerabilities",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "cvss": "float",
+            "epss": "float",
+            "exploited": "boolean",
+            "exploited_since": "date",
+            "ransomware": "boolean",
+            "published_at": "datetime",
+            "sources": "array",
+            "advisories": "array",
+            "references": "array",
+            "products": "array",
+            "nvd_checked_at": "datetime",
+            "epss_checked_at": "datetime",
+            "announced_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "published_at": "datetime",
+            "nvd_checked_at": "datetime",
+            "epss_checked_at": "datetime",
+            "announced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "findings",
+                "type": "HasMany",
+                "declared_in": "app/Models/Vulnerability.php:64",
+                "related": "App\\Models\\MachineVulnerability",
+                "foreignKeyName": "vulnerability_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "imageFindings",
+                "type": "HasMany",
+                "declared_in": "app/Models/Vulnerability.php:70",
+                "related": "App\\Models\\ImageVulnerability",
+                "foreignKeyName": "vulnerability_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Workflow",
+        "file": "app/Models/Workflow.php:31",
+        "table": "workflows",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id",
+            "workspace_id"
+        ],
+        "hidden": [
+            "webhook_token",
+            "webhook_hash"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "enabled": "boolean",
+            "internal": "boolean",
+            "graph": "App\\Casts\\WorkflowGraph",
+            "webhook_token": "encrypted",
+            "next_run_at": "datetime",
+            "last_run_at": "datetime"
+        },
+        "sensitive_casts": {
+            "webhook_token": "encrypted",
+            "graph": "App\\Casts\\WorkflowGraph (http node rules.url/body: \"encrypted:\" + Crypt::encryptString)"
+        },
+        "custom_casts": {
+            "graph": "App\\Casts\\WorkflowGraph",
+            "next_run_at": "datetime",
+            "last_run_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Workflow.php:56",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "runAs",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Workflow.php:64",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "run_as",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "runs",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workflow.php:72",
+                "related": "App\\Models\\WorkflowRun",
+                "foreignKeyName": "workflow_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkflowRun",
+        "file": "app/Models/WorkflowRun.php:28",
+        "table": "workflow_runs",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": false,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "trigger": "array",
+            "graph": "App\\Casts\\WorkflowGraph",
+            "steps": "array",
+            "frontier": "array",
+            "logs": "array",
+            "started_at": "datetime",
+            "finished_at": "datetime",
+            "wake_at": "datetime"
+        },
+        "sensitive_casts": {
+            "graph": "App\\Casts\\WorkflowGraph (http node rules.url/body: \"encrypted:\" + Crypt::encryptString)"
+        },
+        "custom_casts": {
+            "graph": "App\\Casts\\WorkflowGraph",
+            "started_at": "datetime",
+            "finished_at": "datetime",
+            "wake_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "CreditsWhoStartedIt"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workflow",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkflowRun.php:55",
+                "related": "App\\Models\\Workflow",
+                "foreignKeyName": "workflow_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkflowRun.php:63",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\Workspace",
+        "file": "app/Models/Workspace.php:90",
+        "table": "workspaces",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name",
+            "slug",
+            "plan",
+            "billing_interval",
+            "trial_ends_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [
+            "alert_telegram_token"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "plan": "App\\Enums\\Plan",
+            "billing_interval": "App\\Enums\\BillingInterval",
+            "trial_ends_at": "datetime",
+            "require_two_factor": "boolean",
+            "require_google_sign_in": "boolean",
+            "require_sso": "boolean",
+            "manual_plan_until": "datetime",
+            "plan_grace_until": "datetime",
+            "cloud_credit_used_at": "immutable_datetime",
+            "machine_limit_override": "integer",
+            "mcp_call_limit_override": "integer",
+            "alert_email": "boolean",
+            "alert_webhook_url": "encrypted",
+            "alert_telegram_token": "encrypted",
+            "alert_muted": "array",
+            "dismissed_issues": "array",
+            "code_repository": "array",
+            "welcome": "array",
+            "onboarded_at": "datetime",
+            "trial_plan": "App\\Enums\\Plan",
+            "trial_reminded_3d_at": "datetime",
+            "trial_reminded_1d_at": "datetime",
+            "trial_ended_emailed_at": "datetime",
+            "trial_emails_off_at": "datetime",
+            "trial_last_ends_at": "datetime",
+            "theme_published_at": "datetime"
+        },
+        "sensitive_casts": {
+            "alert_webhook_url": "encrypted",
+            "alert_telegram_token": "encrypted"
+        },
+        "custom_casts": {
+            "plan": "App\\Enums\\Plan",
+            "billing_interval": "App\\Enums\\BillingInterval",
+            "trial_ends_at": "datetime",
+            "manual_plan_until": "datetime",
+            "plan_grace_until": "datetime",
+            "onboarded_at": "datetime",
+            "trial_plan": "App\\Enums\\Plan",
+            "trial_reminded_3d_at": "datetime",
+            "trial_reminded_1d_at": "datetime",
+            "trial_ended_emailed_at": "datetime",
+            "trial_emails_off_at": "datetime",
+            "trial_last_ends_at": "datetime",
+            "theme_published_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/Workspace.php:139"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "HasFactory"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "owner",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/Workspace.php:157",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "owner_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "members",
+                "type": "BelongsToMany",
+                "declared_in": "app/Models/Workspace.php:163",
+                "related": "App\\Models\\User",
+                "qualifiedForeignPivotKeyName": "user_workspace.workspace_id",
+                "qualifiedRelatedPivotKeyName": "user_workspace.user_id",
+                "table": "user_workspace"
+            },
+            {
+                "name": "customRoles",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:172",
+                "related": "App\\Models\\WorkspaceCustomRole",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "emailDomains",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:219",
+                "related": "App\\Models\\WorkspaceEmailDomain",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "joinRequests",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:225",
+                "related": "App\\Models\\WorkspaceJoinRequest",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "monitors",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:253",
+                "related": "App\\Models\\Monitor",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "statusIncidents",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:259",
+                "related": "App\\Models\\StatusIncident",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "machines",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:267",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "projects",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:273",
+                "related": "App\\Models\\Project",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "tags",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:281",
+                "related": "App\\Models\\Tag",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "machinePolicies",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:289",
+                "related": "App\\Models\\MachinePolicy",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "githubInstallations",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:295",
+                "related": "App\\Models\\GitHubInstallation",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "containerRegistries",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:301",
+                "related": "App\\Models\\ContainerRegistry",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "integrations",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:307",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "backupDestinations",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:315",
+                "related": "App\\Models\\BackupDestination",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "invitations",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:321",
+                "related": "App\\Models\\WorkspaceInvitation",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "domains",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:457",
+                "related": "App\\Models\\WorkspaceDomain",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "fleetStatusPage",
+                "type": "HasOne",
+                "declared_in": "app/Models/Workspace.php:463",
+                "related": "App\\Models\\WorkspaceStatusPage",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "workflows",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:481",
+                "related": "App\\Models\\Workflow",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "countedMachines",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:525",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceAiKey",
+        "file": "app/Models/WorkspaceAiKey.php:22",
+        "table": "workspace_ai_keys",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "key"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "key": "encrypted",
+            "verified_at": "datetime"
+        },
+        "sensitive_casts": {
+            "key": "encrypted"
+        },
+        "custom_casts": {
+            "verified_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceAiKey.php:34",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceAiKey.php:40",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceAiModel",
+        "file": "app/Models/WorkspaceAiModel.php:22",
+        "table": "workspace_ai_models",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceAiModel.php:27",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceAiUsage",
+        "file": "app/Models/WorkspaceAiUsage.php:20",
+        "table": "workspace_ai_usage",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "requests": "integer",
+            "input_tokens": "integer",
+            "output_tokens": "integer"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": []
+    },
+    {
+        "class": "App\\Models\\WorkspaceCustomRole",
+        "file": "app/Models/WorkspaceCustomRole.php:21",
+        "table": "workspace_custom_roles",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "name",
+            "description",
+            "permissions"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "permissions": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceCustomRole.php:29",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceDomain",
+        "file": "app/Models/WorkspaceDomain.php:27",
+        "table": "workspace_domains",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "verification": "array",
+            "verified_at": "datetime",
+            "checked_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "verified_at": "datetime",
+            "checked_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceDomain.php:45",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceEmailDomain",
+        "file": "app/Models/WorkspaceEmailDomain.php:22",
+        "table": "workspace_email_domains",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "domain"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "verified_at": "datetime",
+            "checked_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "verified_at": "datetime",
+            "checked_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Models/WorkspaceEmailDomain.php:36"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceEmailDomain.php:44",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceInvitation",
+        "file": "app/Models/WorkspaceInvitation.php:31",
+        "table": "workspace_invitations",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "email",
+            "role",
+            "expires_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [
+            "token"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "role": "App\\Enums\\WorkspaceRole",
+            "expires_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "role": "App\\Enums\\WorkspaceRole",
+            "expires_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "HasFactory"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceInvitation.php:52",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "inviter",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceInvitation.php:60",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "invited_by",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceJoinRequest",
+        "file": "app/Models/WorkspaceJoinRequest.php:21",
+        "table": "workspace_join_requests",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "decided_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "decided_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceJoinRequest.php:37",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceJoinRequest.php:43",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceLogStore",
+        "file": "app/Models/WorkspaceLogStore.php:25",
+        "table": "workspace_log_stores",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "password"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "password": "encrypted",
+            "port": "integer",
+            "enabled": "boolean",
+            "prune": "boolean",
+            "last_ok_at": "datetime"
+        },
+        "sensitive_casts": {
+            "password": "encrypted"
+        },
+        "custom_casts": {
+            "last_ok_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceLogStore.php:45",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\WorkspaceStatusPage",
+        "file": "app/Models/WorkspaceStatusPage.php:35",
+        "table": "workspace_status_pages",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id",
+            "workspace_id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "enabled": "boolean",
+            "public": "boolean",
+            "show_uptime": "boolean",
+            "machines": "array",
+            "monitors": "array",
+            "tags": "array",
+            "layout": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [
+            "booted() app/Models/WorkspaceStatusPage.php:41",
+            "trait bootHasStatusBranding() app/Models/Concerns/HasStatusBranding.php:18"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection",
+            "HasStatusBranding"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "subscribers",
+                "type": "MorphMany",
+                "declared_in": "app/Models/WorkspaceStatusPage.php:64",
+                "related": "App\\Models\\StatusSubscriber",
+                "foreignKeyName": "subscribable_id",
+                "localKeyName": "id",
+                "morphType": "subscribable_type"
+            },
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/WorkspaceStatusPage.php:70",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    }
+]

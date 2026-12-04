@@ -1,0 +1,474 @@
+[
+    {
+        "class": "App\\Jobs\\AdvanceIntegrationOperation",
+        "file": "app/Jobs/AdvanceIntegrationOperation.php:13",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": 120,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $operationId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\AdvanceTailnetChange",
+        "file": "app/Jobs/AdvanceTailnetChange.php:13",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": 120,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $changeId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\ApplyMachinePolicy",
+        "file": "app/Jobs/ApplyMachinePolicy.php:12",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": null,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $machineId",
+            "?array $reported"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\CheckMachineUpdates",
+        "file": "app/Jobs/CheckMachineUpdates.php:12",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": null,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $machineId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\ClearMachineData",
+        "file": "app/Jobs/ClearMachineData.php:14",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 3,
+        "timeout": 1800,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $machineId",
+            "array $kinds",
+            "?int $userId",
+            "bool $rescan",
+            "array $services"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\DeleteLogLines",
+        "file": "app/Jobs/DeleteLogLines.php:13",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 3,
+        "timeout": 1800,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $workspaceId",
+            "array $machineIds",
+            "array $scope",
+            "int $upTo"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\DeliverIntegrationEvent",
+        "file": "app/Jobs/DeliverIntegrationEvent.php:12",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": 90,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $eventId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\DiagnoseFix",
+        "file": "app/Jobs/DiagnoseFix.php:12",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Queueable",
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "SerializesModels",
+            "InteractsWithTime",
+            "SerializesAndRestoresModelIdentifiers"
+        ],
+        "tries": 1,
+        "timeout": 150,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $fixId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\HandleSlackRequest",
+        "file": "app/Jobs/HandleSlackRequest.php:9",
+        "interfaces": [],
+        "queued": false,
+        "unique": false,
+        "traits": [
+            "Dispatchable"
+        ],
+        "tries": null,
+        "timeout": null,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "string $kind",
+            "array $data"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\OpenAgentPullRequest",
+        "file": "app/Jobs/OpenAgentPullRequest.php:9",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Queueable",
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "SerializesModels",
+            "InteractsWithTime",
+            "SerializesAndRestoresModelIdentifiers"
+        ],
+        "tries": 1,
+        "timeout": 300,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $runId",
+            "string $node",
+            "string $jobId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\PointCloudflareDomains",
+        "file": "app/Jobs/PointCloudflareDomains.php:18",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": 120,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $machineId",
+            "string $service",
+            "array $domains",
+            "?string $finishedJobId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\PushGrafanaMetrics",
+        "file": "app/Jobs/PushGrafanaMetrics.php:10",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Queueable",
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "SerializesModels",
+            "InteractsWithTime",
+            "SerializesAndRestoresModelIdentifiers"
+        ],
+        "tries": 1,
+        "timeout": 30,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $integrationId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\ReadImport",
+        "file": "app/Jobs/ReadImport.php:24",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": 300,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $importId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\RedeployImageApp",
+        "file": "app/Jobs/RedeployImageApp.php:17",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": 120,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $appId",
+            "string $tag"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\RunN8nWorkflow",
+        "file": "app/Jobs/RunN8nWorkflow.php:13",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Queueable",
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "SerializesModels",
+            "InteractsWithTime",
+            "SerializesAndRestoresModelIdentifiers"
+        ],
+        "tries": 1,
+        "timeout": 75,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $runId",
+            "string $node",
+            "string $url",
+            "string $method",
+            "string $name"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\SendNtfy",
+        "file": "app/Jobs/SendNtfy.php:11",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 3,
+        "timeout": null,
+        "backoff": [
+            10,
+            60
+        ],
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "string $title",
+            "string $message",
+            "?string $url",
+            "string $tag"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\SyncGitLabHooks",
+        "file": "app/Jobs/SyncGitLabHooks.php:11",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Queueable",
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "SerializesModels",
+            "InteractsWithTime",
+            "SerializesAndRestoresModelIdentifiers"
+        ],
+        "tries": 3,
+        "timeout": null,
+        "backoff": 60,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $workspaceId"
+        ]
+    },
+    {
+        "class": "App\\Jobs\\WriteMachineReadme",
+        "file": "app/Jobs/WriteMachineReadme.php:14",
+        "interfaces": [
+            "ShouldBeUnique",
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": true,
+        "traits": [
+            "Queueable",
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "SerializesModels",
+            "InteractsWithTime",
+            "SerializesAndRestoresModelIdentifiers"
+        ],
+        "tries": 1,
+        "timeout": 150,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": 300,
+        "has_middleware": false,
+        "constructor": [
+            "int $machineId",
+            "bool $force"
+        ]
+    }
+]

@@ -1,0 +1,5 @@
+# port/oracle/probes/redis_interop.sh, 2026-12-04, redis:7-alpine with requirepass, phpredis in the oracle
+php write:  {"written":true,"size":1}
+node write: {"written":true}
+node read:  {"string":"from php","number":42,"array":{"name":"web-01","ports":[80,443],"ok":true},"php_lock_taken":true,"php_lock_released":true,"popped":{"name":"App\\Jobs\\SendNtfy","attempts":1}}
+php read:   {"string":"from node","number":"9","incremented":10,"array":{"name":"db-01","ports":[5432],"ok":false},"digits":"007","node_lock_taken":true,"node_lock_released":true,"queue_size":1,"queued_job":"App\\Jobs\\SendNtfy"}

@@ -1,0 +1,408 @@
+{
+    "totp": [
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 0,
+            "code": "282760"
+        },
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 1,
+            "code": "996554"
+        },
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 59,
+            "code": "663767"
+        },
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 37037036,
+            "code": "071271"
+        },
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 56666666,
+            "code": "324550"
+        },
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 59999999,
+            "code": "292210"
+        },
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 66666666,
+            "code": "890699"
+        },
+        {
+            "secret": "JBSWY3DPEHPK3PXP",
+            "counter": 56666666,
+            "code": "324550"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 0,
+            "code": "282760"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 1,
+            "code": "996554"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 59,
+            "code": "663767"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 37037036,
+            "code": "071271"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 56666666,
+            "code": "324550"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 59999999,
+            "code": "292210"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 66666666,
+            "code": "890699"
+        },
+        {
+            "secret": "jbswy3dpehpk3pxp",
+            "counter": 56666666,
+            "code": "324550"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 0,
+            "code": "755224"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 1,
+            "code": "287082"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 59,
+            "code": "083773"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 37037036,
+            "code": "081804"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 56666666,
+            "code": "921300"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 59999999,
+            "code": "385088"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 66666666,
+            "code": "279037"
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "counter": 56666666,
+            "code": "921300"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 0,
+            "code": "884925"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 1,
+            "code": "937005"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 59,
+            "code": "039079"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 37037036,
+            "code": "685282"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 56666666,
+            "code": "414346"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 59999999,
+            "code": "145832"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 66666666,
+            "code": "215087"
+        },
+        {
+            "secret": "Q3W7ZK2XLMNA4P5RTY6UVBCD7EFGHIJK",
+            "counter": 56666666,
+            "code": "414346"
+        }
+    ],
+    "verifyKeyNewer": [
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "713364",
+            "old": null,
+            "timestamp": 56666666,
+            "offset": -2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "713364",
+            "old": 56666664,
+            "timestamp": 56666666,
+            "offset": -2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "713364",
+            "old": 56666665,
+            "timestamp": 56666666,
+            "offset": -2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "713364",
+            "old": 56666666,
+            "timestamp": 56666666,
+            "offset": -2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "713364",
+            "old": 56666667,
+            "timestamp": 56666666,
+            "offset": -2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "276857",
+            "old": null,
+            "timestamp": 56666666,
+            "offset": -1,
+            "result": true
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "276857",
+            "old": 56666664,
+            "timestamp": 56666666,
+            "offset": -1,
+            "result": 56666665
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "276857",
+            "old": 56666665,
+            "timestamp": 56666666,
+            "offset": -1,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "276857",
+            "old": 56666666,
+            "timestamp": 56666666,
+            "offset": -1,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "276857",
+            "old": 56666667,
+            "timestamp": 56666666,
+            "offset": -1,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "921300",
+            "old": null,
+            "timestamp": 56666666,
+            "offset": 0,
+            "result": true
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "921300",
+            "old": 56666664,
+            "timestamp": 56666666,
+            "offset": 0,
+            "result": 56666666
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "921300",
+            "old": 56666665,
+            "timestamp": 56666666,
+            "offset": 0,
+            "result": 56666666
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "921300",
+            "old": 56666666,
+            "timestamp": 56666666,
+            "offset": 0,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "921300",
+            "old": 56666667,
+            "timestamp": 56666666,
+            "offset": 0,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "732303",
+            "old": null,
+            "timestamp": 56666666,
+            "offset": 1,
+            "result": true
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "732303",
+            "old": 56666664,
+            "timestamp": 56666666,
+            "offset": 1,
+            "result": 56666667
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "732303",
+            "old": 56666665,
+            "timestamp": 56666666,
+            "offset": 1,
+            "result": 56666667
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "732303",
+            "old": 56666666,
+            "timestamp": 56666666,
+            "offset": 1,
+            "result": 56666667
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "732303",
+            "old": 56666667,
+            "timestamp": 56666666,
+            "offset": 1,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "136087",
+            "old": null,
+            "timestamp": 56666666,
+            "offset": 2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "136087",
+            "old": 56666664,
+            "timestamp": 56666666,
+            "offset": 2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "136087",
+            "old": 56666665,
+            "timestamp": 56666666,
+            "offset": 2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "136087",
+            "old": 56666666,
+            "timestamp": 56666666,
+            "offset": 2,
+            "result": false
+        },
+        {
+            "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            "code": "136087",
+            "old": 56666667,
+            "timestamp": 56666666,
+            "offset": 2,
+            "result": false
+        }
+    ],
+    "errors": [
+        {
+            "secret": "secret",
+            "error": "SecretKeyTooShortException",
+            "message": "Secret key is too short. Must be at least 16 base32 characters"
+        },
+        {
+            "secret": "SECRETSE",
+            "error": "SecretKeyTooShortException",
+            "message": "Secret key is too short. Must be at least 16 base32 characters"
+        },
+        {
+            "secret": "ABCDEFGHABCDEFGHABCDEFGH",
+            "error": "IncompatibleWithGoogleAuthenticatorException",
+            "message": "This secret key is not compatible with Google Authenticator."
+        },
+        {
+            "secret": "ABCDEFGHABCDEFG1",
+            "error": "InvalidCharactersException",
+            "message": "Invalid characters in the base32 string."
+        },
+        {
+            "secret": "ABCDEFGH",
+            "error": "SecretKeyTooShortException",
+            "message": "Secret key is too short. Must be at least 16 base32 characters"
+        }
+    ],
+    "qrCodeUrl": [
+        {
+            "company": "ServerOS",
+            "holder": "a+b@example.com",
+            "secret": "JBSWY3DPEHPK3PXP",
+            "url": "otpauth://totp/ServerOS:a%2Bb%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=ServerOS&algorithm=SHA1&digits=6&period=30"
+        },
+        {
+            "company": "Server OS & Co",
+            "holder": "josé ñ@ex.com",
+            "secret": "ABC",
+            "url": "otpauth://totp/Server%20OS%20%26%20Co:jos%C3%A9%20%C3%B1%40ex.com?secret=ABC&issuer=Server%20OS%20%26%20Co&algorithm=SHA1&digits=6&period=30"
+        }
+    ],
+    "generatedExample": "J34GCKDU2SR3GB2KLOCQYUMWHHXWWPKX"
+}

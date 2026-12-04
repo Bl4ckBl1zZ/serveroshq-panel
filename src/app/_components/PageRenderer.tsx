@@ -1,0 +1,59 @@
+'use client';
+
+/**
+ * Mounts the Inertia app (@inertiajs/react) on the page the kernel resolved
+ * for this request. From here on, navigation is Inertia's: visits, form posts
+ * and partial reloads talk to the kernel through /dispatch with X-Inertia, as
+ * the Vue app did. The App Router only renders the first page of a load.
+ */
+import { App } from '@inertiajs/react';
+import { use } from 'react';
+import type { InertiaPage } from '@/server/http/inertia';
+import { boot } from '@/ui/app/boot';
+import { setClientEnv, type ClientEnv } from '@/ui/lib/clientEnv';
+import { I18nProvider, LanguageScope } from '@/ui/lib/i18n';
+import { setCurrentPage } from '@/ui/lib/inertia';
+import { configureRoutes } from '@/ui/lib/route';
+import { defaultLayout } from '@/ui/layouts/pickLayout';
+import { loadPage } from '@/ui/pages/resolve';
+
+export interface RouteSettings {
+    edition: 'cloud' | 'self-hosted';
+    appDomain: string;
+    dashboardHost: string;
+}
+
+export function PageRenderer({ page, routing, clientEnv }: { page: InertiaPage; routing: RouteSettings; clientEnv?: ClientEnv }) {
+    setCurrentPage(page);
+    if (clientEnv) setClientEnv(clientEnv);
+    configureRoutes({ ...routing, origin: typeof window === 'undefined' ? originOf(page) : window.location.origin });
+    const component = use(loadPage(page.component));
+    const locale = typeof page.props.locale === 'string' ? page.props.locale : 'en';
+
+    // Before <App> renders: router.init() fires the first `navigate`/`flash`
+    // events, and app.ts registered its listeners before that.
+    if (typeof window !== 'undefined') boot(page.props);
+
+    return (
+        <I18nProvider locale={locale}>
+            <LanguageScope>
+                <App
+                    // Inertia types its page loosely; ours carries the same fields.
+                    initialPage={page as never}
+                    initialComponent={component}
+                    resolveComponent={(name: string) => loadPage(name)}
+                    defaultLayout={defaultLayout as never}
+                />
+            </LanguageScope>
+        </I18nProvider>
+    );
+}
+
+function originOf(page: InertiaPage): string {
+    const appUrl = typeof page.props.appUrl === 'string' ? page.props.appUrl : '';
+    try {
+        return new URL(appUrl).origin;
+    } catch {
+        return '';
+    }
+}

@@ -1,0 +1,158 @@
+{
+    "event_classes": [
+        {
+            "class": "App\\Events\\DeployQueued",
+            "file": "app/Events/DeployQueued.php:8",
+            "broadcasts": false
+        },
+        {
+            "class": "App\\Events\\EmailUnsubscribed",
+            "file": "app/Events/EmailUnsubscribed.php:5",
+            "broadcasts": false
+        },
+        {
+            "class": "App\\Events\\WorkspaceCreated",
+            "file": "app/Events/WorkspaceCreated.php:8",
+            "broadcasts": false
+        }
+    ],
+    "listener_classes": [
+        {
+            "class": "App\\Listeners\\PointDomainsAtCloudflare",
+            "file": "app/Listeners/PointDomainsAtCloudflare.php:14",
+            "queued": false,
+            "handles": [
+                "handle(App\\Events\\DeployQueued)"
+            ]
+        },
+        {
+            "class": "App\\Listeners\\RecordAccountEvents",
+            "file": "app/Listeners/RecordAccountEvents.php:29",
+            "queued": false,
+            "handles": []
+        },
+        {
+            "class": "App\\Listeners\\SignOutOtherSessions",
+            "file": "app/Listeners/SignOutOtherSessions.php:13",
+            "queued": false,
+            "handles": [
+                "handle(Laravel\\Fortify\\Events\\TwoFactorAuthenticationConfirmed)"
+            ]
+        }
+    ],
+    "registered_listeners": [
+        {
+            "event": "App\\Events\\DeployQueued",
+            "listeners": [
+                "App\\Listeners\\PointDomainsAtCloudflare@handle"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\CurrentDeviceLogout",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@logout",
+                "Closure app/Providers/AppServiceProvider.php:119 (App\\Providers\\AppServiceProvider)"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\Failed",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@failed"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\Login",
+            "listeners": [
+                "Closure app/Providers/AppServiceProvider.php:103 (App\\Providers\\AppServiceProvider)",
+                "App\\Listeners\\RecordAccountEvents@login"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\Logout",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@logout",
+                "Closure app/Providers/AppServiceProvider.php:119 (App\\Providers\\AppServiceProvider)",
+                "Closure vendor/laravel/pulse/src/PulseServiceProvider.php:131 (Laravel\\Pulse\\PulseServiceProvider)"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\PasswordReset",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@passwordReset"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\PasswordResetLinkSent",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@resetLinkSent"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\Registered",
+            "listeners": [
+                "Illuminate\\Auth\\Listeners\\SendEmailVerificationNotification"
+            ]
+        },
+        {
+            "event": "Illuminate\\Auth\\Events\\Verified",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@verified"
+            ]
+        },
+        {
+            "event": "Illuminate\\Mail\\Events\\MessageSent",
+            "listeners": [
+                "Closure app/Providers/AppServiceProvider.php:101 (App\\Providers\\AppServiceProvider)"
+            ]
+        },
+        {
+            "event": "Laravel\\Fortify\\Events\\RecoveryCodesGenerated",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@recoveryCodes"
+            ]
+        },
+        {
+            "event": "Laravel\\Fortify\\Events\\TwoFactorAuthenticationChallenged",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@challenged"
+            ]
+        },
+        {
+            "event": "Laravel\\Fortify\\Events\\TwoFactorAuthenticationConfirmed",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@twoFactorOn",
+                "App\\Listeners\\SignOutOtherSessions@handle"
+            ]
+        },
+        {
+            "event": "Laravel\\Fortify\\Events\\TwoFactorAuthenticationDisabled",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@twoFactorOff"
+            ]
+        },
+        {
+            "event": "Laravel\\Fortify\\Events\\TwoFactorAuthenticationFailed",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@wrongCode"
+            ]
+        },
+        {
+            "event": "Laravel\\Passkeys\\Events\\PasskeyDeleted",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@passkeyRemoved"
+            ]
+        },
+        {
+            "event": "Laravel\\Passkeys\\Events\\PasskeyRegistered",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@passkeyAdded"
+            ]
+        },
+        {
+            "event": "Laravel\\Passkeys\\Events\\PasskeyVerified",
+            "listeners": [
+                "App\\Listeners\\RecordAccountEvents@passkeyVerified"
+            ]
+        }
+    ]
+}

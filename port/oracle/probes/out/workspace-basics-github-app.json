@@ -1,0 +1,8 @@
+{
+    "firstOwner": true,
+    "secondOwner": false,
+    "adminOwner": true,
+    "notOwner": false,
+    "guest": false,
+    "cloud": false
+}

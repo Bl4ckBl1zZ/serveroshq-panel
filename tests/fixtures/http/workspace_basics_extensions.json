@@ -1,0 +1,120 @@
+{
+    "nav": [
+        {
+            "key": "ledger",
+            "label": "Ledger",
+            "icon": "book",
+            "path": "ledger",
+            "group": "manage",
+            "components": [
+                "ledger/Index"
+            ],
+            "after": "machines",
+            "before": null
+        }
+    ],
+    "settings": [
+        {
+            "key": "sso",
+            "label": "Single sign-on",
+            "description": "Sign in with your IdP",
+            "icon": "key",
+            "path": "settings/sso",
+            "group": "workspace",
+            "component": "settings/Sso",
+            "keywords": "saml",
+            "sections": [
+                {
+                    "label": "Domains",
+                    "anchor": "domains",
+                    "keywords": ""
+                }
+            ]
+        }
+    ],
+    "upgrade": {
+        "href": "/acme/settings/general",
+        "label": "Billing"
+    },
+    "adminNavAdmin": [
+        {
+            "key": "growth",
+            "items": [
+                {
+                    "key": "leads",
+                    "label": "Leads",
+                    "icon": "user",
+                    "href": "/admin/leads",
+                    "components": [],
+                    "badge": null,
+                    "external": false
+                },
+                {
+                    "key": "sales",
+                    "label": "Sales",
+                    "icon": "chart",
+                    "href": "/admin/sales",
+                    "components": [],
+                    "badge": null,
+                    "external": false
+                },
+                {
+                    "key": "notes",
+                    "label": "Notes",
+                    "icon": "note",
+                    "href": "/admin/notes",
+                    "components": [],
+                    "badge": null,
+                    "external": false
+                },
+                {
+                    "key": "deals",
+                    "label": "Deals",
+                    "icon": "coins",
+                    "href": "/admin/deals",
+                    "components": [],
+                    "badge": null,
+                    "external": false
+                },
+                {
+                    "key": "lost",
+                    "label": "Lost",
+                    "icon": "x",
+                    "href": "/admin/lost",
+                    "components": [],
+                    "badge": null,
+                    "external": false
+                }
+            ]
+        },
+        {
+            "key": "tools",
+            "items": [
+                {
+                    "key": "status",
+                    "label": "Status",
+                    "icon": "wrench",
+                    "href": "https://status.example",
+                    "components": [],
+                    "badge": "new",
+                    "external": true
+                }
+            ]
+        }
+    ],
+    "adminNavGuest": [],
+    "visits": [
+        {
+            "workspace_id": 1,
+            "user_id": 1,
+            "day": "2026-12-03",
+            "source": "panel"
+        },
+        {
+            "workspace_id": 1,
+            "user_id": 2,
+            "day": "2026-12-03",
+            "source": "panel"
+        }
+    ]
+}

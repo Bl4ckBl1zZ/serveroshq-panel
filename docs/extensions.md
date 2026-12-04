@@ -1,261 +1,169 @@
 # Extending the panel from a package
 
-The panel can be extended by Laravel packages installed under `vendor/serveroshq/`, without the panel knowing about them. The paid features work this way: `serveroshq/panel-ee` is in the official self-hosted image (`ghcr.io/serveroshq/panel`), where it stays off until a workspace adds a license key. serveros.com adds what only the hosted service needs, like billing and its website, with a package of its own.
+The panel can be extended by npm packages, without the panel knowing about them. The paid features work this way: `@serveroshq/panel-ee` is in the official self-hosted image (`ghcr.io/serveroshq/panel`), where it stays off until a workspace adds a license key. serveros.com adds what only the hosted service needs, like billing and its website, with a package of its own.
 
-The panel never refers to a package. Each one registers itself from its service provider through `App\Support\Extensions\Extensions`, and everything below works the same for yours.
+The panel never refers to a package. Each one registers itself through the extensions seam (`src/server/support/Extensions`), and everything below works the same for yours.
 
-## What a workspace may use
+## How a package plugs in
 
-Ask the workspace, never the plan: `$workspace->hasFeature(Feature::Sso)`, `$workspace->limitOf(Limit::Machines)`, `$workspace->isActive()`. `App\Support\Entitlements` answers from the plan on serveros.com (`SERVEROS_EDITION=cloud`) and from the edition on a self-hosted install (`SERVEROS_EDITION=self-hosted`).
+A package has two entries, one for the server and one for the browser, and the panel imports each from a list:
 
-On a self-hosted install with panel-ee, a workspace's ServerOS Business license adds to the free edition: panel-ee puts its `LicenseEntitlements` in front of `SelfHostedEntitlements` (with `$app->extend`), adding the key's features and machine allowance. Keys are signed by serveros.com's license server and checked offline.
+| List                     | Imported by                                                           | The package's entry does                                                                                     |
+| ------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `src/server/packages.ts` | The web server, the worker, the console and `npm run migrate`, once per process at boot | `onExtensionsBoot((extensions) => ...)` for what's below, and `app.singleton(...)` for the parts it replaces |
+| `src/ui/packages.ts`     | `@/ui/extensions`, before any page, layout or component reads it      | `registerPackage(...)` from `@/ui/packageRegistry`: its pages, slot parts and other UI modules               |
 
-## Routes
+```ts
+// src/server/packages.ts
+import '@serveroshq/acme/server';
 
-```php
-use App\Support\Extensions\Extensions;
+// src/ui/packages.ts
+import '@serveroshq/acme/ui';
+```
 
-$this->app->make(Extensions::class)->routes(Extensions::WORKSPACE, function () {
-    Route::get('settings/sso', [SsoController::class, 'show'])->name('workspace.settings.sso');
+The server entry:
+
+```ts
+import { onExtensionsBoot, Extensions } from '@/server/support/Extensions/Extensions';
+import { app } from '@/server/laravel/container';
+
+onExtensionsBoot((extensions) => {
+    extensions.routes(Extensions.WORKSPACE, (r) => r.get('ledger', ledgerHandler).name('workspace.ledger'));
+    extensions.addNavItem(/* ... */);
+});
+app.singleton('billing', () => new LedgerBilling());
+```
+
+`onExtensionsBoot` runs on every new Extensions singleton (tests make a fresh one each case), so register there rather than at import time. The server code is built into one module graph (`scripts/build-server.mjs`), so a package's server entry is bundled with it and sees the same models and singletons as the panel.
+
+The UI entry:
+
+```ts
+import { registerPackage } from '@/ui/packageRegistry';
+import * as Banner from './slots/auth/Login/notices/Banner';
+
+registerPackage('serveroshq/acme', {
+    modules: {
+        'resources/js/slots/auth/Login/notices/Banner.tsx': Banner,
+    },
+    pages: {
+        'resources/js/pages/workspace/Ledger.tsx': () => import('./pages/workspace/Ledger'),
+    },
 });
 ```
 
-| Slot                     | Loaded                                                                              | You get                                                                                                                                                                    |
-| ------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Extensions::WORKSPACE`  | Inside the workspace group in `routes/web.php` (`<dashboard host>/{workspace}/...`) | Its middleware (signed in, verified, can view the workspace, SSO, two-factor and so on) and the `{workspace}` binding. Name routes `workspace.*`.                          |
-| `Extensions::SIGN_IN`    | With the panel's own sign-in routes in `routes/web.php`                             | Every host, with the `web` middleware group, ahead of the docs, feedback and workspace hosts (panel-ee's `sso/*`).                                                         |
-| `Extensions::WEB`        | At the end of `routes/web.php`                                                      | The main domain, with the `web` middleware group.                                                                                                                          |
-| `Extensions::API`        | At the end of `routes/api.php`                                                      | The `api` prefix and middleware group. Add `AuthenticateApiKey` yourself for the public API.                                                                               |
-| `Extensions::ADMIN`      | At the end of the admin group in `routes/web.php`                                   | Prefix `admin`, names `admin.*`, signed in, verified and `can:viewAdmin`.                                                                                                  |
-| `Extensions::MCP`        | In `routes/mcp.php`, ahead of the workspace MCP routes                              | The `api` group and `McpCors`, every host (a package's own OAuth metadata, or an MCP server on its own subdomain, like `docs.`).                                           |
-| `Extensions::SUBDOMAINS` | In `routes/web.php`, ahead of everything else                                       | The `web` middleware group. For sites on their own subdomain (`Route::domain('docs.'.config('app.domain'))`), so an old workspace subdomain redirect never takes the name. |
+Paths are the package's own (`resources/js/...`), so a package keeps the layout it had: pages under `pages/`, slot parts under `slots/{name}/`, and the other kinds below.
 
-Workspaces live at `https://<dashboard host>/<slug>/...` (`App\Support\Workspaces\Dashboard`): `cloud.<APP_DOMAIN>` on serveros.com, `APP_DOMAIN` when self-hosted, or `DASHBOARD_DOMAIN`. Build their links with `route('workspace.*', $workspace)` or `$workspace->url('/path')`, never from `host()`, so a workspace on its own domain gets links there. A static first path segment of a non-workspace route on the dashboard host has to be in `WorkspaceSlugs::RESERVED` (`ReservedSlugsTest` fails otherwise). In Vue, use Wayfinder with `onWorkspace()`, or `workspacePath('/path')` from `@/lib/workspaceRoute`.
+## What a workspace may use
+
+Ask the workspace, never the plan: `workspace.hasFeature(Feature.Sso)`, `workspace.limitOf(Limit.Machines)`, `workspace.isActive()`. The `entitlements` binding answers from the plan on serveros.com (`SERVEROS_EDITION=cloud`) and from the edition on a self-hosted install (`SERVEROS_EDITION=self-hosted`).
+
+On a self-hosted install with panel-ee, a workspace's ServerOS Business license adds to the free edition: panel-ee binds its own `entitlements` in front of `SelfHostedEntitlements`, adding the key's features and machine allowance. Keys are signed by serveros.com's license server and checked offline.
+
+## Routes
+
+```ts
+extensions.routes(Extensions.WORKSPACE, (r) => {
+    r.get('settings/sso', SsoController.show).name('workspace.settings.sso');
+});
+```
+
+| Slot                    | Loaded                                                 | You get                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Extensions.WORKSPACE`  | Inside the workspace group (`<dashboard host>/{workspace}/...`) | Its middleware (signed in, verified, can view the workspace, SSO, two-factor and so on) and the `{workspace}` binding. Name routes `workspace.*`. |
+| `Extensions.SIGN_IN`    | With the panel's own sign-in routes                    | Every host, with the `web` middleware group, ahead of the docs, feedback and workspace hosts (panel-ee's `sso/*`).                            |
+| `Extensions.WEB`        | At the end of the web routes                           | The main domain, with the `web` middleware group.                                                                                             |
+| `Extensions.API`        | At the end of the API routes                           | The `api` prefix and middleware group. Add API key authentication yourself for the public API.                                                |
+| `Extensions.ADMIN`      | At the end of the admin group                          | Prefix `admin`, names `admin.*`, signed in, verified and `can:viewAdmin`.                                                                     |
+| `Extensions.MCP`        | Ahead of the workspace MCP routes                      | The `api` group and MCP CORS, every host (a package's own OAuth metadata, or an MCP server on its own subdomain, like `docs.`).                |
+| `Extensions.SUBDOMAINS` | Ahead of everything else                               | The `web` middleware group. For sites on their own subdomain (`r.domain('docs.' + config('app.domain'))`).                                    |
+
+A handler takes the request and the route's parameters and returns a response, like the panel's own controllers in `src/server/http/controllers`.
+
+Workspaces live at `https://<dashboard host>/<slug>/...` (`src/server/support/Workspaces/Dashboard.ts`): `cloud.<APP_DOMAIN>` on serveros.com, `APP_DOMAIN` when self-hosted, or `DASHBOARD_DOMAIN`. Build their links with `route('workspace.*', workspace)` or `workspace.url('/path')`, never from the request's host, so a workspace on its own domain gets links there. A static first path segment of a non-workspace route on the dashboard host has to be in `WorkspaceSlugs.RESERVED` (the reserved slugs test fails otherwise). In the browser, use `workspacePath('/path')` or `onWorkspace()` from `@/ui/lib/workspaceRoute`.
 
 On a workspace's own domain, account pages (profile, security, accepting an invitation) open on our domain instead, so a session there never changes the account. Name a package's account routes the same way:
 
-```php
-$extensions->addAccountRoutes(['referrals.apply']);
+```ts
+extensions.addAccountRoutes(['referrals.apply']);
 ```
-
-Register from the provider's `boot()`: the route files load after every provider has booted. Not from `register()`: package providers register before the panel's AppServiceProvider makes Extensions a singleton, so what they add there is lost. Use controllers, not closures, so `route:cache` keeps working.
 
 ## Pages
 
-Put Vue pages in the package's `resources/js/pages/`, named like the panel's own: `resources/js/pages/workspace/settings/Sso.vue` renders as `workspace/settings/Sso` and gets the same layout a page of that name gets in the panel. The panel's page lookup (`resources/js/lib/pages.ts`) looks in `vendor/serveroshq/*` as well as the panel. If a package and the panel both have a page, the panel's wins.
+A package's pages are React components registered under `pages` (above), named like the panel's own: `resources/js/pages/workspace/settings/Sso.tsx` renders as `workspace/settings/Sso` and gets the same layout a page of that name gets in the panel. The page lookup (`src/ui/pages/resolve.tsx`) asks the packages after the panel; if both have a page, the panel's wins.
 
-Import panel code with `@/` as usual, and the package's own files with relative paths. Tailwind scans `vendor/serveroshq/*/resources/js`, and the Vite dev server may serve packages Composer linked from a folder next to the panel. `npm run types:check` checks packages' Vue pages with the panel's `tsconfig.json` and their React code (`resources/js/marketing`) with `tsconfig.react.json`.
+Import panel code with `@/ui/...` and the package's own files with relative paths. Tailwind needs to see the package's classes: add an `@source` line for it to `src/ui/styles/app.css`.
 
 ## A website
 
-The panel has no website of its own: `/` opens on the dashboard (or on signing in, or on making an install's first account, `App\Support\Edition::home`), with or without packages. A package can bring site pages on other paths and subdomains, a React app with its own Inertia root, and the panel builds and serves them:
+The panel has no website of its own: `/` opens on the dashboard (or on signing in, or on making an install's first account), with or without packages. A package can bring site pages on other paths and subdomains, with their own root view:
 
-- **Its pages and root view:** `$extensions->setMarketingSite(new MarketingSite(rootView: 'saas::marketing', routes: ['docs.*', 'feedback.*', ...]))`. Pages on those routes (`routeIs` patterns) render in that Blade view with their own asset version (so going between the panel and the site is a full page load), and only they go to the SSR server, in English. The error page on the main domain and its `docs.` and `feedback.` subdomains uses the view too.
-- **Its app:** `resources/js/marketing/app.tsx` (the browser) and `resources/js/marketing/ssr.tsx` (the SSR bundle, `npm run build:ssr`). `vite.config.ts` finds them in `vendor/serveroshq/*` and adds them as entries; without them there's no React entry and no SSR bundle. The site looks up its own pages; the Blade view loads `resources/css/app.css`, the app, and `Extensions::pageEntry($component, 'marketing/pages', 'tsx')`.
-- **Its styles:** `resources/css/app.css` has `@package-css 'file.css';` rules, each where the styles belong among the panel's. The build turns each into an import of the package's `resources/css/file.css` when one has it, or drops it (`packageStyles()` in `vite.config.ts`, ahead of Tailwind). It isn't an `@import` so that tools reading `app.css` on their own (the formatter's class sorting) don't stop at a missing file. Add a rule there when a package needs one.
-- **Its public files:** a package's `public/` folder (images, `install.sh`, `robots.txt` and the like) is copied into the panel's `public/` at the same paths when Vite builds or the dev server starts, with a `.gitignore` in each folder they land in, so they stay out of the panel's git status. A file the copy would overwrite must not be one the panel tracks. The panel answers `/install.sh` and `/robots.txt` from routes, and a web server serves a file in `public/` before it asks the panel, so a package's copy of either wins.
-- **Its fonts:** a package's `resources/fonts/web/fonts.json` names the families it brings, `{"JetBrains Mono": {"weights": [400, 500], "preload": [500]}}`, with their files beside it (`jetbrains-mono-400.woff2`). `vite.config.ts` adds them after the panel's own, so its root view can list them in `@fonts` and a build without the package has only the panel's.
-- **Its icons:** `node scripts/solar-icons.mjs` also writes the site's `lib/solarIcons.tsx` and `lib/docIcons.tsx` into the package that has `resources/js/marketing/lib`, and the build splits the site's icon imports one module per icon, as it does the panel's.
-
-A package's write routes in a workspace, account settings or `/admin` say whether they're audited (`#[Audited]` or `#[NotAudited('why')]`) like the panel's: the audit coverage test checks `ServerOS\` controllers too.
+- **Its pages and root view:** `extensions.setMarketingSite(new MarketingSite({ rootView: 'marketing', routes: ['docs.*', 'feedback.*'] }))`. Pages on those routes (`routeIs` patterns) render in that root view, the whole document, registered from the UI entry as `rootViews: { marketing: MarketingDocument }`. The error page on the main domain and its `docs.` and `feedback.` subdomains uses it too.
+- **Its public files** go in the panel's `public/`. The panel doesn't copy them from a package (the Vue build did). It serves `public/` from disk, so a file added while it runs is served too. The panel answers `/install.sh` and `/robots.txt` from routes unless a file is there.
 
 ## Sidebar sections and settings pages
 
-```php
-use App\Support\Extensions\NavItem;
-use App\Support\Extensions\SettingsItem;
-
-$extensions->addNavItem(new NavItem(
+```ts
+extensions.addNavItem(new NavItem({
     key: 'ledger', label: 'Ledger', icon: 'credit-card', path: '/ledger',
     group: 'workspace', components: ['workspace/Ledger'], after: 'members',
-    visible: fn (Workspace $workspace, ?User $user) => $user?->can('manageBilling', $workspace) === true,
-));
+    visible: (workspace, user) => user !== null && Gate.forUser(user).allows('manageBilling', workspace),
+}));
 
-$extensions->addSettingsItem(new SettingsItem(
+extensions.addSettingsItem(new SettingsItem({
     key: 'sso', label: 'Single sign-on', icon: 'lock', path: '/settings/sso',
     group: 'workspace', component: 'workspace/settings/Sso', keywords: 'saml oidc okta entra',
-    visible: fn (Workspace $workspace) => $workspace->hasFeature(Feature::Sso),
-));
+    visible: (workspace) => workspace.hasFeature(Feature.Sso),
+}));
 ```
 
 `after` names the item it goes after; `before` names one it goes before, which wins when that item shows (Billing uses `after: 'members', before: 'settings'`). In the sidebar, Settings stays last in its group. A page in an item's `components` that isn't one of the top tabs shows the item's label as its breadcrumb.
 
-A settings item goes at the end of its group in the settings sidebar, and its page gets the settings layout (the sidebar, the breadcrumb and a heading with the item's `label` and `description`) wherever its component lives, so `workspace/Ledger` works as well as `workspace/settings/Ledger`. Inside that layout a `Tile` shows as a settings section: its title and description on the left, its card on the right (`wide` puts the title above a full-width card). A plain `<section>` whose first child holds its `h2` lines up the same way; give it the `settings-wide` class to keep it full width. Leave out the page's own `WorkspacePage` there.
+A settings item goes at the end of its group in the settings sidebar, and its page gets the settings layout (the sidebar, the breadcrumb and a heading with the item's `label` and `description`) wherever its component lives.
 
-Only the items whose `visible` check passes are shared with the page, as the `extensions` prop on workspace pages. Labels are in English and translated when shared. Icons are names from `resources/js/lib/extensionIcons.ts`; add one there if you need it. Sidebar groups are `start`, `servers`, `operations`, `workspace` and `menu`. Settings groups are `workspace`, `machines`, `developers` and `account`. Developers pages (API keys, AI and MCP, GitHub App) live in the main sidebar's Developers group, so a settings item in `developers` shows there in settings search but not in the settings sidebar.
+Only the items whose `visible` check passes are shared with the page, as the `extensions` prop on workspace pages. Labels are in English and translated when shared. Icons are names from `src/ui/lib/extensionIcons.ts`; add one there if you need it. Sidebar groups are `start`, `servers`, `operations`, `workspace` and `menu`. Settings groups are `workspace`, `machines`, `developers` and `account`.
 
-On a self-hosted install, a settings item with the key `license` is Settings › License. Without one (an install built from source), the panel shows its own there, `App\Support\Licensing\CommunityLicense`: it says the install is the community edition and how to switch to the official image. It never shows on serveros.com.
+On a self-hosted install, a settings item with the key `license` is Settings › License. Without one (an install built from source), the panel shows its own there (`CommunityLicense`): it says the install is the community edition and how to switch to the official image. It never shows on serveros.com.
 
 ## The admin's sidebar
 
-`resources/js/layouts/AdminLayout.vue` shows the admin pages the panel serves itself (`App\Support\Admin\AdminPages`: Laravel Pulse) and the packages':
+`src/ui/layouts/AdminLayout.tsx` shows the admin pages the panel serves itself (`AdminPages`: Pulse) and the packages':
 
-```php
-use App\Support\Extensions\AdminNavItem;
-
-$extensions->addAdminNavItem(new AdminNavItem(
+```ts
+extensions.addAdminNavItem(new AdminNavItem({
     key: 'tickets', label: 'Tickets', icon: 'hammer', path: '/admin/tickets',
     group: 'home', components: ['admin/tickets/*'], badge: 'ticketsUnread',
-));
+}));
 ```
 
-Groups are `home`, `customers`, `growth`, `content`, `platform` and `tools` (the row of icons at the bottom, outside services that open in a new tab), in that order; one with nothing in it isn't shown, so an install with no admin pages has no sidebar to show. `components` are the pages it's the current one on, and one ending in `*` matches every page that starts with the rest. `after` and `before` place it next to another item, whichever was added first; without them it goes in the order added. `visible` gets the user; without it, anyone who can `viewAdmin` sees it (an item can use another gate, so people who may only see one page get that and nothing else). `badge` names a page prop with a count, which the package shares itself (below), so a partial reload of it updates the badge. `external: true` is a full page load, like Laravel Pulse. Icons are names from `resources/js/lib/adminIcons.ts`. Admin pages get the sidebar as the `adminNav` prop.
-
-The layout has two `ExtensionSlot`s, `layouts/AdminLayout/main-end` (at the end of the page) and `layouts/AdminLayout/after-main` (beside it, for something fixed to the window), where a package can put something like an assistant.
+Groups are `home`, `customers`, `growth`, `content`, `platform` and `tools`, in that order; one with nothing in it isn't shown. `components` are the pages it's the current one on, and one ending in `*` matches every page that starts with the rest. `visible` gets the user; without it, anyone who can `viewAdmin` sees it. `badge` names a page prop with a count, which the package shares itself (below). `external: true` is a full page load. Icons are names from `src/ui/lib/adminIcons.ts`.
 
 ## Props on every page
 
-```php
-$extensions->addSharedProps(fn (Request $request) => [
-    'ticketsUnread' => fn () => $request->routeIs('admin.*') ? Tickets::unreadFor($request->user()) : 0,
-]);
+```ts
+extensions.addSharedProps((req) => ({
+    ticketsUnread: req.routeIs('admin.*') ? () => Tickets.unreadFor(req.user<User>()) : 0,
+}));
 ```
 
-They come after the panel's own shared props, so they never move or replace one. Give a closure as a value to work it out only when it's sent.
+They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent.
 
-One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?}` or null; `image` is a background URL). When a package sends one, the bar at the top of the workspace shows it, in the brand colour with a link out, ahead of any billing notice.
-
-## What a token can be for: OAuth audiences
-
-The panel's MCP OAuth server issues tokens for a workspace's MCP server (`App\Support\Mcp\WorkspaceAudience`). A package with its own MCP server adds an audience, a subclass of `App\Support\Mcp\OAuthAudience`:
-
-```php
-$extensions->addOAuthAudience(new TicketsAudience);
-$extensions->keepOnMainDomain(['tickets.mcp']);
-```
-
-It says its `key()` (stored as `audience` with its codes and tokens, so never change it), its `scopes()` (listed in the server metadata's `scopes_supported`, after the workspace's), `describe()` and `normalise()` for them, which authorization requests it `claims()` by their `resource`, its `consent()` page (what to keep until the person decides, and the page's props) and what `approve()` grants (`OAuthGrant`: the scopes, the resource and a workspace, if any). Either can return a response instead, like `OAuthPage::problem()`. The consent page (`auth/OAuthAuthorize`) knows a package's audience by a `{key}: true` prop and shows the copy in the package's `resources/js/oauth/{key}.ts` (`OAuthAudienceCopy`). A code or token for an audience nothing installed knows can't be exchanged or refreshed. Its protected resource metadata is the package's own route, in the `MCP` slot. `keepOnMainDomain` names routes whose URLs stay on our domain on a workspace's own domain, as the MCP and API routes do.
-
-## The admin audit log
-
-`App\Models\AdminAction` records what admins do, and what it was about by a short name (`target_type`). A package's models need theirs:
-
-```php
-$extensions->addAuditTarget('ticket', Ticket::class, fn (Ticket $ticket) => $ticket->title);
-```
-
-`AdminAction::targets()` has the panel's (`AdminAction::TARGETS`) and the packages'. Never change a name once there are rows.
-
-## Account events
-
-`App\Models\AccountEvent` keeps what happened to an account, shown on Settings › Security and the admin's user page. A package that records its own event says how it reads, in English and said to the person; it's translated when shown:
-
-```php
-AccountEvent::record($user, 'ledger.profile', ['changed' => ['name']]);
-$extensions->addAccountEvent('ledger.profile', 'Changed your ledger profile');
-```
-
-An event no package describes shows its name.
-
-## Events
-
-The panel dispatches Laravel events where a package needs to act on something core does. Listen with `Event::listen` from the provider:
-
-| Event                          | When                                                                                                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `App\Events\DeployQueued`      | A deploy was handed to a machine's daemon, with the domains it asked for. Listeners run before the deploy call returns.                                                   |
-| `App\Events\WorkspaceCreated`  | A workspace was made for its owner (signing up, from the switcher, or by an admin). Listeners run before `CreateWorkspace` returns it.                                    |
-| `App\Events\EmailUnsubscribed` | Someone asked to stop getting email at an address, with the link in an email (`Unsubscribes::add`), the address normalised. Listeners run before the page says it's done. |
-
-## The upgrade link
-
-The dashboard's "upgrade", "choose a plan" and plan limit prompts (the workspace menu, the command palette, the plan banner, Connect machine at the limit, plan locks) all go to one place, which a package supplies:
-
-```php
-use App\Support\Extensions\UpgradeLink;
-
-$extensions->setUpgradeLink(new UpgradeLink(label: 'Billing', route: 'workspace.billing.show'));
-```
-
-Workspace pages get it as the `upgrade` prop, `{href: '/billing', label: 'Billing'}` (Vue: `useUpgradeLink()`), and PHP asks `$extensions->upgradeUrl($workspace)` for the full address. With none set, `upgrade` is null and those prompts show no link.
-
-## The Powered by link
-
-A workspace's public status pages say "Powered by ServerOS" and its workflow emails "Sent with ServerOS", linking to the install's own address. A package can send that link somewhere else, per workspace:
-
-```php
-$extensions->setPoweredByLink(fn (Workspace $workspace) => 'https://example.com/?ref='.$workspace->slug);
-```
-
-`$extensions->poweredByUrl($workspace)` gives the package's address, or `config('app.url')` with none set.
-
-## Off limits while viewing as someone
-
-An admin viewing as someone can look but not act as them in some places. A package names its routes and what the admin is told:
-
-```php
-$extensions->offLimitsWhileViewingAs(['workspace.billing.checkout'], 'You’re viewing as this person, so billing is off limits.');
-```
-
-## A card before the trial
-
-Whether a new signup's trial has to add a card before its dashboard opens is asked of `App\Support\Extensions\TrialCards`, by workspace creation and the welcome flow's plan step. The panel binds `NoTrialCards` (never); a package with a checkout can bind its own:
-
-```php
-$this->app->singleton(TrialCards::class, CheckoutTrialCards::class);
-```
-
-- `assign($owner, $workspace)`: called while a new trial workspace is made, before it's saved, when its owner made it. The package sets whatever it keeps on the workspace (its own columns, from its own migrations) to decide later whether a card is needed.
-- `needsCard($workspace)`: whether the welcome flow and dashboard wait for a card.
-- `awaitingFirstCharge($workspace)`: whether a trial that added a card is past its end but not charged yet, so it keeps its trial plan until the charge lands.
-- `trialDays`, `verifyPath` and `checkout`: what the welcome flow's card step shows and where it sends people.
-
-While the welcome flow confirms a trial's card, back from checkout, it says what `resources/js/lib/trialCards.ts` gives it: the default words, or a package's own `resources/js/trialCards.ts` (its default export, a `TrialCardsCopy`), which can name its checkout. The strings are in English and go through `$t`.
-
-## How a plan is paid for
-
-The panel keeps a workspace's plan, trial and allowances, but never talks to a payment provider. What it needs to know about a subscription it asks `App\Support\Extensions\Billing`:
-
-- `isBilled($workspace)`: whether a subscription pays for the plan right now (active, or a payment that's late).
-- `currency($workspace)`: the currency the subscription is charged in, so prices show in it (`Currency::forWorkspace`); null goes by the visitor.
-- `summary($workspace)`: what the workspace's pages are told (`Workspace::billingSummary`): the subscription's status, whether there's a portal to manage it in, and the contract it's on, if any.
-
-The panel binds `NoBilling` (nothing is billed); a package with a checkout binds its own from `register()`:
-
-```php
-$this->app->singleton(Billing::class, LedgerBilling::class);
-```
-
-## What a plan costs
-
-The panel knows each plan's limits and features but not its price. Where it shows one (the welcome flow's plan step, `Plan::toPageProps`, `McpUsage::summary`), it asks `App\Support\Extensions\Prices`, in minor units:
-
-- `plan($plan, $interval, $currency)`: what the plan costs for a month or a year.
-- `mcpPack($currency)`: what a pack of `McpUsage::PACK_CALLS` AI tool calls costs.
-
-The panel binds `NoPrices`, which returns null, and pages then leave the price out. A package with prices binds its own from `register()`, and can share them on every page as `pricing` (`currency`, `symbol`, `plans.<plan>.monthly` and `.annual`, `mcpPack`), which the upgrade dialog shows when it's there:
-
-```php
-$this->app->singleton(Prices::class, ListPrices::class);
-$extensions->addSharedProps(fn (Request $request) => [
-    'pricing' => fn () => ListPrices::forPage(Currency::forVisitor($request)),
-]);
-```
-
-## Docs for Ask AI
-
-Ask AI in the panel adds the docs pages that best match the question to its prompt. It asks `App\Support\Extensions\DocsSource` for them: `search($question, $limit)` returns a list of `['title' => ..., 'url' => ..., 'body' => ...]` (the body in Markdown), best first. The panel binds `NoDocs`, which finds nothing, and the prompt then has no docs. A package with docs binds its own from `register()`:
-
-```php
-$this->app->singleton(DocsSource::class, SearchedDocs::class);
-```
+One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?}` or null). When a package sends one, the bar at the top of the workspace shows it, ahead of any billing notice.
 
 ## Parts of panel pages
 
-A package can add to a page the panel renders, without the panel knowing what it adds:
-
-```php
-// Props on the page, merged in by its controller (it calls pagePropsFor).
+```ts
+// Props on the page, merged in where the page is rendered (pagePropsFor).
 // The workspace is null on pages outside one, like auth/Login.
-$extensions->addPageProps('workspace/settings/Members', fn (Request $request, ?Workspace $workspace) => [
-    'scim' => $request->user()?->can('manageMembers', $workspace) ? ScimSettings::for($workspace) : null,
-]);
+extensions.addPageProps('workspace/settings/Members', async (req, workspace) => ({
+    scim: workspace && (await Gate.allows('manageMembers', workspace)) ? await ScimSettings.for(workspace) : null,
+}));
 
 // Fields on each member of the members list, by user id.
-$extensions->addMemberProps(fn (Workspace $workspace, array $userIds) => [/* id => ['scim' => true] */]);
+extensions.addMemberProps(async (workspace, userIds) => ({ /* id: { scim: true } */ }));
 ```
 
-The page shows them through an `<ExtensionSlot name="..." :parts="slotParts">` (`resources/js/components/ExtensionSlot.vue`): every package component in `resources/js/slots/{name}/*.vue` renders there, in file name order, with the slot's attributes as props. Read the page's props, including the ones you added, with `usePage()`. The page finds the parts itself, with an eager `import.meta.glob` of `vendor/serveroshq/*/resources/js/slots/{page}/**/*.vue`, so they're in the page's own chunk and render with it. Slots so far:
+The page shows them through `<ExtensionSlot name="..." parts={slotParts} />` (`src/ui/components/ExtensionSlot.tsx`): every component a package registered under `resources/js/slots/{name}/` renders there, in file name order, with the slot's attributes as props. Slots so far:
 
 | Page                          | Slot                                               | Gets                                                                |
 | ----------------------------- | -------------------------------------------------- | ------------------------------------------------------------------- |
@@ -264,89 +172,125 @@ The page shows them through an `<ExtensionSlot name="..." :parts="slotParts">` (
 | `auth/Login`                  | `auth/Login/notices`                               | nothing                                                             |
 | `auth/Login`                  | `auth/Login/sign-in-options`                       | `lastUsed`                                                          |
 
-The Connect a machine dialog (`resources/js/components/workspace/ConnectMachineButton.vue`) has `workspace/ConnectMachine/footer`, at the bottom of the dialog. It gets nothing.
-
-The sign-in layout (`resources/js/layouts/auth/AuthPanelLayout.vue`) has one too, `layouts/AuthPanelLayout/art`: what a package puts there shows beside the form on every sign-in page. With nothing in it, the form sits in the middle of the page.
-
-Add a slot to a page, and a `pagePropsFor` call to its controller, when a package needs one. Give the page `defineOptions({ inheritAttrs: false })`, so props it doesn't declare don't land on its root element.
+The Connect a machine dialog has `workspace/ConnectMachine/footer`, the sign-in layout has `layouts/AuthPanelLayout/art` (beside the form on every sign-in page), and the admin layout has `layouts/AdminLayout/main-end` and `layouts/AdminLayout/after-main`. Add a slot to a page, and a `pagePropsFor` call where it's rendered, when a package needs one.
 
 ## Middleware
 
-```php
-$extensions->addMiddleware(Extensions::WORKSPACE_SIGN_IN, RequireWorkspaceSso::class);
-$extensions->addMiddleware(Extensions::WORKSPACE, RequireCardForTrial::class);
+```ts
+extensions.addMiddleware(Extensions.WORKSPACE_SIGN_IN, requireWorkspaceSso);
+extensions.addMiddleware(Extensions.WORKSPACE, 'require-card-for-trial'); // a name from registerMiddleware()
 ```
 
-Middleware goes into a slot that keeps its place in a list, in the order packages add it. The workspace group has two, so a sign-in check runs with the panel's and a check on the workspace itself runs once the person is fully signed in. Either way it runs on every route in the group, a package's own and the panel's:
+| Slot                           | Runs                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `Extensions.WORKSPACE_SIGN_IN` | In the workspace group's sign-in checks, after the Google sign-in check and before two-factor.         |
+| `Extensions.WORKSPACE`         | In the workspace group's middleware, after two-factor and before the visit is recorded.                |
+| `Extensions.WEB`               | On every request with the `web` group, after the account guard.                                        |
+| `Extensions.WEB_END`           | On every request with the `web` group, last in it.                                                     |
+| `Extensions.PASSWORD_SIGN_IN`  | In the password sign-in steps, before the code prompt. Steps take `(req, next)` like middleware.       |
 
-| Slot                            | Runs                                                                                                                              |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `Extensions::WORKSPACE_SIGN_IN` | In the workspace group's sign-in checks, after the Google sign-in check and before two-factor (panel-ee's SSO requirement).       |
-| `Extensions::WORKSPACE`         | In the workspace group's middleware, after two-factor and before the visit is recorded.                                           |
-| `Extensions::WEB`               | On every request with the `web` group, after `AccountGuard` (through `RunPackageWebMiddleware`, since that group is set earlier). |
-| `Extensions::WEB_END`           | On every request with the `web` group, last in it.                                                                                |
-| `Extensions::PASSWORD_SIGN_IN`  | In Fortify's password sign-in steps, before the code prompt. Steps take `handle($request, $next)` like middleware.                |
+## OAuth audiences
 
-So the workspace group runs: signed in, verified, can view the workspace, Google sign-in, `WORKSPACE_SIGN_IN`, two-factor, `WORKSPACE`, the visit recorded, the workspace's own domain.
+The panel's MCP OAuth server issues tokens for a workspace's MCP server (`WorkspaceAudience`). A package with its own MCP server adds an audience, a subclass of `OAuthAudience` (`src/server/support/Mcp/OAuthAudience.ts`):
 
-## Signing in and out
-
-Extend `App\Support\Extensions\SignInHooks` and override what you need, then `$extensions->addSignInHooks(new MySignInHooks)`. The panel asks every one: `signInRoutes()` (a package's sign-in routes, for the account's history), `refuseSocialSignIn()` (turn down Google or GitHub), `signedIn()`, `challenged()` (at the code prompt), `signingOut()` (where to send the browser after), `meetsTwoFactor()` (a session that meets a workspace's two-factor requirement your way) and `handoff()` / `receiveHandoff()` (what a session carries to a workspace's own domain). panel-ee's single sign-on uses all of them.
-
-## Signing up
-
-Extend `App\Support\Extensions\SignUpHooks`, then `$extensions->addSignUpHooks(new MySignUpHooks)`. When someone signs up, with the form or with Google or GitHub, the panel calls every one's `signedUp()` with the new account, in the sign-up's transaction and before its first workspace is made, and asks `source()` for a few words on where it came from (the first answer wins).
-
-## Errors on a package's own endpoints
-
-```php
-$extensions->addExceptionRenderer(fn (Throwable $e, Request $request) => $request->is('scim/*') ? Scim::error(...) : null);
+```ts
+extensions.addOAuthAudience(new TicketsAudience());
+extensions.keepOnMainDomain(['tickets.mcp']);
 ```
 
-Asked first, before the panel's API errors and error pages. Return null for requests that aren't yours.
+It says its `key()` (stored with its codes and tokens, so never change it), its `scopes()`, which authorization requests it `claims()`, its `consent()` page and what `approve()` grants. The consent page shows the copy a package registers as `resources/js/oauth/{key}.ts` (an `OAuthAudienceCopy` as its default export). `keepOnMainDomain` names routes whose URLs stay on our domain on a workspace's own domain.
 
-## The install ping
+## Signing in, signing up
 
-A self-hosted install sends serveros.com an anonymous ping once a day (`App\Support\InstallPing`, described for installs in `docs/self-hosting.md`). A package can add a number or a yes/no to it, and nothing else:
+Extend `SignInHooks` and override what you need, then `extensions.addSignInHooks(new MySignInHooks())`. The panel asks every one: `signInRoutes()`, `refuseSocialSignIn()`, `signedIn()`, `challenged()`, `signingOut()`, `meetsTwoFactor()` and `handoff()` / `receiveHandoff()` (what a session carries to a workspace's own domain). panel-ee's single sign-on uses all of them.
 
-```php
-$extensions->addInstallStat('licensed', fn () => Licenses::anyValid());
+Extend `SignUpHooks`, then `extensions.addSignUpHooks(new MySignUpHooks())`. When someone signs up, the panel calls every one's `signedUp()` with the new account, before its first workspace is made, and asks `source()` for a few words on where it came from (the first answer wins).
+
+## More from the seam
+
+| Call                                                     | What it does                                                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `addAuditTarget('ticket', 'App\\Models\\Ticket', label)` | A name for a package's model in the admin audit log. Never change a name once there are rows.                                  |
+| `addAccountEvent('ledger.profile', 'Changed your ledger profile')` | How a package's account event reads on Settings › Security, in English (translated when shown).                    |
+| `setUpgradeLink(new UpgradeLink('Billing', 'workspace.billing.show'))` | Where every upgrade prompt goes. Workspace pages get it as the `upgrade` prop; with none, those prompts show no link. |
+| `setPoweredByLink((workspace) => url)`                   | Where "Powered by ServerOS" on status pages and workflow emails links to.                                                      |
+| `offLimitsWhileViewingAs(routes, message)`               | Routes an admin viewing as someone can't use, and what they're told.                                                           |
+| `addExceptionRenderer((e, req) => response \| null)`     | Errors on a package's own endpoints, asked before the panel's. Return null for requests that aren't yours.                    |
+| `addInstallStat('licensed', () => ...)`                  | A whole number or a yes/no added to the self-hosted install ping (`artisan install:ping --show` shows it).                     |
+| `addModelCasts('App\\Models\\Workspace', { ledger_synced_at: 'datetime' })` | Casts for a package's columns on any of the panel's models; the model's own win.                             |
+| `addToolGuard((tool, context) => reason \| null)`        | Turns an MCP tool call down, with the reason.                                                                                  |
+| `addHeadTag((page) => html \| null)`                     | A tag in the page's `<head>`.                                                                                                  |
+
+## Parts a package replaces
+
+The panel binds a default for each of these, which a package replaces with `app.singleton(key, factory)` from its server entry:
+
+| Key            | Interface                                                    | Default                    |
+| -------------- | ------------------------------------------------------------ | -------------------------- |
+| `entitlements` | What a workspace may use (above)                             | By plan, or by edition     |
+| `billing`      | Whether a subscription pays for the plan, its currency and summary | Nothing is billed     |
+| `prices`       | What a plan and an AI tool call pack cost, in minor units    | No prices (left out)       |
+| `trialCards`   | Whether a new trial has to add a card first                  | Never                      |
+| `docsSource`   | Docs pages for Ask AI's prompt                               | No docs                    |
+| `agentHosting` | Where hosted agents run                                      | None                       |
+
+The interfaces are in `src/server/support/Extensions` and `src/server/models/seams.ts`.
+
+## Events
+
+Listen with `Event.listen(DeployQueued, async (event) => { ... })` from the server entry:
+
+| Event (`src/server/events`) | When                                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `DeployQueued`              | A deploy was handed to a machine's daemon, with the domains it asked for. Listeners run before the call returns. |
+| `WorkspaceCreated`          | A workspace was made for its owner. Listeners run before it's returned.                                         |
+| `EmailUnsubscribed`         | Someone asked to stop getting email at an address (the address normalised).                                    |
+
+## Migrations, config, commands, schedule and strings
+
+What a Laravel package did with `loadMigrationsFrom`, `mergeConfigFrom`, `commands`, `callAfterResolving(Schedule::class, ...)` and `loadJsonTranslationsFrom`, it does from its boot callback. Pass values, not paths: the server is bundled, so import the files.
+
+```ts
+import de from '../lang/de.json';
+import { createLedgers } from './migrations/2027_06_01_000000_create_ledgers';
+
+onExtensionsBoot((extensions) => {
+    extensions.addMigrations({ '2027_06_01_000000_create_ledgers': createLedgers });
+    extensions.mergeConfig('ledger', { currency: 'EUR' });
+    extensions.fillConfig({ 'mail.support.address': 'help@acme.test' });
+    extensions.addCommands([{ signature: 'ledger:sync {--dry}', description: 'Sync the ledger', handle: async (cmd) => 0 }]);
+    extensions.addSchedule((schedule) => schedule.command('ledger:sync').everyFiveMinutes().withoutOverlapping());
+    extensions.addJsonTranslations({ de });
+});
 ```
 
-Only a whole number (0 or more) or a boolean is sent; anything else, or a check that throws, is left out. Names are snake_case and can't be the ping's own fields, apart from `licensed`, which is `false` until panel-ee answers it. Whatever a package adds shows in `php artisan install:ping --show`, and serveros.com ignores fields it doesn't know.
+| Call                                  | What it does                                                                                                                                                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `addMigrations({ name: { up, down } })` | Migrations named `YYYY_MM_DD_HHMMSS_what_it_does`, each with `up(db)` and `down(db)` on a Kysely connection. `npm run migrate` and `artisan migrate` run them after the baseline, in name order with the panel's own, as one batch in Laravel's `migrations` table. One that already ran under Laravel is not run again. `migrate:rollback` takes the last batch back with their `down()`. Keep them working on SQLite, PostgreSQL and MySQL. |
+| `mergeConfig(key, values)`            | Defaults under the panel's config at `key`, one level deep: the panel's values win.                                                                                                                                                                |
+| `fillConfig({ 'dot.key': value })`    | Fills neutral config the environment left empty (`mail.support.address`, `services.seline.token`, `daemon.install_script`, who runs the install in `serveros.brand.*`).                                                                             |
+| `addCommands([module])`               | Console commands, shaped like the panel's (`signature`, `description`, `handle(cmd)`). A panel command with the same name wins.                                                                                                                     |
+| `addSchedule((schedule) => ...)`      | Scheduler entries after the panel's. The worker runs them with the same overlap and one-server locks.                                                                                                                                              |
+| `addJsonTranslations({ de: lines })`  | Lines for `__()` on the server. The panel's line wins when both have a key.                                                                                                                                                                        |
 
-## A package's columns on the panel's tables
+For the browser, register the same lines with the UI entry, so `trans()` has them too. The panel's line wins here as well, and only locales the panel has a file for are read:
 
-A package's migrations can add columns to the panel's tables (`loadMigrationsFrom`). When one needs a cast, add it to the model's:
-
-```php
-$extensions->addModelCasts(Workspace::class, ['ledger_synced_at' => 'datetime']);
+```ts
+registerPackage('serveroshq/acme', {
+    translations: { de: () => import('../lang/de.json') },
+});
 ```
-
-The model's `casts()` puts them before its own, so the panel's always win. `Workspace` asks for them; add the call to another model's `casts()` when a package needs it there.
-
-## Everything else
-
-Use Laravel's own package tools: `loadMigrationsFrom`, `mergeConfigFrom`, `commands`, and `callAfterResolving(Schedule::class, ...)` for scheduled jobs.
-
-A package's own strings go in its `lang/{code}.json`, loaded with `loadJsonTranslationsFrom` for `__()`. The build merges them into the panel's `lang/{code}.json` wherever the front end imports one (`packageTranslations()` in `vite.config.ts`), so `$t` has the same lines; the panel's line wins when both have a key. Where the panel's config is neutral (`mail.support.address`, `services.seline.token`, `daemon.install_script`, who runs the install in `serveros.brand.*`), a package can fill in its own from `register()` when the environment left it empty.
-
-The front-end build reads a package's `build.env.json` (`{"NAME": "value"}`) for settings neither the environment nor `.env` gives, like a Sentry project (`SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_URL`). Config keys the panel used to have keep their names: merge a package's `config/cloud.php` as `cloud`, or a file of extra services as `services`. Page props every page gets go through `Inertia::share()` in the provider's `boot()`; the panel's own shared props are merged over them, so don't reuse a name the panel shares.
 
 ## Installing a package
 
-Require it in the panel's `composer.json` like any other (from its Git repository, as a `vcs` repository, if it isn't on Packagist), and `composer.lock` pins the commit. A package in a private repository needs Composer to have a token that can read it: `composer config --global github-oauth.github.com <token>` on your machine, or a `COMPOSER_AUTH` JSON in CI and in Docker builds.
-
-To ship a package change, push it to the package, then run `composer update serveroshq/your-package` in the panel and commit `composer.lock`. Nothing changes where the panel runs until the lock does.
+Add it to `package.json` like any other dependency, and add its entries to `src/server/packages.ts` and `src/ui/packages.ts`. A package in a private registry needs npm to have a token that can read it: in `~/.npmrc` on your machine, and as the `npmrc` build secret for the self-hosted image (`docker/self-hosted/Dockerfile`). `package-lock.json` pins the version, so nothing changes where the panel runs until the lock does.
 
 ## Developing a package
 
-Clone it next to the panel, then swap the installed copy for a link to your clone, so edits show straight away:
+Clone it next to the panel and link it, so edits show straight away:
 
 ```sh
-rm -rf vendor/serveroshq/your-package
-ln -s ../../../your-package vendor/serveroshq/your-package
-composer dump-autoload
+npm install ../your-package
 ```
 
-Vite keeps a linked package's path (`preserveSymlinks`), so its pages import from the panel. `composer install` puts the locked copy back.
+`npm ci` puts the locked copy back.

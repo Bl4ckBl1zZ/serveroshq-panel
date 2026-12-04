@@ -1,0 +1,971 @@
+{
+    "errors": [],
+    "range": "7d",
+    "history": [
+        {
+            "ts": 1795691520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795696560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795701600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795706640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795711680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795716720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795721760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795726800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795731840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795736880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795741920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795746960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795752000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795757040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795762080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795767120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795772160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795777200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795782240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795787280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795792320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795797360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795802400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795807440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795812480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795817520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795822560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795827600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795832640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795837680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795842720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795847760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795852800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795857840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795862880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795867920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795872960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795878000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795883040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795888080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795893120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795898160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795903200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795908240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795913280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795918320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795923360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795928400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795933440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795938480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795943520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795948560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795953600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795958640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795963680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795968720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795973760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795978800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795983840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795988880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795993920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1795998960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796004000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796009040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796014080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796019120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796024160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796029200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796034240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796039280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796044320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796049360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796054400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796059440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796064480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796069520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796074560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796079600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796084640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796089680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796094720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796099760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796104800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796109840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796114880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796119920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796124960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796130000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796135040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796140080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796145120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796150160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796155200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796160240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796165280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796170320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796175360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796180400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796185440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796190480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796195520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796200560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796205600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796210640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796215680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796220720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796225760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796230800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796235840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796240880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796245920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796250960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796256000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796261040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796266080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796271120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796276160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796281200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796286240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291280,
+            "cpu": 11,
+            "cpuMax": 22,
+            "mem": 100,
+            "memMax": 200,
+            "disk": 40
+        }
+    ],
+    "consoleLock": {
+        "twoFactorEnabled": false,
+        "unlockedUntil": null,
+        "minutes": 15
+    }
+}

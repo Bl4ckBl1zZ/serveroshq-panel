@@ -40,20 +40,19 @@ You can, but you're responsible for every line you submit. Read [AI_POLICY.md](A
 
 ## Setting up the panel locally
 
-You need PHP 8.4 with the extensions Laravel needs plus bcmath, intl, zip and pdo_sqlite (pdo_pgsql for PostgreSQL), Composer 2, Node 22 and npm.
+The panel is a Next.js app in TypeScript: React pages in `src/ui`, the server (routes, models, jobs, the console) in `src/server`, the queue and the scheduler in `worker/`. You need Node 22 or later and npm.
 
 ```sh
 git clone https://github.com/serveroshq/panel.git && cd panel
-composer install
 npm ci
 cp .env.example .env
-php artisan key:generate
+npm run artisan -- key:generate
 ```
 
-Each workspace lives on its own subdomain, so point the panel at `serveros.localhost` (browsers send every `*.localhost` name to your computer) and share the login across subdomains. In `.env`:
+Point the panel at `serveros.localhost` (browsers send every `*.localhost` name to your computer). In `.env`:
 
 ```dotenv
-APP_URL=http://serveros.localhost:8000
+APP_URL=http://serveros.localhost:3000
 APP_DOMAIN=serveros.localhost
 SESSION_DOMAIN=.serveros.localhost
 ```
@@ -61,14 +60,16 @@ SESSION_DOMAIN=.serveros.localhost
 The database is SQLite by default (`database/database.sqlite`). For PostgreSQL, set `DB_CONNECTION=pgsql` and `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`. Then:
 
 ```sh
-php artisan migrate
-php artisan storage:link
-composer dev
+npm run artisan -- migrate
+npm run artisan -- storage:link
+npm run dev
 ```
 
-`composer dev` runs the panel on port 8000, a queue worker, the logs and Vite together. Open http://serveros.localhost:8000/register, make an account and you land in your workspace. Mail goes to `storage/logs/laravel.log`, so look there for invitation and verification links.
+`npm run dev` runs the panel on port 3000 and the worker (the queue and the scheduler) together, and restarts both when the server code changes. Open http://serveros.localhost:3000: a fresh checkout starts the web installer, which asks for the code `npm run artisan -- install:code` prints, then makes your account and first workspace. After that, sign-up is by invitation (Settings › Members). Mail goes to `storage/logs/laravel.log`, so look there for invitation and verification links.
 
-`composer setup` does the install, `.env`, key, migrations and a build in one go, if you'd rather. A fresh checkout is the self-hosted edition (`SERVEROS_EDITION=self-hosted`): every workspace is active, with no plan or trial. It's also the community edition, with no paid code, so Settings › License says how to switch to the official image instead of asking for a key.
+`npm run setup` does the install, `.env`, key, migrations and a build in one go, if you'd rather. A fresh checkout is the self-hosted edition (`SERVEROS_EDITION=self-hosted`): every workspace is active, with no plan or trial. It's also the community edition, with no paid code, so Settings › License says how to switch to the official image instead of asking for a key.
+
+`npm run artisan -- list` shows the console commands (the same names the panel's commands always had).
 
 On Linux, `docker/dev/README.md` runs all of this in Docker instead.
 
@@ -77,20 +78,19 @@ On Linux, `docker/dev/README.md` runs all of this in Docker instead.
 CI runs all of these on every pull request. Run the ones your change touches before you push.
 
 ```sh
-php artisan test --compact     # Pest, on SQLite in memory
-php artisan test --parallel    # the same, faster
-vendor/bin/pint                # PHP style (vendor/bin/pint --test only checks)
-composer types:check           # PHPStan
-npm run check                  # frontend format and lint (vp check; npm run check:fix fixes it)
-npm run types:check            # vue-tsc and tsc
-npm run build                  # the frontend build
+npm test                       # Vitest, on SQLite in memory
+npm run typecheck              # tsc
+npm run lint                   # ESLint (npm run check:fix fixes what it can)
+npm run lang:check             # the translation files are in order
+npm run build                  # the server code and the Next.js build
+npm run e2e                    # Playwright, against a production build (npx playwright install chromium first)
 ```
 
-Migrations have to run on SQLite, PostgreSQL and MySQL. Tests never touch your own database: phpunit.xml points them at SQLite in memory.
+Migrations have to run on SQLite, PostgreSQL and MySQL; CI checks the schema they build on all three (`node port/scripts/schema-diff.mjs`). Tests never touch your own database: they run on SQLite in memory.
 
 ## Translations
 
-The panel speaks English, Spanish, German, Hindi and Simplified Chinese. Every other language lives in `lang/{code}.json`, keyed by the English text, and [lang/README.md](../lang/README.md) says how to add a string. Run `composer lang:sort` after adding one, and `composer lang:merge` if those files conflict when you merge `main`. Fixes to the translations are welcome as small pull requests.
+The panel speaks English, Spanish, German, Hindi and Simplified Chinese. Every other language lives in `lang/{code}.json`, keyed by the English text, and [lang/README.md](../lang/README.md) says how to add a string. Run `npm run lang:sort` after adding one, and `npm run lang:merge` if those files conflict when you merge `main`. Fixes to the translations are welcome as small pull requests.
 
 ## The daemon
 

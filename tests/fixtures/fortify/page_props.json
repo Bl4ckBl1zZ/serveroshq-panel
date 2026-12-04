@@ -1,0 +1,27 @@
+{
+  "register": {
+    "passwordRules": "minlength: 8;",
+    "workspaceDomain": "cloud.serveros.test",
+    "oauthProviders": [],
+    "googleClientId": null,
+    "turnstileSiteKey": null
+  },
+  "forgot_password": {
+    "status": null
+  },
+  "reset_password": {
+    "email": "sam@example.com",
+    "token": "abc123",
+    "passwordRules": "minlength: 8;"
+  },
+  "verify_email": {
+    "status": null
+  },
+  "confirmed_status": {
+    "json": {
+      "confirmed": true
+    },
+    "retry": "5",
+    "status": 200
+  }
+}

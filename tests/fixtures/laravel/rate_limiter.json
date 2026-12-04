@@ -1,0 +1,74 @@
+{
+    "clean": [
+        {
+            "key": "jane@example.com|127.0.0.1",
+            "clean": "jane@example.com|127.0.0.1",
+            "twice": "jane@example.com|127.0.0.1"
+        },
+        {
+            "key": "a&b",
+            "clean": "aab",
+            "twice": "aab"
+        },
+        {
+            "key": "<x>",
+            "clean": "lxg",
+            "twice": "lxg"
+        },
+        {
+            "key": "\"q\"",
+            "clean": "qqq",
+            "twice": "qqq"
+        },
+        {
+            "key": "o'neil",
+            "clean": "o&#039;neil",
+            "twice": "oa#039;neil"
+        },
+        {
+            "key": "café",
+            "clean": "cafe",
+            "twice": "cafe"
+        },
+        {
+            "key": "Ärger ß",
+            "clean": "Arger s",
+            "twice": "Arger s"
+        },
+        {
+            "key": "x²",
+            "clean": "x&sup2;",
+            "twice": "xasup2;"
+        },
+        {
+            "key": "nb sp",
+            "clean": "nbnsp",
+            "twice": "nbnsp"
+        },
+        {
+            "key": "日本",
+            "clean": "日本",
+            "twice": "日本"
+        },
+        {
+            "key": "&amp;",
+            "clean": "aamp;",
+            "twice": "aamp;"
+        },
+        {
+            "key": "plain",
+            "clean": "plain",
+            "twice": "plain"
+        },
+        {
+            "key": "two-factor|o'neil",
+            "clean": "two-factor|o&#039;neil",
+            "twice": "two-factor|oa#039;neil"
+        }
+    ],
+    "named_key_example": {
+        "limiter": "login",
+        "by": "jane@example.com|127.0.0.1",
+        "key": "c254943e50f55af63a60b3fa4f4043f0"
+    }
+}

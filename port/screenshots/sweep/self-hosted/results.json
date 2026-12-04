@@ -1,0 +1,4950 @@
+{
+  "auth-login": {
+    "slug": "auth-login",
+    "url": "/login",
+    "as": "guest",
+    "component": "auth/Login",
+    "next": {
+      "light": {
+        "component": "auth/Login",
+        "url": "http://localhost:3451/login",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/Login",
+        "url": "http://localhost:3451/login",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/Login",
+        "url": "http://localhost:3452/login",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/Login",
+        "url": "http://localhost:3452/login",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-register": {
+    "slug": "auth-register",
+    "url": "/register",
+    "as": "guest",
+    "component": "auth/Register",
+    "next": {
+      "light": {
+        "component": "auth/Register",
+        "url": "http://localhost:3451/register",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/Register",
+        "url": "http://localhost:3451/register",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/Register",
+        "url": "http://localhost:3452/register",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/Register",
+        "url": "http://localhost:3452/register",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-forgot-password": {
+    "slug": "auth-forgot-password",
+    "url": "/forgot-password",
+    "as": "guest",
+    "component": "auth/ForgotPassword",
+    "next": {
+      "light": {
+        "component": "auth/ForgotPassword",
+        "url": "http://localhost:3451/forgot-password",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/ForgotPassword",
+        "url": "http://localhost:3451/forgot-password",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/ForgotPassword",
+        "url": "http://localhost:3452/forgot-password",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/ForgotPassword",
+        "url": "http://localhost:3452/forgot-password",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-reset-password": {
+    "slug": "auth-reset-password",
+    "url": "/reset-password/sweep-reset-token?email=test%40example.com",
+    "as": "guest",
+    "component": "auth/ResetPassword",
+    "next": {
+      "light": {
+        "component": "auth/ResetPassword",
+        "url": "http://localhost:3451/reset-password/sweep-reset-token?email=test%40example.com",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/ResetPassword",
+        "url": "http://localhost:3451/reset-password/sweep-reset-token?email=test%40example.com",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/ResetPassword",
+        "url": "http://localhost:3452/reset-password/sweep-reset-token?email=test%40example.com",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/ResetPassword",
+        "url": "http://localhost:3452/reset-password/sweep-reset-token?email=test%40example.com",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-accept-invitation": {
+    "slug": "auth-accept-invitation",
+    "url": "/invitations/sweep-invitation-token-0000000000000000000000000000000000000000",
+    "as": "invitee",
+    "component": "auth/AcceptInvitation",
+    "next": {
+      "light": {
+        "component": "auth/AcceptInvitation",
+        "url": "http://localhost:3451/invitations/sweep-invitation-token-0000000000000000000000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/AcceptInvitation",
+        "url": "http://localhost:3451/invitations/sweep-invitation-token-0000000000000000000000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/AcceptInvitation",
+        "url": "http://localhost:3452/invitations/sweep-invitation-token-0000000000000000000000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/AcceptInvitation",
+        "url": "http://localhost:3452/invitations/sweep-invitation-token-0000000000000000000000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0.15,
+      "dark": 0.15
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-two-factor-challenge": {
+    "slug": "auth-two-factor-challenge",
+    "url": "/two-factor-challenge",
+    "as": "twoFactor",
+    "component": "auth/TwoFactorChallenge",
+    "next": {
+      "light": {
+        "component": "auth/TwoFactorChallenge",
+        "url": "http://localhost:3451/two-factor-challenge",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/TwoFactorChallenge",
+        "url": "http://localhost:3451/two-factor-challenge",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/TwoFactorChallenge",
+        "url": "http://localhost:3452/two-factor-challenge",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/TwoFactorChallenge",
+        "url": "http://localhost:3452/two-factor-challenge",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-verify-email": {
+    "slug": "auth-verify-email",
+    "url": "/email/verify",
+    "as": "unverified",
+    "component": "auth/VerifyEmail",
+    "next": {
+      "light": {
+        "component": "auth/VerifyEmail",
+        "url": "http://localhost:3451/email/verify",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/VerifyEmail",
+        "url": "http://localhost:3451/email/verify",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/VerifyEmail",
+        "url": "http://localhost:3452/email/verify",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/VerifyEmail",
+        "url": "http://localhost:3452/email/verify",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-join-requested": {
+    "slug": "auth-join-requested",
+    "url": "/join-requests",
+    "as": "joiner",
+    "component": "auth/JoinRequested",
+    "next": {
+      "light": {
+        "component": "auth/JoinRequested",
+        "url": "http://localhost:3451/join-requests",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/JoinRequested",
+        "url": "http://localhost:3451/join-requests",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/JoinRequested",
+        "url": "http://localhost:3452/join-requests",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/JoinRequested",
+        "url": "http://localhost:3452/join-requests",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-google-sign-in-required": {
+    "slug": "auth-google-sign-in-required",
+    "url": "/sweep-globex",
+    "as": "google",
+    "component": "auth/GoogleSignInRequired",
+    "next": {
+      "light": {
+        "component": "auth/GoogleSignInRequired",
+        "url": "http://localhost:3451/sweep-globex",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/GoogleSignInRequired",
+        "url": "http://localhost:3451/sweep-globex",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/GoogleSignInRequired",
+        "url": "http://localhost:3452/sweep-globex",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/GoogleSignInRequired",
+        "url": "http://localhost:3452/sweep-globex",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-confirm-password": {
+    "slug": "auth-confirm-password",
+    "url": "/user/confirm-password",
+    "as": "owner",
+    "component": "auth/ConfirmPassword",
+    "next": {
+      "light": {
+        "component": "auth/ConfirmPassword",
+        "url": "http://localhost:3451/user/confirm-password",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/ConfirmPassword",
+        "url": "http://localhost:3451/user/confirm-password",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/ConfirmPassword",
+        "url": "http://localhost:3452/user/confirm-password",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/ConfirmPassword",
+        "url": "http://localhost:3452/user/confirm-password",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-oauth-authorize": {
+    "slug": "auth-oauth-authorize",
+    "url": "/oauth/authorize?client_id=sweep-oauth-client&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback&response_type=code&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=sweep",
+    "as": "owner",
+    "component": "auth/OAuthAuthorize",
+    "next": {
+      "light": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3451/oauth/authorize?client_id=sweep-oauth-client&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback&response_type=code&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=sweep",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3451/oauth/authorize?client_id=sweep-oauth-client&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback&response_type=code&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=sweep",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3452/oauth/authorize?client_id=sweep-oauth-client&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback&response_type=code&state=sweep",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3452/oauth/authorize?client_id=sweep-oauth-client&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback&response_type=code&state=sweep",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0.02,
+      "dark": 0.02
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "auth-oauth-authorize-problem": {
+    "slug": "auth-oauth-authorize-problem",
+    "url": "/oauth/authorize?client_id=unknown",
+    "as": "owner",
+    "component": "auth/OAuthAuthorize",
+    "next": {
+      "light": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3451/oauth/authorize?client_id=unknown",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3451/oauth/authorize?client_id=unknown",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3452/oauth/authorize?client_id=unknown",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "auth/OAuthAuthorize",
+        "url": "http://localhost:3452/oauth/authorize?client_id=unknown",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "install": {
+    "slug": "install",
+    "url": "/install",
+    "as": "guest",
+    "component": "install/Install",
+    "next": {
+      "light": {
+        "component": "install/Install",
+        "url": "http://localhost:3455/install",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "install/Install",
+        "url": "http://localhost:3455/install",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "install/Install",
+        "url": "http://localhost:3456/install",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "install/Install",
+        "url": "http://localhost:3456/install",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "errors-404": {
+    "slug": "errors-404",
+    "url": "/acme/no-such-page",
+    "as": "owner",
+    "component": "errors/Error",
+    "next": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/acme/no-such-page",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3451/acme/no-such-page)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/acme/no-such-page",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3451/acme/no-such-page)"
+        ],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/acme/no-such-page",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3452/acme/no-such-page)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/acme/no-such-page",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3452/acme/no-such-page)"
+        ],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "errors-404-machine": {
+    "slug": "errors-404-machine",
+    "url": "/acme/machines/999999",
+    "as": "owner",
+    "component": "errors/Error",
+    "next": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/acme/machines/999999",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3451/acme/machines/999999)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/acme/machines/999999",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3451/acme/machines/999999)"
+        ],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/acme/machines/999999",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3452/acme/machines/999999)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/acme/machines/999999",
+        "status": 404,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 404 (Not Found) (http://localhost:3452/acme/machines/999999)"
+        ],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "errors-other-workspace": {
+    "slug": "errors-other-workspace",
+    "url": "/sweep-ops/machines",
+    "as": "owner",
+    "component": "errors/Error",
+    "next": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/sweep-ops/machines",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3451/sweep-ops/machines)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/sweep-ops/machines",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3451/sweep-ops/machines)"
+        ],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/sweep-ops/machines",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3452/sweep-ops/machines)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/sweep-ops/machines",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3452/sweep-ops/machines)"
+        ],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "errors-other-workspace-machine": {
+    "slug": "errors-other-workspace-machine",
+    "url": "/acme/machines/7001",
+    "as": "staff",
+    "component": "errors/Error",
+    "next": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3451/acme/machines/7001)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3451/acme/machines/7001)"
+        ],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3452/acme/machines/7001)"
+        ],
+        "dark": false
+      },
+      "dark": {
+        "component": "errors/Error",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 403,
+        "problems": [
+          "[error] Failed to load resource: the server responded with a status of 403 (Forbidden) (http://localhost:3452/acme/machines/7001)"
+        ],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "status-show": {
+    "slug": "status-show",
+    "url": "/status/obs-worker",
+    "as": "guest",
+    "component": "status/Show",
+    "next": {
+      "light": {
+        "component": "status/Show",
+        "url": "http://localhost:3451/status/obs-worker",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "status/Show",
+        "url": "http://localhost:3451/status/obs-worker",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "status/Show",
+        "url": "http://localhost:3452/status/obs-worker",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "status/Show",
+        "url": "http://localhost:3452/status/obs-worker",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "status-embed": {
+    "slug": "status-embed",
+    "url": "/status/obs-worker/embed",
+    "as": "guest",
+    "component": "status/Embed",
+    "next": {
+      "light": {
+        "component": "status/Embed",
+        "url": "http://localhost:3451/status/obs-worker/embed",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "status/Embed",
+        "url": "http://localhost:3451/status/obs-worker/embed",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "status/Embed",
+        "url": "http://localhost:3452/status/obs-worker/embed",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "status/Embed",
+        "url": "http://localhost:3452/status/obs-worker/embed",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "themes-show": {
+    "slug": "themes-show",
+    "url": "/themes/sweepthemeshare0001",
+    "as": "owner",
+    "component": "themes/Show",
+    "next": {
+      "light": {
+        "component": "themes/Show",
+        "url": "http://localhost:3451/themes/sweepthemeshare0001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "themes/Show",
+        "url": "http://localhost:3451/themes/sweepthemeshare0001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "themes/Show",
+        "url": "http://localhost:3452/themes/sweepthemeshare0001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "themes/Show",
+        "url": "http://localhost:3452/themes/sweepthemeshare0001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "settings-profile": {
+    "slug": "settings-profile",
+    "url": "/settings/profile",
+    "as": "owner",
+    "component": "settings/Profile",
+    "next": {
+      "light": {
+        "component": "settings/Profile",
+        "url": "http://localhost:3451/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "settings/Profile",
+        "url": "http://localhost:3451/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "settings/Profile",
+        "url": "http://localhost:3452/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "settings/Profile",
+        "url": "http://localhost:3452/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "settings-appearance": {
+    "slug": "settings-appearance",
+    "url": "/settings/appearance",
+    "as": "owner",
+    "component": "settings/Appearance",
+    "next": {
+      "light": {
+        "component": "settings/Appearance",
+        "url": "http://localhost:3451/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "settings/Appearance",
+        "url": "http://localhost:3451/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "settings/Appearance",
+        "url": "http://localhost:3452/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "settings/Appearance",
+        "url": "http://localhost:3452/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "settings-security": {
+    "slug": "settings-security",
+    "url": "/settings/security",
+    "as": "owner",
+    "component": "settings/Security",
+    "next": {
+      "light": {
+        "component": "settings/Security",
+        "url": "http://localhost:3451/settings/security",
+        "status": null,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "settings/Security",
+        "url": "http://localhost:3451/settings/security",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "settings/Security",
+        "url": "http://localhost:3452/settings/security",
+        "status": null,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "settings/Security",
+        "url": "http://localhost:3452/settings/security",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0.05,
+      "dark": 0.05
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "workspaces-index": {
+    "slug": "workspaces-index",
+    "url": "/workspaces",
+    "as": "owner",
+    "component": "workspaces/Index",
+    "next": {
+      "light": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3451/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3451/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3452/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3452/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0.02,
+      "dark": 0.02
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "workspaces-index-staff": {
+    "slug": "workspaces-index-staff",
+    "url": "/workspaces",
+    "as": "staff",
+    "component": "workspaces/Index",
+    "next": {
+      "light": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3451/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3451/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3452/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspaces/Index",
+        "url": "http://localhost:3452/workspaces",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0.09,
+      "dark": 0.09
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "welcome": {
+    "slug": "welcome",
+    "url": "/sweep-new/welcome",
+    "as": "newbie",
+    "component": "welcome/Welcome",
+    "next": {
+      "light": {
+        "component": "welcome/Welcome",
+        "url": "http://localhost:3451/sweep-new/welcome",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "welcome/Welcome",
+        "url": "http://localhost:3451/sweep-new/welcome",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "welcome/Welcome",
+        "url": "http://localhost:3452/sweep-new/welcome",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "welcome/Welcome",
+        "url": "http://localhost:3452/sweep-new/welcome",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "home": {
+    "slug": "home",
+    "url": "/acme",
+    "as": "owner",
+    "component": "workspace/Home",
+    "next": {
+      "light": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3451/acme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3451/acme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3452/acme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3452/acme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "home-member": {
+    "slug": "home-member",
+    "url": "/acme",
+    "as": "member",
+    "component": "workspace/Home",
+    "next": {
+      "light": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3451/acme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3451/acme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3452/acme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Home",
+        "url": "http://localhost:3452/acme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "setup-guide": {
+    "slug": "setup-guide",
+    "url": "/acme/setup",
+    "as": "owner",
+    "component": "workspace/SetupGuide",
+    "next": {
+      "light": {
+        "component": "workspace/SetupGuide",
+        "url": "http://localhost:3451/acme/setup",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/SetupGuide",
+        "url": "http://localhost:3451/acme/setup",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/SetupGuide",
+        "url": "http://localhost:3452/acme/setup",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/SetupGuide",
+        "url": "http://localhost:3452/acme/setup",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "help": {
+    "slug": "help",
+    "url": "/acme/help",
+    "as": "owner",
+    "component": "workspace/Help",
+    "next": {
+      "light": {
+        "component": "workspace/Help",
+        "url": "http://localhost:3451/acme/help",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Help",
+        "url": "http://localhost:3451/acme/help",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Help",
+        "url": "http://localhost:3452/acme/help",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Help",
+        "url": "http://localhost:3452/acme/help",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "activity": {
+    "slug": "activity",
+    "url": "/acme/activity",
+    "as": "owner",
+    "component": "workspace/Activity",
+    "next": {
+      "light": {
+        "component": "workspace/Activity",
+        "url": "http://localhost:3451/acme/activity",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Activity",
+        "url": "http://localhost:3451/acme/activity",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Activity",
+        "url": "http://localhost:3452/acme/activity",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Activity",
+        "url": "http://localhost:3452/acme/activity",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machines": {
+    "slug": "machines",
+    "url": "/acme/machines",
+    "as": "owner",
+    "component": "workspace/Machines",
+    "next": {
+      "light": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3451/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3451/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3451/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3452/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3452/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3452/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0,
+      "dialog": 0.07
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machines-member": {
+    "slug": "machines-member",
+    "url": "/acme/machines",
+    "as": "member",
+    "component": "workspace/Machines",
+    "next": {
+      "light": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3451/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3451/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3452/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Machines",
+        "url": "http://localhost:3452/acme/machines",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show": {
+    "slug": "machine-show",
+    "url": "/acme/machines/7001",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-overview": {
+    "slug": "machine-show-overview",
+    "url": "/acme/machines/7001/overview",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-readme": {
+    "slug": "machine-show-readme",
+    "url": "/acme/machines/7001/readme",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/readme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/readme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/readme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/readme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-services": {
+    "slug": "machine-show-services",
+    "url": "/acme/machines/7001/services",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-system-updates": {
+    "slug": "machine-show-system-updates",
+    "url": "/acme/machines/7001/system-updates",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/system-updates",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/system-updates",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/system-updates",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/system-updates",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-backups": {
+    "slug": "machine-show-backups",
+    "url": "/acme/machines/7001/backups",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/backups",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/backups",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/backups",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/backups",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-firewall": {
+    "slug": "machine-show-firewall",
+    "url": "/acme/machines/7001/firewall",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-access": {
+    "slug": "machine-show-access",
+    "url": "/acme/machines/7001/access",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/access",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/access",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/access",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/access",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-terminal": {
+    "slug": "machine-show-terminal",
+    "url": "/acme/machines/7001/terminal",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-scheduled": {
+    "slug": "machine-show-scheduled",
+    "url": "/acme/machines/7001/scheduled",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-usage": {
+    "slug": "machine-show-usage",
+    "url": "/acme/machines/7001/usage",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-ports": {
+    "slug": "machine-show-ports",
+    "url": "/acme/machines/7001/ports",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/firewall",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-files": {
+    "slug": "machine-show-files",
+    "url": "/acme/machines/7001/files",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/terminal",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-specs": {
+    "slug": "machine-show-specs",
+    "url": "/acme/machines/7001/specs",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-deployments": {
+    "slug": "machine-show-deployments",
+    "url": "/acme/machines/7001/deployments",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-offline": {
+    "slug": "machine-show-offline",
+    "url": "/acme/machines/7002",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7002",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7002",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7002",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7002",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-maintenance": {
+    "slug": "machine-show-maintenance",
+    "url": "/acme/machines/7003",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7003",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7003",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7003",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7003",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-pending": {
+    "slug": "machine-show-pending",
+    "url": "/acme/machines/7004",
+    "as": "owner",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7004",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7004",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7004",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7004",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-show-member": {
+    "slug": "machine-show-member",
+    "url": "/acme/machines/7001",
+    "as": "member",
+    "component": "workspace/MachineShow",
+    "next": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3451/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineShow",
+        "url": "http://localhost:3452/acme/machines/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-settings": {
+    "slug": "machine-settings",
+    "url": "/acme/machines/7001/settings",
+    "as": "owner",
+    "component": "workspace/MachineSettings",
+    "next": {
+      "light": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3451/acme/machines/7001/settings",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3451/acme/machines/7001/settings",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3452/acme/machines/7001/settings",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3452/acme/machines/7001/settings",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "machine-settings-status": {
+    "slug": "machine-settings-status",
+    "url": "/acme/machines/7001/settings/status",
+    "as": "owner",
+    "component": "workspace/MachineSettings",
+    "next": {
+      "light": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3451/acme/machines/7001/settings/status",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3451/acme/machines/7001/settings/status",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3452/acme/machines/7001/settings/status",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MachineSettings",
+        "url": "http://localhost:3452/acme/machines/7001/settings/status",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ssh-access-approval": {
+    "slug": "ssh-access-approval",
+    "url": "/acme/machines/7001/access/7001",
+    "as": "owner",
+    "component": "workspace/SshAccessApproval",
+    "next": {
+      "light": {
+        "component": "workspace/SshAccessApproval",
+        "url": "http://localhost:3451/acme/machines/7001/access/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/SshAccessApproval",
+        "url": "http://localhost:3451/acme/machines/7001/access/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/SshAccessApproval",
+        "url": "http://localhost:3452/acme/machines/7001/access/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/SshAccessApproval",
+        "url": "http://localhost:3452/acme/machines/7001/access/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "services": {
+    "slug": "services",
+    "url": "/acme/services",
+    "as": "owner",
+    "component": "workspace/Services",
+    "next": {
+      "light": {
+        "component": "workspace/Services",
+        "url": "http://localhost:3451/acme/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Services",
+        "url": "http://localhost:3451/acme/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Services",
+        "url": "http://localhost:3452/acme/services",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Services",
+        "url": "http://localhost:3452/acme/services",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show": {
+    "slug": "service-show",
+    "url": "/acme/machines/7001/services/docker:aaa",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-overview": {
+    "slug": "service-show-overview",
+    "url": "/acme/machines/7001/services/docker:aaa/overview",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-deploys": {
+    "slug": "service-show-deploys",
+    "url": "/acme/machines/7001/services/docker:aaa/deploys",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-settings": {
+    "slug": "service-show-settings",
+    "url": "/acme/machines/7001/services/docker:aaa/settings",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-scaling": {
+    "slug": "service-show-scaling",
+    "url": "/acme/machines/7001/services/docker:aaa/scaling",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-traffic": {
+    "slug": "service-show-traffic",
+    "url": "/acme/machines/7001/services/docker:aaa/traffic",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/traffic",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/traffic",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/traffic",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/traffic",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-logs": {
+    "slug": "service-show-logs",
+    "url": "/acme/machines/7001/services/docker:aaa/logs",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/logs",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/logs",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/logs",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/logs",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-console": {
+    "slug": "service-show-console",
+    "url": "/acme/machines/7001/services/docker:aaa/console",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-files": {
+    "slug": "service-show-files",
+    "url": "/acme/machines/7001/services/docker:aaa/files",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/files",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/files",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/files",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/files",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-database": {
+    "slug": "service-show-database",
+    "url": "/acme/machines/7001/services/docker:aaa/database",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "service-show-details": {
+    "slug": "service-show-details",
+    "url": "/acme/machines/7001/services/docker:aaa/details",
+    "as": "owner",
+    "component": "workspace/ServiceShow",
+    "next": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/details",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3451/acme/machines/7001/services/docker:aaa/details",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/details",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ServiceShow",
+        "url": "http://localhost:3452/acme/machines/7001/services/docker:aaa/details",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "projects": {
+    "slug": "projects",
+    "url": "/acme/projects",
+    "as": "owner",
+    "component": "workspace/Projects",
+    "next": {
+      "light": {
+        "component": "workspace/Projects",
+        "url": "http://localhost:3451/acme/projects",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Projects",
+        "url": "http://localhost:3451/acme/projects",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Projects",
+        "url": "http://localhost:3451/acme/projects",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Projects",
+        "url": "http://localhost:3452/acme/projects",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Projects",
+        "url": "http://localhost:3452/acme/projects",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Projects",
+        "url": "http://localhost:3452/acme/projects",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0,
+      "dialog": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "project-show": {
+    "slug": "project-show",
+    "url": "/acme/projects/sweepshop0001",
+    "as": "owner",
+    "component": "workspace/ProjectShow",
+    "next": {
+      "light": {
+        "component": "workspace/ProjectShow",
+        "url": "http://localhost:3451/acme/projects/sweepshop0001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ProjectShow",
+        "url": "http://localhost:3451/acme/projects/sweepshop0001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ProjectShow",
+        "url": "http://localhost:3452/acme/projects/sweepshop0001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ProjectShow",
+        "url": "http://localhost:3452/acme/projects/sweepshop0001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "code": {
+    "slug": "code",
+    "url": "/acme/code",
+    "as": "owner",
+    "component": "workspace/code/WorkspaceCode",
+    "next": {
+      "light": {
+        "component": "workspace/code/WorkspaceCode",
+        "url": "http://localhost:3451/acme/code",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/code/WorkspaceCode",
+        "url": "http://localhost:3451/acme/code",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/code/WorkspaceCode",
+        "url": "http://localhost:3452/acme/code",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/code/WorkspaceCode",
+        "url": "http://localhost:3452/acme/code",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "code-setup": {
+    "slug": "code-setup",
+    "url": "/acme/code/setup",
+    "as": "owner",
+    "component": "workspace/code/SetUpCode",
+    "next": {
+      "light": {
+        "component": "workspace/code/SetUpCode",
+        "url": "http://localhost:3451/acme/code/setup",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/code/SetUpCode",
+        "url": "http://localhost:3451/acme/code/setup",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/code/SetUpCode",
+        "url": "http://localhost:3452/acme/code/setup",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/code/SetUpCode",
+        "url": "http://localhost:3452/acme/code/setup",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "code-changes": {
+    "slug": "code-changes",
+    "url": "/acme/code/changes",
+    "as": "owner",
+    "component": "workspace/code/ReviewChanges",
+    "next": {
+      "light": {
+        "component": "workspace/code/ReviewChanges",
+        "url": "http://localhost:3451/acme/code/changes",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/code/ReviewChanges",
+        "url": "http://localhost:3451/acme/code/changes",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/code/ReviewChanges",
+        "url": "http://localhost:3452/acme/code/changes",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/code/ReviewChanges",
+        "url": "http://localhost:3452/acme/code/changes",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "agent-task-show": {
+    "slug": "agent-task-show",
+    "url": "/acme/agents/7001",
+    "as": "owner",
+    "component": "workspace/AgentTaskShow",
+    "next": {
+      "light": {
+        "component": "workspace/AgentTaskShow",
+        "url": "http://localhost:3451/acme/agents/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/AgentTaskShow",
+        "url": "http://localhost:3451/acme/agents/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/AgentTaskShow",
+        "url": "http://localhost:3452/acme/agents/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/AgentTaskShow",
+        "url": "http://localhost:3452/acme/agents/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "agents": {
+    "slug": "agents",
+    "url": "/acme/agents",
+    "as": "owner",
+    "component": "workspace/Agents",
+    "next": {
+      "light": {
+        "component": "workspace/Agents",
+        "url": "http://localhost:3451/acme/agents",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Agents",
+        "url": "http://localhost:3451/acme/agents",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Agents",
+        "url": "http://localhost:3452/acme/agents",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Agents",
+        "url": "http://localhost:3452/acme/agents",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "workflows": {
+    "slug": "workflows",
+    "url": "/acme/workflows",
+    "as": "owner",
+    "component": "workspace/Workflows",
+    "next": {
+      "light": {
+        "component": "workspace/Workflows",
+        "url": "http://localhost:3451/acme/workflows",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Workflows",
+        "url": "http://localhost:3451/acme/workflows",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Workflows",
+        "url": "http://localhost:3451/acme/workflows",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Workflows",
+        "url": "http://localhost:3452/acme/workflows",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Workflows",
+        "url": "http://localhost:3452/acme/workflows",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Workflows",
+        "url": "http://localhost:3452/acme/workflows",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0,
+      "dialog": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "workflow-editor": {
+    "slug": "workflow-editor",
+    "url": "/acme/workflows/7001",
+    "as": "owner",
+    "component": "workspace/WorkflowEditor",
+    "next": {
+      "light": {
+        "component": "workspace/WorkflowEditor",
+        "url": "http://localhost:3451/acme/workflows/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/WorkflowEditor",
+        "url": "http://localhost:3451/acme/workflows/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/WorkflowEditor",
+        "url": "http://localhost:3452/acme/workflows/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/WorkflowEditor",
+        "url": "http://localhost:3452/acme/workflows/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "monitors": {
+    "slug": "monitors",
+    "url": "/acme/monitors",
+    "as": "owner",
+    "component": "workspace/Monitors",
+    "next": {
+      "light": {
+        "component": "workspace/Monitors",
+        "url": "http://localhost:3451/acme/monitors",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Monitors",
+        "url": "http://localhost:3451/acme/monitors",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Monitors",
+        "url": "http://localhost:3451/acme/monitors",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Monitors",
+        "url": "http://localhost:3452/acme/monitors",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Monitors",
+        "url": "http://localhost:3452/acme/monitors",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Monitors",
+        "url": "http://localhost:3452/acme/monitors",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0,
+      "dialog": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "monitor-show": {
+    "slug": "monitor-show",
+    "url": "/acme/monitors/9001",
+    "as": "owner",
+    "component": "workspace/MonitorShow",
+    "next": {
+      "light": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3451/acme/monitors/9001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3451/acme/monitors/9001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3452/acme/monitors/9001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3452/acme/monitors/9001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "monitor-show-down": {
+    "slug": "monitor-show-down",
+    "url": "/acme/monitors/9002",
+    "as": "owner",
+    "component": "workspace/MonitorShow",
+    "next": {
+      "light": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3451/acme/monitors/9002",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3451/acme/monitors/9002",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3452/acme/monitors/9002",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/MonitorShow",
+        "url": "http://localhost:3452/acme/monitors/9002",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "logs": {
+    "slug": "logs",
+    "url": "/acme/logs",
+    "as": "owner",
+    "component": "workspace/Logs",
+    "next": {
+      "light": {
+        "component": "workspace/Logs",
+        "url": "http://localhost:3451/acme/logs",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Logs",
+        "url": "http://localhost:3451/acme/logs",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Logs",
+        "url": "http://localhost:3452/acme/logs",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Logs",
+        "url": "http://localhost:3452/acme/logs",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "updates": {
+    "slug": "updates",
+    "url": "/acme/updates",
+    "as": "owner",
+    "component": "workspace/Updates",
+    "next": {
+      "light": {
+        "component": "workspace/Updates",
+        "url": "http://localhost:3451/acme/updates",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Updates",
+        "url": "http://localhost:3451/acme/updates",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Updates",
+        "url": "http://localhost:3452/acme/updates",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Updates",
+        "url": "http://localhost:3452/acme/updates",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "fixes": {
+    "slug": "fixes",
+    "url": "/acme/fixes",
+    "as": "owner",
+    "component": "workspace/Fixes",
+    "next": {
+      "light": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3451/acme/fixes",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3451/acme/fixes",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3452/acme/fixes",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3452/acme/fixes",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "fixes-selected": {
+    "slug": "fixes-selected",
+    "url": "/acme/fixes?fix=7001",
+    "as": "owner",
+    "component": "workspace/Fixes",
+    "next": {
+      "light": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3451/acme/fixes?fix=7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3451/acme/fixes?fix=7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3452/acme/fixes?fix=7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Fixes",
+        "url": "http://localhost:3452/acme/fixes?fix=7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "backups": {
+    "slug": "backups",
+    "url": "/acme/backups",
+    "as": "owner",
+    "component": "workspace/Backups",
+    "next": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "backups-machines": {
+    "slug": "backups-machines",
+    "url": "/acme/backups/machines",
+    "as": "owner",
+    "component": "workspace/Backups",
+    "next": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups/machines",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups/machines",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "backups-destinations": {
+    "slug": "backups-destinations",
+    "url": "/acme/backups/destinations",
+    "as": "owner",
+    "component": "workspace/Backups",
+    "next": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups/destinations",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups/destinations",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups/destinations",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups/destinations",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups/destinations",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups/destinations",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0,
+      "dialog": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "backups-history": {
+    "slug": "backups-history",
+    "url": "/acme/backups/history",
+    "as": "owner",
+    "component": "workspace/Backups",
+    "next": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups/history",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3451/acme/backups/history",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups/history",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Backups",
+        "url": "http://localhost:3452/acme/backups/history",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "import-show": {
+    "slug": "import-show",
+    "url": "/acme/imports/9001",
+    "as": "owner",
+    "component": "workspace/ImportShow",
+    "next": {
+      "light": {
+        "component": "workspace/ImportShow",
+        "url": "http://localhost:3451/acme/imports/9001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ImportShow",
+        "url": "http://localhost:3451/acme/imports/9001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/ImportShow",
+        "url": "http://localhost:3452/acme/imports/9001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/ImportShow",
+        "url": "http://localhost:3452/acme/imports/9001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "integrations": {
+    "slug": "integrations",
+    "url": "/acme/integrations",
+    "as": "owner",
+    "component": "workspace/Integrations",
+    "next": {
+      "light": {
+        "component": "workspace/Integrations",
+        "url": "http://localhost:3451/acme/integrations",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Integrations",
+        "url": "http://localhost:3451/acme/integrations",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/Integrations",
+        "url": "http://localhost:3452/acme/integrations",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/Integrations",
+        "url": "http://localhost:3452/acme/integrations",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "integration-show-slack": {
+    "slug": "integration-show-slack",
+    "url": "/acme/integrations/7001",
+    "as": "owner",
+    "component": "workspace/IntegrationShow",
+    "next": {
+      "light": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3451/acme/integrations/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3451/acme/integrations/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3452/acme/integrations/7001",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3452/acme/integrations/7001",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "integration-show-hetzner": {
+    "slug": "integration-show-hetzner",
+    "url": "/acme/integrations/7002",
+    "as": "owner",
+    "component": "workspace/IntegrationShow",
+    "next": {
+      "light": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3451/acme/integrations/7002",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3451/acme/integrations/7002",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3452/acme/integrations/7002",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/IntegrationShow",
+        "url": "http://localhost:3452/acme/integrations/7002",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "slack-link": {
+    "slug": "slack-link",
+    "url": "/acme/integrations/7001/slack/link/sweepslacklinktoken000000000000000000000",
+    "as": "owner",
+    "component": "workspace/SlackLink",
+    "next": {
+      "light": {
+        "component": "workspace/SlackLink",
+        "url": "http://localhost:3451/acme/integrations/7001/slack/link/sweepslacklinktoken000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/SlackLink",
+        "url": "http://localhost:3451/acme/integrations/7001/slack/link/sweepslacklinktoken000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/SlackLink",
+        "url": "http://localhost:3452/acme/integrations/7001/slack/link/sweepslacklinktoken000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/SlackLink",
+        "url": "http://localhost:3452/acme/integrations/7001/slack/link/sweepslacklinktoken000000000000000000000",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-general": {
+    "slug": "ws-settings-general",
+    "url": "/acme/settings/general",
+    "as": "owner",
+    "component": "workspace/settings/General",
+    "next": {
+      "light": {
+        "component": "workspace/settings/General",
+        "url": "http://localhost:3451/acme/settings/general",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/General",
+        "url": "http://localhost:3451/acme/settings/general",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/General",
+        "url": "http://localhost:3452/acme/settings/general",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/General",
+        "url": "http://localhost:3452/acme/settings/general",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-profile": {
+    "slug": "ws-settings-profile",
+    "url": "/acme/settings/profile",
+    "as": "owner",
+    "component": "workspace/settings/Profile",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Profile",
+        "url": "http://localhost:3451/acme/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Profile",
+        "url": "http://localhost:3451/acme/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Profile",
+        "url": "http://localhost:3452/acme/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Profile",
+        "url": "http://localhost:3452/acme/settings/profile",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-appearance": {
+    "slug": "ws-settings-appearance",
+    "url": "/acme/settings/appearance",
+    "as": "owner",
+    "component": "workspace/settings/Appearance",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Appearance",
+        "url": "http://localhost:3451/acme/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Appearance",
+        "url": "http://localhost:3451/acme/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Appearance",
+        "url": "http://localhost:3452/acme/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Appearance",
+        "url": "http://localhost:3452/acme/settings/appearance",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-members": {
+    "slug": "ws-settings-members",
+    "url": "/acme/settings/members",
+    "as": "owner",
+    "component": "workspace/settings/Members",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3451/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3451/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3452/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3452/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-members-admin": {
+    "slug": "ws-settings-members-admin",
+    "url": "/acme/settings/members",
+    "as": "admin",
+    "component": "workspace/settings/Members",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3451/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3451/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3452/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3452/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-members-member": {
+    "slug": "ws-settings-members-member",
+    "url": "/acme/settings/members",
+    "as": "member",
+    "component": "workspace/settings/Members",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3451/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3451/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3452/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Members",
+        "url": "http://localhost:3452/acme/settings/members",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-security": {
+    "slug": "ws-settings-security",
+    "url": "/acme/settings/security",
+    "as": "owner",
+    "component": "workspace/settings/Security",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Security",
+        "url": "http://localhost:3451/acme/settings/security",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Security",
+        "url": "http://localhost:3451/acme/settings/security",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Security",
+        "url": "http://localhost:3452/acme/settings/security",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Security",
+        "url": "http://localhost:3452/acme/settings/security",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0.04,
+      "dark": 0.03
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-api": {
+    "slug": "ws-settings-api",
+    "url": "/acme/settings/api",
+    "as": "owner",
+    "component": "workspace/settings/Api",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Api",
+        "url": "http://localhost:3451/acme/settings/api",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Api",
+        "url": "http://localhost:3451/acme/settings/api",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/settings/Api",
+        "url": "http://localhost:3451/acme/settings/api",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Api",
+        "url": "http://localhost:3452/acme/settings/api",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Api",
+        "url": "http://localhost:3452/acme/settings/api",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/settings/Api",
+        "url": "http://localhost:3452/acme/settings/api",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0.01,
+      "dark": 0.01,
+      "dialog": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-mcp": {
+    "slug": "ws-settings-mcp",
+    "url": "/acme/settings/mcp",
+    "as": "owner",
+    "component": "workspace/settings/Mcp",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Mcp",
+        "url": "http://localhost:3451/acme/settings/mcp",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Mcp",
+        "url": "http://localhost:3451/acme/settings/mcp",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Mcp",
+        "url": "http://localhost:3452/acme/settings/mcp",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Mcp",
+        "url": "http://localhost:3452/acme/settings/mcp",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-tags": {
+    "slug": "ws-settings-tags",
+    "url": "/acme/settings/tags",
+    "as": "owner",
+    "component": "workspace/settings/Tags",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Tags",
+        "url": "http://localhost:3451/acme/settings/tags",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Tags",
+        "url": "http://localhost:3451/acme/settings/tags",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/settings/Tags",
+        "url": "http://localhost:3451/acme/settings/tags",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Tags",
+        "url": "http://localhost:3452/acme/settings/tags",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Tags",
+        "url": "http://localhost:3452/acme/settings/tags",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/settings/Tags",
+        "url": "http://localhost:3452/acme/settings/tags",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0,
+      "dialog": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-machine-policies": {
+    "slug": "ws-settings-machine-policies",
+    "url": "/acme/settings/machine-policies",
+    "as": "owner",
+    "component": "workspace/settings/MachinePolicies",
+    "next": {
+      "light": {
+        "component": "workspace/settings/MachinePolicies",
+        "url": "http://localhost:3451/acme/settings/machine-policies",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/MachinePolicies",
+        "url": "http://localhost:3451/acme/settings/machine-policies",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/settings/MachinePolicies",
+        "url": "http://localhost:3451/acme/settings/machine-policies",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/MachinePolicies",
+        "url": "http://localhost:3452/acme/settings/machine-policies",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/MachinePolicies",
+        "url": "http://localhost:3452/acme/settings/machine-policies",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      },
+      "dialog": {
+        "component": "workspace/settings/MachinePolicies",
+        "url": "http://localhost:3452/acme/settings/machine-policies",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0,
+      "dialog": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-status-page": {
+    "slug": "ws-settings-status-page",
+    "url": "/acme/settings/status-page",
+    "as": "owner",
+    "component": "workspace/settings/StatusPage",
+    "next": {
+      "light": {
+        "component": "workspace/settings/StatusPage",
+        "url": "http://localhost:3451/acme/settings/status-page",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/StatusPage",
+        "url": "http://localhost:3451/acme/settings/status-page",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/StatusPage",
+        "url": "http://localhost:3452/acme/settings/status-page",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/StatusPage",
+        "url": "http://localhost:3452/acme/settings/status-page",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-log-storage": {
+    "slug": "ws-settings-log-storage",
+    "url": "/acme/settings/log-storage",
+    "as": "owner",
+    "component": "workspace/settings/LogStorage",
+    "next": {
+      "light": {
+        "component": "workspace/settings/LogStorage",
+        "url": "http://localhost:3451/acme/settings/log-storage",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/LogStorage",
+        "url": "http://localhost:3451/acme/settings/log-storage",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/LogStorage",
+        "url": "http://localhost:3452/acme/settings/log-storage",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/LogStorage",
+        "url": "http://localhost:3452/acme/settings/log-storage",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-domains": {
+    "slug": "ws-settings-domains",
+    "url": "/acme/settings/domains",
+    "as": "owner",
+    "component": "workspace/settings/Domains",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Domains",
+        "url": "http://localhost:3451/acme/settings/domains",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Domains",
+        "url": "http://localhost:3451/acme/settings/domains",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Domains",
+        "url": "http://localhost:3452/acme/settings/domains",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Domains",
+        "url": "http://localhost:3452/acme/settings/domains",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-theme": {
+    "slug": "ws-settings-theme",
+    "url": "/acme/settings/theme",
+    "as": "owner",
+    "component": "workspace/settings/Theme",
+    "next": {
+      "light": {
+        "component": "workspace/settings/Theme",
+        "url": "http://localhost:3451/acme/settings/theme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Theme",
+        "url": "http://localhost:3451/acme/settings/theme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/Theme",
+        "url": "http://localhost:3452/acme/settings/theme",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/Theme",
+        "url": "http://localhost:3452/acme/settings/theme",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-github-app": {
+    "slug": "ws-settings-github-app",
+    "url": "/acme/settings/github/app",
+    "as": "owner",
+    "component": "workspace/settings/GitHubApp",
+    "next": {
+      "light": {
+        "component": "workspace/settings/GitHubApp",
+        "url": "http://localhost:3451/acme/settings/github/app",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/GitHubApp",
+        "url": "http://localhost:3451/acme/settings/github/app",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/GitHubApp",
+        "url": "http://localhost:3452/acme/settings/github/app",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/GitHubApp",
+        "url": "http://localhost:3452/acme/settings/github/app",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0.11,
+      "dark": 0.11
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  },
+  "ws-settings-license": {
+    "slug": "ws-settings-license",
+    "url": "/acme/settings/license",
+    "as": "owner",
+    "component": "workspace/settings/CommunityLicense",
+    "next": {
+      "light": {
+        "component": "workspace/settings/CommunityLicense",
+        "url": "http://localhost:3451/acme/settings/license",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/CommunityLicense",
+        "url": "http://localhost:3451/acme/settings/license",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "laravel": {
+      "light": {
+        "component": "workspace/settings/CommunityLicense",
+        "url": "http://localhost:3452/acme/settings/license",
+        "status": 200,
+        "problems": [],
+        "dark": false
+      },
+      "dark": {
+        "component": "workspace/settings/CommunityLicense",
+        "url": "http://localhost:3452/acme/settings/license",
+        "status": 200,
+        "problems": [],
+        "dark": true
+      }
+    },
+    "diff": {
+      "light": 0,
+      "dark": 0
+    },
+    "onlyNext": [],
+    "onlyLaravel": []
+  }
+}

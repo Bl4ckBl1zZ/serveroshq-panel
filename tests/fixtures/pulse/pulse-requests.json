@@ -1,0 +1,320 @@
+{
+    "user_id": 1,
+    "pulse_entries": [
+        {
+            "id": 1,
+            "timestamp": 1796292037,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "value": 0
+        },
+        {
+            "id": 2,
+            "timestamp": 1796292037,
+            "type": "slow_user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "value": null
+        },
+        {
+            "id": 3,
+            "timestamp": 1796292037,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "value": null
+        },
+        {
+            "id": 4,
+            "timestamp": 1796292037,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "value": 0
+        },
+        {
+            "id": 5,
+            "timestamp": 1796292037,
+            "type": "slow_user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "value": null
+        },
+        {
+            "id": 6,
+            "timestamp": 1796292037,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "value": null
+        }
+    ],
+    "pulse_aggregates": [
+        {
+            "id": 1,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 2,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 3,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 4,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 5,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "slow_user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 6,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "slow_user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 7,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "slow_user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 8,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "slow_user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 9,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 10,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 11,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 12,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 13,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        },
+        {
+            "id": 14,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        },
+        {
+            "id": 15,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        },
+        {
+            "id": 16,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/settings\\/profile\",\"App\\\\Http\\\\Controllers\\\\Settings\\\\ProfileController@edit\"]",
+            "key_hash": "9dd4532b2f8ad2333626b46d798b1991",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        },
+        {
+            "id": 17,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 18,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 19,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 20,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 29,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        },
+        {
+            "id": 30,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        },
+        {
+            "id": 31,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        },
+        {
+            "id": 32,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/login\",\"Laravel\\\\Fortify\\\\Http\\\\Controllers\\\\AuthenticatedSessionController@create\"]",
+            "key_hash": "a8cd83e22a75e9718cd50eeb9d294745",
+            "aggregate": "max",
+            "value": 0,
+            "count": null
+        }
+    ],
+    "pulse_values": []
+}

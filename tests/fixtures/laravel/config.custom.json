@@ -1,0 +1,1518 @@
+{
+    "_comment": "config()->all() from port/scripts/fixtures/config_dump.php, run with exactly this env (docker --env-file, no .env read). Paths are under /app (the container base path).",
+    "env": {
+        "APP_KEY": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+        "APP_URL": "http://panel.example.com:8080/sub/",
+        "APP_NAME": "My Panel @ Home",
+        "APP_ENV": "local",
+        "APP_DEBUG": "off",
+        "APP_PREVIOUS_KEYS": "base64:aaa,,0,base64:bbb",
+        "APP_LOCALE": "de",
+        "APP_MAINTENANCE_DRIVER": "cache",
+        "API_RATE_STARTER": "12abc",
+        "API_RATE_PRO": "1e3",
+        "API_RATE_BUSINESS": "",
+        "AUTH_PASSWORD_TIMEOUT": "900",
+        "BCRYPT_ROUNDS": "4",
+        "HASH_VERIFY": "false",
+        "CACHE_STORE": "array",
+        "DAEMON_INSTALL_READY": "0",
+        "DAEMON_COMMANDS_ENABLED": "no",
+        "DAEMON_SCALING_SINCE": "0.2.0",
+        "DAEMON_GATEWAY_SECRET": "null",
+        "DAEMON_LOCAL_NODE_PORTS": "(empty)",
+        "DB_CONNECTION": "pgsql",
+        "DB_PORT": "6543",
+        "DB_FOREIGN_KEYS": "false",
+        "MYSQL_ATTR_SSL_CA": "/etc/ssl/ca.pem",
+        "DB_DATABASE": "serveros",
+        "REDIS_PERSISTENT": "true",
+        "INERTIA_SSR_ENABLED": "false",
+        "INERTIA_SSR_TIMEOUT": "2.75",
+        "INERTIA_DEVTOOLS_TTL_HOURS": "3.9",
+        "INERTIA_ENCRYPT_HISTORY": "yes",
+        "LOG_STACK": "single,daily",
+        "LOG_LEVEL": "warning",
+        "LOG_SYSLOG_FACILITY": "16",
+        "PAPERTRAIL_URL": "logs.example.com",
+        "PAPERTRAIL_PORT": "1234",
+        "MAIL_FAILOVER_MAILERS": " smtp , ,log,0,ses",
+        "MAIL_FROM_ADDRESS": "ops@example.com",
+        "MAIL_FROM_NAME": "\"Ops Team\"",
+        "MAIL_PORT": "587",
+        "MCP_RATE_LIMIT": "abc",
+        "MONITORS_ALLOW_PRIVATE": "1",
+        "MONITORS_CHECK_CERTIFICATES": "false",
+        "PULSE_PATH": "pulse-x",
+        "PULSE_ENABLED": "false",
+        "PULSE_SERVER_NAME": "oracle",
+        "PULSE_SERVER_DIRECTORIES": "/:/var",
+        "QUEUE_CONNECTION": "sync",
+        "DB_QUEUE_RETRY_AFTER": "120",
+        "CVE_WATCH": "false",
+        "CVE_EMAIL_EVERY_HOURS": "7",
+        "SENTRY_ORG_ID": "42",
+        "SENTRY_SAMPLE_RATE": "0.25",
+        "SENTRY_TRACES_SAMPLE_RATE": "1",
+        "SENTRY_LOG_LEVEL": "error",
+        "SENTRY_ENABLE_LOGS": "true",
+        "SERVEROS_EDITION": "cloud",
+        "DASHBOARD_DOMAIN": "cloud.example.com",
+        "SERVEROS_OPEN_SOURCE": "false",
+        "SERVEROS_AGENTS": "true",
+        "SERVEROS_SELF_HOSTED_MACHINES": "5",
+        "SERVEROS_ADMIN_EMAILS": "a@b.c",
+        "SERVEROS_WORKFLOW_OUTSIDE_EMAILS_PER_DAY": "50",
+        "SERVEROS_SUPPORT_ASK": "false",
+        "GROQ_API_KEY": "gk",
+        "GROQ_MODEL": "",
+        "TELEGRAM_WEBHOOKS": "false",
+        "TAILSCALE_KEY_MINUTES": "30",
+        "BACKBLAZE_PRICE_PER_TB_MONTH": "7",
+        "R2_PRICE_PER_GB_MONTH": "abc",
+        "GITHUB_CLIENT_ID": "ghc",
+        "GOOGLE_IDENTITY_BUTTON": "true",
+        "SESSION_LIFETIME": "60",
+        "SESSION_ENCRYPT": "true",
+        "SESSION_SECURE_COOKIE": "true",
+        "SESSION_DOMAIN": ".example.com",
+        "PASSKEYS_USER_HANDLE_SECRET": "pinned-secret",
+        "BROADCAST_CONNECTION": "log",
+        "PUSHER_APP_CLUSTER": "eu",
+        "REVERB_SCHEME": "http",
+        "MERCURE_SUBSCRIBE_EXPIRATION": "9",
+        "FRONTEND_URL": "https://front.example.com",
+        "VIEW_COMPILED_PATH": "/tmp/views",
+        "SESSION_CACHE_KEY": "_c"
+    },
+    "config": {
+        "api": {
+            "rate_limits": {
+                "starter": 12,
+                "pro": 1000,
+                "business": 0
+            }
+        },
+        "app": {
+            "name": "My Panel @ Home",
+            "env": "local",
+            "debug": true,
+            "url": "http://panel.example.com:8080/sub/",
+            "frontend_url": "https://front.example.com",
+            "asset_url": null,
+            "timezone": "UTC",
+            "locale": "de",
+            "fallback_locale": "en",
+            "faker_locale": "en_US",
+            "cipher": "AES-256-CBC",
+            "key": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+            "previous_keys": [
+                "base64:aaa",
+                "base64:bbb"
+            ],
+            "maintenance": {
+                "driver": "cache",
+                "store": "database"
+            },
+            "providers": [
+                "Illuminate\\Auth\\AuthServiceProvider",
+                "Illuminate\\Broadcasting\\BroadcastServiceProvider",
+                "Illuminate\\Bus\\BusServiceProvider",
+                "Illuminate\\Cache\\CacheServiceProvider",
+                "Illuminate\\Foundation\\Providers\\ConsoleSupportServiceProvider",
+                "Illuminate\\Concurrency\\ConcurrencyServiceProvider",
+                "Illuminate\\Cookie\\CookieServiceProvider",
+                "Illuminate\\Database\\DatabaseServiceProvider",
+                "Illuminate\\Encryption\\EncryptionServiceProvider",
+                "Illuminate\\Filesystem\\FilesystemServiceProvider",
+                "Illuminate\\Image\\ImageServiceProvider",
+                "Illuminate\\Foundation\\Providers\\FoundationServiceProvider",
+                "Illuminate\\Hashing\\HashServiceProvider",
+                "Illuminate\\Mail\\MailServiceProvider",
+                "Illuminate\\Notifications\\NotificationServiceProvider",
+                "Illuminate\\Pagination\\PaginationServiceProvider",
+                "Illuminate\\Auth\\Passwords\\PasswordResetServiceProvider",
+                "Illuminate\\Pipeline\\PipelineServiceProvider",
+                "Illuminate\\Queue\\QueueServiceProvider",
+                "Illuminate\\Redis\\RedisServiceProvider",
+                "Illuminate\\Session\\SessionServiceProvider",
+                "Illuminate\\Translation\\TranslationServiceProvider",
+                "Illuminate\\Validation\\ValidationServiceProvider",
+                "Illuminate\\View\\ViewServiceProvider",
+                "App\\Providers\\AppServiceProvider",
+                "App\\Providers\\FortifyServiceProvider"
+            ],
+            "aliases": {
+                "App": "Illuminate\\Support\\Facades\\App",
+                "Arr": "Illuminate\\Support\\Arr",
+                "Artisan": "Illuminate\\Support\\Facades\\Artisan",
+                "Auth": "Illuminate\\Support\\Facades\\Auth",
+                "Benchmark": "Illuminate\\Support\\Benchmark",
+                "Blade": "Illuminate\\Support\\Facades\\Blade",
+                "Broadcast": "Illuminate\\Support\\Facades\\Broadcast",
+                "Bus": "Illuminate\\Support\\Facades\\Bus",
+                "Cache": "Illuminate\\Support\\Facades\\Cache",
+                "Concurrency": "Illuminate\\Support\\Facades\\Concurrency",
+                "Config": "Illuminate\\Support\\Facades\\Config",
+                "Context": "Illuminate\\Support\\Facades\\Context",
+                "Cookie": "Illuminate\\Support\\Facades\\Cookie",
+                "Crypt": "Illuminate\\Support\\Facades\\Crypt",
+                "Date": "Illuminate\\Support\\Facades\\Date",
+                "DB": "Illuminate\\Support\\Facades\\DB",
+                "Eloquent": "Illuminate\\Database\\Eloquent\\Model",
+                "Event": "Illuminate\\Support\\Facades\\Event",
+                "File": "Illuminate\\Support\\Facades\\File",
+                "Gate": "Illuminate\\Support\\Facades\\Gate",
+                "Hash": "Illuminate\\Support\\Facades\\Hash",
+                "Http": "Illuminate\\Support\\Facades\\Http",
+                "Image": "Illuminate\\Support\\Facades\\Image",
+                "Js": "Illuminate\\Support\\Js",
+                "Lang": "Illuminate\\Support\\Facades\\Lang",
+                "Log": "Illuminate\\Support\\Facades\\Log",
+                "Mail": "Illuminate\\Support\\Facades\\Mail",
+                "Notification": "Illuminate\\Support\\Facades\\Notification",
+                "Number": "Illuminate\\Support\\Number",
+                "Password": "Illuminate\\Support\\Facades\\Password",
+                "Process": "Illuminate\\Support\\Facades\\Process",
+                "Queue": "Illuminate\\Support\\Facades\\Queue",
+                "RateLimiter": "Illuminate\\Support\\Facades\\RateLimiter",
+                "Redirect": "Illuminate\\Support\\Facades\\Redirect",
+                "Request": "Illuminate\\Support\\Facades\\Request",
+                "Response": "Illuminate\\Support\\Facades\\Response",
+                "Route": "Illuminate\\Support\\Facades\\Route",
+                "Schedule": "Illuminate\\Support\\Facades\\Schedule",
+                "Schema": "Illuminate\\Support\\Facades\\Schema",
+                "Session": "Illuminate\\Support\\Facades\\Session",
+                "Storage": "Illuminate\\Support\\Facades\\Storage",
+                "Str": "Illuminate\\Support\\Str",
+                "Uri": "Illuminate\\Support\\Uri",
+                "URL": "Illuminate\\Support\\Facades\\URL",
+                "Validator": "Illuminate\\Support\\Facades\\Validator",
+                "View": "Illuminate\\Support\\Facades\\View",
+                "Vite": "Illuminate\\Support\\Facades\\Vite"
+            },
+            "domain": "panel.example.com",
+            "locales": {
+                "en": "English",
+                "es": "Español",
+                "de": "Deutsch",
+                "hi": "हिन्दी",
+                "zh-CN": "简体中文"
+            }
+        },
+        "auth": {
+            "defaults": {
+                "guard": "web",
+                "passwords": "users"
+            },
+            "guards": {
+                "web": {
+                    "driver": "session",
+                    "provider": "users"
+                }
+            },
+            "providers": {
+                "users": {
+                    "driver": "eloquent",
+                    "model": "App\\Models\\User"
+                }
+            },
+            "passwords": {
+                "users": {
+                    "provider": "users",
+                    "table": "password_reset_tokens",
+                    "expire": 60,
+                    "throttle": 60
+                }
+            },
+            "password_timeout": "900"
+        },
+        "broadcasting": {
+            "default": "log",
+            "connections": {
+                "reverb": {
+                    "driver": "reverb",
+                    "key": null,
+                    "secret": null,
+                    "app_id": null,
+                    "options": {
+                        "host": null,
+                        "port": 443,
+                        "scheme": "http",
+                        "useTLS": false
+                    },
+                    "client_options": []
+                },
+                "pusher": {
+                    "driver": "pusher",
+                    "key": null,
+                    "secret": null,
+                    "app_id": null,
+                    "options": {
+                        "cluster": "eu",
+                        "host": "api-eu.pusher.com",
+                        "port": 443,
+                        "scheme": "https",
+                        "encrypted": true,
+                        "useTLS": true
+                    },
+                    "client_options": []
+                },
+                "ably": {
+                    "driver": "ably",
+                    "key": null
+                },
+                "mercure": {
+                    "driver": "mercure",
+                    "url": null,
+                    "public_url": null,
+                    "secret": null,
+                    "encryption_key": null,
+                    "claims": {
+                        "iss": null,
+                        "client_id": "My Panel @ Home"
+                    },
+                    "cookie_name": null,
+                    "subscribe_expiration": 9,
+                    "async": false
+                },
+                "log": {
+                    "driver": "log"
+                },
+                "null": {
+                    "driver": "null"
+                }
+            }
+        },
+        "cache": {
+            "default": "array",
+            "stores": {
+                "array": {
+                    "driver": "array",
+                    "serialize": false
+                },
+                "session": {
+                    "driver": "session",
+                    "key": "_c"
+                },
+                "database": {
+                    "driver": "database",
+                    "connection": null,
+                    "table": "cache",
+                    "lock_connection": null,
+                    "lock_table": null
+                },
+                "file": {
+                    "driver": "file",
+                    "path": "/app/storage/framework/cache/data",
+                    "lock_path": "/app/storage/framework/cache/data"
+                },
+                "storage": {
+                    "driver": "storage",
+                    "disk": null,
+                    "path": "framework/cache/data"
+                },
+                "memcached": {
+                    "driver": "memcached",
+                    "persistent_id": null,
+                    "sasl": [
+                        null,
+                        null
+                    ],
+                    "options": [],
+                    "servers": [
+                        {
+                            "host": "127.0.0.1",
+                            "port": 11211,
+                            "weight": 100
+                        }
+                    ]
+                },
+                "redis": {
+                    "driver": "redis",
+                    "connection": "cache",
+                    "lock_connection": "default"
+                },
+                "dynamodb": {
+                    "driver": "dynamodb",
+                    "key": null,
+                    "secret": null,
+                    "region": "us-east-1",
+                    "table": "cache",
+                    "endpoint": null
+                },
+                "octane": {
+                    "driver": "octane"
+                },
+                "failover": {
+                    "driver": "failover",
+                    "stores": [
+                        "database",
+                        "array"
+                    ]
+                }
+            },
+            "prefix": "my-panel-at-home-cache-",
+            "serializable_classes": false
+        },
+        "concurrency": {
+            "default": "process"
+        },
+        "cors": {
+            "paths": [
+                "api/*",
+                "sanctum/csrf-cookie"
+            ],
+            "allowed_methods": [
+                "*"
+            ],
+            "allowed_origins": [
+                "*"
+            ],
+            "allowed_origins_patterns": [],
+            "allowed_headers": [
+                "*"
+            ],
+            "exposed_headers": [],
+            "max_age": 0,
+            "supports_credentials": false
+        },
+        "daemon": {
+            "install_ready": false,
+            "ca_cert": "/app/storage/app/private/daemon-ca.crt",
+            "ca_key": "/app/storage/app/private/daemon-ca.key",
+            "gateway_host": "panel.example.com",
+            "gateway_secret": null,
+            "gateway_internal_url": null,
+            "commands_enabled": true,
+            "package_install_since": "0.1.1-pre.1",
+            "repo_token_since": "0.1.1-pre.10",
+            "inspect_since": "0.1.1-pre.16",
+            "systemd_remove_since": "0.1.1-pre.17",
+            "log_ip_masking_since": "0.1.1-pre.21",
+            "project_data_since": "0.1.1-pre.35",
+            "exec_env_since": "0.1.1-pre.34",
+            "log_skip_since": "0.1.1-pre.22",
+            "disk_usage_since": "0.1.1-pre.19",
+            "images_since": "0.1.1-pre.49",
+            "clone_since": "0.1.1-pre.23",
+            "wildcard_domains_since": "0.1.1-pre.34",
+            "policy_since": "0.1.1-pre.24",
+            "package_versions_since": "0.1.1-pre.26",
+            "package_add_since": "0.1.1-pre.35",
+            "tunnel_since": "0.1.1-pre.37",
+            "proxy_choice_since": "0.1.1-pre.40",
+            "external_proxy_since": "0.1.1-pre.52",
+            "https_choice_since": "0.1.1-pre.41",
+            "compose_repo_since": "0.1.1-pre.38",
+            "host_database_since": "0.1.1-pre.39",
+            "base_dir_since": "0.1.1-pre.45",
+            "resolve_ref_since": "0.1.1-pre.45",
+            "site_options_since": "0.1.1-pre.46",
+            "traffic_since": "0.1.1-pre.46",
+            "existing_sites_traffic_since": "0.1.1-pre.47",
+            "any_site_traffic_since": "0.1.1-pre.48",
+            "resource_limits_since": "0.1.1-pre.46",
+            "registry_logins_since": "0.1.1-pre.46",
+            "deploy_build_since": "0.1.1-pre.51",
+            "scaling_since": "0.2.0",
+            "multi_server_since": null,
+            "install_url": "http://panel.example.com:8080/sub/install.sh",
+            "install_script": null,
+            "releases_url": "https://releases.serveros.com",
+            "release_pubkey": null,
+            "release_feed_url": "https://serveros.com/api/daemon/releases/latest",
+            "releases_path": "/app/public/releases/daemon",
+            "deploy_token": null,
+            "local_node_port": null,
+            "local_node_ports": "",
+            "panel_url": "http://panel.example.com:8080/sub"
+        },
+        "database": {
+            "default": "pgsql",
+            "connections": {
+                "sqlite": {
+                    "driver": "sqlite",
+                    "url": null,
+                    "database": "serveros",
+                    "prefix": "",
+                    "foreign_key_constraints": false,
+                    "busy_timeout": 5000,
+                    "journal_mode": "wal",
+                    "synchronous": "normal",
+                    "transaction_mode": "DEFERRED"
+                },
+                "mysql": {
+                    "driver": "mysql",
+                    "url": null,
+                    "host": "127.0.0.1",
+                    "port": "6543",
+                    "database": "serveros",
+                    "username": "root",
+                    "password": "",
+                    "unix_socket": "",
+                    "charset": "utf8mb4",
+                    "collation": "utf8mb4_unicode_ci",
+                    "prefix": "",
+                    "prefix_indexes": true,
+                    "strict": true,
+                    "engine": null,
+                    "options": {
+                        "1009": "/etc/ssl/ca.pem"
+                    }
+                },
+                "mariadb": {
+                    "driver": "mariadb",
+                    "url": null,
+                    "host": "127.0.0.1",
+                    "port": "6543",
+                    "database": "serveros",
+                    "username": "root",
+                    "password": "",
+                    "unix_socket": "",
+                    "charset": "utf8mb4",
+                    "collation": "utf8mb4_unicode_ci",
+                    "prefix": "",
+                    "prefix_indexes": true,
+                    "strict": true,
+                    "engine": null,
+                    "options": {
+                        "1009": "/etc/ssl/ca.pem"
+                    }
+                },
+                "pgsql": {
+                    "driver": "pgsql",
+                    "url": null,
+                    "host": "127.0.0.1",
+                    "port": "6543",
+                    "database": "serveros",
+                    "username": "root",
+                    "password": "",
+                    "charset": "utf8",
+                    "prefix": "",
+                    "prefix_indexes": true,
+                    "search_path": "public",
+                    "sslmode": "prefer"
+                },
+                "sqlsrv": {
+                    "driver": "sqlsrv",
+                    "url": null,
+                    "host": "localhost",
+                    "port": "6543",
+                    "database": "serveros",
+                    "username": "root",
+                    "password": "",
+                    "charset": "utf8",
+                    "prefix": "",
+                    "prefix_indexes": true
+                }
+            },
+            "migrations": {
+                "table": "migrations",
+                "update_date_on_publish": true
+            },
+            "redis": {
+                "client": "phpredis",
+                "options": {
+                    "cluster": "redis",
+                    "prefix": "my-panel-at-home-database-",
+                    "persistent": true
+                },
+                "default": {
+                    "url": null,
+                    "host": "127.0.0.1",
+                    "username": null,
+                    "password": null,
+                    "port": "6379",
+                    "database": "0",
+                    "max_retries": 3,
+                    "backoff_algorithm": "decorrelated_jitter",
+                    "backoff_base": 100,
+                    "backoff_cap": 1000
+                },
+                "cache": {
+                    "url": null,
+                    "host": "127.0.0.1",
+                    "username": null,
+                    "password": null,
+                    "port": "6379",
+                    "database": "1",
+                    "max_retries": 3,
+                    "backoff_algorithm": "decorrelated_jitter",
+                    "backoff_base": 100,
+                    "backoff_cap": 1000
+                }
+            }
+        },
+        "filesystems": {
+            "default": "local",
+            "disks": {
+                "local": {
+                    "driver": "local",
+                    "root": "/app/storage/app/private",
+                    "serve": true,
+                    "throw": false,
+                    "report": false
+                },
+                "public": {
+                    "driver": "local",
+                    "root": "/app/storage/app/public",
+                    "url": "http://panel.example.com:8080/sub/storage",
+                    "visibility": "public",
+                    "throw": false,
+                    "report": false
+                },
+                "s3": {
+                    "driver": "s3",
+                    "key": null,
+                    "secret": null,
+                    "region": null,
+                    "bucket": null,
+                    "url": null,
+                    "endpoint": null,
+                    "use_path_style_endpoint": false,
+                    "throw": false,
+                    "report": false
+                }
+            },
+            "links": {
+                "/app/public/storage": "/app/storage/app/public"
+            }
+        },
+        "fortify": {
+            "guard": "web",
+            "middleware": [
+                "web"
+            ],
+            "auth_middleware": "auth",
+            "passwords": "users",
+            "username": "email",
+            "email": "email",
+            "views": true,
+            "home": "/dashboard",
+            "prefix": "",
+            "domain": null,
+            "lowercase_usernames": true,
+            "limiters": {
+                "login": "login",
+                "two-factor": "two-factor",
+                "passkeys": "passkeys"
+            },
+            "paths": {
+                "login": null,
+                "logout": null,
+                "password": {
+                    "request": null,
+                    "reset": null,
+                    "email": null,
+                    "update": null,
+                    "confirm": null,
+                    "confirmation": null
+                },
+                "register": null,
+                "verification": {
+                    "notice": null,
+                    "verify": null,
+                    "send": null
+                },
+                "user-profile-information": {
+                    "update": null
+                },
+                "user-password": {
+                    "update": null
+                },
+                "two-factor": {
+                    "login": null,
+                    "enable": null,
+                    "confirm": null,
+                    "disable": null,
+                    "qr-code": null,
+                    "secret-key": null,
+                    "recovery-codes": null
+                },
+                "passkey": {
+                    "login-options": null,
+                    "login": null,
+                    "confirm-options": null,
+                    "confirm": null,
+                    "registration-options": null,
+                    "store": null,
+                    "destroy": null
+                }
+            },
+            "redirects": {
+                "login": null,
+                "logout": null,
+                "password-confirmation": null,
+                "register": null,
+                "email-verification": null,
+                "password-reset": null
+            },
+            "passkeys": {
+                "relying_party_id": "panel.example.com",
+                "allowed_origins": [
+                    "http://panel.example.com:8080/sub/"
+                ],
+                "user_handle_secret": "pinned-secret",
+                "timeout": 60000
+            },
+            "features": [
+                "registration",
+                "reset-passwords",
+                "email-verification",
+                "two-factor-authentication",
+                "passkeys"
+            ]
+        },
+        "fortify-options": {
+            "two-factor-authentication": {
+                "confirm": true,
+                "confirmPassword": true,
+                "secret-length": 32
+            },
+            "passkeys": {
+                "confirmPassword": true
+            }
+        },
+        "passkeys": {
+            "relying_party_id": "panel.example.com",
+            "allowed_origins": [
+                "http://panel.example.com:8080/sub/"
+            ],
+            "user_handle_secret": "pinned-secret",
+            "timeout": 60000,
+            "guard": "web",
+            "middleware": [
+                "web"
+            ],
+            "management_middleware": [
+                "password.confirm"
+            ],
+            "throttle": "throttle:passkeys",
+            "redirect": "/dashboard"
+        },
+        "hashing": {
+            "driver": "bcrypt",
+            "bcrypt": {
+                "rounds": "4",
+                "verify": false,
+                "limit": null
+            },
+            "argon": {
+                "memory": 65536,
+                "threads": 1,
+                "time": 4,
+                "verify": false
+            },
+            "rehash_on_login": true
+        },
+        "images": {
+            "default": "gd"
+        },
+        "inertia": {
+            "ssr": {
+                "enabled": false,
+                "url": "http://127.0.0.1:13714",
+                "bundle": "/app/bootstrap/ssr/ssr.js",
+                "ensure_bundle_exists": true,
+                "timeout": 2.75
+            },
+            "pages": {
+                "paths": [
+                    "/app/resources/js/pages"
+                ],
+                "extensions": [
+                    "js",
+                    "jsx",
+                    "svelte",
+                    "ts",
+                    "tsx",
+                    "vue"
+                ]
+            },
+            "testing": {
+                "ensure_pages_exist": true
+            },
+            "expose_shared_prop_keys": true,
+            "store_previous_url": false,
+            "history": {
+                "encrypt": true
+            },
+            "devtools": {
+                "enabled": null,
+                "except": [
+                    "telescope*",
+                    "horizon*",
+                    "_inertia/devtools*"
+                ],
+                "storage": {
+                    "path": "/app/storage/inertia-devtools",
+                    "ttl": 3,
+                    "prune_interval": 300,
+                    "limit": 100
+                },
+                "middleware": [
+                    "web"
+                ],
+                "gate": null,
+                "redact": {
+                    "keys": [
+                        "password",
+                        "password_confirmation",
+                        "current_password",
+                        "token",
+                        "_token",
+                        "access_token",
+                        "refresh_token",
+                        "secret",
+                        "client_secret",
+                        "api_key"
+                    ],
+                    "headers": [
+                        "cookie",
+                        "set-cookie",
+                        "authorization",
+                        "proxy-authorization",
+                        "x-xsrf-token",
+                        "x-csrf-token"
+                    ]
+                }
+            },
+            "preserve_big_integers": false
+        },
+        "sentry": {
+            "dsn": null,
+            "release": null,
+            "environment": null,
+            "org_id": 42,
+            "sample_rate": 0.25,
+            "traces_sample_rate": 1.0,
+            "profiles_sample_rate": null,
+            "strict_trace_continuation": false,
+            "enable_logs": true,
+            "enable_metrics": true,
+            "log_flush_threshold": null,
+            "logs_channel_level": "error",
+            "send_default_pii": false,
+            "data_collection": null,
+            "ignore_transactions": [
+                "/up"
+            ],
+            "breadcrumbs": {
+                "logs": true,
+                "cache": true,
+                "livewire": true,
+                "sql_queries": true,
+                "sql_bindings": false,
+                "queue_info": true,
+                "command_info": true,
+                "http_client_requests": true,
+                "notifications": true
+            },
+            "tracing": {
+                "gen_ai_content": true,
+                "queue_job_transactions": true,
+                "queue_jobs": true,
+                "sql_queries": true,
+                "sql_bindings": false,
+                "sql_origin": true,
+                "sql_origin_threshold_ms": 100,
+                "views": true,
+                "livewire": true,
+                "http_client_requests": true,
+                "http_client_requests_origin": true,
+                "http_client_requests_origin_threshold_ms": 250,
+                "cache": true,
+                "redis_commands": false,
+                "redis_origin": true,
+                "notifications": true,
+                "missing_routes": false,
+                "continue_after_response": true,
+                "gen_ai": true,
+                "gen_ai_invoke_agent": true,
+                "gen_ai_chat": true,
+                "gen_ai_execute_tool": true,
+                "gen_ai_embeddings": true,
+                "gen_ai_evaluate": true,
+                "default_integrations": true
+            },
+            "max_request_body_size": "never",
+            "before_send": [
+                "App\\Support\\Sentry\\Scrub",
+                "beforeSend"
+            ],
+            "before_send_transaction": [
+                "App\\Support\\Sentry\\Scrub",
+                "beforeSend"
+            ],
+            "traces_sampler": [
+                "App\\Support\\Sentry\\Scrub",
+                "tracesSampler"
+            ]
+        },
+        "logging": {
+            "default": "stack",
+            "deprecations": {
+                "channel": "null",
+                "trace": false
+            },
+            "channels": {
+                "stack": {
+                    "driver": "stack",
+                    "channels": [
+                        "single",
+                        "daily"
+                    ],
+                    "ignore_exceptions": false
+                },
+                "single": {
+                    "driver": "single",
+                    "path": "/app/storage/logs/laravel.log",
+                    "level": "warning",
+                    "replace_placeholders": true
+                },
+                "daily": {
+                    "driver": "daily",
+                    "path": "/app/storage/logs/laravel.log",
+                    "level": "warning",
+                    "max_files": 14,
+                    "replace_placeholders": true
+                },
+                "monthly": {
+                    "driver": "monthly",
+                    "path": "/app/storage/logs/laravel.log",
+                    "level": "warning",
+                    "max_files": 3,
+                    "replace_placeholders": true
+                },
+                "slack": {
+                    "driver": "slack",
+                    "url": null,
+                    "username": "My Panel @ Home",
+                    "emoji": ":boom:",
+                    "level": "warning",
+                    "replace_placeholders": true
+                },
+                "papertrail": {
+                    "driver": "monolog",
+                    "level": "warning",
+                    "handler": "Monolog\\Handler\\SyslogUdpHandler",
+                    "handler_with": {
+                        "host": "logs.example.com",
+                        "port": "1234",
+                        "connectionString": "tls://logs.example.com:1234"
+                    },
+                    "processors": [
+                        "Monolog\\Processor\\PsrLogMessageProcessor"
+                    ]
+                },
+                "stderr": {
+                    "driver": "monolog",
+                    "level": "warning",
+                    "handler": "Monolog\\Handler\\StreamHandler",
+                    "handler_with": {
+                        "stream": "php://stderr"
+                    },
+                    "formatter": null,
+                    "processors": [
+                        "Monolog\\Processor\\PsrLogMessageProcessor"
+                    ]
+                },
+                "syslog": {
+                    "driver": "syslog",
+                    "level": "warning",
+                    "facility": "16",
+                    "replace_placeholders": true
+                },
+                "errorlog": {
+                    "driver": "errorlog",
+                    "level": "warning",
+                    "replace_placeholders": true
+                },
+                "null": {
+                    "driver": "monolog",
+                    "handler": "Monolog\\Handler\\NullHandler"
+                },
+                "emergency": {
+                    "path": "/app/storage/logs/laravel.log"
+                },
+                "sentry": {
+                    "driver": "sentry"
+                },
+                "sentry_logs": {
+                    "driver": "sentry_logs",
+                    "level": "error"
+                }
+            }
+        },
+        "mail": {
+            "default": "log",
+            "mailers": {
+                "smtp": {
+                    "transport": "smtp",
+                    "scheme": null,
+                    "url": null,
+                    "host": "127.0.0.1",
+                    "port": "587",
+                    "username": null,
+                    "password": null,
+                    "timeout": null,
+                    "local_domain": "panel.example.com"
+                },
+                "ses": {
+                    "transport": "ses"
+                },
+                "postmark": {
+                    "transport": "postmark"
+                },
+                "resend": {
+                    "transport": "resend"
+                },
+                "sendmail": {
+                    "transport": "sendmail",
+                    "path": "/usr/sbin/sendmail -bs -i"
+                },
+                "log": {
+                    "transport": "log",
+                    "channel": null
+                },
+                "array": {
+                    "transport": "array"
+                },
+                "failover": {
+                    "transport": "failover",
+                    "mailers": [
+                        "smtp",
+                        "log",
+                        "ses"
+                    ],
+                    "retry_after": 60
+                },
+                "roundrobin": {
+                    "transport": "roundrobin",
+                    "mailers": [
+                        "ses",
+                        "postmark"
+                    ],
+                    "retry_after": 60
+                },
+                "brevo": {
+                    "transport": "smtp",
+                    "scheme": "smtp",
+                    "host": "smtp-relay.brevo.com",
+                    "port": 2525,
+                    "username": null,
+                    "password": null,
+                    "timeout": 15,
+                    "local_domain": "panel.example.com"
+                }
+            },
+            "from": {
+                "address": "ops@example.com",
+                "name": "Ops Team"
+            },
+            "markdown": {
+                "theme": "serveros",
+                "paths": [
+                    "/app/resources/views/vendor/mail"
+                ]
+            },
+            "support": {
+                "address": "ops@example.com",
+                "name": "ServerOS Support"
+            }
+        },
+        "mcp": {
+            "groups": [
+                "App\\Mcp\\Tools\\WorkspaceTools",
+                "App\\Mcp\\Tools\\ThemeTools",
+                "App\\Mcp\\Tools\\MachineTools",
+                "App\\Mcp\\Tools\\TagTools",
+                "App\\Mcp\\Tools\\ServiceTools",
+                "App\\Mcp\\Tools\\DeployTools",
+                "App\\Mcp\\Tools\\ProjectTools",
+                "App\\Mcp\\Tools\\ImportTools",
+                "App\\Mcp\\Tools\\MonitorTools",
+                "App\\Mcp\\Tools\\StatusPageTools",
+                "App\\Mcp\\Tools\\WorkflowTools",
+                "App\\Mcp\\Tools\\AgentTools",
+                "App\\Mcp\\Tools\\BackupTools",
+                "App\\Mcp\\Tools\\LogTools",
+                "App\\Mcp\\Tools\\TeamTools"
+            ],
+            "rate_limit": 0
+        },
+        "monitors": {
+            "allow_private": true,
+            "check_certificates": false
+        },
+        "pulse": {
+            "domain": "panel.example.com",
+            "path": "pulse-x",
+            "enabled": false,
+            "storage": {
+                "driver": "database",
+                "trim": {
+                    "keep": "7 days"
+                },
+                "database": {
+                    "connection": null,
+                    "chunk": 1000
+                }
+            },
+            "ingest": {
+                "driver": "storage",
+                "buffer": 5000,
+                "trim": {
+                    "lottery": [
+                        1,
+                        1000
+                    ],
+                    "keep": "7 days"
+                },
+                "redis": {
+                    "connection": null,
+                    "chunk": 1000
+                }
+            },
+            "cache": "array",
+            "middleware": [
+                "web",
+                "auth",
+                "verified",
+                "App\\Http\\Middleware\\StaffTwoFactor",
+                "Laravel\\Pulse\\Http\\Middleware\\Authorize"
+            ],
+            "recorders": {
+                "Laravel\\Pulse\\Recorders\\CacheInteractions": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "ignore": [
+                        "/(^laravel_vapor_job_attemp(t?)s:)/",
+                        "/^.+@.+\\|(?:(?:\\d+\\.\\d+\\.\\d+\\.\\d+)|[0-9a-fA-F:]+)(?::timer)?$/",
+                        "/^[a-zA-Z0-9]{40}$/",
+                        "/^illuminate:/",
+                        "/^laravel:pulse:/",
+                        "/^laravel:reverb:/",
+                        "/^nova/",
+                        "/^telescope:/"
+                    ],
+                    "groups": {
+                        "/^job-exceptions:.*/": "job-exceptions:*"
+                    }
+                },
+                "Laravel\\Pulse\\Recorders\\Exceptions": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "location": true,
+                    "ignore": []
+                },
+                "Laravel\\Pulse\\Recorders\\Queues": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "ignore": []
+                },
+                "Laravel\\Pulse\\Recorders\\Servers": {
+                    "server_name": "oracle",
+                    "directories": [
+                        "/",
+                        "/var"
+                    ]
+                },
+                "Laravel\\Pulse\\Recorders\\SlowJobs": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "threshold": 1000,
+                    "ignore": []
+                },
+                "Laravel\\Pulse\\Recorders\\SlowOutgoingRequests": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "threshold": 1000,
+                    "ignore": [],
+                    "groups": []
+                },
+                "Laravel\\Pulse\\Recorders\\SlowQueries": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "threshold": 1000,
+                    "location": true,
+                    "max_query_length": null,
+                    "ignore": [
+                        "/([\"`])pulse_[\\w]+?\\1/",
+                        "/([\"`])telescope_[\\w]+?\\1/"
+                    ]
+                },
+                "Laravel\\Pulse\\Recorders\\SlowRequests": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "threshold": 1000,
+                    "ignore": [
+                        "#^/pulse-x$#",
+                        "#^/telescope#"
+                    ]
+                },
+                "Laravel\\Pulse\\Recorders\\UserJobs": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "ignore": []
+                },
+                "Laravel\\Pulse\\Recorders\\UserRequests": {
+                    "enabled": true,
+                    "sample_rate": 1,
+                    "ignore": [
+                        "#^/pulse-x$#",
+                        "#^/telescope#"
+                    ]
+                }
+            }
+        },
+        "queue": {
+            "default": "sync",
+            "connections": {
+                "sync": {
+                    "driver": "sync"
+                },
+                "database": {
+                    "driver": "database",
+                    "connection": null,
+                    "table": "jobs",
+                    "queue": "default",
+                    "retry_after": 120,
+                    "after_commit": false
+                },
+                "beanstalkd": {
+                    "driver": "beanstalkd",
+                    "host": "localhost",
+                    "queue": "default",
+                    "retry_after": 90,
+                    "block_for": 0,
+                    "after_commit": false
+                },
+                "sqs": {
+                    "driver": "sqs",
+                    "key": null,
+                    "secret": null,
+                    "prefix": "https://sqs.us-east-1.amazonaws.com/your-account-id",
+                    "queue": "default",
+                    "suffix": null,
+                    "region": "us-east-1",
+                    "after_commit": false
+                },
+                "redis": {
+                    "driver": "redis",
+                    "connection": "default",
+                    "queue": "default",
+                    "retry_after": 90,
+                    "block_for": null,
+                    "after_commit": false
+                },
+                "deferred": {
+                    "driver": "deferred"
+                },
+                "background": {
+                    "driver": "background"
+                },
+                "failover": {
+                    "driver": "failover",
+                    "connections": [
+                        "database",
+                        "deferred"
+                    ]
+                }
+            },
+            "batching": {
+                "database": "pgsql",
+                "table": "job_batches"
+            },
+            "failed": {
+                "driver": "database-uuids",
+                "database": "pgsql",
+                "table": "failed_jobs"
+            }
+        },
+        "security": {
+            "cves": {
+                "enabled": false,
+                "email_every_hours": 7,
+                "rescan_hours": 12,
+                "watchlist": [
+                    "linux",
+                    "linuxkernel",
+                    "kernel",
+                    "ubuntu",
+                    "debian",
+                    "almalinux",
+                    "rockylinux",
+                    "openssh",
+                    "openssl",
+                    "glibc",
+                    "sudo",
+                    "systemd",
+                    "polkit",
+                    "pam",
+                    "linuxpam",
+                    "bash",
+                    "xz",
+                    "xzutils",
+                    "zlib",
+                    "curl",
+                    "libcurl",
+                    "gnutls",
+                    "libssh",
+                    "libssh2",
+                    "libxml2",
+                    "expat",
+                    "libexpat",
+                    "sqlite",
+                    "git",
+                    "vim",
+                    "rsync",
+                    "cups",
+                    "nginx",
+                    "httpserver",
+                    "httpd",
+                    "apachehttpserver",
+                    "tomcat",
+                    "caddy",
+                    "traefik",
+                    "haproxy",
+                    "varnish",
+                    "squid",
+                    "envoy",
+                    "docker",
+                    "dockerengine",
+                    "dockerdesktop",
+                    "moby",
+                    "runc",
+                    "containerd",
+                    "podman",
+                    "buildkit",
+                    "kubernetes",
+                    "etcd",
+                    "crio",
+                    "postgresql",
+                    "mysql",
+                    "mysqlserver",
+                    "mariadb",
+                    "redis",
+                    "valkey",
+                    "mongodb",
+                    "memcached",
+                    "rabbitmq",
+                    "elasticsearch",
+                    "minio",
+                    "php",
+                    "nodejs",
+                    "node",
+                    "python",
+                    "cpython",
+                    "ruby",
+                    "go",
+                    "golang",
+                    "openjdk",
+                    "java",
+                    "exim",
+                    "postfix",
+                    "dovecot",
+                    "bind",
+                    "bind9",
+                    "unbound",
+                    "dnsmasq",
+                    "samba",
+                    "chrony",
+                    "ntp",
+                    "openvpn",
+                    "wireguard",
+                    "strongswan",
+                    "grafana",
+                    "gitea",
+                    "gitlab",
+                    "jenkins",
+                    "cockpit",
+                    "webmin",
+                    "nextcloud",
+                    "wordpress"
+                ]
+            }
+        },
+        "serveros": {
+            "status_page": null,
+            "egress_ip": null,
+            "open_source": false,
+            "edition": "cloud",
+            "dashboard_domain": "cloud.example.com",
+            "sign_ups": "closed",
+            "agents": true,
+            "tunnel": null,
+            "tunnel_ready_url": "http://cloudflared:20241/ready",
+            "brand": {
+                "company": null,
+                "address": null,
+                "website": null,
+                "terms_url": null,
+                "privacy_url": null,
+                "source_url": "https://github.com/serveroshq/panel",
+                "discord_url": "https://discord.gg/serveros",
+                "agent_email": null
+            },
+            "install": {
+                "docker": false,
+                "path": null
+            },
+            "updates": {
+                "version_file": "/app/VERSION",
+                "feed_url": "https://api.github.com/repos/serveroshq/panel/releases/latest"
+            },
+            "support_ask": {
+                "enabled": false,
+                "donate_url": "https://serveros.com/donate",
+                "license_url": "https://serveros.com/pricing"
+            },
+            "telemetry": {
+                "enabled": true,
+                "url": "https://serveros.com/api/installs/ping"
+            },
+            "self_hosted": {
+                "machines": "5",
+                "mcp_calls": null,
+                "log_retention_days": 30,
+                "log_lines_per_day": 5000000,
+                "activity_retention_days": 365,
+                "monitors": 1000,
+                "min_monitor_interval": 30,
+                "status_subscribers": 100000,
+                "api_requests_per_minute": 1000,
+                "app_copies": null
+            },
+            "workflow_outside_emails_per_day": 50,
+            "legacy_admin_emails": "a@b.c"
+        },
+        "services": {
+            "postmark": {
+                "key": null
+            },
+            "resend": {
+                "key": null,
+                "webhook_secret": null
+            },
+            "ses": {
+                "key": null,
+                "secret": null,
+                "region": "us-east-1"
+            },
+            "slack": {
+                "notifications": {
+                    "bot_user_oauth_token": null,
+                    "channel": null
+                }
+            },
+            "discord": {
+                "changelog_webhook": null,
+                "security_webhook": null,
+                "application_id": null,
+                "public_key": null,
+                "bot_token": null,
+                "client_secret": null
+            },
+            "telegram": {
+                "webhooks": false
+            },
+            "nvd": {
+                "key": null
+            },
+            "groq": {
+                "key": "gk",
+                "model": "openai/gpt-oss-120b",
+                "vision_model": "qwen/qwen3.8-27b",
+                "agent_queue": "default",
+                "translate_key": "gk",
+                "translate_model": "openai/gpt-oss-120b"
+            },
+            "openrouter": {
+                "referer": null,
+                "title": null
+            },
+            "slack_app": {
+                "client_id": null,
+                "client_secret": null,
+                "signing_secret": null
+            },
+            "github": {
+                "token": null,
+                "client_id": "ghc",
+                "client_secret": null,
+                "redirect": "/auth/github/callback"
+            },
+            "turnstile": {
+                "site_key": null,
+                "secret_key": null
+            },
+            "cloudflare": {
+                "token": null,
+                "zone_id": null,
+                "cname_target": "customers.panel.example.com"
+            },
+            "github_app": {
+                "id": null,
+                "slug": null,
+                "client_id": "ghc",
+                "client_secret": null,
+                "private_key": null,
+                "webhook_secret": null
+            },
+            "google": {
+                "client_id": null,
+                "client_secret": null,
+                "redirect": "/auth/google/callback",
+                "identity_button": true
+            },
+            "ntfy": {
+                "server": "https://ntfy.sh",
+                "topic": null,
+                "token": null
+            },
+            "seline": {
+                "token": null
+            },
+            "tailscale": {
+                "image": "tailscale/tailscale:stable",
+                "key_minutes": 30
+            },
+            "backblaze": {
+                "price_per_tb_month": 7.0
+            },
+            "r2": {
+                "price_per_gb_month": 0.0
+            }
+        },
+        "session": {
+            "driver": "database",
+            "lifetime": 60,
+            "expire_on_close": false,
+            "encrypt": true,
+            "files": "/app/storage/framework/sessions",
+            "connection": null,
+            "table": "sessions",
+            "store": null,
+            "lottery": [
+                2,
+                100
+            ],
+            "cookie": "my-panel-at-home-session",
+            "path": "/",
+            "domain": ".example.com",
+            "secure": true,
+            "http_only": true,
+            "same_site": "lax",
+            "partitioned": false,
+            "serialization": "json"
+        },
+        "view": {
+            "paths": [
+                "/app/resources/views"
+            ],
+            "compiled": "/tmp/views"
+        }
+    }
+}

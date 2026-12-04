@@ -76,13 +76,12 @@ Then open `https://panel.example.com`, enter the code, and go through the steps:
 
 This runs the code you check out, so it's the community edition: the paid features only come with the official image, which runs with Docker.
 
-You'll need PHP 8.4 (with the bcmath, ctype, curl, dom, fileinfo, intl, mbstring, openssl, pdo, tokenizer, xml and zip extensions, and pdo_pgsql for PostgreSQL), Composer, Node 22, a web server (nginx with PHP-FPM, or Caddy) and a database: PostgreSQL is best, MySQL, MariaDB and SQLite work too.
+You'll need Node 22 or later with npm, git and openssh-client, a web server in front of the panel (Caddy, or nginx) and a database: PostgreSQL is best, MySQL, MariaDB and SQLite work too. Redis is optional.
 
 1. Put the code in place and build it, as root or a deploy user, not the web server's user:
 
     ```sh
     git clone https://github.com/serveroshq/panel.git /var/www/serveros && cd /var/www/serveros
-    composer install --no-dev --optimize-autoloader
     npm ci && npm run build
     cp .env.example .env
     sed -i 's/^APP_ENV=.*/APP_ENV=production/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env
@@ -90,48 +89,65 @@ You'll need PHP 8.4 (with the bcmath, ctype, curl, dom, fileinfo, intl, mbstring
 
     A checkout is the self-hosted edition unless `.env` says otherwise (`SERVEROS_EDITION=self-hosted` is the default).
 
-2. Let PHP write `storage`, `bootstrap/cache` and `.env` (the installer saves its settings there):
+2. Let the panel write `storage` and `.env` (the installer saves its settings there), and `database` too if you'll use SQLite:
 
     ```sh
-    chown -R www-data:www-data storage bootstrap/cache .env
+    chown -R www-data:www-data storage .env
     ```
 
-    That's all PHP needs to write. Leave the rest of the code owned by root or the deploy user, so the web server can't change it. Run updates as that user too, as in [Upgrading](#upgrading): `bootstrap/cache` belongs to the web server's user now, so Composer skips its scripts and `php artisan package:discover` runs as `www-data`.
+    That's all the panel needs to write. Leave the rest of the code owned by root or the deploy user, so the web server's user can't change it. Run updates as that user too, as in [Upgrading](#upgrading), and the panel's console as `www-data`. Below, `artisan` means this, in the panel's folder:
 
-3. Point the web server at `/var/www/serveros/public`, for `panel.example.com`, with HTTPS. With Caddy:
+    ```sh
+    sudo -u www-data node --import tsx src/server/console/cli.ts
+    ```
+
+3. Run the panel and the worker (the queue and the scheduler) as services, as `www-data`, with systemd:
+
+    ```ini
+    # /etc/systemd/system/serveros-web.service
+    [Unit]
+    Description=ServerOS panel
+    After=network.target
+
+    [Service]
+    User=www-data
+    WorkingDirectory=/var/www/serveros
+    Environment=NODE_ENV=production
+    ExecStart=/var/www/serveros/node_modules/.bin/next start --hostname 127.0.0.1 --port 3000
+    Restart=always
+
+    [Install]
+    WantedBy=multi-user.target
+    ```
+
+    `serveros-worker.service` is the same with `Description=ServerOS worker` and `ExecStart=/usr/bin/node --import tsx worker/index.ts`. Then `systemctl enable --now serveros-web serveros-worker`. Run one worker per install.
+
+4. Point the web server at the panel, for `panel.example.com`, with HTTPS. With Caddy:
 
     ```
     panel.example.com {
-        root * /var/www/serveros/public
-        php_fastcgi unix//run/php/php8.4-fpm.sock
-        file_server
+        reverse_proxy 127.0.0.1:3000
     }
     ```
 
-    (With nginx, use certbot the same way.)
+    The panel takes the visitor's address from the right-most `X-Forwarded-For`, so the web server in front has to set it, as Caddy does. (With nginx, use `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for` and `X-Forwarded-Proto`, and certbot for HTTPS.)
 
-4. Make an empty database and a user for it, for example on PostgreSQL:
+5. Make an empty database and a user for it, for example on PostgreSQL:
 
     ```sh
     sudo -u postgres createuser --pwprompt serveros
     sudo -u postgres createdb --owner=serveros serveros
     ```
 
-5. Keep a queue worker running (a systemd service running `php artisan queue:work --tries=3` in `/var/www/serveros`), and add the scheduler to the web server user's crontab:
-
-    ```
-    * * * * * cd /var/www/serveros && php artisan schedule:run >> /dev/null 2>&1
-    ```
-
-6. Get the setup code, as the web server's user:
+6. Get the setup code:
 
     ```sh
-    sudo -u www-data php artisan install:code
+    artisan install:code
     ```
 
 7. Open `https://panel.example.com`, enter the code and go through the steps. The server check says what's missing, with the fix. In the database step you pick PostgreSQL, MySQL or MariaDB, or SQLite, the installer tries the connection, saves it to `.env` and sets up the tables, with a bar as it goes. The address step saves `APP_URL` and checks it points here. Email and your account are as with Docker.
 
-If there's no `APP_KEY` in `.env`, the installer makes one first. It only ever changes its own settings in `.env` (the database, the address and email), keeping every other line as it was, and leaves the file readable by its owner only. Run `php artisan` as the web server's user from then on.
+If there's no `APP_KEY` in `.env`, the installer makes one first. It only ever changes its own settings in `.env` (the database, the address and email), keeping every other line as it was, and leaves the file readable by its owner only.
 
 ### Behind a Cloudflare Tunnel
 
@@ -184,8 +200,8 @@ This needs the daemon at v0.1.1-pre.37 or later on the machine, with Caddy as it
 The code is the same until you finish. To see it again:
 
 ```sh
-serveros-panel setup-code                   # Docker
-sudo -u www-data php artisan install:code   # a plain server, in the panel's folder
+serveros-panel setup-code   # Docker
+artisan install:code        # a plain server (see above)
 ```
 
 The web container's log shows it too, each time it starts (`serveros-panel logs web`). `--new` makes a new code, and anyone who had entered the old one has to enter the new one. Five wrong codes from one address and it waits ten minutes before trying again.
@@ -200,14 +216,14 @@ The panel is invite only once its first account exists: invite your team from Se
 
 Everything is in `/opt/serveros`: `compose.yaml` and `.env`. One image (`ghcr.io/serveroshq/panel`) runs every part of the panel, each in its own container:
 
-| Container   | What it does                                                                    |
-| ----------- | ------------------------------------------------------------------------------- |
-| `web`       | The panel, and HTTPS for it (Caddy). Runs the database migrations as it starts. |
-| `queue`     | Background work: jobs for your machines, emails, alerts.                        |
-| `scheduler` | Monitors, backups, workflows, updates and the rest of what runs on a timer.     |
-| `gateway`   | Where your machines' daemons connect (port 8443).                               |
-| `db`        | PostgreSQL 16.                                                                  |
-| `redis`     | Redis, for the cache and the queue.                                             |
+| Container   | What it does                                                                              |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `web`       | The panel (Next.js), and HTTPS for it (Caddy). Runs the database migrations as it starts. |
+| `queue`     | Background work: jobs for your machines, emails, alerts.                                  |
+| `scheduler` | Monitors, backups, workflows, updates and the rest of what runs on a timer.               |
+| `gateway`   | Where your machines' daemons connect (port 8443).                                         |
+| `db`        | PostgreSQL 16.                                                                            |
+| `redis`     | Redis, for the cache and the queue.                                                       |
 
 The data is in Docker volumes: `serveros_database` (PostgreSQL), `serveros_storage` (uploads, and the key your machines' certificates are signed with), `serveros_redis` and `serveros_caddy-data` (the HTTPS certificates).
 
@@ -241,7 +257,7 @@ Then apply it:
 cd /opt/serveros && docker compose up -d
 ```
 
-Any other setting in `config/` that reads an environment variable can go in `.env` the same way.
+Any other setting in `src/server/config/` that reads an environment variable can go in `.env` the same way.
 
 ## GitHub
 
@@ -287,7 +303,7 @@ serveros-panel artisan install:ping --show
 SERVEROS_TELEMETRY=false
 ```
 
-On a plain server, add the same line to the panel's `.env` (and run `php artisan config:cache` again if you cache the config). With it off, nothing is sent, and `install:ping` won't send it either. If you activate a license key, serveros.com's license server still knows that key is in use, since activating and the daily license check-in go there too.
+On a plain server, add the same line to the panel's `.env` and restart the panel and the worker. With it off, nothing is sent, and `install:ping` won't send it either. If you activate a license key, serveros.com's license server still knows that key is in use, since activating and the daily license check-in go there too.
 
 Three other requests aren't part of the ping, and `SERVEROS_TELEMETRY=false` doesn't stop them, since updates depend on them. None sends anything about your install:
 
@@ -317,18 +333,40 @@ Running the install command again brings it up to date too, keeping your setting
 
 What's new and what's fixed in each version is in the [release notes](https://github.com/serveroshq/panel/releases).
 
-On a plain server, back up first (below), then in the panel's folder, the code as the user that owns it and `php artisan` as the web server's user:
+On a plain server, back up first (below), then in the panel's folder, the code as the user that owns it and `artisan` as the web server's user:
 
 ```sh
 git pull
-composer install --no-dev --optimize-autoloader --no-scripts
-sudo -u www-data rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
-sudo -u www-data php artisan package:discover
 npm ci && npm run build
-sudo -u www-data php artisan migrate --force
-sudo -u www-data php artisan optimize:clear
-sudo -u www-data php artisan queue:restart
+artisan migrate --force
+systemctl restart serveros-web serveros-worker
 ```
+
+### From a panel that ran on PHP
+
+ServerOS ran on PHP (Laravel) until it moved to Node.js. The move is in place: the same database, Redis, storage and `.env`, with nothing to export or import. Passwords, two-factor, passkeys, sessions (people stay signed in), API and MCP keys, OAuth tokens, encrypted settings, signed links and your machines all carry over.
+
+With Docker, `serveros-panel upgrade` does it, as any upgrade: the web container finds the Laravel tables, leaves them as they are and starts. Two things to know:
+
+- **Upgrade to the last PHP release first.** The Node.js panel refuses a database whose Laravel migrations are behind, and the web container's log says so (`serveros-panel logs web`). If it does, run `serveros-panel upgrade <version>` with the last PHP release's version (the release notes say which), then `serveros-panel upgrade` again.
+- **Jobs still waiting in the queue don't move over.** A job the PHP panel queued can't run on Node.js: it's moved to the failed jobs once, with the reason, and the panel goes on. To lose nothing, let the queue empty first (`serveros-panel logs queue` goes quiet), then upgrade. `serveros-panel artisan queue:failed` lists any that were left.
+
+The `php artisan` commands in older notes still work in the image: `php artisan <command>` there runs the same command on the Node.js console.
+
+On a plain server:
+
+1. Let the queue empty (`php artisan queue:work --stop-when-empty`), then stop the web server's PHP, the queue worker and the scheduler. Leave the database and Redis running, and back up.
+2. Keep `.env` as it is, above all `APP_KEY` and `APP_PREVIOUS_KEYS`, `APP_URL`, `APP_NAME` (the cache, Redis and session cookie names come from it), and the `DB_*`, `REDIS_*`, `CACHE_*`, `SESSION_*`, `QUEUE_CONNECTION`, `DAEMON_*` and `SERVEROS_*` settings. Keep `storage/` where it is (or set `LARAVEL_STORAGE_PATH`).
+3. Check out the new version and build it: `npm ci && npm run build`.
+4. Migrate, then clear the overlap locks a stopped PHP scheduler can leave behind (otherwise a daily task can wait up to a day):
+
+    ```sh
+    artisan migrate --force
+    artisan schedule:clear-cache
+    ```
+
+5. Start the panel and the worker as services (step 3 of [On a plain server](#on-a-plain-server)), and point the web server at the panel instead of PHP, keeping the host names and HTTPS.
+6. Check: `/up` answers, you can sign in, machines show as online within a minute or two, and `artisan queue:failed` lists only what you expected.
 
 ## Every night
 
@@ -391,7 +429,7 @@ To open workspaces on another name, set `DASHBOARD_DOMAIN` in `.env`, like `DASH
 
 Installs from before this change opened each workspace on its own subdomain (`acme.panel.example.com`). Those addresses still work if you keep the `*.panel.example.com` DNS record: they redirect to the new address, keeping the path, and AI apps connected to `https://acme.panel.example.com/mcp` keep working there. New connections use `https://panel.example.com/acme/mcp`. Without the wildcard record, old links and old AI app connections stop working, so reconnect those apps from Settings › AI and MCP.
 
-Before updating, run `php artisan workspaces:reserved-slugs` (in the image: `docker compose exec app php artisan workspaces:reserved-slugs`). It lists any workspace whose name is now a reserved word. Rename those in their settings first, or their dashboard can't open.
+Before updating, run `serveros-panel artisan workspaces:reserved-slugs` (on a plain server: `artisan workspaces:reserved-slugs`). It lists any workspace whose name is now a reserved word. Rename those in their settings first, or their dashboard can't open.
 
 ## Trying it on your own computer
 
@@ -417,6 +455,6 @@ docker build -f docker/self-hosted/Dockerfile \
 
 Run it with `--image` and `--version` on the install script, or `SERVEROS_IMAGE` in `.env`. The gateway is built from the daemon's repository at the tag in `DAEMON_REF`, and the build checks it's still the commit in `DAEMON_COMMIT`.
 
-The official image is built by ServerOS the same way, from a checkout that also requires the commercial `serveroshq/panel-ee` package, which is why it has the paid features and this one doesn't.
+The official image is built by ServerOS the same way, from a checkout that also depends on the commercial `@serveroshq/panel-ee` package, which is why it has the paid features and this one doesn't.
 
-Every install is the self-hosted edition (`SERVEROS_EDITION=self-hosted`) unless it says otherwise, and the image sets it too. That's what turns off what only makes sense on serveros.com (`App\Support\Edition`): the trial and the welcome flow's plan step, billing, and certificates for any subdomain (only the install's own names, and the old workspace subdomains that now redirect, get one). serveros.com sets `SERVEROS_EDITION=cloud`. What each workspace may use is `App\Support\Entitlements` (`SelfHostedEntitlements`), with the limits in `config/serveros.php` (`self_hosted`): machines and AI tool calls are unlimited, and the rest can be changed with the `SERVEROS_SELF_HOSTED_*` settings.
+Every install is the self-hosted edition (`SERVEROS_EDITION=self-hosted`) unless it says otherwise, and the image sets it too. That's what turns off what only makes sense on serveros.com (`src/server/support/Edition.ts`): the trial and the welcome flow's plan step, billing, and certificates for any subdomain (only the install's own names, and the old workspace subdomains that now redirect, get one). serveros.com sets `SERVEROS_EDITION=cloud`. What each workspace may use is the `entitlements` binding (`SelfHostedEntitlements`), with the limits in `src/server/config/serveros.ts` (`self_hosted`): machines and AI tool calls are unlimited, and the rest can be changed with the `SERVEROS_SELF_HOSTED_*` settings.

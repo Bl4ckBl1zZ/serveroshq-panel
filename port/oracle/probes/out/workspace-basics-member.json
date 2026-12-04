@@ -1,0 +1,93 @@
+{
+    "workspaceTheme": {
+        "css": null,
+        "draft": false,
+        "published": true,
+        "off": true,
+        "settingsUrl": "https://cloud.serveros.test/acme/settings/theme"
+    },
+    "setupGuide": {
+        "percent": 42,
+        "groups": [
+            {
+                "key": "connect",
+                "title": "Connect your servers",
+                "locked": null,
+                "steps": [
+                    {
+                        "key": "machine",
+                        "title": "Connect a machine",
+                        "body": "Bring a VPS from any provider. What’s already running stays put.",
+                        "href": "https://cloud.serveros.test/acme/machines",
+                        "done": true
+                    },
+                    {
+                        "key": "service",
+                        "title": "Adopt or deploy a service",
+                        "body": "Pick up the apps already on it, or ship a new one.",
+                        "href": "https://cloud.serveros.test/acme/services",
+                        "done": false
+                    }
+                ]
+            },
+            {
+                "key": "safe",
+                "title": "Keep it running",
+                "locked": null,
+                "steps": [
+                    {
+                        "key": "monitor",
+                        "title": "Add a monitor",
+                        "body": "Hear about it when a site or port stops answering.",
+                        "href": "https://cloud.serveros.test/acme/monitors",
+                        "done": false
+                    },
+                    {
+                        "key": "backups",
+                        "title": "Back up a machine",
+                        "body": "So a bad deploy is one click to undo.",
+                        "href": "https://cloud.serveros.test/acme/backups",
+                        "done": true
+                    }
+                ]
+            },
+            {
+                "key": "team",
+                "title": "Bring your team",
+                "locked": null,
+                "steps": [
+                    {
+                        "key": "members",
+                        "title": "Invite a teammate",
+                        "body": "Share the workspace, with a role each.",
+                        "href": "https://cloud.serveros.test/acme/settings/members",
+                        "done": true
+                    },
+                    {
+                        "key": "security",
+                        "title": "Turn on two-factor",
+                        "body": "Or add a passkey and sign in with it.",
+                        "href": "https://cloud.serveros.test/acme/settings/security",
+                        "done": false
+                    }
+                ]
+            },
+            {
+                "key": "plan",
+                "title": "Choose a plan",
+                "locked": null,
+                "steps": [
+                    {
+                        "key": "plan",
+                        "title": "Pick a plan",
+                        "body": "Priced by how many machines you connect.",
+                        "href": "/acme/settings/general",
+                        "done": false
+                    }
+                ]
+            }
+        ]
+    },
+    "setupStepsLeft": 4,
+    "githubAppSetup": false
+}

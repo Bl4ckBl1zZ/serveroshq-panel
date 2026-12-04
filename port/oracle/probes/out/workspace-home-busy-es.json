@@ -1,0 +1,137 @@
+{
+    "component": "workspace/Home",
+    "props": {
+        "issues": [
+            {
+                "id": "machine-102-offline",
+                "severity": "critical",
+                "title": "db-01 stopped reporting",
+                "detail": "The machine may be down or unreachable, or the ServerOS daemon stopped. Check it in your provider’s console; if it’s up, run “systemctl restart serverosd” on it. What’s below is from before it went quiet.",
+                "href": "https://cloud.serveros.test/acme/machines/102",
+                "action": "Open machine",
+                "since": "2026-12-03T09:55:00+00:00",
+                "machineId": 102,
+                "ask": null,
+                "brief": "Su daemon dejó de responder hace 5 minutos.",
+                "dismissible": true,
+                "linked": {
+                    "key": "Incident b",
+                    "url": "https://pd.example.com/2"
+                }
+            },
+            {
+                "id": "monitor-1-down",
+                "severity": "critical",
+                "title": "Shop is down",
+                "detail": "Checks are failing. Visitors to https://x.example.com/ are likely seeing an error.",
+                "href": "https://cloud.serveros.test/acme/monitors/1",
+                "action": "Open monitor",
+                "since": "2026-12-03T08:45:00+00:00",
+                "machineId": null,
+                "ask": null,
+                "brief": "Las comprobaciones están fallando. Caído desde hace 1 hora.",
+                "dismissible": true,
+                "linked": {
+                    "key": "PD-1",
+                    "url": "https://pd.example.com/1"
+                }
+            },
+            {
+                "id": "machine-106-disk",
+                "severity": "critical",
+                "title": "full is 95% full",
+                "detail": "Its main disk has 4 GB left. When it fills, databases stop writing and apps usually crash. “See what’s using it” on the machine’s page shows the biggest folders and what’s safe to clear. If it’s data you need, resize the disk with your provider.",
+                "href": "https://cloud.serveros.test/acme/machines/106",
+                "action": "Open machine",
+                "since": null,
+                "machineId": 106,
+                "ask": "full’s disk is 95% full. Find what’s using the space and free some safely. Ask me before deleting anything that isn’t clearly safe to remove.",
+                "brief": "Its main disk has 4 GB left.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "monitor-1-certificate",
+                "severity": "critical",
+                "title": "Shop’s certificate has expired",
+                "detail": "Browsers block sites with an expired certificate. If it renews automatically (Let’s Encrypt, Caddy), check that renewal is working; otherwise renew it with whoever issued it.",
+                "href": "https://cloud.serveros.test/acme/monitors/1",
+                "action": "Open monitor",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "brief": "Caducó el 1 Dec.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "security-sudo",
+                "severity": "warning",
+                "title": "1 CVE de gravedad medium en sudo",
+                "detail": "Una se está explotando. Hay 3 actualizaciones de seguridad pendientes.",
+                "brief": "Una se está explotando. Hay 3 actualizaciones de seguridad pendientes.",
+                "href": "https://cloud.serveros.test/acme/updates",
+                "action": "Revisar",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "dismissible": false
+            },
+            {
+                "id": "fixes-waiting",
+                "severity": "warning",
+                "title": "2 arreglos necesitan tu aprobación",
+                "detail": "nginx is stale",
+                "brief": "nginx is stale",
+                "href": "https://cloud.serveros.test/acme/fixes?fix=2",
+                "action": "Revisar",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "dismissible": false
+            },
+            {
+                "id": "backup-105-failed",
+                "severity": "warning",
+                "title": "The last backup of tight failed",
+                "detail": "Until one succeeds, a mistake or a lost machine can’t be undone.",
+                "href": "https://cloud.serveros.test/acme/backups",
+                "action": "Open backups",
+                "since": "2026-12-03T08:00:00+00:00",
+                "machineId": 105,
+                "ask": null,
+                "brief": "Until one succeeds, a mistake or a lost machine can’t be undone.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "monitor-2-certificate",
+                "severity": "warning",
+                "title": "API’s certificate expires in 5 days",
+                "detail": "Browsers block sites with an expired certificate. If it renews automatically (Let’s Encrypt, Caddy), check that renewal is working; otherwise renew it with whoever issued it.",
+                "href": "https://cloud.serveros.test/acme/monitors/2",
+                "action": "Open monitor",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "brief": "Caduca el 8 Dec.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "backup-106-overdue",
+                "severity": "warning",
+                "title": "full hasn’t been backed up since hace 3 días",
+                "detail": "It’s set to back up daily, but no backup has finished. The machine may be offline, or the destination unreachable.",
+                "href": "https://cloud.serveros.test/acme/backups",
+                "action": "Open backups",
+                "since": null,
+                "machineId": 106,
+                "ask": null,
+                "brief": "It’s set to back up daily, but no backup has finished.",
+                "dismissible": true,
+                "linked": null
+            }
+        ]
+    }
+}

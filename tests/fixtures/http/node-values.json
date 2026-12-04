@@ -1,0 +1,17 @@
+{
+    "session": {
+        "name": "serveros-session",
+        "plain": "NodeMadeSessionId0123456789abcdefghijABC",
+        "value": "eyJpdiI6ImdVdSs5WmU0WkVNSlJCQ0lOL1FzWFE9PSIsInZhbHVlIjoiU0NBNEpDZnpuTk9wd1o0MWhHdW5zWWUwYUtTVTVHYlZFMjhON0N6ZkdGOUMzdHQ2Z2VqT1AzR0VoVlJMYTJoVUQvN2NsSTY0OFdCKzB0aW1FbEx3ZUtHY0hVa0RLYnN4NDJtVmU3VTdnNDVTSGZOa3cxNmZMRjBmN0s0Q0FKaTIiLCJtYWMiOiJkYzhlY2ZlZmE2NWZhN2Y5NzI2NDQ0MzQ1ODQxNTVjMjk1YzViZTg1M2JhNWY3ZjlmNmRmZWRjM2ZjYTczMTc3IiwidGFnIjoiIn0="
+    },
+    "remember": {
+        "name": "remember_web_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+        "plain": "7|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+        "value": "eyJpdiI6IkxqRWFpdklEU0J2UHhvNE9ObkZMRFE9PSIsInZhbHVlIjoiUjh2NnVNYlhYYS9tYWN2Q2hPSXJ5NDlUR201RitQZUNaSTVuTFVZaUZhL1Y0TUljazJ2Q1dNeGF2VWxiUTNpUkpxYXZLT0kvdWZrVkVCbHd5UE54bzl3ZWFFYm1mdTZpZVpNOWJZTXFzeDhYQVVDU0F0ckNIdVVPRGRnclFURzNhRDBEVjVvRkwyRDF4T0JYY2pUM21PTnVER29BWUR3cTZKOUpnZU1tZWxWYlFFbmNtemdlUUQ2TmY4Y0JITFZQYW5yN0dxMjNKZnp0UjVnL0d3cVVkOEQ4NDRNQWdvUFR2dmJxT1dnOC9LTT0iLCJtYWMiOiJkZTgyZjIwY2UyNDBkMjEwMjk2YWUwZGNjZGJlMWY2NzJiYjA4YTIyNDRjYTU1MGFhODE1OTI1OTgyY2RiM2VhIiwidGFnIjoiIn0="
+    },
+    "xsrf": {
+        "name": "XSRF-TOKEN",
+        "plain": "NodeMadeCsrfToken0123456789abcdefghijABC",
+        "value": "eyJpdiI6ImtnWENGOWVjQ0RhVEg2bWFIMVhTNEE9PSIsInZhbHVlIjoieUlVVmgzWmMyK1ljVUhnckc0WHMzZWFmSnBwL21ILzBncWIzL3R2Kysyc0FjUW52TnJ3OSs0S3NEcysvMUVXbS8yRExhS0p4Zm5WNklGNVZ1VU13NG9sUi9TWS8wcFNOcUJ4MFRwTmhKNnJhZlQ5T0RBOEI4bGxITnpHZ0c1cVciLCJtYWMiOiJjNGJmNzY5MzYwZDBiZjc5YjZlZmM0OGU5ZWU4N2ZjMmQ5ZDY1NGMxN2QwZDcxYTEwYjlhNDZlYWZhYTkwMGNjIiwidGFnIjoiIn0="
+    }
+}

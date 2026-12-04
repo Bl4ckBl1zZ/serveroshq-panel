@@ -14,11 +14,13 @@
 #   serveros-panel updater              run an update asked for in Settings › General (cron, every minute)
 #   serveros-panel schedule             write the cron for nightly and updater, at the time chosen in Settings › General
 #   serveros-panel setup-code           the code the web installer asks for, until it's set up
-#   serveros-panel artisan <command>    run an artisan command in the panel
+#   serveros-panel artisan <command>    run a console command in the panel (artisan list)
 #   serveros-panel restart | stop | start
 set -euo pipefail
 
 DIR="${SERVEROS_DIR:-/opt/serveros}"
+# Where this script is, before the cd below: upgrade puts the image's copy there.
+SELF="$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")"
 CRON=/etc/cron.d/serveros-panel
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -33,6 +35,16 @@ esac
 cd "$DIR"
 
 compose() { docker compose --project-directory "$DIR" "$@"; }
+
+# panel_artisan [exec options...] -- <command...>: the panel's console in the web
+# container. The image has `artisan` (the Node console); one from before the panel
+# ran on Node only has `php artisan`.
+panel_artisan() {
+    local options=()
+    while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do options+=("$1"); shift; done
+    shift
+    compose exec ${options[@]+"${options[@]}"} web sh -c 'if command -v artisan >/dev/null 2>&1; then exec artisan "$@"; else exec php artisan "$@"; fi' artisan "$@"
+}
 
 image() {
     # The image the install runs, from .env (or compose.yaml's default).
@@ -69,7 +81,7 @@ backup_schedule() {
     # When to back up and how many to keep, as chosen in Settings › General.
     # Nothing when the panel doesn't answer.
     local line
-    line="$(compose exec -T web php artisan panel:backup-schedule 2>/dev/null | tr -d '\r' | tail -n1)" || return 0
+    line="$(panel_artisan -T -- panel:backup-schedule 2>/dev/null | tr -d '\r' | tail -n1)" || return 0
     if valid_schedule "$line"; then printf '%s' "$line"; fi
 }
 
@@ -170,14 +182,14 @@ EOF
 }
 
 finish_update() {
-    compose exec -T web php artisan panel:update-finished "$@" || true
+    panel_artisan -T -- panel:update-finished "$@" || true
 }
 
 updater() {
     local claim id version current tag=""
     exec 9>"$DIR/.updater.lock"
     flock -n 9 || return 0
-    claim="$(compose exec -T web php artisan panel:update-claim 2>/dev/null | tr -d '\r' | tail -n1)" || return 0
+    claim="$(panel_artisan -T -- panel:update-claim 2>/dev/null | tr -d '\r' | tail -n1)" || return 0
     if [ -z "$claim" ]; then
         # Nothing to update: bring the backup's time up to date instead.
         schedule
@@ -217,11 +229,20 @@ upgrade() {
     say "Backing up first"
     backup quiet
     say "Pulling $(image)"
-    compose pull
+    if ! compose pull; then
+        # An image built on this server (the community edition, docker build)
+        # has nowhere to come from, as in the install script. The official
+        # one always does, so not reaching it stops the upgrade.
+        case "$(image)" in ghcr.io/serveroshq/*) fail "couldn't pull $(image)." ;; esac
+        docker image inspect "$(image)" >/dev/null 2>&1 || fail "couldn't pull $(image), and there's no image by that name here."
+        say "Couldn't pull $(image): using the one already here."
+    fi
     # The compose file and this script come with the image, so they match it.
+    # The script goes where it runs from: /usr/local/bin, or the install's
+    # folder for one made with --local.
     docker run --rm --entrypoint cat "$(image)" /app/docker/self-hosted/compose.yaml > compose.yaml.new && mv compose.yaml.new compose.yaml
-    docker run --rm --entrypoint cat "$(image)" /app/docker/self-hosted/serveros-panel > /usr/local/bin/serveros-panel.new \
-        && chmod +x /usr/local/bin/serveros-panel.new && mv /usr/local/bin/serveros-panel.new /usr/local/bin/serveros-panel
+    docker run --rm --entrypoint cat "$(image)" /app/docker/self-hosted/serveros-panel > "$SELF.new" \
+        && chmod +x "$SELF.new" && mv "$SELF.new" "$SELF"
     if grep -q requirepass compose.yaml && ! grep -q '^REDIS_PASSWORD=.' .env; then
         set_env REDIS_PASSWORD "$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     fi
@@ -244,8 +265,8 @@ case "$command" in
     nightly) nightly ;;
     updater) updater ;;
     schedule) schedule ;;
-    setup-code) compose exec -T web php artisan install:code "$@" ;;
-    artisan) compose exec web php artisan "$@" ;;
+    setup-code) panel_artisan -T -- install:code "$@" ;;
+    artisan) panel_artisan -- "$@" ;;
     restart) compose restart ;;
     stop) compose stop ;;
     start) compose up -d ;;

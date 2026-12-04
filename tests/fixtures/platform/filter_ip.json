@@ -1,0 +1,532 @@
+{
+    "127.0.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "10.1.2.3": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": false,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "169.254.169.254": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "100.64.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "100.100.100.100": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "100.127.255.254": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "198.18.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "192.0.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "224.0.0.251": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "255.255.255.255": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "0.0.0.0": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "::": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "fd12:3456::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": false,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "fe80::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "ff02::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "64:ff9b::a9fe:a9fe": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "64:ff9b:1::a9fe:a9fe": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "2002:a9fe:a9fe::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "2001:0:a9fe:a9fe::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "::ffff:169.254.169.254": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "0:0:0:0:0:ffff:7f00:1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "::ffff:0:a9fe:a9fe": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "::a9fe:a9fe": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "8.8.8.8": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "93.184.215.14": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "2606:4700::1111": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "172.16.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": false,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "172.31.255.255": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": false,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "172.32.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "192.168.1.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": false,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "203.0.113.10": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "198.51.100.7": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "192.0.2.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "240.0.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "2001:db8::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "fec0::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "5f00::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "3ff3::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "2001:10::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "fc00::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": false,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "fbff::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "100::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": true
+    },
+    "1.2.3": {
+        "ip": false,
+        "v4": false,
+        "v6": false,
+        "nopriv": false,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "01.2.3.4": {
+        "ip": false,
+        "v4": false,
+        "v6": false,
+        "nopriv": false,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "1.2.3.04": {
+        "ip": false,
+        "v4": false,
+        "v6": false,
+        "nopriv": false,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "::ffff:1.2.3.4": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "not-an-ip": {
+        "ip": false,
+        "v4": false,
+        "v6": false,
+        "nopriv": false,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "2604:a00::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "100.128.0.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": false
+    },
+    "192.88.99.1": {
+        "ip": true,
+        "v4": true,
+        "v6": false,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": true,
+        "v6nopriv": false,
+        "blocked": true
+    },
+    "fe7f::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": true,
+        "v4nopriv": false,
+        "v6nopriv": true,
+        "blocked": false
+    },
+    "febf::1": {
+        "ip": true,
+        "v4": false,
+        "v6": true,
+        "nopriv": true,
+        "nores": false,
+        "v4nopriv": false,
+        "v6nopriv": false,
+        "blocked": true
+    }
+}

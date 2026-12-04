@@ -1,0 +1,14 @@
+{
+    "google_hd": {
+        "location": "https://accounts.google.com/o/oauth2/auth?client_id=id&redirect_uri=https%3A%2F%2Fserveros.test%2Fauth%2Fgoogle%2Fcallback&scope=openid+profile+email&response_type=code&state=69TWRzqjmqrwMbcXf5ShyCqjPWJI77gJhfU2r0w6&hd=acme.com",
+        "state": "69TWRzqjmqrwMbcXf5ShyCqjPWJI77gJhfU2r0w6"
+    },
+    "google": {
+        "location": "https://accounts.google.com/o/oauth2/auth?client_id=id&redirect_uri=https%3A%2F%2Fserveros.test%2Fauth%2Fgoogle%2Fcallback&scope=openid+profile+email&response_type=code&state=ItvA2UrfDiflcd5TgxePq9Jg98mi0gHeKbqToB1X&hd=acme.com",
+        "state": "ItvA2UrfDiflcd5TgxePq9Jg98mi0gHeKbqToB1X"
+    },
+    "github": {
+        "location": "https://github.com/login/oauth/authorize?client_id=id&redirect_uri=https%3A%2F%2Fserveros.test%2Fauth%2Fgithub%2Fcallback&scope=user%3Aemail&response_type=code&state=LQqm3Nb5ht3KECsB7UikwgcYnQeqPe3SGvspcKvg",
+        "state": "LQqm3Nb5ht3KECsB7UikwgcYnQeqPe3SGvspcKvg"
+    }
+}

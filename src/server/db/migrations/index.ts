@@ -1,0 +1,20 @@
+/**
+ * Every migration, by name (Laravel's database/migrations directory). Kysely runs
+ * them in name order, so name new ones `YYYY_MM_DD_HHMMSS_what_it_does` after the
+ * baseline and add them here:
+ *
+ *   import { addFooToBars } from './2027_02_01_000000_add_foo_to_bars';
+ *   export const migrations = { ..., '2027_02_01_000000_add_foo_to_bars': addFooToBars };
+ *
+ * A migration gets a `Kysely<any>`; use `dialectOf(db)` where SQL differs per driver
+ * and keep the schema identical on sqlite, pgsql and mysql.
+ * Imported statically (not read from disk) so it works bundled and in tests.
+ */
+import type { Migration } from 'kysely/migration';
+import { baseline } from './2027_01_01_000001_baseline';
+
+export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
+
+export const migrations: Record<string, Migration> = {
+    [BASELINE_MIGRATION]: baseline,
+};

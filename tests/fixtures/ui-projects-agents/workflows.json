@@ -1,0 +1,386 @@
+{
+    "component": "workspace/Workflows",
+    "props": {
+        "errors": {},
+        "name": "ServerOS",
+        "celebrate": false,
+        "appUrl": "https://serveros.test",
+        "dashboardUrl": "https://cloud.serveros.test",
+        "siteOrigin": "https://cloud.serveros.test",
+        "openSource": true,
+        "statusUrl": null,
+        "brand": {
+            "company": null,
+            "terms": null,
+            "privacy": null,
+            "source": "https://github.com/serveroshq/panel"
+        },
+        "docsUrl": "https://docs.serveros.com",
+        "feedbackUrl": null,
+        "auth": {
+            "user": {
+                "id": 1,
+                "name": "Olive Owner",
+                "email": "olive@acme.dev",
+                "email_verified_at": "2026-12-03T10:00:00.000000Z",
+                "created_at": "2026-12-03T10:00:00.000000Z",
+                "updated_at": "2026-12-03T10:00:00.000000Z",
+                "two_factor_confirmed_at": "2026-12-03T10:00:00.000000Z",
+                "mcp_terms_accepted_at": null,
+                "is_admin": false,
+                "suspended_at": null,
+                "suspended_reason": null,
+                "early_access_at": null,
+                "locale": null,
+                "password_set_at": "2026-12-03T10:00:00.000000Z",
+                "signup_source": null,
+                "trial_used_at": null,
+                "nav_layout": null,
+                "integrations_promo_seen_at": null,
+                "avatar": null
+            }
+        },
+        "workspaces": [
+            {
+                "id": 1,
+                "name": "Acme",
+                "slug": "acme",
+                "host": "cloud.serveros.test",
+                "url": "https://cloud.serveros.test/acme",
+                "switchUrl": "https://cloud.serveros.test/acme/switch",
+                "logoUrl": null,
+                "pinnedAt": null
+            }
+        ],
+        "extensions": {
+            "nav": [],
+            "settings": []
+        },
+        "upgrade": null,
+        "workspaceBase": "/acme",
+        "workspaceAccess": {
+            "role": "owner",
+            "permissions": [
+                "manage-billing",
+                "manage-settings",
+                "manage-members",
+                "manage-machines"
+            ]
+        },
+        "viewingAs": null,
+        "workspaceTheme": {
+            "css": null,
+            "draft": false,
+            "published": false,
+            "off": false,
+            "settingsUrl": "https://cloud.serveros.test/acme/settings/theme"
+        },
+        "setupGuide": {
+            "percent": 66,
+            "groups": [
+                {
+                    "key": "connect",
+                    "title": "Connect your servers",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "machine",
+                            "title": "Connect a machine",
+                            "body": "Bring a VPS from any provider. What’s already running stays put.",
+                            "href": "https://cloud.serveros.test/acme/machines",
+                            "done": true
+                        },
+                        {
+                            "key": "service",
+                            "title": "Adopt or deploy a service",
+                            "body": "Pick up the apps already on it, or ship a new one.",
+                            "href": "https://cloud.serveros.test/acme/services",
+                            "done": true
+                        }
+                    ]
+                },
+                {
+                    "key": "safe",
+                    "title": "Keep it running",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "monitor",
+                            "title": "Add a monitor",
+                            "body": "Hear about it when a site or port stops answering.",
+                            "href": "https://cloud.serveros.test/acme/monitors",
+                            "done": false
+                        },
+                        {
+                            "key": "backups",
+                            "title": "Back up a machine",
+                            "body": "So a bad deploy is one click to undo.",
+                            "href": "https://cloud.serveros.test/acme/backups",
+                            "done": true
+                        }
+                    ]
+                },
+                {
+                    "key": "team",
+                    "title": "Bring your team",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "members",
+                            "title": "Invite a teammate",
+                            "body": "Share the workspace, with a role each.",
+                            "href": "https://cloud.serveros.test/acme/settings/members",
+                            "done": false
+                        },
+                        {
+                            "key": "security",
+                            "title": "Turn on two-factor",
+                            "body": "Or add a passkey and sign in with it.",
+                            "href": "https://cloud.serveros.test/acme/settings/security",
+                            "done": true
+                        }
+                    ]
+                }
+            ]
+        },
+        "setupStepsLeft": 2,
+        "locale": "en",
+        "locales": {
+            "en": "English",
+            "es": "Español",
+            "de": "Deutsch",
+            "hi": "हिन्दी",
+            "zh-CN": "简体中文"
+        },
+        "githubApp": false,
+        "githubAppSetup": false,
+        "agentsPreview": true,
+        "panelVersion": "dev",
+        "sidebarOpen": true,
+        "staff": {
+            "admin": false,
+            "sales": false
+        },
+        "workspace": {
+            "id": 1,
+            "name": "Acme",
+            "slug": "acme",
+            "host": "cloud.serveros.test",
+            "url": "https://cloud.serveros.test/acme",
+            "logoUrl": null,
+            "billing": {
+                "plan": "pro",
+                "planLabel": "Pro",
+                "interval": "monthly",
+                "subscriptionStatus": null,
+                "graceUntil": null,
+                "hasBillingPortal": false,
+                "onTrial": false,
+                "trialEndsAt": null,
+                "trialDaysLeft": null,
+                "machineCount": 1,
+                "machineLimit": 10,
+                "canAddMachine": true,
+                "contract": null
+            }
+        },
+        "workflows": [
+            {
+                "id": 1,
+                "name": "Restart shop",
+                "description": null,
+                "enabled": true,
+                "trigger": "manual",
+                "rules": {
+                    "event": "manual"
+                },
+                "steps": 2,
+                "lastRun": {
+                    "state": "succeeded",
+                    "at": "2026-12-03T09:57:00+00:00"
+                },
+                "lastRunAt": null,
+                "runs7d": 1,
+                "failed7d": 0,
+                "nextRunAt": null
+            }
+        ],
+        "templates": [
+            {
+                "key": "site-down",
+                "audience": "new",
+                "for": "New to servers",
+                "name": "Keep my website online",
+                "description": "When your site stops answering, restart the app behind it, wait until it’s back, and email you either way."
+            },
+            {
+                "key": "restart-crashed",
+                "audience": "new",
+                "for": "New to servers",
+                "name": "Restart apps that crash",
+                "description": "When an app stops on its own, start it again, check it stayed up, and only bother you if it didn’t."
+            },
+            {
+                "key": "nightly-backup",
+                "audience": "new",
+                "for": "New to servers",
+                "name": "Back up every night",
+                "description": "Back up your machine at 3:00 every night. Quiet when it works; an email if it doesn’t."
+            },
+            {
+                "key": "nightly-restart",
+                "audience": "new",
+                "for": "New to servers",
+                "name": "Restart an app every night",
+                "description": "A fresh start at 4:00 clears memory leaks and stuck processes in apps that slow down over time."
+            },
+            {
+                "key": "laravel-push",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Deploy a Laravel app on push",
+                "description": "When you push to main, ServerOS builds the new release beside the live one (composer, the build, migrations, caches) and switches over in one step. A failed build changes nothing; a failed check switches straight back."
+            },
+            {
+                "key": "ci-deploy",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Deploy when CI passes",
+                "description": "GitHub Actions (or any CI) calls a webhook after tests pass; ServerOS redeploys main, checks the site and tells the team."
+            },
+            {
+                "key": "migrate-after-deploy",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Run migrations after a deploy",
+                "description": "After a successful deploy, run your migrations inside the app’s container, and alert if they fail."
+            },
+            {
+                "key": "smoke-test",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Check the site after each deploy",
+                "description": "A minute after a deploy, make sure the site still answers, and say so loudly if it doesn’t."
+            },
+            {
+                "key": "deploy-notify",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Post deploys to Slack or Discord",
+                "description": "Post to a chat webhook when a deploy finishes, and alert the team if it failed."
+            },
+            {
+                "key": "staging-refresh",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Refresh Staging every night",
+                "description": "At 3:30 every night, copy Production’s data into Staging’s databases, so you test against yesterday’s real data. Tells the team if a copy fails."
+            },
+            {
+                "key": "agent-fix-deploy",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Fix failed deploys with an agent",
+                "description": "When a deploy fails, a coding agent on your own machine reads the build log and the code, and opens a pull request with a fix for you to review. Needs the Coding agent template."
+            },
+            {
+                "key": "agent-issues",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Turn labelled issues into pull requests",
+                "description": "Label a GitHub issue “agent” and a coding agent on your machine works on it and opens a pull request. Point a GitHub webhook for issues at this workflow."
+            },
+            {
+                "key": "staging-promote",
+                "audience": "developers",
+                "for": "Developers",
+                "name": "Promote Staging when it checks out",
+                "description": "Run it when Staging looks right: ServerOS checks Staging’s site answers, then deploys Production at Staging’s code and tells the team how it went."
+            },
+            {
+                "key": "client-site-down",
+                "audience": "agencies",
+                "for": "Agencies",
+                "name": "Tell a client their site is down",
+                "description": "Restart a client’s app when their monitor goes down, then email them (and you) what happened."
+            },
+            {
+                "key": "backup-all",
+                "audience": "agencies",
+                "for": "Agencies",
+                "name": "Back up every client machine",
+                "description": "Every night at 2:00, back up every machine in the workspace, skipping any that are offline."
+            },
+            {
+                "key": "client-deploy-notice",
+                "audience": "agencies",
+                "for": "Agencies",
+                "name": "Email a client after a deploy",
+                "description": "When you ship to a client’s machine, email them a short note that their site was updated."
+            },
+            {
+                "key": "page-oncall",
+                "audience": "teams",
+                "for": "Teams at scale",
+                "name": "Page on-call when a machine goes down",
+                "description": "Send a PagerDuty (or Opsgenie, or any) incident when a machine stops reporting, and alert the team."
+            },
+            {
+                "key": "business-hours",
+                "audience": "teams",
+                "for": "Teams at scale",
+                "name": "Fix it at night, call people by day",
+                "description": "In working hours, tell the team a service stopped; out of hours, restart it first and only escalate if that fails."
+            },
+            {
+                "key": "crash-loop",
+                "audience": "teams",
+                "for": "Teams at scale",
+                "name": "Stop a crash loop",
+                "description": "When a service keeps restarting, stop it so it can’t hammer the database or fill the logs, and tell the team."
+            },
+            {
+                "key": "blank",
+                "audience": "everyone",
+                "for": "Everyone",
+                "name": "Start from scratch",
+                "description": "An empty workflow you run by hand. Add steps in easy mode, or draw it on the canvas."
+            }
+        ],
+        "planAllows": true,
+        "preview": null
+    },
+    "url": "/acme/workflows",
+    "version": "332030102bc24e060e7678f5bd43d9ba",
+    "sharedProps": [
+        "errors",
+        "name",
+        "celebrate",
+        "appUrl",
+        "dashboardUrl",
+        "siteOrigin",
+        "openSource",
+        "statusUrl",
+        "brand",
+        "docsUrl",
+        "feedbackUrl",
+        "auth",
+        "workspaces",
+        "extensions",
+        "upgrade",
+        "workspaceBase",
+        "workspaceAccess",
+        "viewingAs",
+        "workspaceTheme",
+        "setupGuide",
+        "setupStepsLeft",
+        "locale",
+        "locales",
+        "githubApp",
+        "githubAppSetup",
+        "agentsPreview",
+        "panelVersion",
+        "sidebarOpen",
+        "staff"
+    ]
+}

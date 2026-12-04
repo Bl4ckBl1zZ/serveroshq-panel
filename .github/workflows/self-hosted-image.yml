@@ -65,25 +65,40 @@ jobs:
               with:
                   persist-credentials: false
 
+            # No cache: this job publishes, so nothing a cache holds may reach it.
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: '24'
+                  package-manager-cache: false
+
+            # panel-ee is an npm package on GitHub Packages. It plugs in through
+            # its server and UI entries (docs/extensions.md), listed here.
+            # Adding it to the lock here is the point of this step, so it's
+            # installed outside the committed lock on purpose.
             - name: Add panel-ee to the lock
               env:
-                  COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
-              run: |
-                  if [ -z "$COMPOSER_AUTH" ]; then
-                      echo "::error::COMPOSER_AUTH isn't set in the self-hosted-image environment, so panel-ee can't be added."
+                  PANEL_EE_NPM_TOKEN: ${{ secrets.PANEL_EE_NPM_TOKEN }}
+              run: | # zizmor: ignore[adhoc-packages]
+                  if [ -z "$PANEL_EE_NPM_TOKEN" ]; then
+                      echo "::error::PANEL_EE_NPM_TOKEN isn't set in the self-hosted-image environment, so panel-ee can't be added."
                       exit 1
                   fi
-                  composer config repositories.panel-ee vcs https://github.com/serveroshq/panel-ee
-                  composer require --no-update serveroshq/panel-ee:dev-main
-                  composer update serveroshq/panel-ee --no-install --no-scripts --ignore-platform-reqs --no-interaction
+                  npmrc="$RUNNER_TEMP/npmrc"
+                  (umask 077 && printf '@serveroshq:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$PANEL_EE_NPM_TOKEN" > "$npmrc")
+                  NPM_CONFIG_USERCONFIG="$npmrc" npm install --package-lock-only --no-audit --no-fund @serveroshq/panel-ee@latest
+                  rm -f "$npmrc"
+                  printf "import '@serveroshq/panel-ee/server';\n" >> src/server/packages.ts
+                  printf "import '@serveroshq/panel-ee/ui';\n" >> src/ui/packages.ts
 
             - name: Keep the lock for both builds
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
-                  name: composer-files
+                  name: package-files
                   path: |
-                      composer.json
-                      composer.lock
+                      package.json
+                      package-lock.json
+                      src/server/packages.ts
+                      src/ui/packages.ts
                   retention-days: 1
                   if-no-files-found: error
 
@@ -113,7 +128,14 @@ jobs:
             - name: Use the lock with panel-ee
               uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
-                  name: composer-files
+                  name: package-files
+
+            - name: Let npm read panel-ee
+              env:
+                  PANEL_EE_NPM_TOKEN: ${{ secrets.PANEL_EE_NPM_TOKEN }}
+              run: |
+                  umask 077
+                  printf '@serveroshq:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$PANEL_EE_NPM_TOKEN" > "$RUNNER_TEMP/npmrc"
 
             - name: Set up Buildx
               uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -128,13 +150,11 @@ jobs:
             - name: Build and push by digest
               id: build
               uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-              env:
-                  COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
               with:
                   context: .
                   file: docker/self-hosted/Dockerfile
                   platforms: linux/${{ matrix.arch }}
-                  secret-envs: composer_auth=COMPOSER_AUTH
+                  secret-files: npmrc=${{ runner.temp }}/npmrc
                   build-args: SERVEROS_VERSION=${{ needs.prepare.outputs.version }}
                   outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
                   cache-from: type=gha,scope=self-hosted-${{ matrix.arch }}
@@ -152,7 +172,7 @@ jobs:
                       org.opencontainers.image.revision=${{ github.sha }}
                       org.opencontainers.image.licenses=AGPL-3.0-only AND LicenseRef-ServerOS-Commercial
                       com.serveros.edition=official
-                      com.serveros.license-note=The panel is AGPL-3.0-only (source at github.com/serveroshq/panel). This image also contains serveroshq/panel-ee under the ServerOS Commercial License (vendor/serveroshq/panel-ee/LICENSE).
+                      com.serveros.license-note=The panel is AGPL-3.0-only (source at github.com/serveroshq/panel). This image also contains serveroshq/panel-ee under the ServerOS Commercial License (node_modules/@serveroshq/panel-ee/LICENSE).
 
             - name: Note the digest
               env:

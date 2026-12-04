@@ -1,0 +1,42 @@
+== openssl verify: certificates the port signed, against the CA that signed them
+   (no -x509_strict: PHP's own certificates carry no key identifiers either, see the parity check below)
+OK   openssl verify -purpose sslclient -CAfile php-ca/ca.crt ts-signed-by-php-ca.crt
+OK   openssl verify -purpose sslclient -CAfile php-ca/ca.crt ts-signed-p256.crt
+OK   openssl verify -purpose sslclient -CAfile php-ca/ca.crt ts-signed-ed25519.crt
+OK   openssl verify -purpose sslclient -CAfile php-ca/ca.crt ts-signed-rsa.crt
+OK   openssl verify -purpose sslclient -CAfile php-ca/ca.crt ts-signed-serial-ff.crt
+OK   openssl verify -purpose sslclient -CAfile php-ca/ca.crt ts-signed-serial-0a.crt
+OK   openssl verify -purpose sslclient -CAfile ts-ca/ca.crt ts-signed-by-ts-ca.crt
+OK   openssl verify -purpose sslserver -verify_hostname gateway.serveros.test -CAfile ts-ca/ca.crt ts-ca/gateway/gateway.crt
+OK   openssl verify -CAfile ts-ca/ca.crt ts-ca/ca.crt
+OK   openssl verify -purpose sslclient -CAfile php-ca/ca.crt php-signed-client.crt
+OK   sh -c ! openssl verify -x509_strict -CAfile php-ca/ca.crt php-signed-client.crt 2>&1 | grep -q "verification failed" && exit 1; openssl verify -x509_strict -CAfile php-ca/ca.crt php-signed-client.crt 2>&1 | grep -q "Missing Authority Key Identifier"
+== openssl x509 -text of the port's certificates equals PHP's (serials, dates, keys and signatures masked)
+OK   diff /dev/fd/63 /dev/fd/62
+OK   diff /dev/fd/63 /dev/fd/62
+OK   diff /dev/fd/63 /dev/fd/62
+== PHP reads the port's files and serials
+OK   ts-signed-by-php-ca: openssl_x509_parse serialNumberHex matches the stored serial
+OK   ts-signed-by-php-ca: extensions equal PHP's: {"basicConstraints":"CA:FALSE","keyUsage":"Digital Signature","extendedKeyUsage":"TLS Web Client Authentication"}
+OK   ts-signed-by-php-ca: valid 365 days
+OK   ts-signed-by-php-ca: subject is the CSR's
+OK   ts-signed-by-ts-ca: openssl_x509_parse serialNumberHex matches the stored serial
+OK   ts-signed-by-ts-ca: extensions equal PHP's: {"basicConstraints":"CA:FALSE","keyUsage":"Digital Signature","extendedKeyUsage":"TLS Web Client Authentication"}
+OK   ts-signed-by-ts-ca: valid 365 days
+OK   ts-signed-by-ts-ca: subject is the CSR's
+OK   serial ff..ff reads back as FF..FF (00 pad kept it positive)
+OK   serial 000a11.. reads back as 0A11.. (leading zero byte dropped)
+OK   TS CA subject equals the PHP CA subject: {"CN":"ServerOS daemon CA","C":"AU","ST":"Some-State","O":"Internet Widgits Pty Ltd"}
+OK   TS CA: serial 0 (serialNumberHex 0 like PHP's 0), 3650 days
+OK   TS CA extensions equal PHP's: {"basicConstraints":"CA:TRUE","keyUsage":"Certificate Sign, CRL Sign"}
+OK   TS gateway certificate extensions and subject equal PHP's: {"basicConstraints":"CA:FALSE","keyUsage":"Digital Signature","extendedKeyUsage":"TLS Web Server Authentication","subjectAltName":"DNS:gateway.serveros.test"}
+OK   ts-ca/ca.key: openssl_pkey_get_private reads it, secp384r1
+OK   ts-ca/ca.crt matches ts-ca/ca.key
+OK   ts-ca/gateway/gateway.key: openssl_pkey_get_private reads it, secp384r1
+OK   ts-ca/gateway/gateway.crt matches ts-ca/gateway/gateway.key
+OK   issue-server copied ca.crt
+== PHP's DaemonCertificateAuthority signs with the CA the port created
+OK   PHP signed csr-p384.pem with ts-ca (serial f3e421254f6a541604db6850b3d089c4)
+OK   openssl verify -purpose sslclient -CAfile next/tests/fixtures/daemon/ts-ca/ca.crt /tmp/php-by-ts-ca.crt
+== mutual TLS: the port's gateway certificate and a client certificate the port signed
+OK   sh -c printf "GET / HTTP/1.0\r\n\r\n" | openssl s_client -connect 127.0.0.1:18443 -servername gateway.serveros.test -verify_hostname gateway.serveros.test -CAfile ts-ca/ca.crt -verify_return_error -cert ts-signed-by-ts-ca.crt -key csr-p384.key 2>&1 | grep -q "Verify return code: 0 (ok)"

@@ -1,0 +1,63 @@
+{
+  "_comment": "Laravel queue payloads as the PHP panel wrote them to the jobs table (port/scripts/upgrade-sim.sh, seed.php jobs): a job, a delayed job and a queued mailable.",
+  "send_ntfy": {
+    "uuid": "b213fb57-aa4e-435e-89d5-ef2d7407b019",
+    "displayName": "App\\Jobs\\SendNtfy",
+    "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+    "maxTries": 3,
+    "maxExceptions": null,
+    "failOnTimeout": false,
+    "countCrashesAsExceptions": false,
+    "backoff": "10,60",
+    "timeout": null,
+    "retryUntil": null,
+    "deleteWhenMissingModels": false,
+    "data": {
+      "commandName": "App\\Jobs\\SendNtfy",
+      "command": "O:17:\"App\\Jobs\\SendNtfy\":20:{s:5:\"tries\";i:3;s:7:\"backoff\";a:2:{i:0;i:10;i:1;i:60;}s:5:\"title\";s:8:\"From PHP\";s:7:\"message\";s:25:\"queued before the upgrade\";s:3:\"url\";N;s:3:\"tag\";s:4:\"bell\";s:3:\"job\";N;s:10:\"connection\";N;s:5:\"queue\";N;s:12:\"messageGroup\";N;s:12:\"deduplicator\";N;s:13:\"debounceOwner\";s:0:\"\";s:15:\"uniqueLockOwner\";s:0:\"\";s:5:\"delay\";N;s:11:\"afterCommit\";N;s:10:\"middleware\";a:0:{}s:7:\"chained\";a:0:{}s:15:\"chainConnection\";N;s:10:\"chainQueue\";N;s:19:\"chainCatchCallbacks\";N;}",
+      "batchId": null
+    },
+    "createdAt": 1796374864,
+    "delay": null
+  },
+  "apply_machine_policy": {
+    "uuid": "824e7cbc-7b16-4eea-8594-dc7033b7eeba",
+    "displayName": "App\\Jobs\\ApplyMachinePolicy",
+    "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+    "maxTries": 1,
+    "maxExceptions": null,
+    "failOnTimeout": false,
+    "countCrashesAsExceptions": false,
+    "backoff": null,
+    "timeout": null,
+    "retryUntil": null,
+    "deleteWhenMissingModels": false,
+    "data": {
+      "commandName": "App\\Jobs\\ApplyMachinePolicy",
+      "command": "O:27:\"App\\Jobs\\ApplyMachinePolicy\":17:{s:5:\"tries\";i:1;s:9:\"machineId\";i:1;s:8:\"reported\";N;s:3:\"job\";N;s:10:\"connection\";N;s:5:\"queue\";N;s:12:\"messageGroup\";N;s:12:\"deduplicator\";N;s:13:\"debounceOwner\";s:0:\"\";s:15:\"uniqueLockOwner\";s:0:\"\";s:5:\"delay\";O:22:\"Carbon\\CarbonImmutable\":3:{s:4:\"date\";s:26:\"2026-12-04 09:11:04.339660\";s:13:\"timezone_type\";i:3;s:8:\"timezone\";s:3:\"UTC\";}s:11:\"afterCommit\";N;s:10:\"middleware\";a:0:{}s:7:\"chained\";a:0:{}s:15:\"chainConnection\";N;s:10:\"chainQueue\";N;s:19:\"chainCatchCallbacks\";N;}",
+      "batchId": null
+    },
+    "createdAt": 1796374864,
+    "delay": 600
+  },
+  "queued_mailable": {
+    "uuid": "33a5141a-00f6-4a88-994b-77a96faf8077",
+    "displayName": "App\\Mail\\StatusSubscribeConfirm",
+    "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+    "maxTries": null,
+    "maxExceptions": null,
+    "failOnTimeout": false,
+    "countCrashesAsExceptions": false,
+    "backoff": null,
+    "timeout": null,
+    "retryUntil": null,
+    "deleteWhenMissingModels": false,
+    "data": {
+      "commandName": "Illuminate\\Mail\\SendQueuedMailable",
+      "command": "O:34:\"Illuminate\\Mail\\SendQueuedMailable\":22:{s:8:\"mailable\";O:31:\"App\\Mail\\StatusSubscribeConfirm\":4:{s:10:\"subscriber\";O:45:\"Illuminate\\Contracts\\Database\\ModelIdentifier\":5:{s:5:\"class\";s:27:\"App\\Models\\StatusSubscriber\";s:2:\"id\";i:1;s:9:\"relations\";a:0:{}s:10:\"connection\";s:5:\"pgsql\";s:15:\"collectionClass\";N;}s:9:\"pageTitle\";s:11:\"Acme status\";s:2:\"to\";a:1:{i:0;a:2:{s:4:\"name\";N;s:7:\"address\";s:15:\"sub@example.com\";}}s:6:\"mailer\";s:3:\"log\";}s:5:\"tries\";N;s:7:\"timeout\";N;s:13:\"maxExceptions\";N;s:17:\"shouldBeEncrypted\";b:0;s:23:\"deleteWhenMissingModels\";b:0;s:13:\"failOnTimeout\";b:0;s:24:\"countCrashesAsExceptions\";b:0;s:3:\"job\";N;s:10:\"connection\";N;s:5:\"queue\";N;s:12:\"messageGroup\";N;s:12:\"deduplicator\";N;s:13:\"debounceOwner\";s:0:\"\";s:15:\"uniqueLockOwner\";s:0:\"\";s:5:\"delay\";N;s:11:\"afterCommit\";N;s:10:\"middleware\";a:0:{}s:7:\"chained\";a:0:{}s:15:\"chainConnection\";N;s:10:\"chainQueue\";N;s:19:\"chainCatchCallbacks\";N;}",
+      "batchId": null
+    },
+    "createdAt": 1796374864,
+    "delay": null
+  }
+}

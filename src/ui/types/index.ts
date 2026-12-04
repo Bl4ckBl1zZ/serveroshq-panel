@@ -1,0 +1,41 @@
+/** resources/js/types (index.ts + global.d.ts's shared page props). */
+import type { Auth } from './auth';
+import type { WorkspaceAccess, WorkspaceSummary } from './workspace';
+
+export * from './auth';
+export * from './navigation';
+export * from './ui';
+export * from './workspace';
+
+/** HandleInertiaRequests::share (resources/js/types/global.d.ts sharedPageProps). */
+export type SharedProps = {
+    name: string;
+    appUrl: string;
+    dashboardUrl: string;
+    statusUrl: string | null;
+    brand: {
+        company: string | null;
+        terms: string | null;
+        privacy: string | null;
+        source: string | null;
+    };
+    docsUrl: string;
+    feedbackUrl: string | null;
+    promo: { code: string; offer: string } | null;
+    cloudCredit?: string | null;
+    workspaceNotice?: {
+        text: string;
+        action: string;
+        href: string;
+        image?: string | null;
+    } | null;
+    upgrade?: { href: string; label: string } | null;
+    auth: Auth;
+    workspaces: WorkspaceSummary[];
+    workspaceAccess: WorkspaceAccess | null;
+    workspaceBase?: string | null;
+    sidebarOpen: boolean;
+    locale?: string;
+    errors: Record<string, string>;
+    [key: string]: unknown;
+};

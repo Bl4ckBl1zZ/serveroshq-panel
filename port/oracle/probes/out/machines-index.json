@@ -1,0 +1,406 @@
+{
+    "workspace": {
+        "id": 1,
+        "name": "Acme",
+        "slug": "acme",
+        "host": "cloud.serveros.test",
+        "url": "https://cloud.serveros.test/acme",
+        "logoUrl": null,
+        "billing": {
+            "plan": "pro",
+            "planLabel": "Pro",
+            "interval": null,
+            "subscriptionStatus": null,
+            "graceUntil": null,
+            "hasBillingPortal": false,
+            "onTrial": true,
+            "trialEndsAt": "2026-12-17T10:00:00+00:00",
+            "trialDaysLeft": 14,
+            "machineCount": 6,
+            "machineLimit": 10,
+            "canAddMachine": true,
+            "contract": null
+        }
+    },
+    "machines": [
+        {
+            "id": 105,
+            "name": "Demo",
+            "ip": "198.51.100.1",
+            "environment": "production",
+            "provider": "Hetzner",
+            "providerManual": false,
+            "region": null,
+            "regionManual": false,
+            "tier": null,
+            "tags": [],
+            "services": 3,
+            "memory": "0.3 GiB",
+            "memoryMb": 256,
+            "cpu": 12,
+            "lastBackup": "Never",
+            "lastBackupAt": null,
+            "uid": null,
+            "iconUrl": null,
+            "connection": "demo",
+            "daemonVersion": null,
+            "lastSeen": null,
+            "inventory": null,
+            "facts": null,
+            "disks": [],
+            "diskPercent": null,
+            "maintenance": {
+                "until": "2026-12-03T12:00:00+00:00",
+                "reason": "Kernel update",
+                "public": true
+            },
+            "setup": null,
+            "setupFindings": null
+        },
+        {
+            "id": 101,
+            "name": "app-01",
+            "ip": "198.51.100.1",
+            "environment": "production",
+            "provider": "Hetzner",
+            "providerManual": true,
+            "region": "fsn1",
+            "regionManual": false,
+            "tier": "cx22",
+            "tags": [
+                {
+                    "id": 202,
+                    "name": "Prod",
+                    "color": "red",
+                    "description": null,
+                    "scope": null
+                },
+                {
+                    "id": 201,
+                    "name": "team:infra",
+                    "color": "blue",
+                    "description": "Infra team",
+                    "scope": "team"
+                }
+            ],
+            "services": 3,
+            "memory": "2.0 GiB",
+            "memoryMb": 2048,
+            "cpu": 12,
+            "lastBackup": "3d ago",
+            "lastBackupAt": "2026-11-30T10:00:00+00:00",
+            "uid": "uid-101",
+            "iconUrl": null,
+            "connection": "online",
+            "daemonVersion": "1.4.0",
+            "lastSeen": "10s ago",
+            "inventory": {
+                "scanned_at": 1764000000,
+                "complete": true,
+                "listeners": [
+                    {
+                        "proto": "tcp",
+                        "address": "0.0.0.0",
+                        "port": 22,
+                        "pid": 1,
+                        "exe": "/usr/sbin/sshd"
+                    },
+                    {
+                        "proto": "tcp6",
+                        "address": "::",
+                        "port": 6379,
+                        "pid": 2,
+                        "exe": "/usr/bin/redis-server"
+                    },
+                    {
+                        "proto": "tcp",
+                        "address": "0.0.0.0",
+                        "port": 8080,
+                        "pid": 3,
+                        "exe": "/usr/bin/docker-proxy"
+                    },
+                    {
+                        "proto": "tcp",
+                        "address": "127.0.0.1",
+                        "port": 5432,
+                        "pid": 4,
+                        "exe": "/usr/lib/postgresql/16/bin/postgres"
+                    }
+                ],
+                "unknown": [],
+                "warnings": [
+                    "docker socket unreachable"
+                ],
+                "services": [
+                    {
+                        "key": "systemd:nginx.service",
+                        "name": "nginx.service",
+                        "kind": "web",
+                        "manager": "systemd",
+                        "status": "running",
+                        "ports": [
+                            80,
+                            443
+                        ],
+                        "confidence": 90,
+                        "label": null,
+                        "found": null,
+                        "icon": "https://serveros.test/storage/service-icons/101/nginx.png",
+                        "hidden": false
+                    },
+                    {
+                        "key": "systemd:cron.service",
+                        "name": "cron.service",
+                        "kind": "other",
+                        "manager": "systemd",
+                        "status": "failed",
+                        "ports": [],
+                        "confidence": 50,
+                        "label": null,
+                        "found": null,
+                        "icon": null,
+                        "hidden": true
+                    },
+                    {
+                        "key": "docker:aaa",
+                        "name": "/serveros-shop-abcdef123456",
+                        "kind": "app",
+                        "manager": "docker",
+                        "status": "running",
+                        "ports": [
+                            8080
+                        ],
+                        "confidence": 99,
+                        "app": "shop",
+                        "label": "Shop",
+                        "found": null,
+                        "icon": null,
+                        "hidden": false
+                    },
+                    {
+                        "key": "docker:ddd",
+                        "name": "/1a2b3c4d-1111-2222-3333-444455556666",
+                        "kind": "game_server",
+                        "manager": "docker",
+                        "status": "running",
+                        "confidence": 70,
+                        "ports": [],
+                        "label": null,
+                        "found": "Minecraft · 1a2b3c4d",
+                        "icon": null,
+                        "hidden": false
+                    },
+                    {
+                        "key": "docker:eee",
+                        "name": "/db",
+                        "kind": "database",
+                        "manager": "docker",
+                        "status": "running",
+                        "ports": [],
+                        "confidence": 70,
+                        "label": null,
+                        "found": "MySQL",
+                        "icon": null,
+                        "hidden": false
+                    }
+                ]
+            },
+            "facts": {
+                "os": "Ubuntu",
+                "os_version": "24.04",
+                "kernel": "6.8.0",
+                "cpu_cores": 4,
+                "memory_bytes": 8589934592,
+                "hostname": "app-01",
+                "disks": [
+                    {
+                        "mount": "/",
+                        "device": "/dev/sda1",
+                        "fs_type": "ext4",
+                        "total_bytes": 100000000000
+                    },
+                    {
+                        "mount": "/data",
+                        "device": "/dev/sdb",
+                        "fs_type": "xfs",
+                        "total_bytes": 1000000000000
+                    },
+                    {
+                        "mount": "/tank/a",
+                        "device": "tank/a",
+                        "fs_type": "zfs",
+                        "total_bytes": 12000000000
+                    },
+                    {
+                        "mount": "/tank/b",
+                        "device": "tank/b",
+                        "fs_type": "zfs",
+                        "total_bytes": 13000000000
+                    }
+                ]
+            },
+            "disks": [
+                {
+                    "mount": "/data",
+                    "used": 900000000000,
+                    "total": 1000000000000
+                },
+                {
+                    "mount": "/tank/a",
+                    "used": 5000000000,
+                    "total": 15000000000
+                },
+                {
+                    "mount": "/",
+                    "used": 30000000000,
+                    "total": 100000000000
+                }
+            ],
+            "diskPercent": 90,
+            "maintenance": null,
+            "setup": null,
+            "setupFindings": 3
+        },
+        {
+            "id": 102,
+            "name": "app-02",
+            "ip": "198.51.100.1",
+            "environment": "production",
+            "provider": "Hetzner",
+            "providerManual": false,
+            "region": null,
+            "regionManual": false,
+            "tier": null,
+            "tags": [],
+            "services": 3,
+            "memory": "1,500.0 GiB",
+            "memoryMb": 1536000,
+            "cpu": 12,
+            "lastBackup": "3d ago",
+            "lastBackupAt": "2026-11-30T10:00:00+00:00",
+            "uid": "uid-102",
+            "iconUrl": null,
+            "connection": "degraded",
+            "daemonVersion": null,
+            "lastSeen": "45s ago",
+            "inventory": null,
+            "facts": null,
+            "disks": [],
+            "diskPercent": 47,
+            "maintenance": null,
+            "setup": "discovering",
+            "setupFindings": null
+        },
+        {
+            "id": 103,
+            "name": "app-03",
+            "ip": "198.51.100.1",
+            "environment": "development",
+            "provider": "Hetzner",
+            "providerManual": false,
+            "region": null,
+            "regionManual": false,
+            "tier": null,
+            "tags": [],
+            "services": 3,
+            "memory": "–",
+            "memoryMb": null,
+            "cpu": null,
+            "lastBackup": "3d ago",
+            "lastBackupAt": "2026-11-30T10:00:00+00:00",
+            "uid": "uid-103",
+            "iconUrl": null,
+            "connection": "connecting",
+            "daemonVersion": null,
+            "lastSeen": null,
+            "inventory": null,
+            "facts": null,
+            "disks": [],
+            "diskPercent": null,
+            "maintenance": null,
+            "setup": "connecting",
+            "setupFindings": null
+        },
+        {
+            "id": 104,
+            "name": "app-04",
+            "ip": "198.51.100.1",
+            "environment": "production",
+            "provider": "Hetzner",
+            "providerManual": false,
+            "region": null,
+            "regionManual": false,
+            "tier": null,
+            "tags": [],
+            "services": 3,
+            "memory": "–",
+            "memoryMb": null,
+            "cpu": null,
+            "lastBackup": "3d ago",
+            "lastBackupAt": "2026-11-30T10:00:00+00:00",
+            "uid": "uid-104",
+            "iconUrl": null,
+            "connection": "offline",
+            "daemonVersion": null,
+            "lastSeen": "10m ago",
+            "inventory": null,
+            "facts": null,
+            "disks": [],
+            "diskPercent": null,
+            "maintenance": null,
+            "setup": "discovering",
+            "setupFindings": null
+        },
+        {
+            "id": 107,
+            "name": "app-07",
+            "ip": "198.51.100.1",
+            "environment": "production",
+            "provider": "Hetzner",
+            "providerManual": false,
+            "region": null,
+            "regionManual": false,
+            "tier": null,
+            "tags": [],
+            "services": 3,
+            "memory": "2.0 GiB",
+            "memoryMb": 2048,
+            "cpu": 12,
+            "lastBackup": "3d ago",
+            "lastBackupAt": "2026-11-30T10:00:00+00:00",
+            "uid": "uid-107",
+            "iconUrl": null,
+            "connection": "online",
+            "daemonVersion": null,
+            "lastSeen": "5s ago",
+            "inventory": {
+                "services": []
+            },
+            "facts": null,
+            "disks": [],
+            "diskPercent": null,
+            "maintenance": null,
+            "setup": "securing",
+            "setupFindings": null
+        }
+    ],
+    "tags": [
+        {
+            "id": 202,
+            "name": "Prod",
+            "color": "red",
+            "description": null,
+            "scope": null
+        },
+        {
+            "id": 201,
+            "name": "team:infra",
+            "color": "blue",
+            "description": "Infra team",
+            "scope": "team"
+        }
+    ],
+    "fleetStatus": {
+        "live": false
+    }
+}

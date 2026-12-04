@@ -1,0 +1,62 @@
+{
+    "component": "workspace/MachineSettings",
+    "props": {
+        "errors": [],
+        "collectedData": {
+            "logs": {
+                "lines": 0,
+                "since": null,
+                "unavailable": false
+            },
+            "metrics": {
+                "readings": 0,
+                "since": null
+            },
+            "services": {
+                "discovered": 3,
+                "kept": 0,
+                "scannedAt": "2025-12-02T18:26:40+00:00"
+            },
+            "status": null
+        },
+        "skippedLogs": [
+            {
+                "rule": "nginx",
+                "services": []
+            }
+        ]
+    },
+    "url": "/acme/machines/1/settings",
+    "version": "332030102bc24e060e7678f5bd43d9ba",
+    "sharedProps": [
+        "errors",
+        "name",
+        "celebrate",
+        "appUrl",
+        "dashboardUrl",
+        "siteOrigin",
+        "openSource",
+        "statusUrl",
+        "brand",
+        "docsUrl",
+        "feedbackUrl",
+        "auth",
+        "workspaces",
+        "extensions",
+        "upgrade",
+        "workspaceBase",
+        "workspaceAccess",
+        "viewingAs",
+        "workspaceTheme",
+        "setupGuide",
+        "setupStepsLeft",
+        "locale",
+        "locales",
+        "githubApp",
+        "githubAppSetup",
+        "agentsPreview",
+        "panelVersion",
+        "sidebarOpen",
+        "staff"
+    ]
+}

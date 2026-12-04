@@ -1,0 +1,64 @@
+{
+    "component": "workspace/ServiceShow",
+    "props": {
+        "errors": [],
+        "messages": [],
+        "deployHistory": [
+            {
+                "id": "4b3e4d69-5ef4-46d9-8b8e-b81bcc8eec26",
+                "kind": "deploy",
+                "state": "failed",
+                "phase": "health",
+                "progress": null,
+                "trigger": "dashboard",
+                "by": "Wayne Jacobi",
+                "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "image": null,
+                "noCache": false,
+                "message": "health check failed: returned HTTP 404",
+                "explanation": {
+                    "cause": "The app answers its health check with HTTP 404, not the 200 it was set to expect, so the new version was never switched in. The old one, if any, is still running.",
+                    "fix": "Change the health check path to one the app answers, or let it pass on any answer, in the app’s build settings.",
+                    "settings": "health"
+                },
+                "retryable": true,
+                "createdAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00",
+                "durationSecs": 0
+            }
+        ]
+    },
+    "url": "/acme/machines/1/services/app:shop",
+    "version": "332030102bc24e060e7678f5bd43d9ba",
+    "sharedProps": [
+        "errors",
+        "name",
+        "celebrate",
+        "appUrl",
+        "dashboardUrl",
+        "siteOrigin",
+        "openSource",
+        "statusUrl",
+        "brand",
+        "docsUrl",
+        "feedbackUrl",
+        "auth",
+        "workspaces",
+        "extensions",
+        "upgrade",
+        "workspaceBase",
+        "workspaceAccess",
+        "viewingAs",
+        "workspaceTheme",
+        "setupGuide",
+        "setupStepsLeft",
+        "locale",
+        "locales",
+        "githubApp",
+        "githubAppSetup",
+        "agentsPreview",
+        "panelVersion",
+        "sidebarOpen",
+        "staff"
+    ]
+}

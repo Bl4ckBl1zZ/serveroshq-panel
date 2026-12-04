@@ -1,0 +1,23 @@
+{
+    "id": 1,
+    "name": "Acme",
+    "slug": "acme",
+    "host": "cloud.serveros.test",
+    "url": "https://cloud.serveros.test/acme",
+    "logoUrl": null,
+    "billing": {
+        "plan": "pro",
+        "planLabel": "Pro",
+        "interval": null,
+        "subscriptionStatus": null,
+        "graceUntil": null,
+        "hasBillingPortal": false,
+        "onTrial": true,
+        "trialEndsAt": "2026-12-17T10:00:00+00:00",
+        "trialDaysLeft": 14,
+        "machineCount": 0,
+        "machineLimit": 10,
+        "canAddMachine": true,
+        "contract": null
+    }
+}

@@ -1,0 +1,199 @@
+/**
+ * App\Support\Integrations\OpenBao\OpenBaoClient: OpenBao's HTTP API
+ * (openbao.org/docs/api), signed in with a token in X-Vault-Token, in a namespace when one
+ * is given. The address is pinned for every request (PinnedAddress).
+ */
+import { ConnectionException, type PendingRequest, type Response } from '@/server/httpClient';
+import { IntegrationFailed } from '../IntegrationFailed';
+import { asRecord } from '../php';
+import { PinnedAddress } from '../PinnedAddress';
+import { type Json, ProviderClient } from '../ProviderClient';
+
+function strings(values: unknown): string[] {
+    return (Array.isArray(values) ? values : values !== null && typeof values === 'object' ? Object.values(values) : []).filter((v): v is string => typeof v === 'string' && v !== '');
+}
+
+/** Whether a connection failed in the TLS handshake because of the certificate (the same signs ProxmoxClient reads). */
+function untrusted(error: string): boolean {
+    return /SSL certificate problem|self[- ]signed certificate|unable to get local issuer|certificate verify failed|no alternative certificate subject name|SSL: certificate subject name|cURL error (?:51|60)\b/i.test(error);
+}
+
+export class OpenBaoClient extends ProviderClient {
+    /** Why the last connection failed, when it failed before any response (a certificate it doesn't trust). */
+    private transportError: string | null = null;
+    private pinned: Record<string, unknown> = {};
+
+    constructor(
+        private readonly address: string,
+        private readonly token: string = '',
+        private readonly namespace: string | null = null,
+    ) {
+        super();
+    }
+
+    /** The address as it's kept, from what was typed (a /v1 on the end is dropped). */
+    static normalise(url: string | null): string | null {
+        return PinnedAddress.normalise(url, '#/v1$#');
+    }
+
+    /** Whether the server is set up and unsealed, and its version. It needs no token, and answers 200 when it's a standby, sealed or new. */
+    async health(): Promise<Json> {
+        return new OpenBaoClient(this.address).get('sys/health', { standbyok: 'true', perfstandbyok: 'true', sealedcode: 200, uninitcode: 200 });
+    }
+
+    /**
+     * Swaps an AppRole's role ID and secret ID for a short-lived token, at the AppRole
+     * mounted at auth/{path}. OpenBao answers a login it has no route for with 403
+     * "permission denied", and a role ID or secret ID it doesn't accept with 400 "invalid
+     * role or secret ID", so a 403 here is about the path, never the IDs. @throws IntegrationFailed
+     */
+    async login(roleId: string, secretId: string, path = 'approle'): Promise<{ token: string; policies: string[] }> {
+        let auth: unknown;
+        try {
+            auth = (await new OpenBaoClient(this.address, '', this.namespace).post('auth/' + path + '/login', { role_id: roleId, secret_id: secretId })).auth ?? null;
+        } catch (e) {
+            if (!(e instanceof IntegrationFailed)) throw e;
+            const said = e.message.toLowerCase();
+            if (e.field !== null) throw e;
+            if ([403, 404].includes(e.status ?? 0) || said.includes('missing client token')) {
+                throw new IntegrationFailed(
+                    this.t('OpenBao has no AppRole sign-in at auth/:path. Turn AppRole on there, or check the AppRole path and the namespace.', { path }),
+                    IntegrationFailed.NOT_FOUND,
+                    e.status,
+                    'auth_mount',
+                );
+            }
+            if (e.status === 400 && !/invalid (?:role|secret)/.test(said)) {
+                throw new IntegrationFailed(this.t('OpenBao turned the sign-in down: :reason', { reason: e.message }), IntegrationFailed.CREDENTIALS, 400);
+            }
+            if (e.status === 400) {
+                throw new IntegrationFailed(
+                    this.t('OpenBao turned the role ID and secret ID down. Check both are copied in full and the secret ID hasn’t expired or run out of uses.'),
+                    IntegrationFailed.CREDENTIALS,
+                    400,
+                );
+            }
+            throw e;
+        }
+        const a = asRecord(auth);
+        const token = a.client_token ?? null;
+        if (typeof token !== 'string' || token === '') {
+            throw new IntegrationFailed(this.t('OpenBao didn’t give a token for that AppRole.'), IntegrationFailed.UNAVAILABLE);
+        }
+
+        return { token, policies: [...new Set([...strings(a.token_policies ?? []), ...strings(a.policies ?? [])])] };
+    }
+
+    /** What the token is: its policies and when it runs out. @throws IntegrationFailed */
+    async lookup(): Promise<{ policies: string[]; expires: string | null }> {
+        let data: unknown;
+        try {
+            data = (await this.get('auth/token/lookup-self')).data ?? [];
+        } catch (e) {
+            if (e instanceof IntegrationFailed && e.status === 403) {
+                throw new IntegrationFailed(this.t('OpenBao turned the token down. Check it’s copied in full, hasn’t expired and has the default policy.'), IntegrationFailed.CREDENTIALS, 403);
+            }
+            throw e;
+        }
+        const d = asRecord(data);
+        const expires = d.expire_time ?? null;
+
+        return {
+            policies: strings(d.policies ?? []),
+            expires: typeof expires === 'string' && !Number.isNaN(Date.parse(expires)) ? expires : null,
+        };
+    }
+
+    /** The mount a path is in, as this token sees it: its own path, its type and, for a key-value mount, its version. @throws IntegrationFailed */
+    async mount(mount: string): Promise<{ path: string; type: string; version: number }> {
+        const data = asRecord((await this.get('sys/internal/ui/mounts/' + mount)).data ?? []);
+        const options = data.options !== null && typeof data.options === 'object' ? asRecord(data.options) : {};
+
+        return {
+            path: (typeof data.path === 'string' ? data.path : '').replace(/^\/+|\/+$/g, ''),
+            type: typeof data.type === 'string' ? data.type : '',
+            version: Math.trunc(Number(options.version ?? 1)) === 2 ? 2 : 1,
+        };
+    }
+
+    /** Gives back a token login() made, so checks don't leave tokens behind. */
+    async revokeSelf(): Promise<void> {
+        try {
+            await this.post('auth/token/revoke-self');
+        } catch (e) {
+            if (!(e instanceof IntegrationFailed)) throw e;
+        }
+    }
+
+    withToken(token: string): OpenBaoClient {
+        return new OpenBaoClient(this.address, token, this.namespace);
+    }
+
+    protected baseUrl(): string {
+        return this.address + '/v1';
+    }
+
+    protected providerName(): string {
+        return 'OpenBao';
+    }
+
+    protected headers(): Record<string, string> {
+        const headers: Record<string, string> = { 'User-Agent': 'ServerOS', 'X-Vault-Token': this.token, 'X-Vault-Namespace': String(this.namespace ?? '') };
+
+        return Object.fromEntries(Object.entries(headers).filter(([, v]) => v !== ''));
+    }
+
+    /** A namespace OpenBao doesn't have, which it answers on any route with 404 "namespace not found" before it looks at the token or the path. */
+    protected override failure(response: Response): IntegrationFailed | null {
+        if (response.status() === 404 && this.namespace !== null && String(this.providerMessage(response) ?? '').toLowerCase().includes('namespace not found')) {
+            return new IntegrationFailed(
+                this.t('OpenBao has no namespace :namespace. Check its path, or leave it empty for the root namespace.', { namespace: this.namespace }),
+                IntegrationFailed.NOT_FOUND,
+                404,
+                'namespace',
+            );
+        }
+
+        return null;
+    }
+
+    protected override providerMessage(response: Response): string | null {
+        const message = response.json('errors.0');
+        return typeof message === 'string' && message.trim() !== '' ? message.trim() : null;
+    }
+
+    protected override request(): PendingRequest {
+        return super.request().withOptions(this.pinned);
+    }
+
+    // A certificate problem is kept to be said in words, and not tried again: it won't fix itself in a second.
+    protected override retryable(e: Error, method: string | null): boolean {
+        if (e instanceof ConnectionException) {
+            this.transportError = e.message;
+            if (untrusted(e.message)) return false;
+        }
+
+        return super.retryable(e, method);
+    }
+
+    protected override async send(method: string, path: string, options: Record<string, unknown>): Promise<Json> {
+        try {
+            this.pinned = await PinnedAddress.options(this.address);
+            return await super.send(method, path, options);
+        } catch (e) {
+            if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.UNAVAILABLE && e.status === null && this.transportError !== null && untrusted(this.transportError)) {
+                throw new IntegrationFailed(
+                    this.t('ServerOS doesn’t trust the certificate at :host. Use an address whose certificate is from a public authority, like Let’s Encrypt, and names that host.', {
+                        host: PinnedAddress.host(this.address),
+                    }),
+                    IntegrationFailed.INVALID,
+                    null,
+                    'url',
+                );
+            }
+            throw e;
+        } finally {
+            this.transportError = null;
+        }
+    }
+}

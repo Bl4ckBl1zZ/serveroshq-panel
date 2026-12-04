@@ -68,20 +68,22 @@ Without a key, the official image works exactly like the community edition. A li
 
 ## Development
 
-You need PHP 8.4, Composer, Node 22 and npm. SQLite works out of the box.
+The panel is a Next.js app (React, TypeScript) with its server code in `src/server`. You need Node 22 or later and npm. SQLite works out of the box.
 
 ```sh
-composer setup   # install, .env, key, migrate, build
-composer dev     # the panel, queue worker, logs and Vite together
+npm run setup   # install, .env, key, migrate, build
+npm run dev     # the panel and the worker (queue and scheduler) together
 ```
 
-Workspaces live on subdomains, so set these in `.env` and open `http://serveros.localhost:8000`:
+Set these in `.env` and open `http://serveros.localhost:3000`:
 
 ```dotenv
-APP_URL=http://serveros.localhost:8000
+APP_URL=http://serveros.localhost:3000
 APP_DOMAIN=serveros.localhost
 SESSION_DOMAIN=.serveros.localhost
 ```
+
+The first visit starts the web installer: `npm run artisan -- install:code` prints the code it asks for.
 
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the full setup, the tests and checks CI runs, and how pull requests are reviewed. On Linux, [docker/dev](docker/dev/README.md) runs it all in Docker.
 

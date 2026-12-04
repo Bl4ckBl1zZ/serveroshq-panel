@@ -1,0 +1,1457 @@
+{
+    "guides": {
+        "dotnet": {
+            "slug": "dotnet",
+            "name": ".NET",
+            "icon": "dotnet",
+            "category": "Apps",
+            "kind": "app",
+            "title": "How to deploy a .NET app on your own server",
+            "description": "Deploy your .NET app to a VPS you rent: the Dockerfile it needs, the settings, and how to run it with ServerOS from GitHub or by hand with Docker.",
+            "lead": ".NET 8. Publishes your project and runs it with ASP.NET Core.",
+            "intro": ".NET 8. Publishes your project and runs it with ASP.NET Core. Any Linux server with Docker can run it: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your code stays in your repository, the server stays on your account, and the app keeps running whatever happens to ServerOS.",
+            "settings": [],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Deploy from GitHub",
+                    "Open the machine, press Deploy service and choose Custom. Paste your repository's link. ServerOS reads the latest commit and works out it's .NET."
+                ],
+                [
+                    "Check the settings",
+                    "There's nothing to fill in. Change the port if something else on the machine already uses it."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "ServerOS builds it, starts it and checks it answers before sending traffic to it. Turn on deploy on push and every push to your branch goes live the same way."
+                ]
+            ],
+            "byHand": "Add this Dockerfile to your project, build the image on the server, and run it with your settings in a .env file. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "Dockerfile",
+                    "FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build\nWORKDIR /src\nCOPY . .\nRUN dotnet publish -c Release -o /out\n\nFROM mcr.microsoft.com/dotnet/aspnet:8.0\nWORKDIR /app\nCOPY --from=build /out .\nEXPOSE 8080\nCMD [\"sh\", \"-c\", \"ASPNETCORE_HTTP_PORTS=${PORT:-8080} exec dotnet $(ls *.runtimeconfig.json | head -n1 | sed 's/.runtimeconfig.json$/.dll/')\"]\n"
+                ],
+                [
+                    ".env",
+                    "PORT=8080\n"
+                ]
+            ],
+            "commands": "# In your project, with the Dockerfile and .env beside your code\ndocker build -t dotnet-app .\ndocker run -d --name dotnet-app --restart unless-stopped \\\n  --env-file .env -p 127.0.0.1:8080:8080 dotnet-app\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from app.example.com --to 127.0.0.1:8080\n",
+            "notes": null,
+            "faq": [
+                [
+                    "How do I update it?",
+                    "Push to your repository. With deploy on push turned on, ServerOS builds the new commit, checks it answers and only then switches traffic to it, so a broken build never goes live. By hand, pull your code, build the image again and recreate the container."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "adonisjs": {
+            "slug": "adonisjs",
+            "name": "AdonisJS",
+            "icon": "adonisjs",
+            "category": "Apps",
+            "kind": "app",
+            "title": "How to deploy an AdonisJS app on your own server",
+            "description": "Deploy your AdonisJS app to a VPS you rent: the Dockerfile it needs, the settings, and how to run it with ServerOS from GitHub or by hand with Docker.",
+            "lead": "AdonisJS 6: builds with node ace build and runs the compiled server.",
+            "intro": "AdonisJS 6: builds with node ace build and runs the compiled server. Any Linux server with Docker can run it: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your code stays in your repository, the server stays on your account, and the app keeps running whatever happens to ServerOS.",
+            "settings": [
+                [
+                    "App key",
+                    "A random value is made for you. Generated. Keep it the same between deploys."
+                ],
+                [
+                    "Log level",
+                    "Starts as info."
+                ],
+                [
+                    "Session driver",
+                    "Starts as cookie."
+                ]
+            ],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Deploy from GitHub",
+                    "Open the machine, press Deploy service and choose Custom. Paste your repository's link. ServerOS reads the latest commit and works out it's AdonisJS."
+                ],
+                [
+                    "Check the settings",
+                    "The dialog asks for App key, Log level and Session driver. Passwords and keys are filled in with random ones. Copy them before you deploy."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "ServerOS builds it, starts it and checks it answers before sending traffic to it. Turn on deploy on push and every push to your branch goes live the same way."
+                ]
+            ],
+            "byHand": "Add this Dockerfile to your project, build the image on the server, and run it with your settings in a .env file. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "Dockerfile",
+                    "FROM node:22-alpine AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci || npm install\nCOPY . .\nRUN node ace build\n\nFROM node:22-alpine\nWORKDIR /app\nCOPY --from=build /app/build ./\nRUN npm ci --omit=dev || npm install --omit=dev\nENV NODE_ENV=production HOST=0.0.0.0 PORT=3333\nEXPOSE 3333\nCMD [\"node\", \"bin/server.js\"]\n"
+                ],
+                [
+                    ".env",
+                    "# Make one: openssl rand -hex 16\nAPP_KEY=\nLOG_LEVEL=info\nSESSION_DRIVER=cookie\nPORT=3333\n"
+                ]
+            ],
+            "commands": "# In your project, with the Dockerfile and .env beside your code\ndocker build -t adonisjs-app .\ndocker run -d --name adonisjs-app --restart unless-stopped \\\n  --env-file .env -p 127.0.0.1:3333:3333 adonisjs-app\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from app.example.com --to 127.0.0.1:3333\n",
+            "notes": "Migrations do not run on their own. Point your database settings at a Postgres or MySQL service and run node ace migration:run --force once it is up.",
+            "faq": [
+                [
+                    "How do I update it?",
+                    "Push to your repository. With deploy on push turned on, ServerOS builds the new commit, checks it answers and only then switches traffic to it, so a broken build never goes live. By hand, pull your code, build the image again and recreate the container."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "static-site": {
+            "slug": "static-site",
+            "name": "Static site",
+            "icon": "html",
+            "category": "Apps",
+            "kind": "app",
+            "title": "How to deploy a static site on your own server",
+            "description": "Deploy your Static site app to a VPS you rent: the Dockerfile it needs, the settings, and how to run it with ServerOS from GitHub or by hand with Docker.",
+            "lead": "Serves your repository (or its public/ or dist/ folder) with Nginx.",
+            "intro": "Serves your repository (or its public/ or dist/ folder) with Nginx. Any Linux server with Docker can run it: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your code stays in your repository, the server stays on your account, and the app keeps running whatever happens to ServerOS.",
+            "settings": [],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Deploy from GitHub",
+                    "Open the machine, press Deploy service and choose Custom. Paste your repository's link. ServerOS reads the latest commit and works out it's Static site."
+                ],
+                [
+                    "Check the settings",
+                    "There's nothing to fill in. Change the port if something else on the machine already uses it."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "ServerOS builds it, starts it and checks it answers before sending traffic to it. Turn on deploy on push and every push to your branch goes live the same way."
+                ]
+            ],
+            "byHand": "Add this Dockerfile to your project, build the image on the server, and run it with your settings in a .env file. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "Dockerfile",
+                    "FROM nginx:1.27-alpine\nCOPY . /tmp/site\nRUN if [ -d /tmp/site/dist ]; then cp -r /tmp/site/dist/. /usr/share/nginx/html/; \\\n    elif [ -d /tmp/site/public ]; then cp -r /tmp/site/public/. /usr/share/nginx/html/; \\\n    else cp -r /tmp/site/. /usr/share/nginx/html/; fi && rm -rf /tmp/site\n"
+                ],
+                [
+                    ".env",
+                    "PORT=80\n"
+                ]
+            ],
+            "commands": "# In your project, with the Dockerfile and .env beside your code\ndocker build -t static-site-app .\ndocker run -d --name static-site-app --restart unless-stopped \\\n  --env-file .env -p 127.0.0.1:80:80 static-site-app\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from app.example.com --to 127.0.0.1:80\n",
+            "notes": null,
+            "faq": [
+                [
+                    "How do I update it?",
+                    "Push to your repository. With deploy on push turned on, ServerOS builds the new commit, checks it answers and only then switches traffic to it, so a broken build never goes live. By hand, pull your code, build the image again and recreate the container."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "vite-spa": {
+            "slug": "vite-spa",
+            "name": "Vite app",
+            "icon": "vite",
+            "category": "Apps",
+            "kind": "app",
+            "title": "How to deploy a Vite app on your own server",
+            "description": "Deploy your Vite app app to a VPS you rent: the Dockerfile it needs, the settings, and how to run it with ServerOS from GitHub or by hand with Docker.",
+            "lead": "React, Vue or Svelte single-page app: builds with Vite and serves dist/ with Nginx.",
+            "intro": "React, Vue or Svelte single-page app: builds with Vite and serves dist/ with Nginx. Any Linux server with Docker can run it: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your code stays in your repository, the server stays on your account, and the app keeps running whatever happens to ServerOS.",
+            "settings": [],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Deploy from GitHub",
+                    "Open the machine, press Deploy service and choose Custom. Paste your repository's link. ServerOS reads the latest commit and works out it's Vite app."
+                ],
+                [
+                    "Check the settings",
+                    "There's nothing to fill in. Change the port if something else on the machine already uses it."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "ServerOS builds it, starts it and checks it answers before sending traffic to it. Turn on deploy on push and every push to your branch goes live the same way."
+                ]
+            ],
+            "byHand": "Add this Dockerfile to your project, build the image on the server, and run it with your settings in a .env file. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "Dockerfile",
+                    "FROM node:22-alpine AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci || npm install\nCOPY . .\nRUN npm run build\n\nFROM nginx:1.27-alpine\nCOPY .serveros/nginx.conf /etc/nginx/conf.d/default.conf\nCOPY --from=build /app/dist /usr/share/nginx/html\n"
+                ],
+                [
+                    ".serveros/nginx.conf",
+                    "server {\n    listen 80;\n    root /usr/share/nginx/html;\n\n    # Single-page app: unknown paths fall back to index.html.\n    location / {\n        try_files $uri $uri/ /index.html;\n    }\n\n    location ~* \\.(?:js|css|woff2?|svg|png|jpg|webp|ico)$ {\n        expires 1y;\n        add_header Cache-Control \"public, immutable\";\n    }\n}\n"
+                ],
+                [
+                    ".env",
+                    "PORT=80\n"
+                ]
+            ],
+            "commands": "# In your project, with the Dockerfile and .env beside your code\ndocker build -t vite-spa-app .\ndocker run -d --name vite-spa-app --restart unless-stopped \\\n  --env-file .env -p 127.0.0.1:80:80 vite-spa-app\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from app.example.com --to 127.0.0.1:80\n",
+            "notes": null,
+            "faq": [
+                [
+                    "How do I update it?",
+                    "Push to your repository. With deploy on push turned on, ServerOS builds the new commit, checks it answers and only then switches traffic to it, so a broken build never goes live. By hand, pull your code, build the image again and recreate the container."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "compose-file": {
+            "slug": "compose-file",
+            "name": "Your own Docker Compose file",
+            "icon": "docker",
+            "category": "Apps",
+            "kind": "app",
+            "title": "How to deploy a Docker Compose file on your own server",
+            "description": "Deploy the Docker Compose file in your repository to a VPS you rent: how ServerOS runs it from GitHub, gives it a domain with HTTPS, and how to run it by hand.",
+            "lead": "Runs the Compose file in your repository as one stack, like docker compose up.",
+            "intro": "Runs the Compose file in your repository as one stack, like docker compose up. Any Linux server with Docker can run it: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your code stays in your repository, the server stays on your account, and the app keeps running whatever happens to ServerOS.",
+            "settings": [],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Deploy from GitHub",
+                    "Open the machine, press Deploy service and choose Custom. Paste your repository's link. ServerOS reads the latest commit, finds the Compose file and the port it publishes."
+                ],
+                [
+                    "Check the settings",
+                    "There's nothing to fill in. Change the port if something else on the machine already uses it."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "ServerOS builds it, starts it and checks it answers before sending traffic to it. Turn on deploy on push and every push to your branch goes live the same way."
+                ]
+            ],
+            "byHand": "Install Docker, clone your repository on the server, put your settings in a .env file beside the Compose file, and start it with Docker Compose. Publish the web port on 127.0.0.1 and put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    ".env",
+                    "PORT=80\n"
+                ]
+            ],
+            "commands": "# Docker first, if the server hasn't got it\ncurl -fsSL https://get.docker.com | sudo sh\n\ngit clone https://github.com/you/app.git && cd app\n# Your settings in .env, then\ndocker compose up -d --build\ndocker compose logs -f\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from app.example.com --to 127.0.0.1:80\n",
+            "notes": "The port is the one your Compose file publishes on this machine. Publish it on 127.0.0.1 (like \"127.0.0.1:8080:80\") so it’s only reachable through the domain. Settings you add here fill in ${NAME} in the Compose file. Named volumes are kept between deploys.",
+            "faq": [
+                [
+                    "Do my containers get the settings?",
+                    "Settings you add in the deploy dialog fill in ${NAME} in the Compose file, the same as a .env file beside it. Pass them on under a service's environment, like `DATABASE_URL: ${DATABASE_URL}`."
+                ],
+                [
+                    "How do I update it?",
+                    "Push to your repository. With deploy on push turned on, ServerOS fetches the new commit and runs docker compose up again, which recreates the containers that changed, so they restart briefly. By hand, run `git pull` then `docker compose up -d --build`."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "custom-dockerfile": {
+            "slug": "custom-dockerfile",
+            "name": "Your own Dockerfile",
+            "icon": "docker",
+            "category": "Apps",
+            "kind": "app",
+            "title": "How to deploy any Dockerfile on your own server",
+            "description": "Deploy your Your own Dockerfile app to a VPS you rent: the Dockerfile it needs, the settings, and how to run it with ServerOS from GitHub or by hand with Docker.",
+            "lead": "Builds the Dockerfile at the root of your repository, as is.",
+            "intro": "Builds the Dockerfile at the root of your repository, as is. Any Linux server with Docker can run it: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your code stays in your repository, the server stays on your account, and the app keeps running whatever happens to ServerOS.",
+            "settings": [],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Deploy from GitHub",
+                    "Open the machine, press Deploy service and choose Custom. Paste your repository's link. ServerOS reads the latest commit and works out it's Your own Dockerfile."
+                ],
+                [
+                    "Check the settings",
+                    "There's nothing to fill in. Change the port if something else on the machine already uses it."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "ServerOS builds it, starts it and checks it answers before sending traffic to it. Turn on deploy on push and every push to your branch goes live the same way."
+                ]
+            ],
+            "byHand": "Add this Dockerfile to your project, build the image on the server, and run it with your settings in a .env file. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    ".env",
+                    "PORT=80\n"
+                ]
+            ],
+            "commands": "# In your project, with the Dockerfile and .env beside your code\ndocker build -t custom-dockerfile-app .\ndocker run -d --name custom-dockerfile-app --restart unless-stopped \\\n  --env-file .env -p 127.0.0.1:80:80 custom-dockerfile-app\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from app.example.com --to 127.0.0.1:80\n",
+            "notes": "Folders your Dockerfile declares with VOLUME (like VOLUME /data) are kept between deploys, so put anything the app saves there. Everything else in the container starts fresh with each new version.",
+            "faq": [
+                [
+                    "How do I update it?",
+                    "Push to your repository. With deploy on push turned on, ServerOS builds the new commit, checks it answers and only then switches traffic to it, so a broken build never goes live. By hand, pull your code, build the image again and recreate the container."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "postgres": {
+            "slug": "postgres",
+            "name": "PostgreSQL",
+            "icon": "postgresql",
+            "category": "Databases",
+            "kind": "compose",
+            "title": "How to run PostgreSQL on your own server",
+            "description": "Run PostgreSQL on a VPS you rent: the Docker Compose file, the settings it needs, and how to set it up in one click with ServerOS or by hand.",
+            "lead": "The relational database. Version 17, data kept in a volume.",
+            "intro": "PostgreSQL runs in Docker on any Linux server: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your data stays on that server, on your account.",
+            "settings": [
+                [
+                    "User",
+                    "Starts as app."
+                ],
+                [
+                    "Password",
+                    "A random value is made for you."
+                ],
+                [
+                    "Database",
+                    "Starts as app."
+                ]
+            ],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Pick PostgreSQL",
+                    "Open the machine, press Deploy service and search for PostgreSQL."
+                ],
+                [
+                    "Check the settings",
+                    "The dialog asks for User, Password and Database. Passwords and keys are filled in with random ones. Copy them before you deploy."
+                ],
+                [
+                    "Deploy",
+                    "Press Deploy and follow it on the machine's Deployments tab. PostgreSQL shows up with the machine's other services, with its logs, its CPU and memory, and backups."
+                ]
+            ],
+            "byHand": "Install Docker, make a folder with these files, and start it with Docker Compose. The Compose file is the one ServerOS runs, and the .env file fills in what the panel would.",
+            "files": [
+                [
+                    "compose.yaml",
+                    "services:\n  postgres:\n    image: postgres:17\n    restart: unless-stopped\n    environment:\n      POSTGRES_USER: ${POSTGRES_USER}\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}\n      POSTGRES_DB: ${POSTGRES_DB}\n    ports:\n      - \"127.0.0.1:${PORT}:5432\"\n      - \"${DOCKER_BRIDGE}:${PORT}:5432\"\n    volumes:\n      - data:/var/lib/postgresql/data\nvolumes:\n  data:\n"
+                ],
+                [
+                    ".env",
+                    "POSTGRES_USER=app\n# Make one: openssl rand -hex 12\nPOSTGRES_PASSWORD=\nPOSTGRES_DB=app\nPORT=5432\n# Docker's bridge address: ip -4 addr show docker0\nDOCKER_BRIDGE=172.17.0.1\n"
+                ]
+            ],
+            "commands": "# Docker first, if the server hasn't got it\ncurl -fsSL https://get.docker.com | sudo sh\n\nmkdir postgres && cd postgres\n# Save the files above here, then\ndocker compose up -d\ndocker compose logs -f\n",
+            "notes": "Connect from this machine at postgres://USER:PASSWORD@127.0.0.1:PORT/DATABASE. It only listens locally. Apps you deploy on this machine connect through Docker's bridge address (usually 172.17.0.1) instead of 127.0.0.1.",
+            "faq": [
+                [
+                    "What port does PostgreSQL use?",
+                    "Port 5432, on the machine only, so it isn't reachable from the internet. Apps on the same machine connect to it there, and apps in Docker through Docker's bridge address."
+                ],
+                [
+                    "Where does PostgreSQL keep its data?",
+                    "In Docker volumes (`data`), so it survives restarts, updates and the container being recreated. `docker volume ls` lists them. Removing the stack with `docker compose down -v` deletes them, so leave out `-v`."
+                ],
+                [
+                    "How do I update PostgreSQL?",
+                    "Run `docker compose pull` then `docker compose up -d` in its folder. If the image is pinned to a version in the Compose file, change the tag first. ServerOS takes a snapshot of a service's data before each deploy, so an update that goes wrong can be undone."
+                ],
+                [
+                    "How do I back up PostgreSQL?",
+                    "Copy its volumes somewhere other than the server, on a schedule. ServerOS Backups do that for every service it runs: daily or weekly, to an S3 bucket or another of your machines, with restores from the panel."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "activemq-artemis": {
+            "slug": "activemq-artemis",
+            "name": "ActiveMQ Artemis",
+            "icon": "apache",
+            "category": "Infrastructure",
+            "kind": "compose",
+            "title": "How to self-host ActiveMQ Artemis",
+            "description": "Run ActiveMQ Artemis on a VPS you rent: the Docker Compose file, the settings it needs, and how to set it up in one click with ServerOS or by hand.",
+            "lead": "Message broker that speaks AMQP, STOMP, MQTT, OpenWire and JMS.",
+            "intro": "ActiveMQ Artemis runs in Docker on any Linux server: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your data stays on that server, on your account.",
+            "settings": [
+                [
+                    "User",
+                    "Starts as artemis."
+                ],
+                [
+                    "Password",
+                    "A random value is made for you."
+                ],
+                [
+                    "Broker port",
+                    "Starts as 61616."
+                ]
+            ],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Pick ActiveMQ Artemis",
+                    "Open the machine, press Deploy service and search for ActiveMQ Artemis."
+                ],
+                [
+                    "Check the settings",
+                    "The dialog asks for User, Password and Broker port. Passwords and keys are filled in with random ones. Copy them before you deploy."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "Press Deploy and follow it on the machine's Deployments tab. ActiveMQ Artemis shows up with the machine's other services, with its logs, its CPU and memory, and backups."
+                ]
+            ],
+            "byHand": "Install Docker, make a folder with these files, and start it with Docker Compose. The Compose file is the one ServerOS runs, and the .env file fills in what the panel would. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "compose.yaml",
+                    "services:\n  artemis:\n    image: apache/activemq-artemis:latest\n    restart: unless-stopped\n    environment:\n      ARTEMIS_USER: ${ARTEMIS_USER}\n      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}\n      ANONYMOUS_LOGIN: \"false\"\n    ports:\n      - \"127.0.0.1:${PORT}:8161\"\n      - \"127.0.0.1:${BROKER_PORT}:61616\"\n      - \"${DOCKER_BRIDGE}:${BROKER_PORT}:61616\"\n    volumes:\n      - data:/var/lib/artemis-instance\nvolumes:\n  data:\n"
+                ],
+                [
+                    ".env",
+                    "ARTEMIS_USER=artemis\n# Make one: openssl rand -hex 12\nARTEMIS_PASSWORD=\nBROKER_PORT=61616\nPORT=8161\n# Docker's bridge address: ip -4 addr show docker0\nDOCKER_BRIDGE=172.17.0.1\n"
+                ]
+            ],
+            "commands": "# Docker first, if the server hasn't got it\ncurl -fsSL https://get.docker.com | sudo sh\n\nmkdir activemq-artemis && cd activemq-artemis\n# Save the files above here, then\ndocker compose up -d\ndocker compose logs -f\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from activemq-artemis.example.com --to 127.0.0.1:8161\n",
+            "notes": "The main port is the web console, at /console. Sign in with the user and password you set here. Clients connect to the broker at Docker's bridge address (usually 172.17.0.1) on the broker port, which takes every protocol.",
+            "faq": [
+                [
+                    "What port does ActiveMQ Artemis use?",
+                    "Port 8161, on the machine only. Visitors reach it through a reverse proxy on your domain with HTTPS, which ServerOS sets up when you add one. You can change the port if something else uses it."
+                ],
+                [
+                    "Where does ActiveMQ Artemis keep its data?",
+                    "In Docker volumes (`data`), so it survives restarts, updates and the container being recreated. `docker volume ls` lists them. Removing the stack with `docker compose down -v` deletes them, so leave out `-v`."
+                ],
+                [
+                    "How do I update ActiveMQ Artemis?",
+                    "Run `docker compose pull` then `docker compose up -d` in its folder. If the image is pinned to a version in the Compose file, change the tag first. ServerOS takes a snapshot of a service's data before each deploy, so an update that goes wrong can be undone."
+                ],
+                [
+                    "How do I back up ActiveMQ Artemis?",
+                    "Copy its volumes somewhere other than the server, on a schedule. ServerOS Backups do that for every service it runs: daily or weekly, to an S3 bucket or another of your machines, with restores from the panel."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "mailpit": {
+            "slug": "mailpit",
+            "name": "Mailpit",
+            "icon": "mail",
+            "category": "Infrastructure",
+            "kind": "compose",
+            "title": "How to self-host Mailpit",
+            "description": "Run Mailpit on a VPS you rent: the Docker Compose file, the settings it needs, and how to set it up in one click with ServerOS or by hand.",
+            "lead": "Catches outgoing email for testing. SMTP on localhost:1025.",
+            "intro": "Mailpit runs in Docker on any Linux server: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your data stays on that server, on your account.",
+            "settings": [],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Pick Mailpit",
+                    "Open the machine, press Deploy service and search for Mailpit."
+                ],
+                [
+                    "Check the settings",
+                    "There's nothing to fill in. Change the port if something else on the machine already uses it."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "Press Deploy and follow it on the machine's Deployments tab. Mailpit shows up with the machine's other services, with its logs, its CPU and memory, and backups."
+                ]
+            ],
+            "byHand": "Install Docker, make a folder with these files, and start it with Docker Compose. The Compose file is the one ServerOS runs, and the .env file fills in what the panel would. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "compose.yaml",
+                    "services:\n  mailpit:\n    image: axllent/mailpit:latest\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:${PORT}:8025\"\n      - \"127.0.0.1:1025:1025\"\n    volumes:\n      - data:/data\n    environment:\n      MP_DATABASE: /data/mailpit.db\nvolumes:\n  data:\n"
+                ],
+                [
+                    ".env",
+                    "PORT=8025\n"
+                ]
+            ],
+            "commands": "# Docker first, if the server hasn't got it\ncurl -fsSL https://get.docker.com | sudo sh\n\nmkdir mailpit && cd mailpit\n# Save the files above here, then\ndocker compose up -d\ndocker compose logs -f\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from mailpit.example.com --to 127.0.0.1:8025\n",
+            "notes": null,
+            "faq": [
+                [
+                    "What port does Mailpit use?",
+                    "Port 8025, on the machine only. Visitors reach it through a reverse proxy on your domain with HTTPS, which ServerOS sets up when you add one. You can change the port if something else uses it."
+                ],
+                [
+                    "Where does Mailpit keep its data?",
+                    "In Docker volumes (`data`), so it survives restarts, updates and the container being recreated. `docker volume ls` lists them. Removing the stack with `docker compose down -v` deletes them, so leave out `-v`."
+                ],
+                [
+                    "How do I update Mailpit?",
+                    "Run `docker compose pull` then `docker compose up -d` in its folder. If the image is pinned to a version in the Compose file, change the tag first. ServerOS takes a snapshot of a service's data before each deploy, so an update that goes wrong can be undone."
+                ],
+                [
+                    "How do I back up Mailpit?",
+                    "Copy its volumes somewhere other than the server, on a schedule. ServerOS Backups do that for every service it runs: daily or weekly, to an S3 bucket or another of your machines, with restores from the panel."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "2fauth": {
+            "slug": "2fauth",
+            "name": "2FAuth",
+            "icon": "lock",
+            "category": "Self-hosted",
+            "kind": "compose",
+            "title": "How to self-host 2FAuth",
+            "description": "Run 2FAuth on a VPS you rent: the Docker Compose file, the settings it needs, and how to set it up in one click with ServerOS or by hand.",
+            "lead": "Keep your two-factor codes in one web app instead of on your phone.",
+            "intro": "2FAuth runs in Docker on any Linux server: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your data stays on that server, on your account.",
+            "settings": [
+                [
+                    "Public URL",
+                    "The address it's reached at, from the domain you add."
+                ],
+                [
+                    "App key",
+                    "A random value is made for you. Exactly 32 characters"
+                ]
+            ],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Pick 2FAuth",
+                    "Open the machine, press Deploy service and search for 2FAuth."
+                ],
+                [
+                    "Check the settings",
+                    "The dialog asks for Public URL and App key. Passwords and keys are filled in with random ones. Copy them before you deploy."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "Press Deploy and follow it on the machine's Deployments tab. 2FAuth shows up with the machine's other services, with its logs, its CPU and memory, and backups."
+                ]
+            ],
+            "byHand": "Install Docker, make a folder with these files, and start it with Docker Compose. The Compose file is the one ServerOS runs, and the .env file fills in what the panel would. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "compose.yaml",
+                    "services:\n  2fauth:\n    image: 2fauth/2fauth:latest\n    restart: unless-stopped\n    environment:\n      APP_URL: ${APP_URL}\n      APP_KEY: ${APP_KEY}\n      TRUSTED_PROXIES: \"*\"\n    ports:\n      - \"127.0.0.1:${PORT}:8000\"\n    volumes:\n      - data:/2fauth\nvolumes:\n  data:\n"
+                ],
+                [
+                    ".env",
+                    "APP_URL=https://2fauth.example.com\n# Make one: openssl rand -hex 16\nAPP_KEY=\nPORT=8000\n"
+                ]
+            ],
+            "commands": "# Docker first, if the server hasn't got it\ncurl -fsSL https://get.docker.com | sudo sh\n\nmkdir 2fauth && cd 2fauth\n# Save the files above here, then\ndocker compose up -d\ndocker compose logs -f\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from 2fauth.example.com --to 127.0.0.1:8000\n",
+            "notes": "Open it in the browser to register. The first account becomes the admin.",
+            "faq": [
+                [
+                    "What port does 2FAuth use?",
+                    "Port 8000, on the machine only. Visitors reach it through a reverse proxy on your domain with HTTPS, which ServerOS sets up when you add one. You can change the port if something else uses it."
+                ],
+                [
+                    "Where does 2FAuth keep its data?",
+                    "In Docker volumes (`data`), so it survives restarts, updates and the container being recreated. `docker volume ls` lists them. Removing the stack with `docker compose down -v` deletes them, so leave out `-v`."
+                ],
+                [
+                    "How do I update 2FAuth?",
+                    "Run `docker compose pull` then `docker compose up -d` in its folder. If the image is pinned to a version in the Compose file, change the tag first. ServerOS takes a snapshot of a service's data before each deploy, so an update that goes wrong can be undone."
+                ],
+                [
+                    "How do I back up 2FAuth?",
+                    "Copy its volumes somewhere other than the server, on a schedule. ServerOS Backups do that for every service it runs: daily or weekly, to an S3 bucket or another of your machines, with restores from the panel."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "supabase": {
+            "slug": "supabase",
+            "name": "Supabase",
+            "icon": "supabase",
+            "category": "Self-hosted",
+            "kind": "compose",
+            "title": "How to self-host Supabase",
+            "description": "Run Supabase on a VPS you rent: the Docker Compose file, the settings it needs, and how to set it up in one click with ServerOS or by hand.",
+            "lead": "Postgres with auth, a REST API, realtime, storage, edge functions and the Studio dashboard.",
+            "intro": "Supabase runs in Docker on any Linux server: a VPS from Hetzner, DigitalOcean, OVH or anyone else, or a computer under your desk. Your data stays on that server, on your account.",
+            "settings": [
+                [
+                    "Public URL",
+                    "The address it's reached at, from the domain you add. Where the API and Studio are reached. Your apps point their Supabase client here."
+                ],
+                [
+                    "Site URL",
+                    "The address it's reached at, from the domain you add. Your app’s address. Sign-in emails send people back here."
+                ],
+                [
+                    "Extra redirect URLs",
+                    "Optional. Comma-separated, for sign-in redirects other than the site URL."
+                ],
+                [
+                    "Studio user",
+                    "Starts as supabase."
+                ],
+                [
+                    "Studio password",
+                    "A random value is made for you."
+                ],
+                [
+                    "Database password",
+                    "A random value is made for you."
+                ],
+                [
+                    "JWT secret",
+                    "A random value is made for you. At least 32 characters. The API keys are signed with it."
+                ],
+                [
+                    "Anon key",
+                    "Starts as {jwt:anon:JWT_SECRET}. The public key your apps use. Made from the JWT secret if left blank."
+                ],
+                [
+                    "Service role key",
+                    "Starts as {jwt:service_role:JWT_SECRET}. Bypasses row level security. Keep it on your servers. Made from the JWT secret if left blank."
+                ],
+                [
+                    "Realtime and pooler secret",
+                    "A random value is made for you."
+                ],
+                [
+                    "Pooler encryption key",
+                    "A random value is made for you."
+                ],
+                [
+                    "Studio encryption key",
+                    "A random value is made for you."
+                ],
+                [
+                    "Storage S3 key ID",
+                    "A random value is made for you."
+                ],
+                [
+                    "Storage S3 secret",
+                    "A random value is made for you."
+                ],
+                [
+                    "Postgres port",
+                    "Starts as 54322. Session connections through the pooler, on this machine only. Pick another if this machine already runs a Supabase."
+                ],
+                [
+                    "Transaction pooler port",
+                    "Starts as 54329. Pick another if this machine already runs a Supabase."
+                ],
+                [
+                    "Turn off sign-ups",
+                    "Starts as false. true or false."
+                ],
+                [
+                    "Skip email confirmation",
+                    "Starts as true. true until you set up SMTP below, so sign-ups work without email."
+                ],
+                [
+                    "SMTP host",
+                    "Optional."
+                ],
+                [
+                    "SMTP port",
+                    "Starts as 587."
+                ],
+                [
+                    "SMTP user",
+                    "Optional."
+                ],
+                [
+                    "SMTP password",
+                    "Optional."
+                ],
+                [
+                    "Sender email",
+                    "Starts as admin@example.com."
+                ],
+                [
+                    "Sender name",
+                    "Starts as Supabase."
+                ],
+                [
+                    "Google sign-in",
+                    "Starts as false. true or false. In Google, set the redirect URI to the public URL followed by /auth/v1/callback."
+                ],
+                [
+                    "Google client ID",
+                    "Optional."
+                ],
+                [
+                    "Google client secret",
+                    "Optional."
+                ],
+                [
+                    "GitHub sign-in",
+                    "Starts as false. true or false. In GitHub, set the callback URL to the public URL followed by /auth/v1/callback."
+                ],
+                [
+                    "GitHub client ID",
+                    "Optional."
+                ],
+                [
+                    "GitHub client secret",
+                    "Optional."
+                ],
+                [
+                    "Discord sign-in",
+                    "Starts as false. true or false. In Discord, add the public URL followed by /auth/v1/callback as a redirect."
+                ],
+                [
+                    "Discord client ID",
+                    "Optional."
+                ],
+                [
+                    "Discord client secret",
+                    "Optional."
+                ],
+                [
+                    "OpenAI key for Studio",
+                    "Optional. Optional. Turns on the SQL assistant in Studio."
+                ]
+            ],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Pick Supabase",
+                    "Open the machine, press Deploy service and search for Supabase."
+                ],
+                [
+                    "Check the settings",
+                    "The dialog asks for Public URL, Site URL, Extra redirect URLs, Studio user, Studio password, Database password, JWT secret, Anon key, Service role key, Realtime and pooler secret, Pooler encryption key, Studio encryption key, Storage S3 key ID, Storage S3 secret, Postgres port, Transaction pooler port, Turn off sign-ups, Skip email confirmation, SMTP host, SMTP port, SMTP user, SMTP password, Sender email, Sender name, Google sign-in, Google client ID, Google client secret, GitHub sign-in, GitHub client ID, GitHub client secret, Discord sign-in, Discord client ID, Discord client secret and OpenAI key for Studio. Passwords and keys are filled in with random ones. Copy them before you deploy."
+                ],
+                [
+                    "Add a domain",
+                    "Type the domain you want. ServerOS shows the DNS record to add and sets up HTTPS with Let's Encrypt once it points at the machine."
+                ],
+                [
+                    "Deploy",
+                    "Press Deploy and follow it on the machine's Deployments tab. Supabase shows up with the machine's other services, with its logs, its CPU and memory, and backups."
+                ]
+            ],
+            "byHand": "Install Docker, make a folder with these files, and start it with Docker Compose. The Compose file is the one ServerOS runs, and the .env file fills in what the panel would. It listens on the machine only, so put a reverse proxy like Caddy or nginx in front of it for your domain and HTTPS.",
+            "files": [
+                [
+                    "compose.yaml",
+                    "services:\n  # The daemon clears the deploy's own folder once it's done, so copy the files into\n  # volumes the stack keeps. Uses the database image, so there's nothing extra to pull.\n  config:\n    image: supabase/postgres:17.6.1.136\n    restart: \"no\"\n    entrypoint: [\"/bin/sh\", \"-c\", \"cp -a /from/api /from/db /from/pooler /config/ && cp -a /from/functions/. /functions/\"]\n    volumes:\n      - ./volumes:/from:ro\n      - config:/config\n      - functions:/functions\n\n  studio:\n    image: supabase/studio:2026.11.02-sha-a05e7ec\n    restart: unless-stopped\n    healthcheck:\n      test: [\"CMD-SHELL\", \"node -e \\\"fetch('http://localhost:3000/api/platform/profile').then((r) => {if (r.status !== 200) throw new Error(r.status)})\\\"\"]\n      timeout: 10s\n      interval: 5s\n      retries: 3\n      start_period: 20s\n    environment:\n      HOSTNAME: \"0.0.0.0\"\n      STUDIO_PG_META_URL: http://meta:8080\n      POSTGRES_PORT: 5432\n      POSTGRES_HOST: db\n      POSTGRES_DB: postgres\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}\n      POSTGRES_USER_READ_WRITE: postgres\n      PG_META_CRYPTO_KEY: ${PG_META_CRYPTO_KEY}\n      PGRST_DB_SCHEMAS: public,graphql_public\n      PGRST_DB_MAX_ROWS: 1000\n      PGRST_DB_EXTRA_SEARCH_PATH: public\n      DEFAULT_ORGANIZATION_NAME: Default Organization\n      DEFAULT_PROJECT_NAME: Default Project\n      OPENAI_API_KEY: ${OPENAI_API_KEY}\n      SUPABASE_URL: http://api-gw:8000\n      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}\n      SUPABASE_ANON_KEY: ${ANON_KEY}\n      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}\n      AUTH_JWT_SECRET: ${JWT_SECRET}\n      ENABLED_FEATURES_LOGS_ALL: \"false\"\n      SNIPPETS_MANAGEMENT_FOLDER: /app/snippets\n      EDGE_FUNCTIONS_MANAGEMENT_FOLDER: /app/edge-functions\n    volumes:\n      - snippets:/app/snippets\n      - functions:/app/edge-functions:ro\n\n  api-gw:\n    image: kong/kong:3.9.3\n    restart: unless-stopped\n    networks:\n      default:\n        aliases: [kong, envoy]\n    healthcheck:\n      test: [\"CMD\", \"kong\", \"health\"]\n      interval: 5s\n      timeout: 5s\n      retries: 5\n    depends_on:\n      config:\n        condition: service_completed_successfully\n      studio:\n        condition: service_healthy\n    ports:\n      - \"127.0.0.1:${PORT}:8000\"\n    volumes:\n      - config:/config:ro\n    environment:\n      KONG_DATABASE: \"off\"\n      KONG_DECLARATIVE_CONFIG: /usr/local/kong/kong.yml\n      KONG_ROUTER_FLAVOR: expressions\n      KONG_DNS_ORDER: LAST,A,CNAME\n      KONG_DNS_NOT_FOUND_TTL: 1\n      KONG_DNS_VALID_TTL: 5\n      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function\n      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k\n      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k\n      KONG_PROXY_ACCESS_LOG: /dev/stdout combined\n      SUPABASE_ANON_KEY: ${ANON_KEY}\n      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}\n      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME}\n      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}\n    entrypoint: [\"/bin/sh\", \"/config/api/kong-entrypoint.sh\"]\n\n  auth:\n    image: supabase/gotrue:v2.197.0\n    restart: unless-stopped\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"--no-verbose\", \"--tries=1\", \"--spider\", \"http://localhost:9999/health\"]\n      timeout: 5s\n      interval: 5s\n      retries: 3\n    depends_on:\n      db:\n        condition: service_healthy\n    environment:\n      GOTRUE_API_HOST: 0.0.0.0\n      GOTRUE_API_PORT: 9999\n      API_EXTERNAL_URL: ${SUPABASE_PUBLIC_URL}/auth/v1\n      GOTRUE_DB_DRIVER: postgres\n      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres\n      GOTRUE_SITE_URL: ${SITE_URL}\n      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS}\n      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP}\n      GOTRUE_JWT_ADMIN_ROLES: service_role\n      GOTRUE_JWT_AUD: authenticated\n      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated\n      GOTRUE_JWT_EXP: 3600\n      GOTRUE_JWT_SECRET: ${JWT_SECRET}\n      GOTRUE_JWT_ISSUER: ${SUPABASE_PUBLIC_URL}/auth/v1\n      GOTRUE_EXTERNAL_EMAIL_ENABLED: \"true\"\n      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: \"false\"\n      GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM}\n      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}\n      GOTRUE_SMTP_HOST: ${SMTP_HOST}\n      GOTRUE_SMTP_PORT: ${SMTP_PORT}\n      GOTRUE_SMTP_USER: ${SMTP_USER}\n      GOTRUE_SMTP_PASS: ${SMTP_PASS}\n      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME}\n      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify\n      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify\n      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify\n      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify\n      GOTRUE_EXTERNAL_PHONE_ENABLED: \"false\"\n      GOTRUE_SMS_AUTOCONFIRM: \"false\"\n      # Defaults keep installs from before these settings starting as they did.\n      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}\n      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}\n      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:-}\n      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${SUPABASE_PUBLIC_URL}/auth/v1/callback\n      GOTRUE_EXTERNAL_GITHUB_ENABLED: ${GITHUB_ENABLED:-false}\n      GOTRUE_EXTERNAL_GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}\n      GOTRUE_EXTERNAL_GITHUB_SECRET: ${GITHUB_SECRET:-}\n      GOTRUE_EXTERNAL_GITHUB_REDIRECT_URI: ${SUPABASE_PUBLIC_URL}/auth/v1/callback\n      GOTRUE_EXTERNAL_DISCORD_ENABLED: ${DISCORD_ENABLED:-false}\n      GOTRUE_EXTERNAL_DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}\n      GOTRUE_EXTERNAL_DISCORD_SECRET: ${DISCORD_SECRET:-}\n      GOTRUE_EXTERNAL_DISCORD_REDIRECT_URI: ${SUPABASE_PUBLIC_URL}/auth/v1/callback\n\n  rest:\n    image: postgrest/postgrest:v14.18\n    restart: unless-stopped\n    depends_on:\n      db:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD\", \"postgrest\", \"--ready\"]\n      interval: 5s\n      timeout: 5s\n      retries: 3\n    environment:\n      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres\n      PGRST_DB_SCHEMAS: public,graphql_public\n      PGRST_DB_MAX_ROWS: 1000\n      PGRST_DB_EXTRA_SEARCH_PATH: public\n      PGRST_DB_ANON_ROLE: anon\n      PGRST_ADMIN_SERVER_PORT: 3001\n      PGRST_ADMIN_SERVER_HOST: localhost\n      PGRST_JWT_SECRET: ${JWT_SECRET}\n      PGRST_DB_USE_LEGACY_GUCS: \"false\"\n      PGRST_APP_SETTINGS_JWT_EXP: 3600\n    command: [\"postgrest\"]\n\n  realtime:\n    image: supabase/realtime:v2.148.3\n    restart: unless-stopped\n    networks:\n      default:\n        # Realtime reads its tenant from this host name, so the gateway calls it by it.\n        aliases: [realtime-dev.supabase-realtime]\n    depends_on:\n      db:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -sSfL --head -o /dev/null -H \\\"Authorization: Bearer ${ANON_KEY}\\\" http://localhost:4000/api/tenants/realtime-dev/health\"]\n      timeout: 5s\n      interval: 30s\n      retries: 3\n      start_period: 10s\n    environment:\n      PORT: 4000\n      DB_HOST: db\n      DB_PORT: 5432\n      DB_USER: supabase_admin\n      DB_PASSWORD: ${POSTGRES_PASSWORD}\n      DB_NAME: postgres\n      DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'\n      DB_ENC_KEY: supabaserealtime\n      API_JWT_SECRET: ${JWT_SECRET}\n      SECRET_KEY_BASE: ${SECRET_KEY_BASE}\n      METRICS_JWT_SECRET: ${JWT_SECRET}\n      ERL_AFLAGS: -proto_dist inet_tcp\n      DNS_NODES: \"''\"\n      RLIMIT_NOFILE: \"10000\"\n      APP_NAME: realtime\n      SEED_SELF_HOST: \"true\"\n      RUN_JANITOR: \"true\"\n      DISABLE_HEALTHCHECK_LOGGING: \"true\"\n\n  storage:\n    image: supabase/storage-api:v1.89.12\n    restart: unless-stopped\n    depends_on:\n      db:\n        condition: service_healthy\n      rest:\n        condition: service_started\n      imgproxy:\n        condition: service_started\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"--no-verbose\", \"--tries=1\", \"--spider\", \"http://storage:5000/status\"]\n      timeout: 5s\n      interval: 5s\n      retries: 3\n      start_period: 10s\n    environment:\n      ANON_KEY: ${ANON_KEY}\n      SERVICE_KEY: ${SERVICE_ROLE_KEY}\n      POSTGREST_URL: http://rest:3000\n      AUTH_JWT_SECRET: ${JWT_SECRET}\n      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres\n      STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}\n      REQUEST_ALLOW_X_FORWARDED_PATH: \"true\"\n      FILE_SIZE_LIMIT: 52428800\n      STORAGE_BACKEND: file\n      GLOBAL_S3_BUCKET: stub\n      FILE_STORAGE_BACKEND_PATH: /var/lib/storage\n      TENANT_ID: stub\n      REGION: stub\n      ENABLE_IMAGE_TRANSFORMATION: \"true\"\n      IMGPROXY_URL: http://imgproxy:5001\n      S3_PROTOCOL_ACCESS_KEY_ID: ${S3_PROTOCOL_ACCESS_KEY_ID}\n      S3_PROTOCOL_ACCESS_KEY_SECRET: ${S3_PROTOCOL_ACCESS_KEY_SECRET}\n    volumes:\n      - storage:/var/lib/storage\n\n  imgproxy:\n    image: darthsim/imgproxy:v4.0.21\n    restart: unless-stopped\n    volumes:\n      - storage:/var/lib/storage\n    healthcheck:\n      test: [\"CMD\", \"imgproxy\", \"health\"]\n      timeout: 5s\n      interval: 5s\n      retries: 3\n    environment:\n      IMGPROXY_BIND: \":5001\"\n      IMGPROXY_LOCAL_FILESYSTEM_ROOT: /\n      IMGPROXY_USE_ETAG: \"true\"\n      IMGPROXY_AUTO_WEBP: \"true\"\n      IMGPROXY_MAX_SRC_RESOLUTION: 16.8\n\n  meta:\n    image: supabase/postgres-meta:v0.100.0\n    restart: unless-stopped\n    depends_on:\n      db:\n        condition: service_healthy\n    environment:\n      PG_META_PORT: 8080\n      PG_META_DB_HOST: db\n      PG_META_DB_PORT: 5432\n      PG_META_DB_NAME: postgres\n      PG_META_DB_USER: postgres\n      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}\n      CRYPTO_KEY: ${PG_META_CRYPTO_KEY}\n\n  functions:\n    image: supabase/edge-runtime:v1.77.9\n    mem_limit: 2g\n    restart: unless-stopped\n    volumes:\n      - functions:/home/deno/functions\n      - deno-cache:/root/.cache/deno\n    depends_on:\n      api-gw:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD-SHELL\", \"timeout 1 bash -c '</dev/tcp/127.0.0.1/9000'\"]\n      interval: 5s\n      timeout: 5s\n      retries: 3\n    environment:\n      JWT_SECRET: ${JWT_SECRET}\n      SUPABASE_URL: http://api-gw:8000\n      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}\n      SUPABASE_ANON_KEY: ${ANON_KEY}\n      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}\n      SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/postgres\n      VERIFY_JWT: \"false\"\n    command: [\"start\", \"--user-worker-request-idle-timeout\", \"150000\", \"--main-service\", \"/home/deno/functions/main\"]\n\n  db:\n    image: supabase/postgres:17.6.1.136\n    restart: unless-stopped\n    depends_on:\n      config:\n        condition: service_completed_successfully\n    # Put the setup scripts where the image runs them on first start, then start it as usual.\n    entrypoint:\n      - /bin/sh\n      - -c\n      - >-\n        cd /docker-entrypoint-initdb.d\n        && cp /config/db/realtime.sql migrations/99-realtime.sql\n        && cp /config/db/webhooks.sql init-scripts/98-webhooks.sql\n        && cp /config/db/roles.sql init-scripts/99-roles.sql\n        && cp /config/db/jwt.sql init-scripts/99-jwt.sql\n        && cp /config/db/_supabase.sql migrations/97-_supabase.sql\n        && cp /config/db/logs.sql migrations/99-logs.sql\n        && cp /config/db/pooler.sql migrations/99-pooler.sql\n        && cd / && exec docker-entrypoint.sh \"$$@\"\n      - sh\n    volumes:\n      - config:/config:ro\n      - db-data:/var/lib/postgresql/data\n      - db-config:/etc/postgresql-custom\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-U\", \"postgres\", \"-h\", \"localhost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 10\n    environment:\n      POSTGRES_HOST: /var/run/postgresql\n      PGPORT: 5432\n      POSTGRES_PORT: 5432\n      PGPASSWORD: ${POSTGRES_PASSWORD}\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}\n      PGDATABASE: postgres\n      POSTGRES_DB: postgres\n      JWT_EXP: 3600\n    command: [\"postgres\", \"-c\", \"config_file=/etc/postgresql/postgresql.conf\", \"-c\", \"log_min_messages=fatal\"]\n\n  supavisor:\n    image: supabase/supavisor:2.9.13\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:${DB_PORT}:5432\"\n      - \"${DOCKER_BRIDGE}:${DB_PORT}:5432\"\n      - \"127.0.0.1:${POOLER_PORT}:6543\"\n      - \"${DOCKER_BRIDGE}:${POOLER_PORT}:6543\"\n    volumes:\n      - config:/config:ro\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-sSfL\", \"--head\", \"-o\", \"/dev/null\", \"http://127.0.0.1:4000/api/health\"]\n      interval: 10s\n      timeout: 5s\n      retries: 10\n      start_period: 30s\n    depends_on:\n      db:\n        condition: service_healthy\n    environment:\n      PORT: 4000\n      POSTGRES_PORT: 5432\n      POSTGRES_HOST: db\n      POSTGRES_DB: postgres\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}\n      DATABASE_URL: ecto://supabase_admin:${POSTGRES_PASSWORD}@db:5432/_supabase\n      CLUSTER_POSTGRES: \"true\"\n      SECRET_KEY_BASE: ${SECRET_KEY_BASE}\n      VAULT_ENC_KEY: ${VAULT_ENC_KEY}\n      API_JWT_SECRET: ${JWT_SECRET}\n      METRICS_JWT_SECRET: ${JWT_SECRET}\n      REGION: local\n      ERL_AFLAGS: -proto_dist inet_tcp\n      POOLER_TENANT_ID: supabase\n      POOLER_DEFAULT_POOL_SIZE: 20\n      POOLER_MAX_CLIENT_CONN: 100\n      POOLER_POOL_MODE: transaction\n      DB_POOL_SIZE: 5\n    command: [\"/bin/sh\", \"-c\", \"/app/bin/migrate && /app/bin/supavisor eval \\\"$$(cat /config/pooler/pooler.exs)\\\" && /app/bin/server\"]\n\nvolumes:\n  config:\n  functions:\n  db-data:\n  db-config:\n  storage:\n  snippets:\n  deno-cache:\n"
+                ],
+                [
+                    "volumes/api/kong.yml",
+                    "_format_version: '2.1'\n_transform: true\n\n###\n### Consumers / Users\n###\nconsumers:\n  - username: DASHBOARD\n  - username: anon\n    keyauth_credentials:\n      - key: $SUPABASE_ANON_KEY\n      - key: $SUPABASE_PUBLISHABLE_KEY\n  - username: service_role\n    keyauth_credentials:\n      - key: $SUPABASE_SERVICE_KEY\n      - key: $SUPABASE_SECRET_KEY\n\n###\n### Access Control List\n###\nacls:\n  - consumer: anon\n    group: anon\n  - consumer: service_role\n    group: admin\n\n###\n### Dashboard credentials\n###\nbasicauth_credentials:\n  - consumer: DASHBOARD\n    username: '$DASHBOARD_USERNAME'\n    password: '$DASHBOARD_PASSWORD'\n\n###\n### API Routes\n###\nservices:\n  ## Open Auth routes\n  - name: auth-v1-open\n    _comment: 'Auth: /auth/v1/verify* -> http://auth:9999/verify*'\n    url: http://auth:9999/verify\n    routes:\n      - name: auth-v1-open\n        strip_path: true\n        paths:\n          - /auth/v1/verify\n    plugins:\n      - name: cors\n  - name: auth-v1-open-callback\n    _comment: 'Auth: /auth/v1/callback* -> http://auth:9999/callback*'\n    url: http://auth:9999/callback\n    routes:\n      - name: auth-v1-open-callback\n        strip_path: true\n        paths:\n          - /auth/v1/callback\n    plugins:\n      - name: cors\n  - name: auth-v1-open-authorize\n    _comment: 'Auth: /auth/v1/authorize* -> http://auth:9999/authorize*'\n    url: http://auth:9999/authorize\n    routes:\n      - name: auth-v1-open-authorize\n        strip_path: true\n        paths:\n          - /auth/v1/authorize\n    plugins:\n      - name: cors\n  - name: auth-v1-open-jwks\n    _comment: 'Auth: /auth/v1/.well-known/jwks.json -> http://auth:9999/.well-known/jwks.json'\n    url: http://auth:9999/.well-known/jwks.json\n    routes:\n      - name: auth-v1-open-jwks\n        strip_path: true\n        paths:\n          - /auth/v1/.well-known/jwks.json\n    plugins:\n      - name: cors\n  - name: auth-v1-open-well-known-oauth\n    _comment: 'Auth: /auth/v1/.well-known/oauth-authorization-server -> http://auth:9999/.well-known/oauth-authorization-server'\n    url: http://auth:9999/.well-known/oauth-authorization-server\n    routes:\n      - name: auth-v1-open-well-known-oauth\n        strip_path: true\n        paths:\n          - /auth/v1/.well-known/oauth-authorization-server\n    plugins:\n      - name: cors\n  - name: auth-v1-open-well-known-openid\n    _comment: 'Auth: /auth/v1/.well-known/openid-configuration -> http://auth:9999/.well-known/openid-configuration'\n    url: http://auth:9999/.well-known/openid-configuration\n    routes:\n      - name: auth-v1-open-well-known-openid\n        strip_path: true\n        paths:\n          - /auth/v1/.well-known/openid-configuration\n    plugins:\n      - name: cors\n\n  - name: auth-v1-open-sso-acs\n    url: \"http://auth:9999/sso/saml/acs\"\n    routes:\n      - name: auth-v1-open-sso-acs\n        strip_path: true\n        paths:\n        - /auth/v1/sso/saml/acs\n    plugins:\n      - name: cors\n\n  - name: auth-v1-open-sso-metadata\n    url: \"http://auth:9999/sso/saml/metadata\"\n    routes:\n      - name: auth-v1-open-sso-metadata\n        strip_path: true\n        paths:\n        - /auth/v1/sso/saml/metadata\n    plugins:\n      - name: cors\n\n  ## Secure Auth routes\n  - name: auth-v1\n    _comment: 'Auth: /auth/v1/* -> http://auth:9999/*'\n    url: http://auth:9999/\n    routes:\n      - name: auth-v1-all\n        strip_path: true\n        paths:\n          - /auth/v1/\n    plugins:\n      - name: cors\n      - name: key-auth\n        config:\n          hide_credentials: false\n      - name: request-transformer\n        config:\n          add:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n          replace:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n      - name: acl\n        config:\n          hide_groups_header: true\n          allow:\n            - admin\n            - anon\n\n  ## OpenAPI root - admin only\n  - name: rest-v1-openapi\n    _comment: 'PostgREST OpenAPI root: /rest/v1/ -> <http://rest:3000/> (admin only). See <https://github.com/orgs/supabase/discussions/42949>'\n    url: http://rest:3000/\n    routes:\n      - name: rest-v1-openapi-root\n        strip_path: true\n        expression: 'http.path == \"/rest/v1/\"'\n    plugins:\n      - name: cors\n      - name: key-auth\n        config:\n          hide_credentials: false\n      - name: request-transformer\n        config:\n          add:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n          replace:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n      - name: acl\n        config:\n          hide_groups_header: true\n          allow:\n            - admin\n\n  ## Secure PostgREST routes\n  - name: rest-v1\n    _comment: 'PostgREST: /rest/v1/* -> http://rest:3000/*'\n    url: http://rest:3000/\n    routes:\n      - name: rest-v1-all\n        strip_path: true\n        paths:\n          - /rest/v1/\n    plugins:\n      - name: cors\n      - name: key-auth\n        config:\n          hide_credentials: false\n      - name: request-transformer\n        config:\n          add:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n          replace:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n      - name: acl\n        config:\n          hide_groups_header: true\n          allow:\n            - admin\n            - anon\n\n  ## Secure GraphQL routes\n  - name: graphql-v1\n    _comment: 'PostgREST: /graphql/v1/* -> http://rest:3000/rpc/graphql'\n    url: http://rest:3000/rpc/graphql\n    routes:\n      - name: graphql-v1-all\n        strip_path: true\n        paths:\n          - /graphql/v1\n    plugins:\n      - name: cors\n      - name: key-auth\n        config:\n          hide_credentials: false\n      - name: request-transformer\n        config:\n          add:\n            headers:\n              - \"Content-Profile: graphql_public\"\n              - \"Authorization: $LUA_AUTH_EXPR\"\n          replace:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n      - name: acl\n        config:\n          hide_groups_header: true\n          allow:\n            - admin\n            - anon\n\n  ## Secure Realtime routes\n  - name: realtime-v1-ws\n    _comment: 'Realtime: /realtime/v1/* -> ws://realtime:4000/socket/*'\n    url: http://realtime-dev.supabase-realtime:4000/socket\n    protocol: ws\n    routes:\n      - name: realtime-v1-ws\n        strip_path: true\n        paths:\n          - /realtime/v1/\n    plugins:\n      - name: cors\n      - name: key-auth\n        config:\n          hide_credentials: false\n      - name: request-transformer\n        config:\n          add:\n            headers:\n              - \"x-api-key:$LUA_RT_WS_EXPR\"\n          replace:\n            querystring:\n              - \"apikey:$LUA_RT_WS_EXPR\"\n      - name: acl\n        config:\n          hide_groups_header: true\n          allow:\n            - admin\n            - anon\n\n  # Block access to /realtime/v1/api/openapi\n  - name: realtime-v1-rest-openapi\n    _comment: 'Realtime: /realtime/v1/api/openapi/* -> http://realtime:4000/api/openapi/* (blocked)'\n    url: http://realtime-dev.supabase-realtime:4000/api/openapi\n    protocol: http\n    routes:\n      - name: realtime-v1-rest-openapi\n        strip_path: true\n        paths:\n          - /realtime/v1/api/openapi\n    plugins:\n      - name: request-termination\n        config:\n          status_code: 403\n          message: \"Access is forbidden.\"\n\n  # Block access to /realtime/v1/api/tenants\n  - name: realtime-v1-rest-tenants\n    _comment: 'Realtime: /realtime/v1/api/tenants/* -> http://realtime:4000/api/tenants/* (blocked)'\n    url: http://realtime-dev.supabase-realtime:4000/api/tenants\n    protocol: http\n    routes:\n      - name: realtime-v1-rest-tenants\n        strip_path: true\n        paths:\n          - /realtime/v1/api/tenants\n    plugins:\n      - name: request-termination\n        config:\n          status_code: 403\n          message: \"Access is forbidden.\"\n\n  - name: realtime-v1-rest\n    _comment: 'Realtime: /realtime/v1/api/* -> http://realtime:4000/api/*'\n    url: http://realtime-dev.supabase-realtime:4000/api\n    protocol: http\n    routes:\n      - name: realtime-v1-rest\n        strip_path: true\n        paths:\n          - /realtime/v1/api\n    plugins:\n      - name: cors\n      - name: key-auth\n        config:\n          hide_credentials: false\n      - name: request-transformer\n        config:\n          add:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n          replace:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n      - name: acl\n        config:\n          hide_groups_header: true\n          allow:\n            - admin\n            - anon\n\n  ## Storage API endpoint (with Authorization header transformation).\n  ## No key-auth - S3 protocol requests don't carry an apikey header.\n  ##\n  ## The request-transformer translates opaque API keys to asymmetric JWTs\n  ## and passes through existing Authorization headers (user JWTs, AWS SigV4).\n  ## When no Authorization or apikey header is present (S3 presigned URLs),\n  ## the Lua expression evaluates to nil which Kong renders as empty string.\n  ## The post-function strips this empty header so Storage's S3 signature\n  ## verification falls through to query-parameter parsing.\n  - name: storage-v1\n    _comment: 'Storage: /storage/v1/* -> http://storage:5000/*'\n    url: http://storage:5000/\n    routes:\n      - name: storage-v1-all\n        strip_path: true\n        paths:\n          - /storage/v1/\n    plugins:\n      - name: cors\n      - name: request-transformer\n        config:\n          add:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n          replace:\n            headers:\n              - \"Authorization: $LUA_AUTH_EXPR\"\n      - name: post-function\n        config:\n          access:\n            - |\n              local auth = kong.request.get_header(\"authorization\")\n              if auth == nil or auth == \"\" or auth:find(\"^%s*$\") then\n                kong.service.request.clear_header(\"authorization\")\n              end\n\n  ## Edge Functions routes\n  ##\n  ## Functions header handling: opaque sb_ keys are translated to the pre-signed\n  ## internal asymmetric JWT and injected as a raw `sb-api-key` header (no\n  ## `Bearer` prefix), while `Authorization` is left untouched so user-session\n  ## JWTs and legacy bearers flow through to the runtime.\n  ##\n  ## No `key-auth`: Functions is a passthrough that does NOT validate keys. Kong\n  ## cannot reject an invalid key while still letting unauthenticated requests\n  ## through (key-auth's `anonymous` fallback accepts missing AND invalid keys\n  ## alike), so unknown/invalid keys simply pass to the runtime, which handles\n  ## verify_jwt itself.\n  ##\n  ## The request-transformer strips any client-supplied `sb-api-key` (anti-spoof)\n  ## and re-adds the translated value; on no match the Lua expression yields nil\n  ## (an empty header) which the post-function then removes.\n  ##\n  ## No `cors`: functions handle CORS themselves, as on the platform. Preflights\n  ## reach the function and its responses pass through unchanged.\n  - name: functions-v1\n    _comment: 'Edge Functions: /functions/v1/* -> http://functions:9000/*'\n    url: http://functions:9000/\n    # Limit inactivity between reads, leaving 10s for the runtime's 150s idle timeout.\n    read_timeout: 160000\n    routes:\n      - name: functions-v1-all\n        strip_path: true\n        paths:\n          - /functions/v1/\n    plugins:\n      - name: request-transformer\n        config:\n          remove:\n            headers:\n              - \"sb-api-key\"\n          add:\n            headers:\n              - \"sb-api-key:$LUA_FUNCTIONS_EXPR\"\n      - name: post-function\n        config:\n          access:\n            - |\n              local v = kong.request.get_header(\"sb-api-key\")\n              if v == nil or v == \"\" or v:find(\"^%s*$\") then\n                kong.service.request.clear_header(\"sb-api-key\")\n              end\n\n  ## OAuth 2.0 Authorization Server Metadata (RFC 8414)\n  - name: well-known-oauth\n    _comment: 'Auth: /.well-known/oauth-authorization-server/auth/v1 -> http://auth:9999/.well-known/oauth-authorization-server'\n    url: http://auth:9999/.well-known/oauth-authorization-server\n    routes:\n      - name: well-known-oauth\n        strip_path: true\n        paths:\n          - /.well-known/oauth-authorization-server/auth/v1\n    plugins:\n      - name: cors\n\n  ## Analytics routes\n  ## Not used - Studio and Vector talk directly to analytics via Docker networking.\n  ## If external access is needed, add routes with key-auth matching Logflare's x-api-key auth.\n  # - name: analytics-v1-api\n  #   _comment: 'Analytics: /analytics/v1/api/endpoints/* -> http://logflare:4000/api/endpoints/*'\n  #   url: http://analytics:4000/api/endpoints\n  #   routes:\n  #     - name: analytics-v1-api\n  #       strip_path: true\n  #       paths:\n  #         - /analytics/v1/api/endpoints/\n  # - name: analytics-v1\n  #   _comment: 'Analytics: /analytics/v1/* -> http://logflare:4000/*'\n  #   url: http://analytics:4000/\n  #   routes:\n  #     - name: dashboard-v1-all\n  #       strip_path: true\n  #       paths:\n  #         - /analytics/v1\n  #   plugins:\n  #     - name: cors\n  #     - name: basic-auth\n  #       config:\n  #         hide_credentials: true\n\n  ## Secure Database routes\n  - name: meta\n    _comment: 'pg-meta: /pg/* -> http://pg-meta:8080/*'\n    url: http://meta:8080/\n    routes:\n      - name: meta-all\n        strip_path: true\n        paths:\n          - /pg/\n    plugins:\n      - name: key-auth\n        config:\n          hide_credentials: false\n      - name: acl\n        config:\n          hide_groups_header: true\n          allow:\n            - admin\n\n  ## Block access to /api/mcp\n  - name: mcp-blocker\n    _comment: 'Block direct access to /api/mcp'\n    url: http://studio:3000/api/mcp\n    routes:\n      - name: mcp-blocker-route\n        strip_path: true\n        paths:\n          - /api/mcp\n    plugins:\n      - name: request-termination\n        config:\n          status_code: 403\n          message: \"Access is forbidden.\"\n\n  ## MCP endpoint - local access\n  - name: mcp\n    _comment: 'MCP: /mcp -> http://studio:3000/api/mcp (local access)'\n    url: http://studio:3000/api/mcp\n    routes:\n      - name: mcp\n        strip_path: true\n        paths:\n          - /mcp\n    plugins:\n      # Block access to /mcp by default\n      - name: request-termination\n        config:\n          status_code: 403\n          message: \"Access is forbidden.\"\n      # Enable local access (danger zone!)\n      # 1. Comment out the 'request-termination' section above\n      # 2. Uncomment the entire section below, including 'deny'\n      # 3. Add your local IPs to the 'allow' list\n      #- name: cors\n      #- name: ip-restriction\n      #  config:\n      #    allow:\n      #      - 127.0.0.1\n      #      - ::1\n      #    deny: []\n\n  ## Protected Dashboard - catch all remaining routes\n  - name: dashboard\n    _comment: 'Studio: /* -> http://studio:3000/*'\n    url: http://studio:3000/\n    routes:\n      - name: dashboard-all\n        strip_path: true\n        paths:\n          - /\n    plugins:\n      - name: cors\n      - name: basic-auth\n        config:\n          hide_credentials: true\n"
+                ],
+                [
+                    "volumes/api/kong-entrypoint.sh",
+                    "#!/bin/sh\n# Custom entrypoint for Kong that builds Lua expressions for request-transformer\n# and performs environment variable substitution in the declarative config.\n\n# Build Lua expressions for translating opaque API keys to asymmetric JWTs.\n# When opaque keys are not configured (empty env vars), expressions fall through\n# to legacy-only behavior - just passing apikey as-is.\n#\n# Full expression logic (when opaque keys are configured):\n#   1. If Authorization header exists and is NOT an sb_ key -> pass through (user session JWT)\n#   2. If apikey matches secret key -> set service_role asymmetric JWT internal \"API key\"\n#   3. If apikey matches publishable key -> set anon asymmetric JWT internal \"API key\"\n#   4. Fallback: pass apikey as-is (legacy HS256 JWT)\n\nif [ -n \"$SUPABASE_SECRET_KEY\" ] && [ -n \"$SUPABASE_PUBLISHABLE_KEY\" ]; then\n    # Opaque keys configured -> full translation expressions\n    export LUA_AUTH_EXPR=\"\\$((headers.authorization ~= nil and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or (headers.apikey == '$SUPABASE_SECRET_KEY' and 'Bearer $SERVICE_ROLE_KEY_ASYMMETRIC') or (headers.apikey == '$SUPABASE_PUBLISHABLE_KEY' and 'Bearer $ANON_KEY_ASYMMETRIC') or headers.apikey)\"\n\n    # Realtime WebSocket: reads from query_params.apikey (supabase-js sends apikey\n    # via query string), outputs to x-api-key header which Realtime checks first.\n    export LUA_RT_WS_EXPR=\"\\$((query_params.apikey == '$SUPABASE_SECRET_KEY' and '$SERVICE_ROLE_KEY_ASYMMETRIC') or (query_params.apikey == '$SUPABASE_PUBLISHABLE_KEY' and '$ANON_KEY_ASYMMETRIC') or query_params.apikey)\"\n\n    # Functions: translate opaque sb_ keys to the pre-signed internal asymmetric\n    # JWT and emit it as a raw `sb-api-key` header (no Bearer prefix), leaving\n    # Authorization untouched. The key is read from the apikey header or an\n    # Authorization `Bearer sb_...` fallback (header only, matching platform\n    # behavior. On no match the expression yields nil (rendered as an empty\n    # header) which the route's post-function then strips.\n    export LUA_FUNCTIONS_EXPR=\"\\$((headers.apikey == '$SUPABASE_SECRET_KEY' and '$SERVICE_ROLE_KEY_ASYMMETRIC') or (headers.apikey == '$SUPABASE_PUBLISHABLE_KEY' and '$ANON_KEY_ASYMMETRIC') or (headers.authorization == 'Bearer $SUPABASE_SECRET_KEY' and '$SERVICE_ROLE_KEY_ASYMMETRIC') or (headers.authorization == 'Bearer $SUPABASE_PUBLISHABLE_KEY' and '$ANON_KEY_ASYMMETRIC') or nil)\"\nelse\n    # Legacy API keys, not sb_ API keys -> pass apikey through unchanged\n    export LUA_AUTH_EXPR=\"\\$((headers.authorization ~= nil and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or headers.apikey)\"\n    export LUA_RT_WS_EXPR=\"\\$(query_params.apikey)\"\n\n    # Functions: no opaque keys configured -> never set sb-api-key (the empty\n    # value is stripped by the route's post-function).\n    export LUA_FUNCTIONS_EXPR=\"\\$(nil)\"\nfi\n\n# Substitute environment variables in the Kong declarative config.\n# Uses awk instead of eval/echo to preserve YAML quoting (eval strips double\n# quotes, breaking \"Header: value\" patterns that YAML parses as mappings).\nawk '{\n  result = \"\"\n  rest = $0\n  while (match(rest, /\\$[A-Za-z_][A-Za-z_0-9]*/)) {\n    varname = substr(rest, RSTART + 1, RLENGTH - 1)\n    if (varname in ENVIRON) {\n      result = result substr(rest, 1, RSTART - 1) ENVIRON[varname]\n    } else {\n      result = result substr(rest, 1, RSTART + RLENGTH - 1)\n    }\n    rest = substr(rest, RSTART + RLENGTH)\n  }\n  print result rest\n}' /config/api/kong.yml > \"$KONG_DECLARATIVE_CONFIG\"\n\n# Remove empty key-auth credentials (unconfigured opaque keys)\nsed -i '/^[[:space:]]*- key:[[:space:]]*$/d' \"$KONG_DECLARATIVE_CONFIG\"\n\nexec /entrypoint.sh kong docker-start\n"
+                ],
+                [
+                    "volumes/db/realtime.sql",
+                    "\\set pguser `echo \"$POSTGRES_USER\"`\n\ncreate schema if not exists _realtime;\nalter schema _realtime owner to :pguser;\n"
+                ],
+                [
+                    "volumes/db/webhooks.sql",
+                    "BEGIN;\n  -- Create pg_net extension\n  CREATE EXTENSION IF NOT EXISTS pg_net SCHEMA extensions;\n  -- Create supabase_functions schema\n  CREATE SCHEMA supabase_functions AUTHORIZATION supabase_admin;\n  GRANT USAGE ON SCHEMA supabase_functions TO postgres, anon, authenticated, service_role;\n  ALTER DEFAULT PRIVILEGES IN SCHEMA supabase_functions GRANT ALL ON TABLES TO postgres, anon, authenticated, service_role;\n  ALTER DEFAULT PRIVILEGES IN SCHEMA supabase_functions GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role;\n  ALTER DEFAULT PRIVILEGES IN SCHEMA supabase_functions GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role;\n  -- supabase_functions.migrations definition\n  CREATE TABLE supabase_functions.migrations (\n    version text PRIMARY KEY,\n    inserted_at timestamptz NOT NULL DEFAULT NOW()\n  );\n  -- Initial supabase_functions migration\n  INSERT INTO supabase_functions.migrations (version) VALUES ('initial');\n  -- supabase_functions.hooks definition\n  CREATE TABLE supabase_functions.hooks (\n    id bigserial PRIMARY KEY,\n    hook_table_id integer NOT NULL,\n    hook_name text NOT NULL,\n    created_at timestamptz NOT NULL DEFAULT NOW(),\n    request_id bigint\n  );\n  CREATE INDEX supabase_functions_hooks_request_id_idx ON supabase_functions.hooks USING btree (request_id);\n  CREATE INDEX supabase_functions_hooks_h_table_id_h_name_idx ON supabase_functions.hooks USING btree (hook_table_id, hook_name);\n  COMMENT ON TABLE supabase_functions.hooks IS 'Supabase Functions Hooks: Audit trail for triggered hooks.';\n  CREATE FUNCTION supabase_functions.http_request()\n    RETURNS trigger\n    LANGUAGE plpgsql\n    AS $function$\n    DECLARE\n      request_id bigint;\n      payload jsonb;\n      url text := TG_ARGV[0]::text;\n      method text := TG_ARGV[1]::text;\n      headers jsonb DEFAULT '{}'::jsonb;\n      params jsonb DEFAULT '{}'::jsonb;\n      timeout_ms integer DEFAULT 1000;\n    BEGIN\n      IF url IS NULL OR url = 'null' THEN\n        RAISE EXCEPTION 'url argument is missing';\n      END IF;\n\n      IF method IS NULL OR method = 'null' THEN\n        RAISE EXCEPTION 'method argument is missing';\n      END IF;\n\n      IF TG_ARGV[2] IS NULL OR TG_ARGV[2] = 'null' THEN\n        headers = '{\"Content-Type\": \"application/json\"}'::jsonb;\n      ELSE\n        headers = TG_ARGV[2]::jsonb;\n      END IF;\n\n      IF TG_ARGV[3] IS NULL OR TG_ARGV[3] = 'null' THEN\n        params = '{}'::jsonb;\n      ELSE\n        params = TG_ARGV[3]::jsonb;\n      END IF;\n\n      IF TG_ARGV[4] IS NULL OR TG_ARGV[4] = 'null' THEN\n        timeout_ms = 1000;\n      ELSE\n        timeout_ms = TG_ARGV[4]::integer;\n      END IF;\n\n      CASE\n        WHEN method = 'GET' THEN\n          SELECT http_get INTO request_id FROM net.http_get(\n            url,\n            params,\n            headers,\n            timeout_ms\n          );\n        WHEN method = 'POST' THEN\n          payload = jsonb_build_object(\n            'old_record', OLD,\n            'record', NEW,\n            'type', TG_OP,\n            'table', TG_TABLE_NAME,\n            'schema', TG_TABLE_SCHEMA\n          );\n\n          SELECT http_post INTO request_id FROM net.http_post(\n            url,\n            payload,\n            params,\n            headers,\n            timeout_ms\n          );\n        ELSE\n          RAISE EXCEPTION 'method argument % is invalid', method;\n      END CASE;\n\n      INSERT INTO supabase_functions.hooks\n        (hook_table_id, hook_name, request_id)\n      VALUES\n        (TG_RELID, TG_NAME, request_id);\n\n      RETURN NEW;\n    END\n  $function$;\n  -- Supabase super admin\n  DO\n  $$\n  BEGIN\n    IF NOT EXISTS (\n      SELECT 1\n      FROM pg_roles\n      WHERE rolname = 'supabase_functions_admin'\n    )\n    THEN\n      CREATE USER supabase_functions_admin NOINHERIT CREATEROLE LOGIN NOREPLICATION;\n    END IF;\n  END\n  $$;\n  GRANT ALL PRIVILEGES ON SCHEMA supabase_functions TO supabase_functions_admin;\n  GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA supabase_functions TO supabase_functions_admin;\n  GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA supabase_functions TO supabase_functions_admin;\n  ALTER USER supabase_functions_admin SET search_path = \"supabase_functions\";\n  ALTER table \"supabase_functions\".migrations OWNER TO supabase_functions_admin;\n  ALTER table \"supabase_functions\".hooks OWNER TO supabase_functions_admin;\n  ALTER function \"supabase_functions\".http_request() OWNER TO supabase_functions_admin;\n  GRANT supabase_functions_admin TO postgres;\n  -- http_request() is SECURITY DEFINER and runs as supabase_functions_admin. Serializing\n  -- NEW/OLD can touch objects in the extensions schema (PostGIS geometry reads\n  -- extensions.spatial_ref_sys), so the role needs USAGE on it.\n  GRANT USAGE ON SCHEMA extensions TO supabase_functions_admin;\n  -- Remove unused supabase_pg_net_admin role\n  DO\n  $$\n  BEGIN\n    IF EXISTS (\n      SELECT 1\n      FROM pg_roles\n      WHERE rolname = 'supabase_pg_net_admin'\n    )\n    THEN\n      REASSIGN OWNED BY supabase_pg_net_admin TO supabase_admin;\n      DROP OWNED BY supabase_pg_net_admin;\n      DROP ROLE supabase_pg_net_admin;\n    END IF;\n  END\n  $$;\n  -- pg_net grants when extension is already enabled\n  DO\n  $$\n  BEGIN\n    IF EXISTS (\n      SELECT 1\n      FROM pg_extension\n      WHERE extname = 'pg_net'\n    )\n    THEN\n      GRANT USAGE ON SCHEMA net TO supabase_functions_admin, postgres, anon, authenticated, service_role;\n      ALTER function net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) SECURITY DEFINER;\n      ALTER function net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) SECURITY DEFINER;\n      ALTER function net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) SET search_path = net;\n      ALTER function net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) SET search_path = net;\n      REVOKE ALL ON FUNCTION net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) FROM PUBLIC;\n      REVOKE ALL ON FUNCTION net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) FROM PUBLIC;\n      GRANT EXECUTE ON FUNCTION net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) TO supabase_functions_admin, postgres, anon, authenticated, service_role;\n      GRANT EXECUTE ON FUNCTION net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) TO supabase_functions_admin, postgres, anon, authenticated, service_role;\n    END IF;\n  END\n  $$;\n  -- Event trigger for pg_net\n  CREATE OR REPLACE FUNCTION extensions.grant_pg_net_access()\n  RETURNS event_trigger\n  LANGUAGE plpgsql\n  AS $$\n  BEGIN\n    IF EXISTS (\n      SELECT 1\n      FROM pg_event_trigger_ddl_commands() AS ev\n      JOIN pg_extension AS ext\n      ON ev.objid = ext.oid\n      WHERE ext.extname = 'pg_net'\n    )\n    THEN\n      GRANT USAGE ON SCHEMA net TO supabase_functions_admin, postgres, anon, authenticated, service_role;\n      ALTER function net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) SECURITY DEFINER;\n      ALTER function net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) SECURITY DEFINER;\n      ALTER function net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) SET search_path = net;\n      ALTER function net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) SET search_path = net;\n      REVOKE ALL ON FUNCTION net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) FROM PUBLIC;\n      REVOKE ALL ON FUNCTION net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) FROM PUBLIC;\n      GRANT EXECUTE ON FUNCTION net.http_get(url text, params jsonb, headers jsonb, timeout_milliseconds integer) TO supabase_functions_admin, postgres, anon, authenticated, service_role;\n      GRANT EXECUTE ON FUNCTION net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) TO supabase_functions_admin, postgres, anon, authenticated, service_role;\n    END IF;\n  END;\n  $$;\n  COMMENT ON FUNCTION extensions.grant_pg_net_access IS 'Grants access to pg_net';\n  DO\n  $$\n  BEGIN\n    IF NOT EXISTS (\n      SELECT 1\n      FROM pg_event_trigger\n      WHERE evtname = 'issue_pg_net_access'\n    ) THEN\n      CREATE EVENT TRIGGER issue_pg_net_access ON ddl_command_end WHEN TAG IN ('CREATE EXTENSION')\n      EXECUTE PROCEDURE extensions.grant_pg_net_access();\n    END IF;\n  END\n  $$;\n  INSERT INTO supabase_functions.migrations (version) VALUES ('20210809183423_update_grants');\n  ALTER function supabase_functions.http_request() SECURITY DEFINER;\n  ALTER function supabase_functions.http_request() SET search_path = supabase_functions;\n  REVOKE ALL ON FUNCTION supabase_functions.http_request() FROM PUBLIC;\n  GRANT EXECUTE ON FUNCTION supabase_functions.http_request() TO postgres, anon, authenticated, service_role;\nCOMMIT;\n"
+                ],
+                [
+                    "volumes/db/roles.sql",
+                    "-- NOTE: change to your own passwords for production environments\n\\set pgpass `echo \"$POSTGRES_PASSWORD\"`\n\nALTER USER authenticator WITH PASSWORD :'pgpass';\nALTER USER pgbouncer WITH PASSWORD :'pgpass';\nALTER USER supabase_auth_admin WITH PASSWORD :'pgpass';\nALTER USER supabase_functions_admin WITH PASSWORD :'pgpass';\nALTER USER supabase_storage_admin WITH PASSWORD :'pgpass';\n"
+                ],
+                [
+                    "volumes/db/jwt.sql",
+                    "\\set jwt_exp `echo \"$JWT_EXP\"`\n\nALTER DATABASE postgres SET \"app.settings.jwt_exp\" TO :'jwt_exp';\n"
+                ],
+                [
+                    "volumes/db/_supabase.sql",
+                    "\\set pguser `echo \"$POSTGRES_USER\"`\n\nCREATE DATABASE _supabase WITH OWNER :pguser;\n"
+                ],
+                [
+                    "volumes/db/logs.sql",
+                    "\\set pguser `echo \"$POSTGRES_USER\"`\n\n\\c _supabase\ncreate schema if not exists _analytics;\nalter schema _analytics owner to :pguser;\n\\c postgres\n"
+                ],
+                [
+                    "volumes/db/pooler.sql",
+                    "\\set pguser `echo \"$POSTGRES_USER\"`\n\n\\c _supabase\ncreate schema if not exists _supavisor;\nalter schema _supavisor owner to :pguser;\n\\c postgres\n"
+                ],
+                [
+                    "volumes/pooler/pooler.exs",
+                    "{:ok, _} = Application.ensure_all_started(:supavisor)\n\n{:ok, version} =\n  case Supavisor.Repo.query!(\"select version()\") do\n    %{rows: [[ver]]} -> Supavisor.Helpers.parse_pg_version(ver)\n    _ -> nil\n  end\n\nparams = %{\n  \"external_id\" => System.get_env(\"POOLER_TENANT_ID\"),\n  \"db_host\" => System.get_env(\"POSTGRES_HOST\") || \"db\",\n  \"db_port\" => System.get_env(\"POSTGRES_PORT\"),\n  \"db_database\" => System.get_env(\"POSTGRES_DB\"),\n  \"require_user\" => false,\n  \"auth_query\" => \"SELECT * FROM pgbouncer.get_auth($1)\",\n  \"default_max_clients\" => System.get_env(\"POOLER_MAX_CLIENT_CONN\"),\n  \"default_pool_size\" => System.get_env(\"POOLER_DEFAULT_POOL_SIZE\"),\n  \"default_parameter_status\" => %{\"server_version\" => version},\n  \"users\" => [%{\n    \"db_user\" => \"pgbouncer\",\n    \"db_password\" => System.get_env(\"POSTGRES_PASSWORD\"),\n    \"mode_type\" => System.get_env(\"POOLER_POOL_MODE\"),\n    \"pool_size\" => System.get_env(\"POOLER_DEFAULT_POOL_SIZE\"),\n    \"is_manager\" => true\n  }]\n}\n\nif !Supavisor.Tenants.get_tenant_by_external_id(params[\"external_id\"]) do\n  {:ok, _} = Supavisor.Tenants.create_tenant(params)\nend\n"
+                ],
+                [
+                    "volumes/functions/deno.jsonc",
+                    "{\n  \"imports\": {\n    \"@supabase/functions-js\": \"jsr:@supabase/functions-js@^2\",\n    \"@supabase/server\": \"npm:@supabase/server@^1\"\n  }\n}\n"
+                ],
+                [
+                    "volumes/functions/main/index.ts",
+                    "import * as jose from 'jsr:@panva/jose@6'\nimport { startMemoryPressureLoop } from './memory-pressure.ts'\n\nconsole.log('main function started')\nstartMemoryPressureLoop()\n\naddEventListener('unhandledrejection', (ev) => {\n  // Without preventDefault(), a floating rejection destroys the main worker and the process exits.\n  // Sync throws inside timer callbacks are still fatal; wrap them in try/catch.\n  ev.preventDefault()\n  console.error('unhandled promise rejection in main worker', ev.reason)\n})\n\nconst MAX_WORKER_RETRIES = 3\n\nconst JWT_SECRET = Deno.env.get('JWT_SECRET')\nconst SUPABASE_JWKS = parseJwks(Deno.env.get('SUPABASE_JWKS'))\nconst LOCAL_JWKS = SUPABASE_JWKS ? jose.createLocalJWKSet(SUPABASE_JWKS) : null\nconst VERIFY_JWT = Deno.env.get('VERIFY_JWT') === 'true'\n\ntype AuthFailure = {\n  code: RequestErrors\n  message?: string\n}\n\ntype FunctionFailure = {\n  code: RequestErrors\n  message: string\n  status: number\n}\n\nexport enum RequestErrors {\n  InvalidLegacyJWT = 'UNAUTHORIZED_LEGACY_JWT',\n  InvalidAsymmetricJWT = 'UNAUTHORIZED_ASYMMETRIC_JWT',\n  InvalidTokenFormat = 'UNAUTHORIZED_INVALID_JWT_FORMAT',\n  UnsupportedTokenAlgorithm = 'UNAUTHORIZED_UNSUPPORTED_TOKEN_ALGORITHM',\n  MissingAuthHeader = 'UNAUTHORIZED_NO_AUTH_HEADER',\n  NotFound = 'NOT_FOUND',\n  BootError = 'BOOT_ERROR',\n  EdgeFunctionError = 'EDGE_FUNCTION_ERROR',\n  IdleTimeout = 'IDLE_TIMEOUT',\n  WorkerResourceLimit = 'WORKER_RESOURCE_LIMIT',\n  WorkerError = 'WORKER_ERROR',\n  InvalidResponseStatusCode = 'INVALID_RESPONSE_STATUS_CODE',\n}\n\n// Errors from this router stay readable from browsers, as on the platform.\n// Function responses keep the function's own CORS headers.\nconst ERROR_CORS_HEADERS = {\n  'Access-Control-Allow-Origin': '*',\n  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey',\n  'Access-Control-Expose-Headers': 'sb-error-code',\n}\n\nfunction getFunctionErrorResponse({ code, message, status }: FunctionFailure): Response {\n  return Response.json(\n    { code, message },\n    {\n      status,\n      headers: {\n        ...ERROR_CORS_HEADERS,\n        'sb-error-code': code,\n      },\n    }\n  )\n}\n\nfunction onError(e: unknown): Response {\n  const ref = crypto.randomUUID()\n  console.error(`unhandled error in request handler (ref: ${ref})`, e)\n  return getFunctionErrorResponse({\n    code: RequestErrors.BootError,\n    message: `Internal Server Error (ref: ${ref})`,\n    status: 503,\n  })\n}\n\nfunction handleWorkerResponse(response: Response): Response {\n  if (response.status < 500) return response\n\n  const headers = new Headers(response.headers)\n  headers.set('sb-error-code', RequestErrors.EdgeFunctionError)\n\n  const exposedHeaders = (headers.get('Access-Control-Expose-Headers') ?? '')\n    .split(',')\n    .map((name) => name.trim())\n    .filter(Boolean)\n  if (!exposedHeaders.some((name) => name.toLowerCase() === 'sb-error-code')) {\n    exposedHeaders.push('sb-error-code')\n  }\n  headers.set('Access-Control-Expose-Headers', exposedHeaders.join(', '))\n\n  return new Response(response.body, {\n    status: response.status,\n    statusText: response.statusText,\n    headers,\n  })\n}\n\nfunction resolveRuntimeError(e: unknown): FunctionFailure {\n  // These error classes are supplied by Edge Runtime, rather than stock Deno.\n  if (e instanceof Deno.errors.InvalidWorkerCreation) {\n    return {\n      code: RequestErrors.BootError,\n      message: 'Function failed to start (please check logs)',\n      status: 503,\n    }\n  }\n  if (e instanceof Deno.errors.WorkerRequestCancelled) {\n    return {\n      code: RequestErrors.WorkerResourceLimit,\n      message: 'Function failed due to not having enough compute resources (please check logs)',\n      status: 546,\n    }\n  }\n  if (e instanceof Deno.errors.WorkerRequestIdleTimeout) {\n    return {\n      code: RequestErrors.IdleTimeout,\n      message: 'Request idle timeout limit (150s) reached',\n      status: 504,\n    }\n  }\n  // No dedicated runtime error class exists for invalid response statuses.\n  // The Response constructor throws directly here or inside the user worker.\n  if (\n    (e instanceof RangeError || e instanceof Deno.errors.InvalidWorkerResponse) &&\n    e.message.includes('is not equal to 101 and outside the range [200, 599]')\n  ) {\n    return {\n      code: RequestErrors.InvalidResponseStatusCode,\n      message: 'Function returned an invalid HTTP status code (please check logs)',\n      status: 500,\n    }\n  }\n  if (\n    e instanceof Deno.errors.WorkerAlreadyRetired ||\n    e instanceof Deno.errors.InvalidWorkerResponse\n  ) {\n    return {\n      code: RequestErrors.WorkerError,\n      message: 'Function exited due to an error (please check logs)',\n      status: 500,\n    }\n  }\n  return { code: RequestErrors.EdgeFunctionError, message: 'Internal Server Error', status: 500 }\n}\n\n// NOTE:(kallebysantos) We don't check for valid keys but just the bare array parsing,\n// let this for 'jose' lib verification\nexport function parseJwks(raw: string | undefined): jose.JSONWebKeySet | null {\n  if (!raw) return null\n  try {\n    const parsed = JSON.parse(raw)\n    if (parsed?.keys && Array.isArray(parsed.keys)) {\n      return parsed as jose.JSONWebKeySet\n    }\n    return null\n  } catch {\n    return null\n  }\n}\n\n/**\n * Extract JWT token from 'Authorization' header or fallback to 'sb-api-key' compatibility\n *\n * Parses the Authorization header to extract the Bearer token.\n * Expects format: \"Bearer <token>\"\n *\n * @param req - The HTTP request object\n * @returns The JWT token string or an authentication failure\n */\nfunction extractBearerToken(authHeader: string | null): string | null {\n  const tokenParts = (authHeader ?? '').trim().split(/\\s+/)\n  const [bearer, token] = tokenParts\n  if (bearer.toLowerCase() !== 'bearer' || tokenParts.length !== 2 || !token) {\n    return null\n  }\n  return token\n}\n\nfunction getAuthToken(req: Request): string | AuthFailure {\n  const authHeader = req.headers.get('authorization')\n  const sbApiKeyCompatibilityToken = req.headers.get('sb-api-key')\n\n  if (!authHeader && !sbApiKeyCompatibilityToken) {\n    return {\n      code: RequestErrors.MissingAuthHeader,\n      message: 'Missing authorization header',\n    }\n  }\n\n  // NOTE:(kallebysantos) Compatibility mode is triggered when all conditions match:\n  // - API proxy mints a temp token\n  // - Original bearer is not present or is ApiKey\n  const bearerToken = extractBearerToken(authHeader)\n  const token = !bearerToken || bearerToken.startsWith('sb_')\n    ? sbApiKeyCompatibilityToken\n    : bearerToken\n\n  if (!token) {\n    return {\n      code: RequestErrors.InvalidTokenFormat,\n      message: 'Invalid JWT format',\n    }\n  }\n\n  return token\n}\n\nfunction getAuthErrorResponse({ code, message = 'Invalid JWT' }: AuthFailure) {\n  return Response.json(\n    {\n      code,\n      message,\n      // DEPRECATED: Retained for backward compatibility.\n      msg: message,\n    },\n    {\n      status: 401,\n      headers: {\n        ...ERROR_CORS_HEADERS,\n        'sb-error-code': code,\n      },\n    }\n  )\n}\n\nasync function isValidLegacyJWT(jwt: string): Promise<AuthFailure | null> {\n  if (!JWT_SECRET) {\n    console.error('JWT_SECRET not available for HS256 token verification')\n    return { code: RequestErrors.InvalidLegacyJWT }\n  }\n\n  const encoder = new TextEncoder();\n  const secretKey = encoder.encode(JWT_SECRET);\n\n  try {\n    await jose.jwtVerify(jwt, secretKey);\n  } catch (e) {\n    console.error('Symmetric Legacy JWT verification error', e);\n    return { code: RequestErrors.InvalidLegacyJWT }\n  }\n  return null\n}\n\nasync function isValidJWT(jwt: string): Promise<AuthFailure | null> {\n  if (!LOCAL_JWKS) {\n    console.error('JWKS not available for ES256/RS256 token verification')\n    return { code: RequestErrors.InvalidAsymmetricJWT }\n  }\n\n  try {\n    await jose.jwtVerify(jwt, LOCAL_JWKS);\n  } catch (e) {\n    console.error('Asymmetric JWT verification error', e);\n    return { code: RequestErrors.InvalidAsymmetricJWT }\n  }\n\n  return null\n}\n\n/**\n * Verify JWT token, handling both legacy (HS256) and newer (ES256/RS256) algorithms\n * \n * This function automatically detects the algorithm used in the token and applies\n * the appropriate verification method:\n * - HS256: Uses JWT_SECRET (symmetric key)\n * - ES256/RS256: Uses JWKS endpoint (asymmetric public keys)\n * \n * This fix ensures compatibility with both legacy tokens and newer asymmetric tokens,\n * resolving the \"Key for the ES256 algorithm must be of type CryptoKey\" error.\n * \n * @param jwt - The JWT token string to verify\n * @returns Authentication failure details, or null when verification succeeds\n */\nasync function isValidHybridJWT(jwt: string): Promise<AuthFailure | null> {\n  let jwtAlgorithm: string | undefined\n  try {\n    jwtAlgorithm = jose.decodeProtectedHeader(jwt).alg\n  } catch (e) {\n    console.error('JWT format error', e)\n    return {\n      code: RequestErrors.InvalidTokenFormat,\n      message: 'Invalid JWT format',\n    }\n  }\n\n  if (typeof jwtAlgorithm !== 'string' || !jwtAlgorithm) {\n    return {\n      code: RequestErrors.InvalidTokenFormat,\n      message: 'Invalid JWT format',\n    }\n  }\n\n  if (jwtAlgorithm === 'HS256') {\n    console.log(`Legacy token type detected, attempting ${jwtAlgorithm} verification.`)\n\n    return await isValidLegacyJWT(jwt)\n  }\n\n  if (jwtAlgorithm === 'ES256' || jwtAlgorithm === 'RS256') {\n    return await isValidJWT(jwt)\n  }\n\n  return {\n    code: RequestErrors.UnsupportedTokenAlgorithm,\n    message: `Unsupported JWT algorithm ${jwtAlgorithm}`,\n  }\n}\n\nDeno.serve({ onError }, async (req: Request) => {\n  if (req.method !== 'OPTIONS' && VERIFY_JWT) {\n    const token = getAuthToken(req)\n    if (typeof token !== 'string') {\n      return getAuthErrorResponse(token)\n    }\n    const authFailure = await isValidHybridJWT(token)\n    if (authFailure) {\n      return getAuthErrorResponse(authFailure)\n    }\n  }\n\n  const url = new URL(req.url)\n  const { pathname } = url\n  const path_parts = pathname.split('/')\n  const service_name = path_parts[1]\n\n  if (!service_name || service_name === '') {\n    return getFunctionErrorResponse({\n      code: RequestErrors.NotFound,\n      message: 'Requested function was not found',\n      status: 404,\n    })\n  }\n\n  const servicePath = `/home/deno/functions/${service_name}`\n  console.error(`serving the request with ${servicePath}`)\n\n  try {\n    const serviceInfo = await Deno.stat(servicePath)\n    if (!serviceInfo.isDirectory) {\n      return getFunctionErrorResponse({\n        code: RequestErrors.NotFound,\n        message: 'Requested function was not found',\n        status: 404,\n      })\n    }\n  } catch (e) {\n    if (e instanceof Deno.errors.NotFound) {\n      return getFunctionErrorResponse({\n        code: RequestErrors.NotFound,\n        message: 'Requested function was not found',\n        status: 404,\n      })\n    }\n    console.error(e)\n    return getFunctionErrorResponse({\n      code: RequestErrors.BootError,\n      message: 'Function failed to start (please check logs)',\n      status: 503,\n    })\n  }\n\n  const memoryLimitMb = 256\n  // Keep the wall clock above the 150s request idle timeout configured in Compose.\n  const workerTimeoutMs = 400_000\n  const requestAbsentTimeoutMs = 60_000\n  const noModuleCache = false\n  // Using a common Import Map for all functions \n  // to use a scope 'deno.json' it must be dinamically resolved base on the 'service_name'\n  const importMapPath = `/home/deno/functions/deno.jsonc`\n  // SUPABASE_FUNCTION_SLUG is listed after the container env snapshot so\n  // nothing in it can shadow the value, and it is per-request because only this\n  // worker knows which function the request resolved to.\n  const envVarsObj = { ...Deno.env.toObject(), SUPABASE_FUNCTION_SLUG: service_name }\n  const envVars = Object.keys(envVarsObj).map((k) => [k, envVarsObj[k]])\n\n  const callWorker = async (req: Request, retriesLeft = MAX_WORKER_RETRIES): Promise<Response> => {\n    // Preserve the body before fetch() can consume it, even on a failed attempt.\n    // Must run before `new Request(req)` below, which takes over the body.\n    // The unread retry branch can buffer the entire body in main-worker memory,\n    // even when the first attempt succeeds.\n    const retryReq = retriesLeft > 0 ? req.clone() : null\n\n    try {\n      const worker = await EdgeRuntime.userWorkers.create({\n        servicePath,\n        memoryLimitMb,\n        workerTimeoutMs,\n        context: { supervisor: { requestAbsentTimeoutMs } },\n        noModuleCache,\n        importMapPath,\n        envVars,\n      })\n      // Gateway-minted internal JWT is for this router only; never expose it to user functions.\n      const userReq = new Request(req)\n      userReq.headers.delete('sb-api-key')\n      EdgeRuntime.applySupabaseTag(req, userReq)\n      return handleWorkerResponse(await worker.fetch(userReq))\n    } catch (e) {\n      // Retirement rejects before dispatch, so user code has not run yet.\n      if (e instanceof Deno.errors.WorkerAlreadyRetired && retryReq) {\n        console.warn(`${service_name}: worker retired before dispatch; retrying (${retriesLeft} left)`)\n        // Request.clone() does not copy the tag that connects streaming to the client.\n        EdgeRuntime.applySupabaseTag(req, retryReq)\n        return await callWorker(retryReq, retriesLeft - 1)\n      }\n\n      console.error(e)\n      return getFunctionErrorResponse(resolveRuntimeError(e))\n    }\n  }\n\n  return await callWorker(req)\n})\n"
+                ],
+                [
+                    "volumes/functions/main/memory-pressure.ts",
+                    "const CHECK_INTERVAL_MS = 1_000\nconst PRESSURE_THRESHOLD = 0.8\nconst CLEANUP_TIMEOUT_MS = 1_000\nconst RETRY_INTERVAL_MS = 5_000\n\nfunction parseBytes(value: string, minimum: number): number {\n  const bytes = Number(value)\n  if (!/^\\d+$/.test(value) || !Number.isSafeInteger(bytes) || bytes < minimum) {\n    throw new Error('Invalid cgroup memory value')\n  }\n  return bytes\n}\n\nexport function startMemoryPressureLoop(): void {\n  let errorReported = false\n  let activeReported = false\n\n  const tick = async () => {\n    let delay = CHECK_INTERVAL_MS\n    try {\n      const max = (await Deno.readTextFile('/sys/fs/cgroup/memory.max')).trim()\n      if (max === 'max') {\n        console.warn('Memory pressure monitor disabled: a finite memory limit is required')\n        return\n      }\n      const current = (await Deno.readTextFile('/sys/fs/cgroup/memory.current')).trim()\n      const stat = await Deno.readTextFile('/sys/fs/cgroup/memory.stat')\n      const limitBytes = parseBytes(max, 1)\n      const currentBytes = parseBytes(current, 0)\n      const inactiveFileBytes = parseBytes(stat.match(/^inactive_file[ \\t]+(\\S+)[ \\t]*$/m)?.[1] ?? '', 0)\n      // Exclude inactive file cache that the kernel can reclaim under pressure.\n      const workingSetBytes = Math.max(0, currentBytes - inactiveFileBytes)\n      // Logged once so operators (and test-container-logs.sh) can confirm monitoring is on.\n      if (!activeReported) {\n        console.log(`Memory pressure monitor active (limit ${limitBytes} bytes)`)\n        activeReported = true\n      }\n\n      if (workingSetBytes / limitBytes >= PRESSURE_THRESHOLD) {\n        delay = RETRY_INTERVAL_MS\n        const acknowledged = await EdgeRuntime.userWorkers.tryCleanupIdleWorkers(CLEANUP_TIMEOUT_MS)\n        EdgeRuntime.miCollect()\n        if (acknowledged > 0) {\n          console.warn(\n            `Memory pressure: working set ${workingSetBytes} / ${limitBytes} bytes before cleanup; ` +\n              `${acknowledged} worker(s) acknowledged retirement`\n          )\n        }\n      }\n      errorReported = false\n    } catch (error) {\n      if (error instanceof Deno.errors.NotFound || error instanceof Deno.errors.PermissionDenied) {\n        console.warn(`Memory pressure monitor disabled: ${error}`)\n        return\n      }\n      delay = RETRY_INTERVAL_MS\n      if (!errorReported) {\n        console.warn(`Memory pressure monitor failed; retrying: ${error}`)\n        errorReported = true\n      }\n    }\n    // Schedule only after this cycle finishes: no overlapping work or queued ticks.\n    setTimeout(() => void tick(), delay)\n  }\n\n  setTimeout(() => void tick(), CHECK_INTERVAL_MS)\n}\n"
+                ],
+                [
+                    "volumes/functions/hello/index.ts",
+                    "// Follow this setup guide to integrate the Deno language server with your editor:\n// https://deno.land/manual/getting_started/setup_your_environment\n// This enables autocomplete, go to definition, etc.\n\n// Setup type definitions for built-in Supabase Runtime APIs\nimport \"@supabase/functions-js/edge-runtime.d.ts\"\nimport { withSupabase } from \"@supabase/server\"\n\n// Logs are visible from 'functions' container inspector\nconsole.log(\"Hello from Functions!\");\n\n// This endpoint uses 'publishable' | 'secret' access, apiKey is required.\n// Use publishable for Client-facing, key-validated endpoints\n// Use secret for Server-to-server, internal calls\nexport default {\n  fetch: withSupabase({ auth: [\"publishable\", \"secret\"] }, async (req, ctx) => {\n    // Called by another service with a secret key\n    // ctx.supabaseAdmin bypasses RLS — use for privileged operations\n    /*\n    if (ctx.authMode === \"secret\") {\n      const { user_id } = await req.json();\n      const { data } = await ctx.supabaseAdmin.auth.admin.getUserById(user_id);\n\n      return Response.json({\n        email: data?.user?.email,\n      });\n    }\n    */\n\n    return Response.json({ message: \"Hello from Edge Functions!\" });\n  }),\n};\n\n// To invoke:\n// curl 'http://localhost:<API_GW_HTTP_PORT>/functions/v1/hello' \\\n//   --header 'apiKey: <sb_publishable/sb_secret key>'\n"
+                ],
+                [
+                    ".env",
+                    "SUPABASE_PUBLIC_URL=https://supabase.example.com\nSITE_URL=https://supabase.example.com\n# Extra redirect URLs: Comma-separated, for sign-in redirects other than the site URL\nADDITIONAL_REDIRECT_URLS=\nDASHBOARD_USERNAME=supabase\n# Make one: openssl rand -hex 12\nDASHBOARD_PASSWORD=\n# Make one: openssl rand -hex 16\nPOSTGRES_PASSWORD=\n# Make one: openssl rand -hex 20\nJWT_SECRET=\nANON_KEY={jwt:anon:JWT_SECRET}\nSERVICE_ROLE_KEY={jwt:service_role:JWT_SECRET}\n# Make one: openssl rand -hex 32\nSECRET_KEY_BASE=\n# Make one: openssl rand -hex 16\nVAULT_ENC_KEY=\n# Make one: openssl rand -hex 16\nPG_META_CRYPTO_KEY=\n# Make one: openssl rand -hex 16\nS3_PROTOCOL_ACCESS_KEY_ID=\n# Make one: openssl rand -hex 32\nS3_PROTOCOL_ACCESS_KEY_SECRET=\nDB_PORT=54322\nPOOLER_PORT=54329\nDISABLE_SIGNUP=false\nENABLE_EMAIL_AUTOCONFIRM=true\n# SMTP host\nSMTP_HOST=\nSMTP_PORT=587\n# SMTP user\nSMTP_USER=\n# SMTP password\nSMTP_PASS=\nSMTP_ADMIN_EMAIL=admin@example.com\nSMTP_SENDER_NAME=Supabase\nGOOGLE_ENABLED=false\n# Google client ID\nGOOGLE_CLIENT_ID=\n# Google client secret\nGOOGLE_SECRET=\nGITHUB_ENABLED=false\n# GitHub client ID\nGITHUB_CLIENT_ID=\n# GitHub client secret\nGITHUB_SECRET=\nDISCORD_ENABLED=false\n# Discord client ID\nDISCORD_CLIENT_ID=\n# Discord client secret\nDISCORD_SECRET=\n# OpenAI key for Studio: Optional. Turns on the SQL assistant in Studio\nOPENAI_API_KEY=\nPORT=8000\n# Docker's bridge address: ip -4 addr show docker0\nDOCKER_BRIDGE=172.17.0.1\n"
+                ]
+            ],
+            "commands": "# Docker first, if the server hasn't got it\ncurl -fsSL https://get.docker.com | sudo sh\n\nmkdir supabase && cd supabase\n# Save the files above here, then\ndocker compose up -d\ndocker compose logs -f\n\n# HTTPS on your domain, with Caddy\ncaddy reverse-proxy --from supabase.example.com --to 127.0.0.1:8000\n",
+            "notes": "Open the address for Studio and sign in with the Studio user and password. Apps use the public URL with the anon key; the service role key is for your servers only. Postgres is at 127.0.0.1 on the Postgres port, user postgres.supabase, and apps on this machine reach it through Docker's bridge address (usually 172.17.0.1). Idle it uses about 350 MB of memory, more under load, and edge functions can use up to 2 GB. The first start pulls eleven images and sets up the database, so give it a few minutes. Sign-in with Google, GitHub or Discord is set in the settings below, since self-hosted Studio has no page for it.",
+            "faq": [
+                [
+                    "What port does Supabase use?",
+                    "Port 8000, on the machine only. Visitors reach it through a reverse proxy on your domain with HTTPS, which ServerOS sets up when you add one. You can change the port if something else uses it."
+                ],
+                [
+                    "Where does Supabase keep its data?",
+                    "In Docker volumes (`config`, `functions`, `db-data`, `db-config`, `storage`, `snippets`, `deno-cache`), so it survives restarts, updates and the container being recreated. `docker volume ls` lists them. Removing the stack with `docker compose down -v` deletes them, so leave out `-v`."
+                ],
+                [
+                    "How do I update Supabase?",
+                    "Run `docker compose pull` then `docker compose up -d` in its folder. If the image is pinned to a version in the Compose file, change the tag first. ServerOS takes a snapshot of a service's data before each deploy, so an update that goes wrong can be undone."
+                ],
+                [
+                    "How do I back up Supabase?",
+                    "Copy its volumes somewhere other than the server, on a schedule. ServerOS Backups do that for every service it runs: daily or weekly, to an S3 bucket or another of your machines, with restores from the panel."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        },
+        "7-days-to-die": {
+            "slug": "7-days-to-die",
+            "name": "7 Days to Die",
+            "icon": "sdtd",
+            "category": "Game servers",
+            "kind": "compose",
+            "title": "How to host a 7 Days to Die server",
+            "description": "Run 7 Days to Die on a VPS you rent: the Docker Compose file, the settings it needs, and how to set it up in one click with ServerOS or by hand.",
+            "lead": "Dedicated 7 Days to Die server on LinuxGSM, updated on every start.",
+            "intro": "Dedicated 7 Days to Die server on LinuxGSM, updated on every start. A rented server keeps the world online when your own computer is off, with nobody's PC paying for it in lag. It runs in Docker on any Linux server, and stays yours: your provider, your bill, your saves.",
+            "settings": [
+                [
+                    "Game branch",
+                    "Starts as stable. stable, or latest_experimental for the newest build."
+                ],
+                [
+                    "Timezone",
+                    "Starts as UTC."
+                ]
+            ],
+            "steps": [
+                [
+                    "Connect your server",
+                    "Install the ServerOS daemon with one command from the panel. It connects out to ServerOS, so there are no ports to open, and it finds what the server already runs."
+                ],
+                [
+                    "Pick 7 Days to Die",
+                    "Open the machine, press Deploy service and search for 7 Days to Die."
+                ],
+                [
+                    "Check the settings",
+                    "The dialog asks for Game branch and Timezone."
+                ],
+                [
+                    "Deploy",
+                    "Press Deploy and follow it on the machine's Deployments tab. The server shows up with its CPU and memory, and you can restart it, read its logs and back up its world from the panel."
+                ]
+            ],
+            "byHand": "Install Docker, make a folder with these files, and start it with Docker Compose. The Compose file is the one ServerOS runs, and the .env file fills in what the panel would. Open its ports in your firewall, and in your provider's firewall if it has one.",
+            "files": [
+                [
+                    "compose.yaml",
+                    "services:\n  sdtd:\n    image: vinanrra/7dtd-server:latest\n    restart: unless-stopped\n    stop_grace_period: 1m\n    environment:\n      START_MODE: \"3\"\n      VERSION: ${VERSION}\n      PUID: \"1000\"\n      PGID: \"1000\"\n      TimeZone: ${TIMEZONE}\n      MONITOR: \"YES\"\n      BACKUP: \"NO\"\n      TEST_ALERT: \"NO\"\n    ports:\n      - \"26900:26900/tcp\"\n      - \"26900:26900/udp\"\n      - \"26901:26901/udp\"\n      - \"26902:26902/udp\"\n    ulimits:\n      nofile:\n        soft: 10240\n        hard: 10240\n    volumes:\n      - saves:/home/sdtdserver/.local/share/7DaysToDie\n      - config:/home/sdtdserver/lgsm/config-lgsm/sdtdserver\n      - serverfiles:/home/sdtdserver/serverfiles\n      - logs:/home/sdtdserver/log\n      - backups:/home/sdtdserver/lgsm/backup\nvolumes:\n  saves:\n  config:\n  serverfiles:\n  logs:\n  backups:\n"
+                ],
+                [
+                    ".env",
+                    "VERSION=stable\nTIMEZONE=UTC\n"
+                ]
+            ],
+            "commands": "# Docker first, if the server hasn't got it\ncurl -fsSL https://get.docker.com | sudo sh\n\nmkdir 7-days-to-die && cd 7-days-to-die\n# Save the files above here, then\ndocker compose up -d\ndocker compose logs -f\n",
+            "notes": "Uses TCP port 26900 and UDP ports 26900 to 26902, open to the internet. Needs an x86 (amd64) machine with about 15 GB of disk and 8 GB of RAM, and the first start downloads the game, so give it a while. The server name, password and world settings are in serverfiles/sdtdserver.xml: change them there, then restart.",
+            "faq": [
+                [
+                    "What port does 7 Days to Die use?",
+                    "It's set up on port 26900. Players need the game's ports open in your firewall and your provider's. The notes on this page list them all."
+                ],
+                [
+                    "Where does 7 Days to Die keep its data?",
+                    "In Docker volumes (`saves`, `config`, `serverfiles`, `logs`, `backups`), so it survives restarts, updates and the container being recreated. `docker volume ls` lists them. Removing the stack with `docker compose down -v` deletes them, so leave out `-v`."
+                ],
+                [
+                    "How do I update 7 Days to Die?",
+                    "Run `docker compose pull` then `docker compose up -d` in its folder. If the image is pinned to a version in the Compose file, change the tag first. ServerOS takes a snapshot of a service's data before each deploy, so an update that goes wrong can be undone."
+                ],
+                [
+                    "How do I back up 7 Days to Die?",
+                    "Copy its volumes somewhere other than the server, on a schedule. ServerOS Backups do that for every service it runs: daily or weekly, to an S3 bucket or another of your machines, with restores from the panel."
+                ],
+                [
+                    "Does ServerOS host it for me?",
+                    "No. It runs on a server you rent from any provider, on your account. ServerOS is the panel: it deploys it, watches it, backs it up and shows its logs, and if you stop using ServerOS it keeps running."
+                ]
+            ]
+        }
+    },
+    "sha256": {
+        "dotnet": "ccf215078e2a0589b89b0a95e53b2fd15cf08d6b4671616fd0d1e02cff62496d",
+        "docker-image": "fe80b98416e31b9f62bd3e556dc4f9667d022ea332d55f2e31a9707f593047d7",
+        "adonisjs": "92c8accb8a28b786140749d0d26821874193c5c7c78d12f6af07e045877c3658",
+        "angular": "c6cc7da765db07a511008c353cabea5b498aacde9d7b04ad89e2e4c06eb95965",
+        "astro": "3913ade0671553b8e5d03041644642baeb0f79607050cb53eb3a7f143eb9aa1e",
+        "auto-build": "8e94d50fc3fe407b3868adc060cc80edef5f495e7b0a6d20a7ddd225fcc973c9",
+        "bun": "ad70f1b7e253ba738c71d63335bc2a59744aef6404d039dc861dcd2239fea24c",
+        "cakephp": "2df8a2db3bc2d0b367bba6425f244e332c7fe5286cfc284d34835928714e8ad9",
+        "chainlit": "3f0ff40c43bf82e1cf3c18a4eb97e3fd54235e5cc0be8a130afc975f19e5320e",
+        "codeigniter": "3dc31ce6196f3a1d9e6157d3f59c71d47822256e0b646467adb3fb7d949249ce",
+        "dart": "744bcc862b9b88b5aa9e979e7fff7870c0b42125c3316c3e002882b1b4fe6de8",
+        "deno": "cbaee9a8b34f14dc0e397c4edddb8868daf58bc077263740bbf45e7f40dad7e2",
+        "fresh": "fa68757c1bd38c47d2bd645ba47cf5a0a281e8a5d7de34c94a522902ef6ef5b8",
+        "discord-php": "ef6b4bf5b9d4560e1736d9f88ef706b9f39aebb4c648a2362d9caff47fb11480",
+        "django": "38ec7d806d45d10d6ae70183f986b191e015736bc3133d98c1c25aa67367c988",
+        "docusaurus": "2dd7102b438c27cba4bfa36f786ed1f39034f80705a41d50edfd6774ba31ba9f",
+        "eleventy": "3da5969d763b8502f5dc1e61add0fd308ece5918c05c1d230ea5c443627f25c4",
+        "elysia": "91ea8dd6fe50fa99a06c004a7776c2e58007404a006b7a88173d7b29e760e005",
+        "express": "785d417dfa35728b0d829a503c9fbd2fa405c040ce8b8d06ab86eafdfa7861c7",
+        "fastapi": "4f8a29fdc4de97a0484a00b57a454ff16d655d4c97b5b97b619363f69b36bcc5",
+        "fastify": "4f67defd9e8345ea75d5564306bc4e7c446bfbef4edb492a8d5c8b1b4a5442ff",
+        "flask": "1f1cabea26b1c2e03440b72a8f459c5d95fa335070ac4c9b415793fdb5bb8540",
+        "gatsby": "eb88305e98dcf784db7a75c096577d4e9f23c917809af1edab1061f982477ab9",
+        "gleam": "efc8d08f35834fd09ee441cde6d40dc584dd23ea273014c3ccfda08396bfab5e",
+        "go": "598670cfce82ac5977b7faf5318086875bcaff09d11eedd9ed7c613abc08dff8",
+        "gradio": "99e3c8b8b09d273a77a82600a231461712a6201e6a03da60a54124cda9cf1103",
+        "hexo": "e71c461bb5c4227b08831a5c7b4c92f1add2f7f318f4b7268d2a22ae465c1f9d",
+        "hono": "7aeaa998bcf9531bf342cb20989d6239fd69ee859bac4274094d5565af2fa467",
+        "hugo": "88d9950e1fa47993095a24c54924d293caa3a138adca9cdeb46794cc5b6e4032",
+        "java-gradle": "0487f4c9c32a76f14caf5d4e3fd4b9655cd728a0e7304bcda455ed17f6dbd373",
+        "java-maven": "cc627e782342e99f50f71c86ee7eb11af7fb72c63e1aab384162ad664f1d6c0a",
+        "jekyll": "818a1272c03c7f3df8739332f556abf0247d8776f6fe621d9fd7ce2aa77f2f44",
+        "kemal": "e9673cb35df9b57ef649584e62469c87d87a16a4d13b4b1ddafb3c81970e4b42",
+        "ktor": "2d2d5eb56ef24b94114c20d7d8bb7d2313bebb107d851ae86e0e1efaf9bdc66a",
+        "laravel": "89e61a51c0299327775163cb9dcf1ff33cc5b1737792114f2ae9db04225c7584",
+        "laravel-go": "56531b838bcae8bffe654252fc87305eaf9ed676f591a50437be1c3fbe83fbb5",
+        "laravel-rust": "4260ec31f9a68d8ea64861ebfda97c30fead318d868fbfdafb57306f3ca301b6",
+        "litestar": "f3bd7ab6fbc1eb0e820dfabd3e0c65b28a720b57be16fd66932b481b75d3efb8",
+        "micronaut": "9c20b59bd5e5575d5860e65b66185170da8a2906798451b4c3350fedc7c5f3c8",
+        "mkdocs": "72772d986a38971a420b16db1c7ffb6f05443e6d1b9027d069f6f7e8ef2600c0",
+        "nestjs": "885c5b99784c268e243987abdb696c1ed179c713c326a61eefd30d762a518f25",
+        "nextjs": "20263f13af63890be4ef64c25ab665f8959fe8e505347efd40d5f097899b4d62",
+        "node": "4f15d20a8928cfb90d6ac40c7ce2a32c3455bc5895b533b01f8fbd9ec3483c77",
+        "nuxt": "5b73bb2c587356191a4c104b5bdf381c60f2215aabc7e533c0fcd78139d34b02",
+        "php": "e7a866d44b1340334aeb3c191f421200c7f3de6376c3b21bbd4ee80987458f2b",
+        "payload": "f7dc6caf65c16a8cfd61ca29ad0e8e6d8d828bafa5f384b4edea2c28abbf3ef0",
+        "phoenix": "275659db991b5af797c1745d221079a1e575012fd67397b5edf2d219350bf920",
+        "dash": "59d2f04a0484ceae123bf52950c97f85cd33eb3978e785f7832df0647456aedb",
+        "python": "151da8e88927cf4887908fd93ab49512fdc404ec2854dabaa67a87659e502edc",
+        "quarkus": "1ff9340047acf97976a2224ba788d866d19b5ee6ae9ef4dd5a49709ee2c580f1",
+        "qwik": "f7b0e88230ea00e1c6f2cd340f5d59f0bd01d68954046966cf41e1830bd56055",
+        "react-router": "d1f8a99a7a6c0ec15176f1c49b8af3962c08deaeb5df920d5b82d10ec781ff0e",
+        "remix": "323529488275ba449e915da4b302af3ef24bb3172f12e94afe59a704e90688f7",
+        "ruby": "6d77b2fc4f661f62f27dea98b7629c61fb53150ffd1461452b215464229e5692",
+        "rails": "e9c01ded0f5f1eda55ed9458c567f01ac5afa5ad13a2fb6dfc34732a8f000853",
+        "rust": "3b16381345985bfbeb2de19fddd95a78c6b093b846d2e772c2242d3538587040",
+        "sinatra": "a59b6c33b77935ec75fed3eb1bda78736e6043a0aacf7f6892a3f2dd16528ec5",
+        "slim": "da01abb3ec5da43d81746981e624a78dd1136cbd8909625db5a3c943d3fbd244",
+        "solidstart": "d6deb4b95a7ca3b80fff22058e437ffee6c3123790fa20f3eb423c7d38d4fa12",
+        "spring-boot": "18cecd2e612eabba3f31b06fbd5384441fae10f7abe2335a35b1ad5d9af8f5fd",
+        "statamic": "28b146c412815fd3d8ec82f62593aca4ac30dd463edcd65c2d29428ca73a35cf",
+        "static-site": "52a779d31c299aae157fb9d4bbfbd122fe7a5822e42cbeedf4679123a6514323",
+        "storybook": "d53887e6e21e09c3a047b0cbc33deb6e94dbb08715fcc43b393d3be31a49d1fa",
+        "strapi": "35dbee2d4c710a98fbcc914b12c33b0229e3c1d71b1e18cf3e352838b4e1ae65",
+        "streamlit": "0c7a517921fac894edb9686aac0c10fecc8536f90549c90d676be15053bd42f6",
+        "sveltekit": "fbc596cb744b7c070b7d2cc8087936519bc6f23d5a932bf980f30b4d30e6a209",
+        "symfony": "8b830ecf6335186c2099eb4042319a0a940d6310ff173fdc0c8f092cc3abc203",
+        "tanstack-start": "fe680c4e14cdf949eb89e384404350dabd4bc7add4d3bdb479ad248db6b464f5",
+        "vapor": "1a270c77367f81c274258e2a6bdce8a10876b1b6f98eabbfbe0300a43017523e",
+        "vite-spa": "5b707690330d8a80b4b8c5e8a09419d597dea3468a78eb4e93fc287f37495b0e",
+        "vitepress": "2fdcf108b24df3179633a1a619aa99b88e39a9536dc4813fd95b230765ee43d9",
+        "compose-file": "f1e500ef8aee745b0fefb5fb220480fde619ab8fa83664b3d78f6fa848372ab3",
+        "custom-dockerfile": "bc13c8cec1334610539812d785735a9fa14a07eb88e76d7b1b762000ba699cf8",
+        "zola": "a0e960c2655ccff167e4c876369815a77375443c9163e7f298a33edaf59cb8b7",
+        "discord-js": "260a515aa924f772c3d59a9f4e4b839aadd2095ff6a0c73e47d8856a4b4f0e42",
+        "discord-py": "1b12f527b026cbfeb1e89920f48f547718330bcedf329de9c68fdf7634085159",
+        "aerospike": "cc6b91fc997c78e63e26699dd3d6d03b323c95c15ae74108c371432b527e4d8b",
+        "cassandra": "0386e31d2fe7307197f24a0f64fb540ebeeb3039b3732a05db0921161e2fe2cb",
+        "ignite": "ede44008bf666649cc6d57e3790d7ddca83ee43f72a00b197069b6dd4cbaa5ac",
+        "kvrocks": "964a0f4705b82ac2ff90f3fc106b8d99a92bc6968d627e8cf779966729279cf6",
+        "arangodb": "847a15d5ae4b0bcd00e45ecd02499dc6932d8c3d4573340915cb93f405b2a0d8",
+        "chroma": "722f1d26788d8e3a5cdd284d99e06ef40cb4a565a54d849aee0c064562ef5661",
+        "clickhouse": "74a40ec51afb03b27bd39f019d9a1ed3847dced395e86b1e9c99ed11b6d40230",
+        "cockroachdb": "67e1ea8c6ffb225b535694dc3c1f311f0cef9d708dc3cfebc6554f974daa089b",
+        "couchdb": "c43a4a8b74fac18db611263600fdcff0d44ca64add1a04b58e6baebaec266b46",
+        "couchbase": "5f3b19e3e9a101c365a079bfb4f9638003b279f5adefbbb672bfa7794e0ac2ee",
+        "cratedb": "aae65f0412691f058e2120c9a2be02ed82138b5847c7d22e123e55dfc9744bd7",
+        "dgraph": "5a616e4147be5231c55bb5076696bfa3837ed8ed07aea1933eb7dd184a53b342",
+        "dragonfly": "3979658a62aeeb0f5af0c577a461be79ca4202c86835fc6d08f700e550e99965",
+        "ferretdb": "f24da588afafcaff51ab04f42b2d8dc0bb1659648b57b8bf4d7fc0ddb265851c",
+        "firebird": "402bc0144292a93948a28b7d620397c797008902af3e64588d8addd1b758cee0",
+        "garnet": "8b5eca17b6a78f7c3dec687722510377035e07d548f16a49855ae415f0d648ed",
+        "gel": "adcb12c2b40a5327641fccd8c24fec3c3a49c6ef05dc831891ebbf2735860190",
+        "greptimedb": "1c4b4acc47a44ddd822cabc126d326ecb4c86970fef61c922b761183d26781f1",
+        "hazelcast": "9507ae3b35782c57700037d6cbb9cf4407f029f0fc19e6cc25d0e7af7fcb220e",
+        "influxdb": "4634edd6136851968b95471c0a069866e979a843aba0242e593b62d8b4750d67",
+        "janusgraph": "4fdc1a12376b1ee3b2f5f0c309f57d3374a9024489e97b4482b47bbc8a950363",
+        "keydb": "14e323410b9e3f8d9073e512a67955d476fd98d542c7f0a0d1fe2127a30bf16a",
+        "eventstoredb": "d67ee6a99c8e0ab93ee3110a5a96d96f8866b16b97f57839e54803798647ce82",
+        "mariadb": "37ca2393ff85102ce53ddf076667900f3c742b5285fe73ff716bf36f771f32fe",
+        "memcached": "cfc6bba3f37c61c8297184e82b7b1884dffaf0f071751d339a869cb7a1869a9d",
+        "memgraph": "1a5330ee70584affd9768aa4f4716ebaa7b51e81976bedc279e4d8b27329d1fb",
+        "sql-server": "46f957aaf78ad6740c91ee333df72dde0782dd345a9c34d4c9f4523f9f21e7b5",
+        "milvus": "6f4e2e0414b243b3e15ca1f8fa5552c288871c79d598b096a95e0fa5d593c30f",
+        "mongodb": "0891636b5ccb748181b96d70753303136ad0d753b70ff465d53f4ee94204bef2",
+        "mysql": "78c5f018683ddb7c99ab815e7d1203c4564a912b01ed56b5b9e02688374e052f",
+        "neo4j": "8dd0b081f890c866afbd9cdab89d9f8a62294f2fadb4731b9b956e5c5493d9fb",
+        "oracle-free": "f246fd8b2142f0247a962ac3224ba19fdff72e60d602f7395b2e1f6e3df15e33",
+        "orientdb": "57c7920e85a67e36a41d8aef55d1fd6cd295bf4b2064a489ef281a684dfd589d",
+        "percona-server": "a0633808a1168b5ef7e4706596818cc6f223e435c1d27e6063ada94f5f25a1d7",
+        "pocketbase": "8baff005d376b663094cb3d00db9c8abfeb2c93076ea72e5bd4a2dba05126544",
+        "postgis": "966c3a9a788b9797724aa43b1c7de4c7b54c5a3d393ba9039c7cba45369ff6db",
+        "postgres": "330282f99a1bed7b6124716387cddbb818e83652438e0704e35a3104285e5c11",
+        "qdrant": "e0c027975f7172779f8d1eafce7aed5ee99153471790aa0a8841cdde09852ae1",
+        "questdb": "8a0dbd08ea58f8005aaac1998e9879255929eddd3ece3b318a4067fc8dbd91e6",
+        "ravendb": "6307c29defb5dabb1eeb08f201f1f9568cb3a3991b9606db5b7851ece3587260",
+        "redis": "25ea8414fb1f6feec57fb99335809bc65d6feb150e1fc24b4e0529f8068291b4",
+        "redis-stack": "52afcaf58cfa51cf3dc5b720945279930b7fa81e4051aaed5ae2891ee539c563",
+        "rethinkdb": "8d3593e05d70b4d6574ff97a7065e319a34e4067c748a8ea58f271deab20632f",
+        "scylladb": "1900818477845e2ae95295b7224c4de072d8e5dbf2c7a4cdb14ce50f1da664a1",
+        "starrocks": "b5c1702ab5219ca67d9cc1783c208d6415539d38d1ae5e15d5bf38b898ba76c6",
+        "surrealdb": "d439d3eb779dd9accfe280bab87fbc60db0f4b5736bdfcd38a7c0fe8f20858c4",
+        "tdengine": "ecb7aeb0c5ae4c88fcfdaa51e717c72a093bba5dfec050ff731f885686499644",
+        "tarantool": "e4053817e5de2b0d21cdca60c9a5651eb0b1738dda764349637aba36b4ddd3ab",
+        "timescaledb": "e255428fac88e00e321369c83dbdaddc5c962078e3de9f19243ce2c432b177f6",
+        "typedb": "fd485b0f62684a266e42624f33da92c1e5cf4b86b702193c762c16cae8964f8c",
+        "valkey": "8f7c1722112b2e9b1815216bbe98c351434ea1469f9ac2c3b8f197860f52f853",
+        "victorialogs": "18cb0f3adda68fd70388c3e6258fa9e2998d7b9463775292dc550f90542ac203",
+        "victoriametrics": "1d865531423fc9a16a1050c662cae225fbf4f0d152e088d63d6116dfd4d633d8",
+        "weaviate": "f82572a387e000cd25d7da25b33bbf35d7490630c4da01a7e890ccc782f04647",
+        "yugabytedb": "842fb5c781fdbd39e17e686a7e3fffc3dfb3790ae326668990d7991b17d8df86",
+        "etcd": "7fcbc20c89747d77bd7d3e9799a8506b2a41338118895c899a3f337800db22f2",
+        "immudb": "fe2304663278ebd2ca3b4fb17a1284e220aae9160139bebc731f4e1b634e1d97",
+        "libsql": "6b8d537336bfbefd22f8a5dde6ae263d0b9c1f230f24eeccbfdb643cff9dae0a",
+        "pgvector": "d8cd25dd825c5d2ebf2e468c9d25272a374d803e568cbe884a631f4a2d100e9f",
+        "rqlite": "c0d327e09e65f904b9810815cffe8888790249af3ec78c436687584d63b441ba",
+        "activemq-artemis": "606e1859988a72bb7f2d0b1ed4d42f422b480172e4380021a480162894607616",
+        "activepieces": "2f385624d5fa49b2e0664b103455ab8257808c156ee76288bc7ce5e3df18d107",
+        "adminer": "bf528d818d29e3693d9e18a524992b1d5d16c208d8c52ee1bf84bd32af9be1e1",
+        "alertmanager": "c75f3917c3c81aeac601238b5045635d256b75b66eb48893f853c372957c7170",
+        "kafka": "f96eb7782a782219740b8d59ad7a80a870a885defeef132412977928a30a82a4",
+        "pulsar": "03072a6d8e998762878830eb3aef1b5af0c22745cb5c4bb22c9913597dd8b0d0",
+        "solr": "2b5bac4c1855e96fc900cd0e9d84731ff648ae011412400b335512f8036610a1",
+        "tika": "e5fdfd1a8b2dfe9759b4a65d8dff6948533eddbad5127f800d9aef63c21943c6",
+        "authelia": "37648704842b307d9744ba4dab2f96931dca96da88317c522051eb35e8d95e92",
+        "automatisch": "4a701e1087e9a463526aaa697c4aa464addcf1ea86ad08cd24ebae5a152aeecd",
+        "browserless": "7e915bf4a6133baca3f349336a709805ec905509986582820df667c4cec302c1",
+        "casdoor": "1f52d2c16cf67f9188b0b7e94dd854eb6d370787ff90094dbeb6f832b83e3b86",
+        "centrifugo": "db682250452f65204157a5c1cd63605179b5c9961499fec676abb6602d9e6443",
+        "chartdb": "89e793b3f8644b795ee619d3f7d667795ce0bc846957735d194f5fe9dd4de53a",
+        "cloudbeaver": "99a837640a7419f8b6ae8e5343cec1ab0695edbb3583188adf1bb326746f6938",
+        "coder": "0b3e8d999416677a53129a0efebdfa23a3f8704f4c2ad316a99936a27b31047b",
+        "consul": "26e7ea2ff663993ae168a32f536ceb522cb59076620f11456f0610f1bfcb66d3",
+        "cyberchef": "8906ee9f0b335cb0bd87a890e6821cbed8d1a542aa674e82dda9ba718b354f79",
+        "dbgate": "dcf6197c289d5646c6fbe4b42de2bd81cc45bd2e9975106d809fcdc646186180",
+        "docker-registry": "252621c717bcf614d6733a2f400e1ab7ccdf1a02da42ad753ab944c58e879042",
+        "dozzle": "750a8b1926cf6e2e672dcfe40fd58837c84c1274bc27c352a4b072dc64ddbec8",
+        "emqx": "265e75e535e65607e22b7d8d047163586e8f154ecccb13535962c9f61b8daded",
+        "elasticsearch": "94d2e3cdb2e8e0cf21cdc1e8b240f0c4115cdfaebaf5c6c959e936fa20e05245",
+        "flagsmith": "ef19cb0d41c3c5c19acfde356ce64c6fa0ef555a7b0c8d6ebc6e0b9a7d3a29e6",
+        "flowise": "27b7f8fdb354e86f51f47992bb0ae466be00bc16f4b774f27167f46cf16fe0d1",
+        "forgejo": "1d8aedf7fe29c5928f2630717d8bab2d2dd1e8ee77a6bbf0f5b71ecfd241353b",
+        "garage": "1281d27e7d4c1a84cf47fb74bdfe27025ca9b873cd594ff9a8b0d4cfab90d254",
+        "gitlab": "2610dd08e3f0abec8052801e8de3bcfbed167cabecb60077282b395421361092",
+        "glitchtip": "a455d2a669ea467af982d65504cd7def7d1383e93e0ce4ef4b14265cc72542d8",
+        "gogs": "360e4129e9d5731bd9514644add47a8ab5fe671f13bb85a0a9056b92dc4e6a39",
+        "gotenberg": "8255ec1930c489f3924ac9e3eb26948154b14c49f1dca64f2dee59a077624808",
+        "loki": "c7fe56d6673ee83dc9a37036f7c4a440fed6bd0c26a2c4a89fb7f1a9b5fd46b6",
+        "tempo": "0a86fbf7b82396fc0c8b0a6d82192c621e56c45e4307efdaf3fdecba022bee01",
+        "growthbook": "59e898603a23bf5aea95edb037bdbc125418e64b17ed939dc3f12e00a05a0846",
+        "hasura": "63473f7adf9d095cd0113ebc9b87d39f349e1953e9c04ca0748f9053f05a038a",
+        "hoppscotch": "abace4e9565e6f42725badc55e99bf60d1982d25930fea9a4f0acf97d72c37cc",
+        "huginn": "a66415174fc4be89c3c8547e3be3ea023b0e2da0994d7edbce90bd0944e78d1c",
+        "it-tools": "2e713d23baeb7a1b43b87c512de9f5f22960d35fca350d162ef6aba3e80530b8",
+        "infisical": "dee7a0bb21069c806fcdad3a9b081de55597a1f199efdb34df551be77be13f2e",
+        "jaeger": "3547efc33a2c78cf18f94863edb18ec32cbf3319e23fa378a91f295f39213a1a",
+        "jenkins": "d9c60ddc11372ad7f1031b2b5daa22e997c65e3da13161f246812897f536c2e6",
+        "jupyterlab": "eb6f03525c95ff8021276430659c781b76b61612d0d3ba576ea23d0045571179",
+        "kafka-ui": "6ac5f80d5dedee06e294cf021d4b38533b954d1703092b0b8334611eed595f39",
+        "kestra": "85e675c2225c49ac03c7237d077a9586d0cc25a79005856f0158206de531aadc",
+        "keycloak": "3853ca416bf6efd31ac32be8c428eede582c0e4e25373831fcaf9354910d8140",
+        "lldap": "670332af18644e852a4d4cc0e942a874292d57936b7c87a00aa94f9c7b714c03",
+        "langflow": "de59650006af625b875417307b9507ec72d1342425ae66770f3b70867057babc",
+        "langfuse": "2716c3f4590d4914acddb5f8a60d653c4b96069620a8e6fdcf8a57a525f33bf2",
+        "litellm": "e34c83acf9f2a9857e580cea78350252509c2b4016615405af7689edf72bbf33",
+        "localai": "ba6d6938e61f61a59b3cb940c3921d88745585033e472548da65a31d049acb5d",
+        "logto": "8539329725f06c9c5191c0625c17fcbe143bba856eb9132d21bb08e7e5977df0",
+        "mailpit": "70161e24cfb95f1650ab3115d009708c647694cee25614ba4e1c90f9d6f7b8e9",
+        "manticore": "f54987d8bc4c415cd97f51b20fe0662f776ee0e924b76599080a27d8c014f1a0",
+        "meilisearch": "997f859cc3e4dbcc731a1b16cfe5ca9f17a9db07a2c36647e5561a97a6198d29",
+        "minio": "75de7c0564ec86c96f3a1fed19ebd2eb628bd9ecc7f84896427a3eba51da5e3e",
+        "mosquitto": "2b37e978e2cc1ea153c434bf215790ab9b3dd85602323e7cd8ac582cf5cf5d26",
+        "nats": "9753ff092efa8d68f922dddc08007fa498e1bf7721d17692af8efb84eefea59c",
+        "nsq": "5b8991daec6144292e1c2d35382774e15a0be3ce6714cfb4ce996ba6b94845e4",
+        "node-red": "6125117846188fa9dc395c623a5bc8cf6e428b75a9af3a9f79b6cff91e7c1a0f",
+        "ollama": "f2cc727761b37605494f1ec5d2690d74a6e2a0f6663d03ee6a162a69301b7b1b",
+        "onedev": "41a02126871119fa1db92e545b4c18d4d42cde8f9b97df07b4241647ca59cb50",
+        "openbao": "b9f54b7a0f78639a67a4c9445f2645f92ad7b67a93d98273205c0b3434cf750e",
+        "openobserve": "faa6509bf264d9cfbd0de546f9f919dd2be0d2e3a3133aeb2ed31c9b06ca4b09",
+        "opensearch": "fabdaf2ed951af6d9b31684a196e9ce7c50c81ec528c2c278d3b47a3710e88d3",
+        "opensearch-dashboards": "f1333acce9354987a8e4e73411692400ff1eb624f075862aa78d59b21ea32fea",
+        "otel-collector": "5b92bba5e9a11929438bdb923d91311c043fa8a11b2745621d85cf7e6911e049",
+        "openvscode-server": "94861830d78b63dc9dd6ea9f6c92715c8f10956325638a80496dc125610bc304",
+        "pgbouncer": "53fcc2c33c81fe68cf42a8f295189e0c8b3e8e12ea2ebff7b6a203c53d6cb7e2",
+        "pocket-id": "5428fd4439e4aced333d3d14afadfc6c660a773a622c4ae66d30ea6c28b16d6f",
+        "portainer": "933c9e9a4b9976b0ac4d66616052c88ac9f70541caf140074c90b87d9718d43e",
+        "postgrest": "bfca4516adb817e4896da6645cb4582fdf6752ab448320931399d30aaa78ceb0",
+        "prefect": "064853b141b8fea972de5086d09003d3dfefc2f6b9b0dd077a4eb6b3d762c694",
+        "prometheus": "f71c40a3eea57819553b034fdd6fe497e975df44b20c7b72b935d1895bb7bf52",
+        "pushgateway": "3b37ba379e0afb42e4f47b840ead14effe6b7bebb94cd8a0b066617bbb7514fa",
+        "quickwit": "408d4827ca66252d524330f8605638504f02548f4db4b94dd998292730ebea66",
+        "rstudio": "614cd1358bf03d7522400cc0b72ae8430f604167a3b647f6d95b7b330f4097a7",
+        "rabbitmq": "4ad713661b8a692b53b4372bb3b9cdeef67a8a208ebdb13bc6264f918f48e1cb",
+        "redisinsight": "d7b45ec744f161928cc3ce4b7db3211584a5834f7bd165c436a02eb7ba87759d",
+        "redpanda": "bedf929c809eddbd915206ef120faef18c23c113f7ab7cb817ebca4da50deabd",
+        "sqlpad": "061633100129f0d39d426c60f73b8f6e555311d3804f390f159c111d96772f2e",
+        "seaweedfs": "3ad2f4b58bd63618b2f0da9d6e5074315c31c902d28299c285f51126d59094b0",
+        "selenium": "450ee1d1627a6cf9e3839da1de002049b545fea1a5cd763bec780dc1c5356472",
+        "soketi": "3b93b0d297124eeab657fb386a7f7e0deeb8730694ad4aa1810efc6360f19726",
+        "sonarqube": "5b040c0668336d27d0a2d1f6c1b5301d34520f3f41272611593d70731df7e68d",
+        "nexus": "fccc63513a08f03b035dc80fb7fc1eeda930db88771b19888482e97c12ce3655",
+        "sonic": "e24cb975e16a640a9f73600f146cc68c4c21d60fec629e70be1ec5153eb036f6",
+        "swagger-ui": "7014c91023008b5f88297b510e20b22a7a7909a2df713c620e43738caa8c90b0",
+        "temporal": "3a8bf3a7ee6ab67ab287ff045f9bc346c38166c50f12c14b39300634b1fc2440",
+        "typesense": "fb3b2cda54b15ce9a54d931a19fa5030dcd1283e9be2f7a583b38d399be60e98",
+        "unleash": "8a4d0b1d2a4c3c29601cef26291369ce2705409ecd4e76e771a0c57b8e213876",
+        "vault": "b18631b01c7b940b3ee4f95b39822e5492b94d4a3ca9f2500da8479665f0d682",
+        "verdaccio": "8966286a0e25f6fc6ef78b0ab5d978d7512ef2da56df8286c7f09ed7226435a9",
+        "windmill": "7d41f2d7a1353e0488e11c22382f5a62b7dd684d02fb3d552d253ce3312ebc58",
+        "woodpecker": "a44a6536ae2611682a61f566a16b72a34d34dda1c30fa0790a75d3a0f5709dba",
+        "zincsearch": "90930a147ebb75def8526f2820c2ed4c801c1c2919c1bcaf473023c87d2bea54",
+        "zipkin": "dc81ef30ac3253ec6468ebcd79f61a113095d54f974fad4d6f5e5a9aab3c016e",
+        "zitadel": "d731d1e2d8c9fdcfcac06938b8adf828a6a809bd19903bade07494105cd9b227",
+        "authentik": "da112abc0fe35b6b42293eb5ea12cae1632edffe54c848312a5d101b4a4d7fbc",
+        "code-server": "992b7020a1eeead2024afaf84bca574aa0257cc9b73a6b1d38799d849ba428a9",
+        "drawdb": "6ddf7f906b8a85bb032496d019f414891af5916d34a322d27a666b6e154252cf",
+        "httpbin": "59ae13804df46e535e40390db5d7df7ac48484ea42b1dec5649ca3a58038622d",
+        "imgproxy": "87c7a1e61598068becc8d831c3ad2e0f220ab8cd74c4178f73140e125fa09ebc",
+        "mongo-express": "66c2ef8363faa27a7cd5d68664bad8772b6a8da2b5116aa2394c493347673a19",
+        "pgadmin": "a1c90a931df22236b6fb2c9eb36cf3626e90baaf4021906123a526f980b0051c",
+        "pgweb": "0c58b204173301ed9f98f77b4e52198552c71f57a48eea1bfa0290d4b00abecc",
+        "phpmyadmin": "c3a59182f717bf4136219d312c3a94a998619c3fa2cff9c9ed96f6135a2e53c2",
+        "2fauth": "a29f42a93b4ae0197812dc2a8440dba554f39da4f39970a880ef501838a4fb04",
+        "actual-budget": "78491fdfc524ab4e79a8df421a2004d114f5bbf31f6f72c90c4c0996e52b0388",
+        "ampache": "09fe1ba1776dedc91f0285af165297b9d38f6f63cccf043264e2acec287c0c7d",
+        "anythingllm": "a9e60443b28c4e294d1006e79a512a8d4701638c17ceda842291c75d2d6bfb37",
+        "apprise": "c372e5cbe0f6f169be595919c3a4883637b190d5c73689a62fa298030a4814fb",
+        "appsmith": "497e49faebe2f2fc613d1b8c4a3e34cb97bcb37040df1f02750edc26eecb6ac6",
+        "appwrite": "9604f1c99facd069d445edc4fb893f922cc7fbba965d7f51fa0dbc8e2c02fba5",
+        "archivebox": "f4bd64de3d2cd82d4a9bfd72b945182a063ae74243ec29a06f20b9e4e2a6dc5c",
+        "audiobookshelf": "38d9cb39c05cba8e30785ab4cda35b4a31a169c2683581970c2b9e5db9e5bb91",
+        "baikal": "f2e5a8ee0044fb6198443122defd9b18da9c1fd0cac07d6d9c151102753c9b20",
+        "baserow": "3609fd4b5e4e4a2eb88f3a1e3393874788990c87bd52c7a6e7c69629be6ead22",
+        "bazarr": "ac2ecb33115a2dc97860f59afb3304f5c0fdee4ca9f69aca1df05a145289ba78",
+        "bookstack": "846ea892fecda201bd4329b9e312a936b78c42b32cc99408a678bdc7b77597ec",
+        "budibase": "c1f21ce2cc476933f0c9b27c90231b12680ce569d78f8a4854984c56f65ea367",
+        "calibre-web": "4ddb037c6f5dca321207f128c5de0388470d4ec1fe7f50852bd504ef2b9b7c23",
+        "chatwoot": "17c7f3f35b970364a6f1607c23b12d9cfee2624fb2b26e24fc9e6fee678fd5d7",
+        "coding-agent": "d188871428bc3142fe547e71eb0fae3e771333b00e903f306b3504bfd28b377a",
+        "collabora": "2a06a1b0d0cf92bcfdbd461be9d6f0b1c2091c0831183d9c0fb6fcdce3181c56",
+        "commafeed": "e77012bd837163120d7441d5c199362d91bb2ba8f089981c48e5e5aba2550875",
+        "continuwuity": "94ab2858702d3706b750a7cb99eb96700d003ac6e46db2022eda29b37f79337e",
+        "dashy": "6aa752183cbd7879f44f584a101b60132dcff819aae27bb69ffe7a92669f3816",
+        "deluge": "62f0297a125940cdf6f260163cb2d065b8a93c8ea42ec4a16dc8a191b300c4f2",
+        "directus": "f134fd68213fd059f67350dbce439f07956f27c613aa5f420518eea778927880",
+        "docmost": "a9383968b519735fd4170037d26b3c2966abc074ab51f6428e4b8cee99818d04",
+        "docuseal": "be0625ce47aa071863a1e2ecdd78e2bd8c260bc58f06204a40decedb21e7b3d2",
+        "dokuwiki": "e67073ebabcfd5b8fd100b340431b61d042cfb024a6a0423bbf906cce5e536d8",
+        "dolibarr": "e6cd11318795852cfc73a3eb5a0bea4e68c9f71ad83ae3ed4d8df51e1e6f6c70",
+        "drupal": "2e5a3068577391bcbde6e4ca4f137375d50ca81103e24e2390207c376ab2c0c6",
+        "esphome": "b11c4f49b8f4ded86c8a30bdb67b1a6f8b48b83e5cf2f69c04bae112ca0f1d74",
+        "easy-appointments": "a9661a5e71daa4193973e4efd7cee9986f5f02dfcfb20d497064157ce23f3eda",
+        "element": "56ff5f2b666d23cbec7f57495f3b6c6ae69c10b04e7ce8091cda6015728732dc",
+        "emby": "0f9ddc2915d1f93d9ce4573977bf78e38942243cb757f0f724bab74b5db54e60",
+        "espocrm": "fd8a47f9325d413ea66b378fc18293c22b9e56c877284a6703064ada4b01b1f5",
+        "etherpad": "e766eba70a1639995177a70e6901f94fb6ea0a332147be099501ddc2e763d0e9",
+        "excalidraw": "a13fecb352a1dddbf91fbb1a0def8d5ef478819ce1fb103b1d837cd97df495b1",
+        "filebrowser": "6ff5fffd78e175e2715a4cb0eabd328f91ac4f69f33bdb48db12e468c3848ed9",
+        "firefly-iii": "c79f3098252035893cf9d166145ad73f77b721240f5b4957299d7cf31e408ca0",
+        "firefox": "8825e0fed8a3ba1f6594d33d32a29db6d6e91126e2a102d91fbdad6757105c33",
+        "flame": "2ab36d87a497312b3bb4c7409e68c50c7ce798bd1ebc2bda064047290ad37324",
+        "freshrss": "2d1c8909672fb37913b882b97957b64ec38bba4af578f9e54b5c9e06c0b5a9ba",
+        "ghost": "15db91bdfab14b35090eb13c25741629c7cccb6fbe3b0b1cfdccd6f18698e38b",
+        "ghostfolio": "07be255aaf009b4be0033a5980276a3462eb11b240d02926c8722c2841e0aaf5",
+        "gitea": "b373b4decdab5c1eb9e253855e8b1f0eebb67ab480a7a98902c74dbb350daf98",
+        "glance": "41b1a9a06da22e209cb914899f837a2d03162cb00caabf339cf191d45bade9d0",
+        "gotosocial": "842be15e705cad0066a5cb5ba859b00bd8aca79f748c48cfcafb8266ee3d8920",
+        "goatcounter": "247e4ce2a21af62613055e720a26a690fa039e429d7b8973a16418303d6a4694",
+        "gotify": "b41b4889c609bde30ea25285233b4ebed10311b76c4c0d5d232609cd55132eb4",
+        "grafana": "5118154f40d21826f99684b4573fc54f0a4af80d61a0b32b6aa9c406eff59c5c",
+        "grav": "b947f1442449763ca998d23096590d4ad35c66215eaf9f89011187b9026f6011",
+        "grist": "533b52b9828de8ac8f2b0200777a92fbe2783fd87c7b2063d1691e4467ed81d8",
+        "grocy": "596d6f504209ec149919f02045287b98130b3afc52758f26407b6aba010cab79",
+        "hedgedoc": "8c0ab6535dcbb420fea1a2b9c79c3c7877072b9a78f3a80ffa7110d08da724b6",
+        "heimdall": "06fae6a6be51718276f0436b58b7e36293d290917e1d18d68e2b2e550eaa2d28",
+        "homarr": "2d56aba1b5ea19f2745dc7b2fef1cb4e9428b1fce81e453525ced6cd4d5d5410",
+        "home-assistant": "f14a554d6ff448f428e2747ddf916351c40032b8790c3698fe52393bd22b1576",
+        "homebox": "88516d40ff8a9b0ca8154510cc24a0ad50d1567572114ec65e44e88babeb31d8",
+        "homebridge": "947244f43190e5b308514c2f0f979e7c8bced47be805885e4f90d106477e883e",
+        "homepage": "bdf33e9279b33eb17cf0d0efa80f6cffbbd645f952696e9d4d044d98921e1e02",
+        "immich": "f6315da67ab077d5f71ce305e4457941b308e0f8684732a2feed632f3d571423",
+        "invoice-ninja": "546b64d247c078dfd3d8c598e02062daca06b7935526bd3d2e484d00076dc688",
+        "jellyfin": "5620ac265d99fc1530714596fdcd5a2854f694df4ef913d82760a84aea50d24c",
+        "jellyseerr": "d287bee440b9d2a13afbd60d08df74f9782281d8f9fadced0200dbcdf128addd",
+        "joomla": "f372bad9ac8805b1b4d202ef956c8a99fd068ce04a5e21e44f2c39f1c815e470",
+        "joplin": "91608c3a15388c7ff240a4b232290dbbf1a79391b8d926d2404894a4cb233182",
+        "kanboard": "9c6cd63c33a1a50dd7007285659a593162624252726c37251f45b079a38baa6b",
+        "karakeep": "c7a8e83a317fbc6f21889f13b3a7a78e4cc6f9c5f1acca2402c56bd5ea2e396c",
+        "kavita": "362a3fe1af8724a9b242ee621c02ade70f52f9e721ae74dfe83c9a170dba319f",
+        "kimai": "d6b19e1e1d61cc1b70324d485ac84b95a7d27b53f7a40dee6982ee2e26873811",
+        "kitchenowl": "7308523c1b623460bbbb954f529abb4856f6d40bb6d45c07301153f29e97980c",
+        "komga": "ff5ca44dc0342c5e8c35fcc890b4cb1c5b8e572de0cfef0515651c9d9bb6a11a",
+        "kroki": "5da7bc4f50b6f5fcdaf1bc2c2988fe1d276e20a9dda5a04bdd26d414ce02f3a7",
+        "kutt": "299fc6381fa3fc131bed21f7e29060cfc86349a930b5720569a1f382e712cd63",
+        "leantime": "e6f100d44ca4123f57ebf1bfe0e68ed9316eb247fa4428f18aa2a695f9e0e88f",
+        "librechat": "1b0c6dfa502359f717fe0dddd73c03d9817e5ff8596b0b92737385522c02798d",
+        "librespeed": "a713f72a3a3e1f5b57b177bb4c50ff94d6d076e734672ed6ee2aea8fefd43385",
+        "libretranslate": "8d3391e7c76fbbae87f763236fff2add5277e8e5eabc2b98fb3b16e5be37e32e",
+        "lidarr": "9685b4b85f620e38b647af5b1b989b3862e6d795dc5211b0f771599b73f1043b",
+        "limesurvey": "238aad5f00bb1690eba4e437e678e57b7c6cd710f80667063795491bbb57851b",
+        "linkwarden": "f63d974ffba4eed93bad5a08b942cc233cd12c477ea1384e74d3f99004874c5f",
+        "lobe-chat": "b993de41a6ea31cbd8af2080b19f6d98d9958625728d44eca5d71911634c7143",
+        "lychee": "9307ee6cf6d962284594e99c6fbd8c416b50682c76fc4ab81e9f264a8d8d1723",
+        "matomo": "c7b8b23acec0e80d866c755f93abd24c244ce7595f200388b213432e3b5928d3",
+        "synapse": "e46a58ab698c851360e7e5c8a02a259b3bde91f51da4e5f61c5ea3da2f80d94a",
+        "mattermost": "bc943fc3c7770af738527983c39c7ce03e27f64791a08d37055ee2bf03c3f489",
+        "mautic": "547f1d82ad9d6e05c34d0fa5c6f3ca15fa51cf6f58ebe13eef86a87944de96fe",
+        "metube": "04d86c2dde9c9eabf14244776caf38dbea3fc49286303ab31b424051949a12e7",
+        "mealie": "49c15b9608bc6cc3e225ee3c29035a2af2256635bc61099873bfb601487da2d5",
+        "mediawiki": "8157d377bd3db850ebb749685f8a3b67425795e87b25fca45d236b4c5ed724c4",
+        "memos": "53ea59e4252fd16cfef2aaf6dc109ab1f596386b9e8ad1f0bd9ee8dc3237f42d",
+        "metabase": "39033b24cbbc2120239cf72f21a730d702cfa0e65b1bf8130448dc4b8500b27c",
+        "microbin": "1ed62738f353be5f30bc076dfd8cfd8cb80feb13d4095638005bfe53cb4d5286",
+        "miniflux": "8d34a85c43533e93c11d0f8c45656a40a4fc026630429023d3d8cb5e4c927fb0",
+        "monica": "fdf43e35355d950ddb5ce2f51728caa6f429d57c22e75e11ac215b8e750e2a65",
+        "nzbget": "032e09732c6bb0df217d34d75f4ab5f6344c8e602524c6bcdd522a4183ec19ab",
+        "navidrome": "cbd5708a0a3812f0f5d334db648982f338e6a97c5f52d199281619ebe64bde0c",
+        "nextcloud": "fa78c448865dc23714b23dc3008903f115b9833726bcf2869c5e3e155ec6adcb",
+        "nocodb": "7c1fd173aa04eb2c11100f3e8f82b53a9e827662fc5a8695ccfbcd46719f425a",
+        "onlyoffice": "6534a942bf8046108bada0adfcbf6fd684da43a6e8573d3d5cefba867ef3154f",
+        "odoo": "5403760fb58b30f24790d55c218eca9ff0db5f544efa73e541020b1f62e199b7",
+        "open-webui": "177c43aea447370ab42e2123669d4b9ad1f19c36d33ba121f54be04af9059d5e",
+        "openproject": "53c17dc0d41d34302547301bdd2a2ed822530a7b697f2e1dce78634725dabe12",
+        "opengist": "a290138b35a5d732d550d1970336b665cbe664adc2bb5d4e32bfcca958b714d9",
+        "owncast": "869ffcc068cc2b33ee163404152862533b97a6418bb52636c6b1756251c195ad",
+        "pairdrop": "8ad01c24ccc20691374c273684dde305891c10c8e5c790f12a764668db0d018b",
+        "paperless-ngx": "2a09e1ddac397341067b92146011f0a1d5863e9fbadd703fe27f60da2c6c762c",
+        "passbolt": "2b7bcf4c85025036e573257ae0bdffc6fcda878257eb258569bcae972d6d49f4",
+        "peertube": "90b68325738201847367898d17f24727c0516941d6e71a699c491581ed022a86",
+        "penpot": "a2969103042d135051b878774b5c14fa65c4192a6bda1a2ef94c1fb6c37eafa2",
+        "photoprism": "f8ee281fb2a04b163de59a78372df46dbbde18e6903cdc2bf5eb355cb76b7462",
+        "pinchflat": "5ce5eff3cb890b56eb80db1428fbb354072cc0cd4b58c98c5db402b63644866c",
+        "piwigo": "c08a14a65c819b3a2b32faba32aa83d5298e13b3f06f0d2a5b9239718e008d13",
+        "planka": "86928f84543c60593f399de21f43a8df561fa3c3c3e19d4904dc32e1c782c232",
+        "plantuml": "81c0ea4997e0d2b8b3cf7e8cda2b6b291467767aada33777b656c79b87394aa2",
+        "plausible": "b323ae02819f9f1b67360f5795f57c8dc96ffa5109904758bb0fd0545f83af3f",
+        "plex": "934065d820051f646feef300fde5993140c4a3d40ef0288cd1bb1d868e7d9070",
+        "privatebin": "92bec2cb4021bd0792651e85c87b674bbb9d3745a7650cad8b9403005021b361",
+        "prowlarr": "debe758d894c51988d56253e8274ea6b530ac2d063672e98fc68426d949fead0",
+        "rss-bridge": "55225c5a38cb9fd1c300a196aa2ca80df049ba4b97752c0bde363a74c7d7ffc4",
+        "rsshub": "5a6edbb138de9449b932bc5045b92f10917ff8abb5f753e496735bdf0170df0a",
+        "radarr": "75f474d0c32ef00fb835cf030da05b1d6281bf0fb09fa0d9e79c4d4492bc030d",
+        "radicale": "1efb8d6e714b7d042564ab5ce3f216c85e72028fa2c16b8f1a98c1e6c7631b91",
+        "readeck": "3845066f4a7aeda5639e31ec2c649d6777c1ef0f9ccb5cc308f55b275829b18e",
+        "redmine": "573c56e7549ee823710b7b44ae8fcc472918dccb8a94e778ff937cccdcb388e4",
+        "rocketchat": "ee793635553a881c9bb8d75f6cc94f6a7b91c49eaab0c9856a337fd6ca2fc6a4",
+        "roundcube": "b89fca91cd76d06b8e9768fce98e55bfb707ef26a1d13a1bd77260ab8a3079a5",
+        "rustdesk": "61560a76590b7718271b3d076ccca50ad9f5d39d78f6e6d5d3d4b5a7f3461302",
+        "sabnzbd": "97fe7041e738f1e342c47d5efd61a1b0caf9f285b8dfe7c9a6914dd10913e957",
+        "sftpgo": "0c9391b2f0f4fdb708cf3b386b9a387e62697491321094dbf8d41c172465ddab",
+        "searxng": "913bfccbe82487e87f05684f16c47ee67f37889c746a734071b21f2cc6fd8941",
+        "send": "819c8a17e97b99a24c0124170c29a5407628f96cd9253ee647ce06e23d1832ea",
+        "shiori": "eadc00fc7a02de91e7f43483af8204588b610a60c8218db44e3aeefc12f5f1e4",
+        "shlink": "265ce0abc95b218c929632253e2a606b9ddbf7841a527f0f8642834b673fee6a",
+        "shynet": "bf68fd611746c3208434996fffbd31865da1eb2a1e19ee8218eec6a2e06b4230",
+        "siyuan": "0613c0a5df401e41133ce95d0796afa574df41ad9a10e7881f98f90cc8a8959a",
+        "silverbullet": "37a98d9f7bd428bc46a28c2420895aaccbc92567064c23f78d20af5e5980d043",
+        "snappymail": "e16792c3cb614979a4188b51f1ec8ad9831a23433f4c7c3025b140fd47fc1776",
+        "snipe-it": "7c0c203e7c823fd2932baef5cc96c77f964a644fb74ee457a55bc444c52c217f",
+        "sonarr": "8e7b47df9645878c391e42bab0e0eea6d4cfdc54393aa8ead1fbc85d03941e33",
+        "stalwart": "77e1ecec892d6826d621c66ee95d34159ef5da2687102c0350ae8f1a4db8eade",
+        "stirling-pdf": "91d866ee2214f68829b71a3f47e5c32c55d314a78a16456505d77480e7306364",
+        "supabase": "9cec2f334c79c09e418c6a0209720058858f4561d449d4150ebd248545b47da2",
+        "syncthing": "e11baa72f0276d9fce82ce55c3bbd5b9149020f34c55ba5ccccdc1da458a3bc1",
+        "tandoor": "92d11baaf960899eef7636689ef6a4b5c2ea511509006dc1ac0650985dbbea8d",
+        "tautulli": "aa2d5e0913acbcb3492108994d02197601b44cef4719d31a050fa8a328f45d03",
+        "teable": "49305123ee6e3578e8d833ee35c091fc5a6b6c5ef8427eb6e67a72f5550a296e",
+        "tooljet": "f8af5cd6506edd9556591e9b5b8e5bde7128e218411ee7f5fb3a87591315c1dc",
+        "transmission": "c73eff6f5ddc67b38bedcb53c0216654d060a52d0148c915e44968b241a9551c",
+        "trilium": "00b2e786cf9dd6be79f826d9715a5dd0ebbb3c317f620d98a902a9bf1bd8b20b",
+        "twenty": "d142e91f03501568e75ff1fcd80a7764c293ab3a4bb18ebe4413894badd37bb4",
+        "umami": "c20d0036128a6b6850571dcbc721de7ad6e8bfe23d7446940bad1023700da3a5",
+        "uptime-kuma": "4016da300a852e7f1ea15192821b17c0709c0d0a1078d70b694f9475d31d79d3",
+        "vaultwarden": "4b8a62da1b801755dbe0b0b0e36701a04c5c751c3b8fde20909f9f4687acb2d2",
+        "vikunja": "912b56d06eaed020dcc49680aa6a29b136154d9b23714e0bbc3f6e1e696d6ee6",
+        "wakapi": "8b2ff72a766eabc72ddfaf4f8185545ef6aca9d3d9c7af6372b3e2d46fbbe5ca",
+        "wallos": "e457a7d8ffdf173860df6dec38f99f8d7ada8611b420f91ff0e58721a8f1fe3b",
+        "wekan": "252263bbb741dd5424c97900eccd4025d18892df07c5d6556f314a9faaa2a0dd",
+        "webtop": "9416212d3239ec27500bef0caf92e1589887f99dcf113f829d48e3d335440a47",
+        "whoogle": "75929583df3ecb4517bc53c97219008cb1c7ba2a3ec2e9e046e9fb06d7d4848e",
+        "wikijs": "12b5f06211bd82ee263e2c67cefbdeca520841c281f2a5499961585466e1431a",
+        "wordpress": "9c7d2d4eee89510d95f0aac146c55a926f631a8d25c971cf371478330546fbb3",
+        "xwiki": "6c8f84a4635e92e38d775b20cc66958d33fe8364c32a28c433a08ec942adacdc",
+        "yourls": "988dc89ba4355a1d46b2d170fc2a52f0568b87094b8b9a877f7534690d1b05eb",
+        "zipline": "e63c1c209d4fd8679a7367af9a521f171d09d236c1f5166a5964e0b24c576ed2",
+        "changedetection": "bf098efe8e8c28ed3b2936daea51f7c9f786b70e42f28a9763c491d5fa4f4041",
+        "drawio": "67e039e69367212edaf6998a6581de0c438bfee153a4b70d51a36a794a939b66",
+        "flatnotes": "83e88d8aaabd775006566a4f5d2d3f12ba2a1ffc2e60091709e9aa62e82f9946",
+        "linkding": "fce817cd60256bbb91009c099d822a0fc71a22ea1f11ba1e79c6a76eaf09b3eb",
+        "listmonk": "bb2e7a8619d04408239f53f13aa80f2a6f81f74a5246578cac8477eb4d725ecf",
+        "n8n": "146702968a44635bcc3bb9739806246e4240fcef7af67543abfe679812b1e73b",
+        "ntfy": "9204fc8ccfb74fbfdc2b986025e9d897eaf5d1ecbf8c500358b06e6054536667",
+        "ocis": "297d67fab16f98347916b16a1ef69c888b40c43af903aed6db03c2f2fa987e75",
+        "qbittorrent": "d9839c2c99dbc31b68ceba9887ff78928c08318029ab8bbc89b5141446bbba06",
+        "wallabag": "acf76d2b9fdb949602162e6932d4528f6ead99f23824e8a1e3ffca30415fe7ec",
+        "7-days-to-die": "ce907572547b2fd3168f45153ef29c42d7e231ff569dfae613b83e61fddb9bf0",
+        "ark-ascended": "e14b7a75a1181add88a9ab280e4df25afd7074f9110cf8bd493bee8e5cc09fbe",
+        "ark-survival-evolved": "94802dd7b5d6b028aedce18512bfd5e1e31b9b050f23892438a1d7bf23ea9331",
+        "arma-reforger": "b291874ae37e8827a7cc9194a60a625d848b8e1be6dd7b7e0d14f28a296249cf",
+        "calagopus": "f49277cb0eee5e5ad86ac829ea99feea795706b6b61995c24008b88c872b4172",
+        "core-keeper": "ddf52ed51ee420eb521f0ae5173ab04c2a51ff7eacdbbbf61f61b6dd9eac30c4",
+        "counter-strike-2": "b3d53869282754a9a3ff61eae7d450fad5298b1a4528b96e96df304a88303046",
+        "dont-starve-together": "7e290f0be6b5f27b8540131ac425c7c14da838cd678f87a9665e3482bea21b20",
+        "enshrouded": "16f0d62e64f546fd2db2cbdc2dd5c76979788ac38d08791e2889a3460798447e",
+        "factorio": "5e718a415bd4daaec208e93d93ba94aed0f7f0ba8fcd9666917da2357ac5694f",
+        "garrys-mod": "06b70100700be6b376672b1f7d4528f83ca4b21742018f8b9f27819c06adb362",
+        "luanti": "3896fc90d92105c947854803a880d816e95bf7ffc8f0f803c5866b9e9484de95",
+        "minecraft-bedrock": "7d68113248a457662565b307ea65e16d613f3c039ed32653a0db2ec9af7723ea",
+        "minecraft-curseforge": "ddf03797c20933adcaaeefa4fffd83fe12ce5e7772bc45cee47378cf75fafaea",
+        "minecraft-fabric": "ea85d5a7b76130c2f6fca783dc1878b9442460ba9e6e3fac3d225a3a36ba1a62",
+        "minecraft-forge": "98888a44e27fc1049b3c1fb514d566456d95c86a133a41c5832144ac773e4fa7",
+        "minecraft-java": "b3957562df469fbf112f217627f0aa516124ff180cdc44c115db49fde9416a5b",
+        "minecraft-modrinth": "db6fa12290a4911f72d01a1e96ad6b4b7599498bd17e6d7344930eeda0eede38",
+        "minecraft-neoforge": "d8daa1d978edf5e18351b04fe004e72778ec794900a821bebe01f91db896dc41",
+        "minecraft-paper": "47011c1058a918f7201e35bb4d3d13f743813b0317df3f03e2aad287e77ab2a6",
+        "minecraft-purpur": "489aff47b5d507c662fd049f396a369aabdd82d1a133ed0b263e23987f30d43b",
+        "mumble": "e97810d029f15ba15e03f70e0a20ef95a7d4c41b543b17636ec27ac74b0edab2",
+        "openttd": "158f54cfa4fabc0abf323509570c0e009419e288bccc35de1c918e769635f4de",
+        "palworld": "25475eebd9f67a4862640dca61e6ac94f1dbca7fefe1c2c3ef916f06a2959d63",
+        "pelican": "4692f15a7a9b42d2ef53b157354e4ec2e7668b949b7a3759b4ef8a927c743834",
+        "project-zomboid": "f258b9d185865f8a0b6d13a16b129b0b8598b973a232ae7d123ae0679878267a",
+        "pterodactyl": "d28baedfaddddf8e0ee926fec4399d33f5c6c47d200fa5bb387e957575b7c8a9",
+        "rust-game": "1603ffff940fc22a666b5fea5657141bdbbca7f33567ed6c6391823a37602d13",
+        "satisfactory": "99631b7b380cdc4b06530265a9b6eccc45f1ec10f85190ed8b5bc581b0e7f4b3",
+        "sons-of-the-forest": "37087833115111db2d7a4d00bc5e8d2ad9091b53275b7216fd6824d69fccc95b",
+        "team-fortress-2": "46f73677e8ee41e319a880ed9dbe2375a12de646e0bf08619904566e1d4886e2",
+        "teamspeak": "570c49229a10066a2a5ebffb7db152a633048869d3866f422b695088eb516d3e",
+        "terraria": "e5ab91a073102e40058cd4581359aacc8a72682901dc5475e81eea555a7a525c",
+        "v-rising": "f6aee1a694a685e296272fb286d595b27c7f3f776fb1152e89f39d3568600359",
+        "valheim": "8e96f9e776398c10b2c77a44f5fc2daabc204946631a0b5d5f0315f7bbbad55d",
+        "velocity": "9ec695c6c179b625cc87f0000926c7c0bc32322c493f131a79ae70cc68d2ac68",
+        "veloren": "2181fb9078869ec6ba08cd3bfcea8e7ef97998f35bc2c9d2d7a2074f5e6ce9d5",
+        "tmodloader": "3a844c02adb0b93e72e7f1e15ca50847450eb83da65c77e8a470d0a7062ce912"
+    }
+}

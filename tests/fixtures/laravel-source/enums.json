@@ -1,0 +1,59 @@
+{
+ "source": "Frozen from the Laravel app at b6a7e2bdbbb5a4b514dfa02f72ffbd1b8ef1591c by port/scripts/freeze-laravel-fixtures.mjs.",
+ "enums": {
+  "BillingInterval": {
+   "Monthly": "monthly",
+   "Annual": "annual"
+  },
+  "Currency": {
+   "GBP": "GBP",
+   "USD": "USD",
+   "EUR": "EUR"
+  },
+  "Feature": {
+   "StaffRoles": "staff_roles",
+   "CustomRoles": "custom_roles",
+   "Sso": "sso",
+   "Scim": "scim",
+   "CustomDomains": "custom_domains",
+   "OwnLogStorage": "own_log_storage",
+   "FleetStatusPage": "fleet_status_page",
+   "StatusPages": "status_pages",
+   "Automations": "automations"
+  },
+  "Limit": {
+   "Machines": "machines",
+   "McpCalls": "mcp_calls",
+   "LogRetentionDays": "log_retention_days",
+   "LogLinesPerDay": "log_lines_per_day",
+   "ActivityRetentionDays": "activity_retention_days",
+   "Monitors": "monitors",
+   "MinMonitorInterval": "min_monitor_interval",
+   "StatusSubscribers": "status_subscribers",
+   "ApiRequestsPerMinute": "api_requests_per_minute",
+   "AppCopies": "app_copies"
+  },
+  "MachineEnvironment": {
+   "Production": "production",
+   "Staging": "staging",
+   "Development": "development"
+  },
+  "Plan": {
+   "Essential": "starter",
+   "Pro": "pro",
+   "Business": "business"
+  },
+  "WorkspacePermission": {
+   "ManageBilling": "manage-billing",
+   "ManageSettings": "manage-settings",
+   "ManageMembers": "manage-members",
+   "ManageMachines": "manage-machines"
+  },
+  "WorkspaceRole": {
+   "Owner": "owner",
+   "Admin": "admin",
+   "Member": "member",
+   "Viewer": "viewer"
+  }
+ }
+}

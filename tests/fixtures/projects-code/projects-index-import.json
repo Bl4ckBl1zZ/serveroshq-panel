@@ -1,0 +1,23 @@
+{
+    "errors": [],
+    "importSetup": {
+        "machines": [
+            {
+                "id": 2,
+                "name": "db-1",
+                "dokploy": false
+            },
+            {
+                "id": 3,
+                "name": "stage-1",
+                "dokploy": false
+            },
+            {
+                "id": 1,
+                "name": "web-1",
+                "dokploy": false
+            }
+        ],
+        "imports": []
+    }
+}

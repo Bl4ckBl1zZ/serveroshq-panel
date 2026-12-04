@@ -1,0 +1,111 @@
+{
+    "mailables": [
+        {
+            "class": "App\\Mail\\StatusPageUpdate",
+            "file": "app/Mail/StatusPageUpdate.php:14",
+            "queued": false,
+            "views": [
+                "view:mail.brand",
+                "text:mail.brand-text"
+            ]
+        },
+        {
+            "class": "App\\Mail\\StatusSubscribeConfirm",
+            "file": "app/Mail/StatusSubscribeConfirm.php:13",
+            "queued": false,
+            "views": [
+                "view:mail.brand",
+                "text:mail.brand-text"
+            ]
+        },
+        {
+            "class": "App\\Mail\\TestEmail",
+            "file": "app/Mail/TestEmail.php:9",
+            "queued": false,
+            "views": null
+        }
+    ],
+    "notifications": [
+        {
+            "class": "App\\Notifications\\AccountCreatedForYou",
+            "file": "app/Notifications/AccountCreatedForYou.php:12",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\EmailChanged",
+            "file": "app/Notifications/EmailChanged.php:10",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\MonitorAlert",
+            "file": "app/Notifications/MonitorAlert.php:11",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\SshAccessNotice",
+            "file": "app/Notifications/SshAccessNotice.php:13",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\VulnerabilityMail",
+            "file": "app/Notifications/VulnerabilityMail.php:17",
+            "queued": true,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\WeeklySummaryMail",
+            "file": "app/Notifications/WeeklySummaryMail.php:11",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\WorkflowMessage",
+            "file": "app/Notifications/WorkflowMessage.php:9",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\WorkspaceInvitationSent",
+            "file": "app/Notifications/WorkspaceInvitationSent.php:12",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        },
+        {
+            "class": "App\\Notifications\\WorkspaceJoinRequested",
+            "file": "app/Notifications/WorkspaceJoinRequested.php:12",
+            "queued": false,
+            "via_source": "return ['mail'];",
+            "renderers": [
+                "toMail"
+            ]
+        }
+    ]
+}

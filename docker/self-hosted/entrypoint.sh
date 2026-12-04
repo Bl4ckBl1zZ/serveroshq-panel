@@ -1,9 +1,10 @@
-#!/bin/sh
+#!/bin/bash
 # What each container of the self-hosted panel runs, by its command:
 #
 #   web        migrations, the daemon CA and the gateway's certificate,
-#              then the web server (ports 80 and 443); until the install
-#              is set up, it prints the web installer's setup code
+#              then the panel (Next.js) behind Caddy (ports 80 and 443);
+#              until the install is set up, it prints the web installer's
+#              setup code
 #   queue      the queue worker
 #   scheduler  the scheduler (monitors, backups, workflows and the rest)
 #   gateway    the gateway the daemons connect to (port 8443)
@@ -12,7 +13,7 @@
 #              30 days; prints "issued" when it made one (serveros-panel
 #              nightly then restarts the gateway onto it), "current" if not
 #
-# Anything else runs as given, e.g. `php artisan about`.
+# Anything else runs as given, e.g. `artisan list`.
 set -eu
 
 log() { printf '[serveros] %s\n' "$*" >&2; }
@@ -20,15 +21,15 @@ log() { printf '[serveros] %s\n' "$*" >&2; }
 # Storage is a volume: a new one starts empty.
 prepare_storage() {
     mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
-        storage/framework/sessions storage/framework/views storage/framework/testing storage/logs \
-        bootstrap/cache
+        storage/framework/sessions storage/framework/views storage/framework/testing storage/logs
 }
 
 wait_for_database() {
     tries=0
-    until php -r '
-        $c = sprintf("pgsql:host=%s;port=%s;dbname=%s", getenv("DB_HOST") ?: "db", getenv("DB_PORT") ?: "5432", getenv("DB_DATABASE") ?: "serveros");
-        try { new PDO($c, getenv("DB_USERNAME") ?: "serveros", getenv("DB_PASSWORD") ?: ""); } catch (Throwable $e) { exit(1); }
+    until node -e '
+        const { Client } = require("pg");
+        const c = new Client({ host: process.env.DB_HOST || "db", port: Number(process.env.DB_PORT || 5432), database: process.env.DB_DATABASE || "serveros", user: process.env.DB_USERNAME || "serveros", password: process.env.DB_PASSWORD || "", connectionTimeoutMillis: 3000 });
+        c.connect().then(() => c.end()).then(() => process.exit(0), () => process.exit(1));
     ' 2>/dev/null; do
         tries=$((tries + 1))
         if [ "$tries" -ge 60 ]; then
@@ -39,9 +40,10 @@ wait_for_database() {
     done
 }
 
-# Config, routes, views and events cached for this container's settings.
+# Laravel's config, route and view caches have no counterpart in Node; kept
+# so this reads like the steps an install has always run.
 optimize() {
-    php artisan optimize --no-interaction >/dev/null
+    artisan optimize --no-interaction >/dev/null
 }
 
 # The CA the panel signs each machine's certificate with, made once and
@@ -51,7 +53,7 @@ optimize() {
 ISSUED=0
 daemon_certificates() {
     if [ ! -f "${DAEMON_CA_CERT:-storage/app/private/daemon-ca.crt}" ]; then
-        php artisan daemon:ca init --no-interaction
+        artisan daemon:ca init --no-interaction
     fi
 
     # Machines connect to the gateway on its own name when it has one (behind
@@ -59,16 +61,14 @@ daemon_certificates() {
     host="${SERVEROS_GATEWAY_HOST:-${SERVEROS_DOMAIN:-}}"
     [ -n "$host" ] || return 0
     cert=/gateway/gateway.crt
-    if [ -f "$cert" ] && php -r '
-        $c = openssl_x509_parse((string) file_get_contents($argv[1]));
-        $names = (string) ($c["extensions"]["subjectAltName"] ?? "");
-        exit($c !== false && $c["validTo_time_t"] > time() + 30 * 86400 && str_contains($names, "DNS:".$argv[2]) ? 0 : 1);
-    ' "$cert" "$host"; then
+    if [ -f "$cert" ] \
+        && openssl x509 -in "$cert" -noout -checkend $((30 * 86400)) >/dev/null 2>&1 \
+        && openssl x509 -in "$cert" -noout -ext subjectAltName 2>/dev/null | grep -qF "DNS:$host"; then
         return 0
     fi
     log "issuing the gateway's certificate for $host"
     rm -f /gateway/gateway.crt /gateway/gateway.key /gateway/ca.crt
-    php artisan daemon:ca issue-server --host="$host" --out=/gateway --no-interaction
+    artisan daemon:ca issue-server --host="$host" --out=/gateway --no-interaction
     chmod 0640 /gateway/gateway.key
     ISSUED=1
 }
@@ -87,14 +87,30 @@ publish_panel_ca() {
     ) &
 }
 
+# Next.js on the loopback address and Caddy in front of it, in one container:
+# when either stops, the other is stopped too and the container exits, so
+# Docker starts it again.
+serve() {
+    ./node_modules/.bin/next start --hostname 127.0.0.1 --port "${NEXT_PORT:-3000}" &
+    next_pid=$!
+    caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
+    caddy_pid=$!
+    trap 'kill -TERM "$next_pid" "$caddy_pid" 2>/dev/null || true' TERM INT
+    status=0
+    wait -n "$next_pid" "$caddy_pid" || status=$?
+    kill -TERM "$next_pid" "$caddy_pid" 2>/dev/null || true
+    wait "$next_pid" "$caddy_pid" 2>/dev/null || true
+    exit "$status"
+}
+
 role="${1:-web}"
 case "$role" in
     web)
         prepare_storage
         wait_for_database
-        php artisan migrate --force --no-interaction
+        artisan migrate --force --no-interaction
         daemon_certificates
-        php artisan storage:link --no-interaction >/dev/null 2>&1 || true
+        artisan storage:link --no-interaction >/dev/null 2>&1 || true
         optimize
         log "ServerOS $(cat VERSION 2>/dev/null || echo dev) is starting on https://${SERVEROS_DOMAIN:-localhost}"
         if [ -n "${ACME_EMAIL:-}" ]; then export ACME_EMAIL_OPTION="email ${ACME_EMAIL}"; fi
@@ -102,26 +118,24 @@ case "$role" in
             export SERVEROS_HTTP=serve
             log "behind a Cloudflare Tunnel: plain HTTP serves the panel, and Cloudflare does HTTPS"
         fi
+        export NEXT_PORT="${NEXT_PORT:-3000}"
         publish_panel_ca
-        (php artisan daemon:sync-releases --no-interaction >/dev/null 2>&1 || true) &
+        (artisan daemon:sync-releases --no-interaction >/dev/null 2>&1 || true) &
         # Not set up yet: the setup code the installer asks for, in the log.
-        php artisan install:code --banner --no-interaction >&2 || true
-        exec frankenphp run --config /etc/caddy/Caddyfile
+        artisan install:code --banner --no-interaction >&2 || true
+        serve
         ;;
     queue)
         prepare_storage
         wait_for_database
-        optimize
-        exec php artisan queue:work --sleep=1 --tries=3 --max-time=3600 --no-interaction
+        exec node --import tsx worker/index.ts --only=queue
         ;;
     scheduler)
         prepare_storage
         wait_for_database
-        optimize
-        # Settings read afresh each minute, so what the web installer saves
-        # applies without a restart.
-        php artisan config:clear --no-interaction >/dev/null
-        exec php artisan schedule:work --no-interaction
+        # The scheduler stops when the web installer saves new settings
+        # (queue:restart), and Docker starts it again on them.
+        exec node --import tsx worker/index.ts --only=scheduler
         ;;
     gateway)
         # An older .env points at Caddy's data, which the gateway no longer mounts.

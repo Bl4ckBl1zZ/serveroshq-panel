@@ -1,0 +1,11 @@
+#!/bin/sh
+# The panel runs on Node.js now, and the image has no PHP. An install's
+# serveros-panel from before then runs `php artisan <command>` in the web
+# container (as do notes and scripts people keep), so that still works:
+# it runs the same command on the Node console.
+if [ "${1:-}" = artisan ] || [ "${1:-}" = /app/artisan ]; then
+    shift
+    exec /usr/local/bin/artisan "$@"
+fi
+echo "This image runs the panel on Node.js and has no PHP. Use: artisan <command>" >&2
+exit 127

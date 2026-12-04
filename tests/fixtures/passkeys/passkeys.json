@@ -1,0 +1,320 @@
+{
+  "app_key": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+  "rp_id": "serveros.test",
+  "origins": [
+    "https://serveros.test"
+  ],
+  "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg9G74K0PlerSo+dUP\n1AtiMRCAbII7Lizp3l/H2CDcHYShRANCAATIdLk0Bf39y2CT6CCRML4QxJFuqWrS\n01CH1eY7DAZJ8aGyFfg1iVOpu+r/z6OD47Joyq3OEJznIetVOItgPt2O\n-----END PRIVATE KEY-----\n",
+  "user": {
+    "id": 1,
+    "name": "Sam Passkey",
+    "email": "sam@example.com",
+    "handle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c"
+  },
+  "registration_options_response": {
+    "options": {
+      "challenge": "JwrNq9jT6A28IOj56yuar4XbdVHJQX77ROYcfXnLRo0",
+      "timeout": 60000,
+      "rp": {
+        "id": "serveros.test",
+        "name": "serveros.test"
+      },
+      "user": {
+        "id": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c",
+        "name": "sam@example.com",
+        "displayName": "Sam Passkey"
+      },
+      "pubKeyCredParams": [
+        {
+          "type": "public-key",
+          "alg": -7
+        },
+        {
+          "type": "public-key",
+          "alg": -257
+        }
+      ],
+      "authenticatorSelection": {
+        "requireResidentKey": true,
+        "userVerification": "required",
+        "residentKey": "required"
+      },
+      "attestation": "none",
+      "excludeCredentials": [
+        {
+          "type": "public-key",
+          "id": "b2xkLWtleQ"
+        }
+      ]
+    }
+  },
+  "registration_options_session": "{\"challenge\":\"JwrNq9jT6A28IOj56yuar4XbdVHJQX77ROYcfXnLRo0\",\"timeout\":60000,\"rp\":{\"id\":\"serveros.test\",\"name\":\"serveros.test\"},\"user\":{\"id\":\"wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c\",\"name\":\"sam@example.com\",\"displayName\":\"Sam Passkey\"},\"pubKeyCredParams\":[{\"type\":\"public-key\",\"alg\":-7},{\"type\":\"public-key\",\"alg\":-257}],\"authenticatorSelection\":{\"requireResidentKey\":true,\"authenticatorAttachment\":null,\"userVerification\":\"required\",\"residentKey\":\"required\"},\"attestation\":\"none\",\"excludeCredentials\":[{\"type\":\"public-key\",\"id\":\"b2xkLWtleQ\"}]}",
+  "registration_credential": {
+    "id": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "rawId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "type": "public-key",
+    "response": {
+      "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiSndyTnE5alQ2QTI4SU9qNTZ5dWFyNFhiZFZISlFYNzdST1ljZlhuTFJvMCIsIm9yaWdpbiI6Imh0dHBzOi8vc2VydmVyb3MudGVzdCIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+      "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYPBFKuosUF2ITpTivIki2X4f-bUt-kvs2fTcvyHr-QvZdAAAAALraVWanqkAfvZZFYZpVEg0AFJKIGhJjMF9AH08_-vTJilq6mK4YpQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4",
+      "transports": [
+        "hybrid",
+        "internal"
+      ],
+      "publicKeyAlgorithm": -7,
+      "authenticatorData": "PBFKuosUF2ITpTivIki2X4f-bUt-kvs2fTcvyHr-QvZdAAAAALraVWanqkAfvZZFYZpVEg0AFJKIGhJjMF9AH08_-vTJilq6mK4YpQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4"
+    },
+    "clientExtensionResults": [],
+    "authenticatorAttachment": "platform"
+  },
+  "registration_store_status": 200,
+  "registration_store_response": {
+    "status": "passkey-registered",
+    "id": "2",
+    "name": "Laptop"
+  },
+  "stored": {
+    "credential_id": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "credential": {
+      "publicKeyCredentialId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+      "type": "public-key",
+      "transports": [
+        "hybrid",
+        "internal"
+      ],
+      "attestationType": "none",
+      "trustPath": [],
+      "aaguid": "bada5566-a7aa-401f-bd96-45619a55120d",
+      "credentialPublicKey": "pQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4",
+      "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c",
+      "counter": 0,
+      "backupEligible": true,
+      "backupStatus": true,
+      "uvInitialized": true
+    },
+    "raw_credential_column": "{\"publicKeyCredentialId\":\"kogaEmMwX0AfTz_69MmKWrqYrhg\",\"type\":\"public-key\",\"transports\":[\"hybrid\",\"internal\"],\"attestationType\":\"none\",\"trustPath\":[],\"aaguid\":\"bada5566-a7aa-401f-bd96-45619a55120d\",\"credentialPublicKey\":\"pQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4\",\"userHandle\":\"wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c\",\"counter\":0,\"backupEligible\":true,\"backupStatus\":true,\"uvInitialized\":true}",
+    "authenticator": "1Password",
+    "to_array": {
+      "id": 2,
+      "user_id": 1,
+      "name": "Laptop",
+      "credential_id": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+      "credential": {
+        "publicKeyCredentialId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+        "type": "public-key",
+        "transports": [
+          "hybrid",
+          "internal"
+        ],
+        "attestationType": "none",
+        "trustPath": [],
+        "aaguid": "bada5566-a7aa-401f-bd96-45619a55120d",
+        "credentialPublicKey": "pQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4",
+        "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c",
+        "counter": 0,
+        "backupEligible": true,
+        "backupStatus": true,
+        "uvInitialized": true
+      },
+      "last_used_at": null,
+      "created_at": "2026-12-03T14:50:34.000000Z",
+      "updated_at": "2026-12-03T14:50:34.000000Z",
+      "authenticator": "1Password"
+    }
+  },
+  "registration_no_session": {
+    "status": 422,
+    "json": {
+      "message": "Passkey registration session expired. Please try again.",
+      "errors": {
+        "credential": [
+          "Passkey registration session expired. Please try again."
+        ]
+      }
+    }
+  },
+  "registration_invalid": {
+    "status": 422,
+    "json": {
+      "message": "The name field is required. (and 4 more errors)",
+      "errors": {
+        "name": [
+          "The name field is required."
+        ],
+        "credential.id": [
+          "The credential.id field is required."
+        ],
+        "credential.rawId": [
+          "The credential.raw id field is required."
+        ],
+        "credential.type": [
+          "The selected credential.type is invalid."
+        ],
+        "credential.response": [
+          "The credential.response field is required."
+        ]
+      }
+    }
+  },
+  "confirm_options_response": {
+    "options": {
+      "challenge": "kyUbgmSJzQP3GxoQ1JjPW6MEAJ2ustDZO0dPLo6rfiQ",
+      "timeout": 60000,
+      "rpId": "serveros.test",
+      "allowCredentials": [
+        {
+          "type": "public-key",
+          "id": "b2xkLWtleQ"
+        },
+        {
+          "type": "public-key",
+          "id": "kogaEmMwX0AfTz_69MmKWrqYrhg"
+        }
+      ],
+      "userVerification": "required"
+    }
+  },
+  "confirm_options_session": "{\"challenge\":\"kyUbgmSJzQP3GxoQ1JjPW6MEAJ2ustDZO0dPLo6rfiQ\",\"timeout\":60000,\"rpId\":\"serveros.test\",\"allowCredentials\":[{\"type\":\"public-key\",\"id\":\"b2xkLWtleQ\"},{\"type\":\"public-key\",\"id\":\"kogaEmMwX0AfTz_69MmKWrqYrhg\"}],\"userVerification\":\"required\"}",
+  "confirm_assertion": {
+    "id": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "rawId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "type": "public-key",
+    "response": {
+      "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoia3lVYmdtU0p6UVAzR3hvUTFKalBXNk1FQUoydXN0RFpPMGRQTG82cmZpUSIsIm9yaWdpbiI6Imh0dHBzOi8vc2VydmVyb3MudGVzdCIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+      "authenticatorData": "PBFKuosUF2ITpTivIki2X4f-bUt-kvs2fTcvyHr-QvYdAAAAAQ",
+      "signature": "MEUCIQCbXpzhxDf8lrqoH6GJcTSpYQqn8ekcEhjVr1LTJ4pPKQIgAvQ7yRa8foUUeAmGJU0oDcFLdUvSq6LCA_ozlIsTi6Q",
+      "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c"
+    },
+    "clientExtensionResults": [],
+    "authenticatorAttachment": "platform"
+  },
+  "confirm_store": {
+    "status": 200,
+    "json": {
+      "redirect": "https://serveros.test"
+    }
+  },
+  "after_confirm": {
+    "publicKeyCredentialId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "type": "public-key",
+    "transports": [
+      "hybrid",
+      "internal"
+    ],
+    "attestationType": "none",
+    "trustPath": [],
+    "aaguid": "bada5566-a7aa-401f-bd96-45619a55120d",
+    "credentialPublicKey": "pQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4",
+    "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c",
+    "counter": 1,
+    "backupEligible": true,
+    "backupStatus": true,
+    "uvInitialized": true
+  },
+  "login_options_response": {
+    "options": {
+      "challenge": "4r7Fs-MAc__jZDvz9NdMz-Za8rEmoJPHhksCSr_oj4M",
+      "timeout": 60000,
+      "rpId": "serveros.test",
+      "allowCredentials": [],
+      "userVerification": "required"
+    }
+  },
+  "login_options_session": "{\"challenge\":\"4r7Fs-MAc__jZDvz9NdMz-Za8rEmoJPHhksCSr_oj4M\",\"timeout\":60000,\"rpId\":\"serveros.test\",\"allowCredentials\":[],\"userVerification\":\"required\"}",
+  "login_assertion": {
+    "id": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "rawId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "type": "public-key",
+    "response": {
+      "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiNHI3RnMtTUFjX19qWkR2ejlOZE16LVphOHJFbW9KUEhoa3NDU3Jfb2o0TSIsIm9yaWdpbiI6Imh0dHBzOi8vc2VydmVyb3MudGVzdCIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+      "authenticatorData": "PBFKuosUF2ITpTivIki2X4f-bUt-kvs2fTcvyHr-QvYdAAAAAg",
+      "signature": "MEYCIQCzLkjY0LJYMiv8yDap5m_NGAKw9E9yX6jX0ztzCqQcAwIhAPxhURvnJnl3lhbqiitGh2Uyz0nMGCMIho2SJN3kAZxN",
+      "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c"
+    },
+    "clientExtensionResults": [],
+    "authenticatorAttachment": "platform"
+  },
+  "before_login": {
+    "publicKeyCredentialId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "type": "public-key",
+    "transports": [
+      "hybrid",
+      "internal"
+    ],
+    "attestationType": "none",
+    "trustPath": [],
+    "aaguid": "bada5566-a7aa-401f-bd96-45619a55120d",
+    "credentialPublicKey": "pQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4",
+    "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c",
+    "counter": 1,
+    "backupEligible": true,
+    "backupStatus": true,
+    "uvInitialized": true
+  },
+  "login_store": {
+    "status": 200,
+    "json": {
+      "redirect": "https://serveros.test/dashboard"
+    }
+  },
+  "after_login": {
+    "publicKeyCredentialId": "kogaEmMwX0AfTz_69MmKWrqYrhg",
+    "type": "public-key",
+    "transports": [
+      "hybrid",
+      "internal"
+    ],
+    "attestationType": "none",
+    "trustPath": [],
+    "aaguid": "bada5566-a7aa-401f-bd96-45619a55120d",
+    "credentialPublicKey": "pQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4",
+    "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c",
+    "counter": 2,
+    "backupEligible": true,
+    "backupStatus": true,
+    "uvInitialized": true
+  },
+  "after_login_raw": "{\"publicKeyCredentialId\":\"kogaEmMwX0AfTz_69MmKWrqYrhg\",\"type\":\"public-key\",\"transports\":[\"hybrid\",\"internal\"],\"attestationType\":\"none\",\"trustPath\":[],\"aaguid\":\"bada5566-a7aa-401f-bd96-45619a55120d\",\"credentialPublicKey\":\"pQECAyYgASFYIMh0uTQF_f3LYJPoIJEwvhDEkW6patLTUIfV5jsMBknxIlggobIV-DWJU6m76v_Po4PjsmjKrc4QnOch61U4i2A-3Y4\",\"userHandle\":\"wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c\",\"counter\":2,\"backupEligible\":true,\"backupStatus\":true,\"uvInitialized\":true}",
+  "login_no_session": {
+    "status": 422,
+    "json": {
+      "message": "Passkey verification session expired. Please try again.",
+      "errors": {
+        "credential": [
+          "Passkey verification session expired. Please try again."
+        ]
+      }
+    }
+  },
+  "login_unknown": {
+    "status": 422,
+    "json": {
+      "message": "Passkey not recognized. It may have been removed from your account.",
+      "errors": {
+        "credential": [
+          "Passkey not recognized. It may have been removed from your account."
+        ]
+      }
+    }
+  },
+  "login_bad_format": {
+    "status": 422,
+    "json": {
+      "message": "Invalid credential format.",
+      "errors": {
+        "credential": [
+          "Invalid credential format."
+        ]
+      }
+    }
+  },
+  "destroy": {
+    "status": 200,
+    "json": {
+      "status": "passkey-deleted"
+    }
+  },
+  "well_known": {
+    "enroll": "https://serveros.test/settings/security",
+    "manage": "https://serveros.test/settings/security"
+  }
+}

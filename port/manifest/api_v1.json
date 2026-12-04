@@ -1,0 +1,1464 @@
+{
+    "note": "REST routes under /api/v1 generated from MCP tools (app/Api/ApiRoutes.php); route:list shows them as Closure. Also: GET /api/v1/openapi.json, GET /api/v1/, GET /api/v1/tools, POST /api/v1/tools/{name}. Auth: Bearer sos_ key with audience=api (AuthenticateApiKey).",
+    "count": 162,
+    "routes": [
+        {
+            "method": "GET",
+            "path": "workspace",
+            "tool": "get_workspace",
+            "tag": "Workspace",
+            "url": "/api/v1/workspace",
+            "tool_class": "App\\Mcp\\Tools\\Workspace\\GetWorkspace",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "workspace",
+            "tool": "update_workspace",
+            "tag": "Workspace",
+            "url": "/api/v1/workspace",
+            "tool_class": "App\\Mcp\\Tools\\Team\\UpdateWorkspace",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "search",
+            "tool": "search",
+            "tag": "Workspace",
+            "url": "/api/v1/search",
+            "tool_class": "App\\Mcp\\Tools\\Workspace\\Search",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "issues",
+            "tool": "list_issues",
+            "tag": "Workspace",
+            "url": "/api/v1/issues",
+            "tool_class": "App\\Mcp\\Tools\\Workspace\\ListIssues",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "issues/dismiss",
+            "tool": "dismiss_issues",
+            "tag": "Workspace",
+            "url": "/api/v1/issues/dismiss",
+            "tool_class": "App\\Mcp\\Tools\\Workspace\\DismissIssues",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "activity",
+            "tool": "get_activity",
+            "tag": "Workspace",
+            "url": "/api/v1/activity",
+            "tool_class": "App\\Mcp\\Tools\\Workspace\\GetActivity",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "me/notifications",
+            "tool": "get_my_notifications",
+            "tag": "Workspace",
+            "url": "/api/v1/me/notifications",
+            "tool_class": "App\\Mcp\\Tools\\Team\\GetMyNotifications",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "me/notifications",
+            "tool": "update_my_notifications",
+            "tag": "Workspace",
+            "url": "/api/v1/me/notifications",
+            "tool_class": "App\\Mcp\\Tools\\Team\\UpdateMyNotifications",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "theme",
+            "tool": "get_dashboard_theme",
+            "tag": "Workspace",
+            "url": "/api/v1/theme",
+            "tool_class": "App\\Mcp\\Tools\\Theme\\GetDashboardTheme",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PUT",
+            "path": "theme/draft",
+            "tool": "update_dashboard_theme",
+            "tag": "Workspace",
+            "url": "/api/v1/theme/draft",
+            "tool_class": "App\\Mcp\\Tools\\Theme\\UpdateDashboardTheme",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "theme/publish",
+            "tool": "publish_dashboard_theme",
+            "tag": "Workspace",
+            "url": "/api/v1/theme/publish",
+            "tool_class": "App\\Mcp\\Tools\\Theme\\PublishDashboardTheme",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines",
+            "tool": "list_machines",
+            "tag": "Machines",
+            "url": "/api/v1/machines",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListMachines",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines",
+            "tool": "add_machine",
+            "tag": "Machines",
+            "url": "/api/v1/machines",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\AddMachine",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/connections/{enrolment}",
+            "tool": "get_machine_connection_status",
+            "tag": "Machines",
+            "url": "/api/v1/machines/connections/{enrolment}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetMachineConnectionStatus",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}",
+            "tool": "get_machine",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetMachine",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "machines/{machine}",
+            "tool": "update_machine",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\UpdateMachine",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}",
+            "tool": "remove_machine",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\RemoveMachine",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/icon",
+            "tool": "set_machine_icon",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/icon",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\SetMachineIcon",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/icon",
+            "tool": "remove_machine_icon",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/icon",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\RemoveMachineIcon",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/maintenance",
+            "tool": "start_maintenance",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/maintenance",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\StartMaintenance",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/maintenance",
+            "tool": "end_maintenance",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/maintenance",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\EndMaintenance",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/rescan",
+            "tool": "rescan_machine",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/rescan",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\RescanMachine",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/clear-data",
+            "tool": "clear_machine_data",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/clear-data",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ClearMachineData",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/updates/check",
+            "tool": "check_updates",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/updates/check",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\CheckUpdates",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/updates",
+            "tool": "get_updates_result",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/updates",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetUpdatesResult",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/updates/install",
+            "tool": "install_updates",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/updates/install",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\InstallUpdates",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/packages",
+            "tool": "install_packages",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/packages",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\InstallPackages",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/reboot",
+            "tool": "reboot_machine",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/reboot",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\RebootMachine",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "package-updates",
+            "tool": "list_package_updates",
+            "tag": "Machines",
+            "url": "/api/v1/package-updates",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListPackageUpdates",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "vulnerabilities",
+            "tool": "list_vulnerabilities",
+            "tag": "Machines",
+            "url": "/api/v1/vulnerabilities",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListVulnerabilities",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/vulnerabilities",
+            "tool": "list_vulnerabilities",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/vulnerabilities",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListVulnerabilities",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "package-rollouts",
+            "tool": "create_package_rollout",
+            "tag": "Machines",
+            "url": "/api/v1/package-rollouts",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\CreatePackageRollout",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "package-rollouts",
+            "tool": "get_package_rollout",
+            "tag": "Machines",
+            "url": "/api/v1/package-rollouts",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetPackageRollout",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "package-rollouts/{rollout}",
+            "tool": "get_package_rollout",
+            "tag": "Machines",
+            "url": "/api/v1/package-rollouts/{rollout}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetPackageRollout",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/disk-usage",
+            "tool": "get_disk_usage",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/disk-usage",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetDiskUsage",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/firewall",
+            "tool": "get_firewall",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/firewall",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetFirewall",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/firewall/ports",
+            "tool": "open_port",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/firewall/ports",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\OpenPort",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/firewall/ports/{port}",
+            "tool": "close_port",
+            "tag": "Machines",
+            "url": "/api/v1/machines/{machine}/firewall/ports/{port}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ClosePort",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "tags",
+            "tool": "list_tags",
+            "tag": "Tags",
+            "url": "/api/v1/tags",
+            "tool_class": "App\\Mcp\\Tools\\Tag\\ListTags",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "tags",
+            "tool": "create_tag",
+            "tag": "Tags",
+            "url": "/api/v1/tags",
+            "tool_class": "App\\Mcp\\Tools\\Tag\\CreateTag",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PATCH",
+            "path": "tags/{tag}",
+            "tool": "update_tag",
+            "tag": "Tags",
+            "url": "/api/v1/tags/{tag}",
+            "tool_class": "App\\Mcp\\Tools\\Tag\\UpdateTag",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "tags/{tag}",
+            "tool": "delete_tag",
+            "tag": "Tags",
+            "url": "/api/v1/tags/{tag}",
+            "tool_class": "App\\Mcp\\Tools\\Tag\\DeleteTag",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "tags/{tag}/merge",
+            "tool": "merge_tags",
+            "tag": "Tags",
+            "url": "/api/v1/tags/{tag}/merge",
+            "tool_class": "App\\Mcp\\Tools\\Tag\\MergeTags",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "tags/assign",
+            "tool": "tag_resources",
+            "tag": "Tags",
+            "url": "/api/v1/tags/assign",
+            "tool_class": "App\\Mcp\\Tools\\Tag\\TagResources",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "tags/unassign",
+            "tool": "untag_resources",
+            "tag": "Tags",
+            "url": "/api/v1/tags/unassign",
+            "tool_class": "App\\Mcp\\Tools\\Tag\\UntagResources",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "imports/dokploy",
+            "tool": "import_from_dokploy",
+            "tag": "Imports",
+            "url": "/api/v1/imports/dokploy",
+            "tool_class": "App\\Mcp\\Tools\\Import\\ImportFromDokploy",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "imports",
+            "tool": "get_import",
+            "tag": "Imports",
+            "url": "/api/v1/imports",
+            "tool_class": "App\\Mcp\\Tools\\Import\\GetImport",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "imports/{import}",
+            "tool": "get_import",
+            "tag": "Imports",
+            "url": "/api/v1/imports/{import}",
+            "tool_class": "App\\Mcp\\Tools\\Import\\GetImport",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machine-groups",
+            "tool": "list_machine_groups",
+            "tag": "Machine groups",
+            "url": "/api/v1/machine-groups",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListMachineGroups",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machine-groups",
+            "tool": "create_machine_group",
+            "tag": "Machine groups",
+            "url": "/api/v1/machine-groups",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\CreateMachineGroup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PATCH",
+            "path": "machine-groups/{group}",
+            "tool": "update_machine_group",
+            "tag": "Machine groups",
+            "url": "/api/v1/machine-groups/{group}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\UpdateMachineGroup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machine-groups/{group}",
+            "tool": "delete_machine_group",
+            "tag": "Machine groups",
+            "url": "/api/v1/machine-groups/{group}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\DeleteMachineGroup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machine-policies",
+            "tool": "list_machine_policies",
+            "tag": "Machine policies",
+            "url": "/api/v1/machine-policies",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListMachinePolicies",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machine-policies",
+            "tool": "create_machine_policy",
+            "tag": "Machine policies",
+            "url": "/api/v1/machine-policies",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\CreateMachinePolicy",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PATCH",
+            "path": "machine-policies/{policy}",
+            "tool": "update_machine_policy",
+            "tag": "Machine policies",
+            "url": "/api/v1/machine-policies/{policy}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\UpdateMachinePolicy",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "services",
+            "tool": "list_services",
+            "tag": "Services",
+            "url": "/api/v1/services",
+            "tool_class": "App\\Mcp\\Tools\\Service\\ListServices",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/services",
+            "tool": "list_services",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services",
+            "tool_class": "App\\Mcp\\Tools\\Service\\ListServices",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/hide",
+            "tool": "hide_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/hide",
+            "tool_class": "App\\Mcp\\Tools\\Service\\HideService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/unhide",
+            "tool": "unhide_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/unhide",
+            "tool_class": "App\\Mcp\\Tools\\Service\\UnhideService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/services/{service}",
+            "tool": "get_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}",
+            "tool_class": "App\\Mcp\\Tools\\Service\\GetService",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "machines/{machine}/services/{service}",
+            "tool": "rename_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RenameService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/services/{service}",
+            "tool": "remove_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RemoveService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/start",
+            "tool": "start_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/start",
+            "tool_class": "App\\Mcp\\Tools\\Service\\StartService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/stop",
+            "tool": "stop_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/stop",
+            "tool_class": "App\\Mcp\\Tools\\Service\\StopService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/restart",
+            "tool": "restart_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/restart",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RestartService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/reload",
+            "tool": "reload_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/reload",
+            "tool_class": "App\\Mcp\\Tools\\Service\\ReloadService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/adopt",
+            "tool": "adopt_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/adopt",
+            "tool_class": "App\\Mcp\\Tools\\Service\\AdoptService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/repair",
+            "tool": "repair_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/repair",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RepairService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/clone",
+            "tool": "clone_service",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/clone",
+            "tool_class": "App\\Mcp\\Tools\\Service\\CloneService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/services/{service}/logs",
+            "tool": "get_service_logs",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/logs",
+            "tool_class": "App\\Mcp\\Tools\\Service\\GetServiceLogs",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/services/{service}/commands",
+            "tool": "run_command",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/commands",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RunCommand",
+            "scope": "workspace:commands"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/services/{service}/icon",
+            "tool": "set_service_icon",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/icon",
+            "tool_class": "App\\Mcp\\Tools\\Service\\SetServiceIcon",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/services/{service}/icon",
+            "tool": "remove_service_icon",
+            "tag": "Services",
+            "url": "/api/v1/machines/{machine}/services/{service}/icon",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RemoveServiceIcon",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/service-groups",
+            "tool": "list_service_groups",
+            "tag": "Service groups",
+            "url": "/api/v1/machines/{machine}/service-groups",
+            "tool_class": "App\\Mcp\\Tools\\Service\\ListServiceGroups",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/service-groups",
+            "tool": "create_service_group",
+            "tag": "Service groups",
+            "url": "/api/v1/machines/{machine}/service-groups",
+            "tool_class": "App\\Mcp\\Tools\\Service\\CreateServiceGroup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PATCH",
+            "path": "machines/{machine}/service-groups/{group}",
+            "tool": "update_service_group",
+            "tag": "Service groups",
+            "url": "/api/v1/machines/{machine}/service-groups/{group}",
+            "tool_class": "App\\Mcp\\Tools\\Service\\UpdateServiceGroup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/service-groups/{group}",
+            "tool": "delete_service_group",
+            "tag": "Service groups",
+            "url": "/api/v1/machines/{machine}/service-groups/{group}",
+            "tool_class": "App\\Mcp\\Tools\\Service\\DeleteServiceGroup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/service-groups/{group}/icon",
+            "tool": "set_service_group_icon",
+            "tag": "Service groups",
+            "url": "/api/v1/machines/{machine}/service-groups/{group}/icon",
+            "tool_class": "App\\Mcp\\Tools\\Service\\SetServiceGroupIcon",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/service-groups/{group}/icon",
+            "tool": "remove_service_group_icon",
+            "tag": "Service groups",
+            "url": "/api/v1/machines/{machine}/service-groups/{group}/icon",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RemoveServiceGroupIcon",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "jobs",
+            "tool": "list_jobs",
+            "tag": "Jobs",
+            "url": "/api/v1/jobs",
+            "tool_class": "App\\Mcp\\Tools\\Service\\ListJobs",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "jobs/{job}",
+            "tool": "get_job",
+            "tag": "Jobs",
+            "url": "/api/v1/jobs/{job}",
+            "tool_class": "App\\Mcp\\Tools\\Service\\GetJob",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "jobs/{job}/retry",
+            "tool": "retry_job",
+            "tag": "Jobs",
+            "url": "/api/v1/jobs/{job}/retry",
+            "tool_class": "App\\Mcp\\Tools\\Service\\RetryJob",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "jobs/{job}/cancel",
+            "tool": "cancel_job",
+            "tag": "Jobs",
+            "url": "/api/v1/jobs/{job}/cancel",
+            "tool_class": "App\\Mcp\\Tools\\Service\\CancelJob",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "templates",
+            "tool": "list_templates",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/templates",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\ListTemplates",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "repositories/detect",
+            "tool": "detect_repository",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/repositories/detect",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\DetectRepository",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "repositories/services",
+            "tool": "detect_services",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/repositories/services",
+            "tool_class": "App\\Mcp\\Tools\\Service\\DetectServices",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "deploys",
+            "tool": "list_deploys",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/deploys",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\ListDeploys",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/deploys/template",
+            "tool": "deploy_template",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/deploys/template",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\DeployTemplate",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/deploys/git",
+            "tool": "deploy_from_git",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/deploys/git",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\DeployFromGit",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/domains/check",
+            "tool": "check_domain",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/domains/check",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\CheckDomain",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/apps/{app}",
+            "tool": "get_app",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\GetApp",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/apps/{app}/traffic",
+            "tool": "get_site_traffic",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/traffic",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\GetSiteTraffic",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/traffic",
+            "tool": "list_site_traffic",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/traffic",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\ListSiteTraffic",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/sites/{site}/traffic",
+            "tool": "get_site_traffic",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/sites/{site}/traffic",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\GetSiteTraffic",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/sites/{site}/logging",
+            "tool": "change_site_logging",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/sites/{site}/logging",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\ChangeSiteLogging",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/connections/{service}",
+            "tool": "get_connection",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/connections/{service}",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\GetConnection",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/apps/{app}/deploy",
+            "tool": "deploy_new_version",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/deploy",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\DeployNewVersion",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/apps/{app}/redeploy",
+            "tool": "redeploy_app",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/redeploy",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\RedeployApp",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/apps/{app}/rollback",
+            "tool": "rollback_app",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/rollback",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\RollbackApp",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/apps/{app}/domain",
+            "tool": "set_app_domain",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/domain",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\SetAppDomain",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PATCH",
+            "path": "machines/{machine}/apps/{app}/settings",
+            "tool": "update_app_settings",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/settings",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\UpdateAppSettings",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PATCH",
+            "path": "machines/{machine}/apps/{app}/site",
+            "tool": "update_site_settings",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/site",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\UpdateSiteSettings",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "projects",
+            "tool": "list_projects",
+            "tag": "Projects",
+            "url": "/api/v1/projects",
+            "tool_class": "App\\Mcp\\Tools\\Project\\ListProjects",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "projects",
+            "tool": "create_project",
+            "tag": "Projects",
+            "url": "/api/v1/projects",
+            "tool_class": "App\\Mcp\\Tools\\Project\\CreateProject",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "projects/{project}",
+            "tool": "get_project",
+            "tag": "Projects",
+            "url": "/api/v1/projects/{project}",
+            "tool_class": "App\\Mcp\\Tools\\Project\\GetProject",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "projects/{project}/parts",
+            "tool": "add_to_project",
+            "tag": "Projects",
+            "url": "/api/v1/projects/{project}/parts",
+            "tool_class": "App\\Mcp\\Tools\\Project\\AddToProject",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "projects/{project}/resources",
+            "tool": "add_project_resource",
+            "tag": "Projects",
+            "url": "/api/v1/projects/{project}/resources",
+            "tool_class": "App\\Mcp\\Tools\\Project\\AddProjectResource",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "projects/{project}/connections",
+            "tool": "connect_project_app",
+            "tag": "Projects",
+            "url": "/api/v1/projects/{project}/connections",
+            "tool_class": "App\\Mcp\\Tools\\Project\\ConnectProjectApp",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "monitors",
+            "tool": "list_monitors",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\ListMonitors",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "monitors",
+            "tool": "create_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\CreateMonitor",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "monitors/{monitor}",
+            "tool": "get_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\GetMonitor",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "monitors/{monitor}",
+            "tool": "update_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\UpdateMonitor",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "monitors/{monitor}",
+            "tool": "delete_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\DeleteMonitor",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "monitors/{monitor}/check",
+            "tool": "check_monitor_now",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}/check",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\CheckMonitorNow",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "monitors/{monitor}/pause",
+            "tool": "pause_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}/pause",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\PauseMonitor",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "monitors/{monitor}/resume",
+            "tool": "resume_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}/resume",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\ResumeMonitor",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "monitors/{monitor}/mute",
+            "tool": "mute_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}/mute",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\MuteMonitor",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "monitors/{monitor}/mute",
+            "tool": "unmute_monitor",
+            "tag": "Monitors",
+            "url": "/api/v1/monitors/{monitor}/mute",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\UnmuteMonitor",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "alerts/settings",
+            "tool": "get_alert_settings",
+            "tag": "Alerts",
+            "url": "/api/v1/alerts/settings",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\GetAlertSettings",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "alerts/settings",
+            "tool": "update_alert_settings",
+            "tag": "Alerts",
+            "url": "/api/v1/alerts/settings",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\UpdateAlertSettings",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "alerts/test",
+            "tool": "send_test_alert",
+            "tag": "Alerts",
+            "url": "/api/v1/alerts/test",
+            "tool_class": "App\\Mcp\\Tools\\Monitor\\SendTestAlert",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "status-pages",
+            "tool": "list_status_pages",
+            "tag": "Status pages",
+            "url": "/api/v1/status-pages",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\ListStatusPages",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "status-pages/preview",
+            "tool": "preview_status_page",
+            "tag": "Status pages",
+            "url": "/api/v1/status-pages/preview",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\PreviewStatusPage",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "status-pages/fleet",
+            "tool": "get_fleet_status_page",
+            "tag": "Status pages",
+            "url": "/api/v1/status-pages/fleet",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\GetFleetStatusPage",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "status-pages/fleet",
+            "tool": "update_fleet_status_page",
+            "tag": "Status pages",
+            "url": "/api/v1/status-pages/fleet",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\UpdateFleetStatusPage",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "status-pages/incidents",
+            "tool": "list_status_incidents",
+            "tag": "Status pages",
+            "url": "/api/v1/status-pages/incidents",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\ListStatusIncidents",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "status-pages/incidents",
+            "tool": "post_status_incident",
+            "tag": "Status pages",
+            "url": "/api/v1/status-pages/incidents",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\PostStatusIncident",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "status-pages/incidents/{incident}/updates",
+            "tool": "update_status_incident",
+            "tag": "Status pages",
+            "url": "/api/v1/status-pages/incidents/{incident}/updates",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\UpdateStatusIncident",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/status-page",
+            "tool": "get_status_page",
+            "tag": "Status pages",
+            "url": "/api/v1/machines/{machine}/status-page",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\GetStatusPage",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "machines/{machine}/status-page",
+            "tool": "update_status_page",
+            "tag": "Status pages",
+            "url": "/api/v1/machines/{machine}/status-page",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\UpdateStatusPage",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/status-page/layout",
+            "tool": "arrange_status_page",
+            "tag": "Status pages",
+            "url": "/api/v1/machines/{machine}/status-page/layout",
+            "tool_class": "App\\Mcp\\Tools\\StatusPage\\ArrangeStatusPage",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "workflows",
+            "tool": "list_workflows",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\ListWorkflows",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "workflows",
+            "tool": "create_workflow",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\CreateWorkflow",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "workflows/reference",
+            "tool": "get_workflow_reference",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows/reference",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\GetWorkflowReference",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "workflows/templates",
+            "tool": "list_workflow_templates",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows/templates",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\ListWorkflowTemplates",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "workflows/{workflow}",
+            "tool": "get_workflow",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows/{workflow}",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\GetWorkflow",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "workflows/{workflow}",
+            "tool": "update_workflow",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows/{workflow}",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\UpdateWorkflow",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "workflows/{workflow}",
+            "tool": "delete_workflow",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows/{workflow}",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\DeleteWorkflow",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "workflows/{workflow}/runs",
+            "tool": "run_workflow",
+            "tag": "Workflows",
+            "url": "/api/v1/workflows/{workflow}/runs",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\RunWorkflow",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "workflow-runs",
+            "tool": "list_workflow_runs",
+            "tag": "Workflows",
+            "url": "/api/v1/workflow-runs",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\ListWorkflowRuns",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "workflow-runs/{run}",
+            "tool": "get_workflow_run",
+            "tag": "Workflows",
+            "url": "/api/v1/workflow-runs/{run}",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\GetWorkflowRun",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "workflow-runs/{run}/cancel",
+            "tool": "cancel_workflow_run",
+            "tag": "Workflows",
+            "url": "/api/v1/workflow-runs/{run}/cancel",
+            "tool_class": "App\\Mcp\\Tools\\Workflow\\CancelWorkflowRun",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "agents/machines",
+            "tool": "list_agent_machines",
+            "tag": "Agents",
+            "url": "/api/v1/agents/machines",
+            "tool_class": "App\\Mcp\\Tools\\Agent\\ListAgentMachines",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "agents/tasks",
+            "tool": "list_agent_tasks",
+            "tag": "Agents",
+            "url": "/api/v1/agents/tasks",
+            "tool_class": "App\\Mcp\\Tools\\Agent\\ListAgentTasks",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "agents/tasks",
+            "tool": "start_agents",
+            "tag": "Agents",
+            "url": "/api/v1/agents/tasks",
+            "tool_class": "App\\Mcp\\Tools\\Agent\\StartAgents",
+            "scope": "workspace:commands"
+        },
+        {
+            "method": "GET",
+            "path": "agents/tasks/{task}",
+            "tool": "get_agent_task",
+            "tag": "Agents",
+            "url": "/api/v1/agents/tasks/{task}",
+            "tool_class": "App\\Mcp\\Tools\\Agent\\GetAgentTask",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "agents/tasks/{task}/agents",
+            "tool": "add_agents",
+            "tag": "Agents",
+            "url": "/api/v1/agents/tasks/{task}/agents",
+            "tool_class": "App\\Mcp\\Tools\\Agent\\AddAgents",
+            "scope": "workspace:commands"
+        },
+        {
+            "method": "POST",
+            "path": "agents/tasks/{task}/stop",
+            "tool": "stop_agent_task",
+            "tag": "Agents",
+            "url": "/api/v1/agents/tasks/{task}/stop",
+            "tool_class": "App\\Mcp\\Tools\\Agent\\StopAgentTask",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "agents/tasks/{task}/agents/{agent}/merge",
+            "tool": "merge_agent_pull_request",
+            "tag": "Agents",
+            "url": "/api/v1/agents/tasks/{task}/agents/{agent}/merge",
+            "tool_class": "App\\Mcp\\Tools\\Agent\\MergeAgentPullRequest",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "backups",
+            "tool": "list_backups",
+            "tag": "Backups",
+            "url": "/api/v1/backups",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\ListBackups",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "backups/destinations",
+            "tool": "list_backup_destinations",
+            "tag": "Backups",
+            "url": "/api/v1/backups/destinations",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\ListBackupDestinations",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "backups/{backup}/restore",
+            "tool": "restore_backup",
+            "tag": "Backups",
+            "url": "/api/v1/backups/{backup}/restore",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\RestoreBackup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/backups",
+            "tool": "run_backup",
+            "tag": "Backups",
+            "url": "/api/v1/machines/{machine}/backups",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\RunBackup",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PATCH",
+            "path": "machines/{machine}/backup-settings",
+            "tool": "update_backup_settings",
+            "tag": "Backups",
+            "url": "/api/v1/machines/{machine}/backup-settings",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\UpdateBackupSettings",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "logs",
+            "tool": "search_logs",
+            "tag": "Logs",
+            "url": "/api/v1/logs",
+            "tool_class": "App\\Mcp\\Tools\\Log\\SearchLogs",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "logs/stats",
+            "tool": "get_log_stats",
+            "tag": "Logs",
+            "url": "/api/v1/logs/stats",
+            "tool_class": "App\\Mcp\\Tools\\Log\\GetLogStats",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "members",
+            "tool": "list_members",
+            "tag": "Team",
+            "url": "/api/v1/members",
+            "tool_class": "App\\Mcp\\Tools\\Team\\ListMembers",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "members/{member}",
+            "tool": "change_member_role",
+            "tag": "Team",
+            "url": "/api/v1/members/{member}",
+            "tool_class": "App\\Mcp\\Tools\\Team\\ChangeMemberRole",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "members/{member}",
+            "tool": "remove_member",
+            "tag": "Team",
+            "url": "/api/v1/members/{member}",
+            "tool_class": "App\\Mcp\\Tools\\Team\\RemoveMember",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "roles",
+            "tool": "list_roles",
+            "tag": "Team",
+            "url": "/api/v1/roles",
+            "tool_class": "App\\Mcp\\Tools\\Team\\ListRoles",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "invitations",
+            "tool": "invite_member",
+            "tag": "Team",
+            "url": "/api/v1/invitations",
+            "tool_class": "App\\Mcp\\Tools\\Team\\InviteMember",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "invitations/{invitation}",
+            "tool": "cancel_invitation",
+            "tag": "Team",
+            "url": "/api/v1/invitations/{invitation}",
+            "tool_class": "App\\Mcp\\Tools\\Team\\CancelInvitation",
+            "scope": "workspace:write"
+        }
+    ]
+}

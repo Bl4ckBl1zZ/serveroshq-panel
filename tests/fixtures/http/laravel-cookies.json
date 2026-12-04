@@ -1,0 +1,50 @@
+{
+    "app_key": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+    "session_cookie_name": "serveros-session",
+    "guard_hash": "59ba36addc2b2f9401580f014c7f58ea4e30989d",
+    "login_key": "login_web_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+    "recaller_name": "remember_web_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+    "laravel": {
+        "session": {
+            "name": "serveros-session",
+            "plain": "LaravelMadeSessionId0123456789abcdefghij",
+            "value": "eyJpdiI6ImRFU05ocGNkOVoyME5LRjZ2NGNueVE9PSIsInZhbHVlIjoiZGoyOEJMaFVoVXUyT21GaVg2N29lNkw4cEp0UHRUb2hPanJjL0JJa0ltS2JkdkhxaVhBVXJ0Tkk1bU92YXA0bXJTVi9BdTltbjVxVWFFMjM5QUIwbkxaN1ZnbVo0anFsZGEyWGlGNmFSOVlSaS9ZRi9FQUhrQ2N4VEF6VnB1MEwiLCJtYWMiOiJmN2NhZDdlN2RmMDg1YzA1MDVjZDVmMGZiZWY4N2FiNmYzMzhkMTU2ZGI4ZDFiOTA5OWZmNTVhMWM5Njc5NzQ2IiwidGFnIjoiIn0="
+        },
+        "xsrf": {
+            "name": "XSRF-TOKEN",
+            "plain": "LaravelMadeCsrfToken0123456789abcdefghi",
+            "value": "eyJpdiI6Imt0SnFKUTA4OER0endIV1c5VEIzN1E9PSIsInZhbHVlIjoidkxjcElmY3daRlY0Rzdmem1ubm15YjdNdDVxV0tOVXN3WWNXNk9naHg5d3JGakdhaE9jaTAyVFNHVkJDcnB0c0w2cEJOVElmSnZVZnBBR0dOcVptMGJWNy9XemFZY0xTZXNyUUI3cXpmdFVwN2pucVdJbHJJM2hmNlBDYitTcXAiLCJtYWMiOiJiMGRkM2ZjNDllNGQ4YjFlNzU3MGZlNDZhOGIyMjNmYTQzNTQ0YjMxYzk2YTcxNGE4YjA2MWNmZmYyZTcwY2RjIiwidGFnIjoiIn0="
+        },
+        "remember": {
+            "name": "remember_web_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+            "plain": "42|TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT|16adb8ee18a085e640fb35f5027bef722812fed3b63891c70456dbdb1a9d669c",
+            "value": "eyJpdiI6Ik54eVZ3amQ4Y0xUVUQ4ZzIzQmo1K1E9PSIsInZhbHVlIjoiQzlRVEZsNDFUYUlWRW1oekpSQWJqcGFHUFlCQ3RTZkh5VkZhZ1ltNTViQzNTVVRqeEl3ZGxONDA4QzlibmRKdDExbXFZcTdIMmx6WDVEbVV3SkFuSnZQVFRpbk5BTGg0N1YxWjY4U2NocUFVc0FmNUFZNG1qTWJwNXo2TFZPcWdBc2hUZGw4K1U0Z2V1SFE1L2paTUlYMkVDWldxR1kyalI0czU1NWl1R3krSHk0SS8xbnBqRll4Vm5naHUwMllhY3lCeHFNelNVMFZ4SVJGRVBBL2tYSmljbFU1d1J3S0JFTFVrbWJ5U0k1UT0iLCJtYWMiOiJjMmNjZmJjYTE4MDg2YWYyM2JiOTAwODI2YzI3NzU5ZDhiOWE3NzZmYzNhOWUyMjJiMTJhN2FhNDAzYTJhMmFlIiwidGFnIjoiIn0=",
+            "user_id": 42,
+            "remember_token": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+            "password_hash": "$2y$04$abcdefghijklmnopqrstuuX3vZ6ZbHl3rjF0O1ITmIwI1gW1aB2Cy",
+            "hash_for_cookie": "16adb8ee18a085e640fb35f5027bef722812fed3b63891c70456dbdb1a9d669c"
+        },
+        "wrong_name": {
+            "name": "serveros-session",
+            "value": "eyJpdiI6ImhFNVhTM1NVZTNNdEdQL1h1QmpESVE9PSIsInZhbHVlIjoiY3dldjh1bjA2cFRHNWEyMG9NVVR1OU9sWDhjK0dmWk1yOUJhbVpld1htcFNJMWhRelRPaTRLSWdidGRhUm10YlJxQ0FrL3JVQXJSdS82SkZrMnFLOWhJNE5GanMzTTVmekdid0RGUyswUStWZ2szdGNRRUY2SlVDUkhEYjJaVHMiLCJtYWMiOiIyM2ExNTIzNTg1Mzg4MGIzN2MwMTUyYzVmNjQzZmYwOGVhOGIwZmMxMmQ3ZTQ2ODcxODgyNWE5ZTQ2MWMxYTljIiwidGFnIjoiIn0="
+        }
+    },
+    "node_decrypted_by_laravel": {
+        "session": {
+            "name": "serveros-session",
+            "value": "eyJpdiI6ImdVdSs5WmU0WkVNSlJCQ0lOL1FzWFE9PSIsInZhbHVlIjoiU0NBNEpDZnpuTk9wd1o0MWhHdW5zWWUwYUtTVTVHYlZFMjhON0N6ZkdGOUMzdHQ2Z2VqT1AzR0VoVlJMYTJoVUQvN2NsSTY0OFdCKzB0aW1FbEx3ZUtHY0hVa0RLYnN4NDJtVmU3VTdnNDVTSGZOa3cxNmZMRjBmN0s0Q0FKaTIiLCJtYWMiOiJkYzhlY2ZlZmE2NWZhN2Y5NzI2NDQ0MzQ1ODQxNTVjMjk1YzViZTg1M2JhNWY3ZjlmNmRmZWRjM2ZjYTczMTc3IiwidGFnIjoiIn0=",
+            "laravel_plain": "NodeMadeSessionId0123456789abcdefghijABC"
+        },
+        "remember": {
+            "name": "remember_web_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+            "value": "eyJpdiI6IkxqRWFpdklEU0J2UHhvNE9ObkZMRFE9PSIsInZhbHVlIjoiUjh2NnVNYlhYYS9tYWN2Q2hPSXJ5NDlUR201RitQZUNaSTVuTFVZaUZhL1Y0TUljazJ2Q1dNeGF2VWxiUTNpUkpxYXZLT0kvdWZrVkVCbHd5UE54bzl3ZWFFYm1mdTZpZVpNOWJZTXFzeDhYQVVDU0F0ckNIdVVPRGRnclFURzNhRDBEVjVvRkwyRDF4T0JYY2pUM21PTnVER29BWUR3cTZKOUpnZU1tZWxWYlFFbmNtemdlUUQ2TmY4Y0JITFZQYW5yN0dxMjNKZnp0UjVnL0d3cVVkOEQ4NDRNQWdvUFR2dmJxT1dnOC9LTT0iLCJtYWMiOiJkZTgyZjIwY2UyNDBkMjEwMjk2YWUwZGNjZGJlMWY2NzJiYjA4YTIyNDRjYTU1MGFhODE1OTI1OTgyY2RiM2VhIiwidGFnIjoiIn0=",
+            "laravel_plain": "7|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+        },
+        "xsrf": {
+            "name": "XSRF-TOKEN",
+            "value": "eyJpdiI6ImtnWENGOWVjQ0RhVEg2bWFIMVhTNEE9PSIsInZhbHVlIjoieUlVVmgzWmMyK1ljVUhnckc0WHMzZWFmSnBwL21ILzBncWIzL3R2Kysyc0FjUW52TnJ3OSs0S3NEcysvMUVXbS8yRExhS0p4Zm5WNklGNVZ1VU13NG9sUi9TWS8wcFNOcUJ4MFRwTmhKNnJhZlQ5T0RBOEI4bGxITnpHZ0c1cVciLCJtYWMiOiJjNGJmNzY5MzYwZDBiZjc5YjZlZmM0OGU5ZWU4N2ZjMmQ5ZDY1NGMxN2QwZDcxYTEwYjlhNDZlYWZhYTkwMGNjIiwidGFnIjoiIn0=",
+            "laravel_plain": "NodeMadeCsrfToken0123456789abcdefghijABC"
+        }
+    },
+    "session_payload": "eyJfdG9rZW4iOiJMYXJhdmVsTWFkZUNzcmZUb2tlbjAxMjM0NTY3ODlhYmNkZWZnaGkiLCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvbG9jYWxob3N0XC9kYXNoYm9hcmQiLCJyb3V0ZSI6ImRhc2hib2FyZCJ9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX0sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjo0Mn0="
+}

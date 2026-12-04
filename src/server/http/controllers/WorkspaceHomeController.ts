@@ -1,0 +1,492 @@
+/**
+ * App\Http\Controllers\WorkspaceHomeController (app/Http/Controllers/WorkspaceHomeController.php).
+ *
+ *   __invoke  GET   {workspace}                 workspace.home            (workspace/Home)
+ *   dismiss   POST  {workspace}/issues/dismiss  workspace.issues.dismiss  #[Audited]
+ *
+ * PHP's closure props (overview, issues, busiest, security, backups) are function
+ * props here; issues and security are built once and shared, as PHP's `??=` does.
+ */
+import { Gate } from '@/server/auth/gate';
+import { Carbon } from '@/server/laravel/carbon';
+import { now } from '@/server/laravel/clock';
+import { parseUrlHost } from '@/server/laravel/php';
+import { __ } from '@/server/laravel/translator';
+import { Activity } from '@/server/models/Activity';
+import { AgentFix } from '@/server/models/AgentFix';
+import { Backup } from '@/server/models/Backup';
+import { BackupDestination } from '@/server/models/BackupDestination';
+import { IntegrationIncident } from '@/server/models/IntegrationIncident';
+import type { Machine } from '@/server/models/Machine';
+import { MachinePackageUpdate } from '@/server/models/MachinePackageUpdate';
+import { MachineVulnerability } from '@/server/models/MachineVulnerability';
+import type { Monitor } from '@/server/models/Monitor';
+import type { User } from '@/server/models/User';
+import { Vulnerability } from '@/server/models/Vulnerability';
+import type { Workspace } from '@/server/models/Workspace';
+import { AuditContext } from '@/server/support/Audit/AuditContext';
+import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
+import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
+import { Edition } from '@/server/support/Edition';
+import { extensions } from '@/server/support/Extensions/Extensions';
+import { WorkspaceHealth, type Issue } from '@/server/support/Health/WorkspaceHealth';
+import { SupportAsk } from '@/server/support/Licensing/SupportAsk';
+import { compareStrings } from '@/server/support/Machines/PackageUpdates';
+import { PanelUpdates } from '@/server/support/Updates/PanelUpdates';
+import { inertia } from '../inertia';
+import { MachineResource } from '../resources/MachineResource';
+import { back, toRoute } from '../redirect';
+import { route } from '../router';
+import type { Handler } from '../types';
+
+export const audit: ControllerAudit = { dismiss: Audited };
+
+const BUSIEST = 5;
+const GRAPH_MACHINES = 3;
+const GRAPH_SOURCES = 2;
+const GRAPH_DESTINATIONS = 3;
+const BACKUP_LOOKBACK_DAYS = 14;
+
+export interface HomeIssue {
+    id: string;
+    severity: string;
+    title: string;
+    detail: string;
+    brief: string;
+    href: string;
+    action: string;
+    since: string | null;
+    machineId: number | null;
+    ask: string | null;
+    dismissible: boolean;
+    linked?: { key: string; url: string } | null;
+}
+
+interface Security {
+    package: string | null;
+    severity: string | null;
+    cves: number;
+    exploited: number;
+    machines: { id: number; name: string }[];
+    affected: number;
+    critical: number;
+    high: number;
+    updates: number;
+    checkedAt: string | null;
+}
+
+type Sortable = number | string;
+
+/** PHP's `<=>` on two values of the tuples sortBy() compares (numbers, or strings as PHP 8 compares them). */
+function spaceship(a: Sortable, b: Sortable): number {
+    if (typeof a === 'string' && typeof b === 'string') return compareStrings(a, b);
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Collection::sortBy(fn => [..]) (arrays compared element by element), stable like PHP 8's sort. */
+function sortByTuple<T>(items: T[], key: (item: T) => Sortable[]): T[] {
+    const keyed = items.map((item) => ({ item, key: key(item) }));
+    keyed.sort((a, b) => {
+        for (let i = 0; i < a.key.length; i++) {
+            const order = spaceship(a.key[i], b.key[i]);
+            if (order !== 0) return order;
+        }
+        return 0;
+    });
+    return keyed.map((k) => k.item);
+}
+
+/** PHP round($value, $places): half away from zero, on the number's decimal form. */
+function phpRound(value: number, places = 0): number {
+    if (!Number.isFinite(value) || value === 0) return value;
+    const sign = value < 0 ? -1 : 1;
+    const abs = Math.abs(value);
+    const repr = abs.toPrecision(15);
+    if (repr.includes('e')) return (sign * Math.round(abs * 10 ** places)) / 10 ** places;
+    return sign * Number(`${Math.round(Number(`${Number(repr)}e${places}`))}e-${places}`);
+}
+
+/** array_unique + sort + values over integer ids. */
+function uniqueSorted(ids: number[]): number[] {
+    return [...new Set(ids)].sort((a, b) => a - b);
+}
+
+function servicesOf(machine: Machine): unknown[] {
+    const services = machine.inventory?.services ?? null;
+    if (Array.isArray(services)) return services;
+    return services !== null && typeof services === 'object' ? Object.values(services) : [];
+}
+
+function t(text: string, replace: Record<string, string | number> = {}): string {
+    const line = __(text, replace) as unknown;
+    return typeof line === 'string' ? line : text;
+}
+
+export const __invoke: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    // The route is behind auth.
+    const user = req.user<User>() as User;
+    if (workspace.onboarded_at == null && workspace.owner_id === user.id) {
+        return toRoute('workspace.welcome.show', { workspace: workspace.slug });
+    }
+
+    // ServerOS's agent machines live on the Agents side.
+    const machines = await workspace.countedMachines().orderBy('name').get();
+    const health = new WorkspaceHealth();
+
+    let security: Promise<Security> | null = null;
+    const securityOf = () => (security ??= securityFor(machines));
+    let issues: Promise<HomeIssue[]> | null = null;
+    const issuesOf = () => (issues ??= securityOf().then((found) => issuesFor(workspace, machines, health, found)));
+
+    return inertia('workspace/Home', {
+        workspace: await workspace.toPageProps(),
+        overview: async () => overview(workspace, machines, await issuesOf()),
+        issues: issuesOf,
+        busiest: () => busiest(machines),
+        security: securityOf,
+        backups: () => backups(machines),
+        panelUpdate: (await Edition.installAdmin(user, workspace)) ? await PanelUpdates.notice() : null,
+        supportAsk: await SupportAsk.for(workspace, user, machines.length),
+        ...(await extensions().pagePropsFor('workspace/Home', req, workspace)),
+    });
+};
+
+async function overview(workspace: Workspace, machines: Machine[], issues: HomeIssue[]) {
+    const connections = new Map(machines.map((machine) => [machine.id, MachineResource.connection(machine)]));
+    const offline = machines.filter((machine) => connections.get(machine.id) === 'offline');
+    const reporting = machines.filter((machine) => machine.cpu_percent != null && machine.isReporting());
+    const monitors = await workspace.monitors().get();
+    const watched = monitors.filter((monitor) => !monitor.paused);
+
+    return {
+        machines: machines.length,
+        online: [...connections.values()].filter((connection) => ['online', 'degraded', 'demo'].includes(connection)).length,
+        offline: offline.map((machine) => machine.name),
+        connecting: [...connections.values()].filter((connection) => connection === 'connecting').length,
+        services: Math.trunc(machines.reduce((sum, machine) => sum + Number(machine.services_count ?? 0), 0)),
+        running: machines.reduce(
+            (sum, machine) =>
+                sum +
+                servicesOf(machine).filter(
+                    (service) =>
+                        typeof service === 'object' &&
+                        service !== null &&
+                        ((service as Record<string, unknown>).status ?? null) === 'running' &&
+                        !ServiceLabels.isHidden(machine, service as Record<string, unknown>),
+                ).length,
+            0,
+        ),
+        serviceProblems: issues.filter((issue) => /^service-\d+-.+-(loop|down|repair)$/.test(issue.id)).length,
+        monitors: monitors.length,
+        monitorsDown: watched.filter((monitor) => monitor.status === 'down').length,
+        uptime: uptime(watched),
+        averageCpu: reporting.length === 0 ? null : Math.trunc(phpRound(reporting.reduce((sum, machine) => sum + Number(machine.cpu_percent), 0) / reporting.length)),
+        reporting: reporting.length,
+    };
+}
+
+function uptime(monitors: Monitor[]): number | null {
+    const cutoff = now().subDays(29).toDateString();
+    let checks = 0;
+    let ok = 0;
+    for (const monitor of monitors) {
+        for (const [day, counts] of Object.entries(monitor.daily ?? {})) {
+            if (day >= cutoff) {
+                checks += Number(counts[0]);
+                ok += Number(counts[1]);
+            }
+        }
+    }
+
+    return checks === 0 ? null : phpRound((ok / checks) * 100, 3);
+}
+
+function busiest(machines: Machine[]): { id: number; name: string; cpu: number }[] {
+    const reporting = machines.filter((machine) => machine.cpu_percent != null && machine.isReporting());
+    return sortByTuple(reporting, (machine) => [-Number(machine.cpu_percent), machine.name])
+        .slice(0, BUSIEST)
+        .map((machine) => ({ id: machine.id, name: machine.name, cpu: Math.trunc(phpRound(Number(machine.cpu_percent))) }));
+}
+
+async function securityFor(machines: Machine[]): Promise<Security> {
+    const ids = machines.map((machine) => machine.id);
+    const findings = await MachineVulnerability.query().whereIn('machine_id', ids).whereNull('resolved_at').with('vulnerability').get();
+    const updates = await MachinePackageUpdate.query().whereIn('machine_id', ids).where('security', true).get();
+    const vulnerabilityOf = (finding: MachineVulnerability) => finding.getRelation('vulnerability') as Vulnerability;
+    const vulnerabilities = uniqueVulnerabilities(findings.map(vulnerabilityOf));
+    const order = new Map<string, number>((Vulnerability.SEVERITIES as readonly string[]).map((severity, i) => [severity, i]));
+    const levelOf = (v: Vulnerability) => order.get(v.severity) ?? 9;
+
+    let pkg: string | null = null;
+    let severity: string | null = null;
+    let cves = 0;
+    let exploited = 0;
+    let affected: number[] = [];
+    if (findings.length > 0) {
+        const groups = new Map<string, MachineVulnerability[]>();
+        for (const finding of findings) {
+            const source = String(finding.source);
+            groups.set(source, [...(groups.get(source) ?? []), finding]);
+        }
+        const packages = [...groups.entries()].map(([source, group]) => {
+            const found = uniqueVulnerabilities(group.map(vulnerabilityOf));
+            const level = Math.min(...found.map(levelOf));
+
+            return {
+                package: source,
+                rank: Math.min(...found.map((v) => v.rank())),
+                severity: (Vulnerability.SEVERITIES as readonly string[])[level] ?? 'unknown',
+                cves: found.filter((v) => levelOf(v) === level).length,
+                exploited: found.filter((v) => v.exploited === true).length,
+                machines: uniqueSorted(group.map((finding) => finding.machine_id)),
+            };
+        });
+        const worst = sortByTuple(packages, (p) => [p.rank, -p.cves, -p.machines.length, p.package])[0];
+        ({ package: pkg, severity, cves, exploited, machines: affected } = worst);
+    } else if (updates.length > 0) {
+        const groups = new Map<string, number[]>();
+        for (const update of updates) {
+            groups.set(String(update.name), [...(groups.get(String(update.name)) ?? []), update.machine_id]);
+        }
+        const most = sortByTuple([...groups.entries()], ([name, rows]) => [-new Set(rows).size, name])[0][0];
+        pkg = most;
+        affected = uniqueSorted(updates.filter((update) => String(update.name) === pkg).map((update) => update.machine_id));
+    }
+
+    const byId = new Map(machines.map((machine) => [machine.id, machine]));
+    const shown =
+        pkg === null
+            ? machines.slice(0, GRAPH_MACHINES)
+            : affected
+                  .slice(0, GRAPH_MACHINES)
+                  .map((id) => byId.get(id))
+                  .filter((machine): machine is Machine => machine !== undefined);
+    const checked = machines
+        .map((machine) => machine.updates_checked_at)
+        .filter((at): at is Carbon => at != null)
+        .reduce<Carbon | null>((max, at) => (max === null || at.getTime() > max.getTime() ? at : max), null);
+
+    return {
+        package: pkg,
+        severity,
+        cves,
+        exploited,
+        machines: shown.map((machine) => ({ id: machine.id, name: machine.name })),
+        affected: affected.length,
+        critical: vulnerabilities.filter((v) => v.severity === 'critical').length,
+        high: vulnerabilities.filter((v) => v.severity === 'high').length,
+        updates: updates.length,
+        checkedAt: checked?.toIso8601String() ?? null,
+    };
+}
+
+/** Collection::unique('id'): the first of each id, in order. */
+function uniqueVulnerabilities(list: Vulnerability[]): Vulnerability[] {
+    const seen = new Set<number>();
+    return list.filter((v) => {
+        if (seen.has(v.id)) return false;
+        seen.add(v.id);
+        return true;
+    });
+}
+
+async function backups(machines: Machine[]) {
+    const ids = machines.map((machine) => machine.id);
+    const covered = machines.filter((machine) => machine.backup_destination_id != null && machine.backup_schedule !== 'off');
+    const recent = await Backup.query()
+        .whereIn('machine_id', ids)
+        .whereIn('state', ['succeeded', 'failed'])
+        .where('created_at', '>=', now().subDays(BACKUP_LOOKBACK_DAYS))
+        .orderByDesc('id')
+        .get();
+    const latest = new Map<number, Backup>();
+    for (const backup of recent) if (!latest.has(backup.machine_id)) latest.set(backup.machine_id, backup);
+    const failed = new Set([...latest.values()].filter((backup) => backup.state === 'failed').map((backup) => backup.machine_id));
+    const runs = Backup.query().whereIn('machine_id', ids).whereNotIn('trigger', ['pre-restore', 'pre-deploy']);
+    const lastRun = (await runs.clone().where('trigger', 'scheduled').latest().value<Carbon>('created_at')) ?? (await runs.latest().value<Carbon>('created_at'));
+    const used = new Map<number, number>();
+    for (const machine of covered) used.set(machine.backup_destination_id as number, (used.get(machine.backup_destination_id as number) ?? 0) + 1);
+
+    const schedules = ['daily', 'weekly'].filter((schedule) => covered.some((machine) => machine.backup_schedule === schedule));
+    const destinations = await BackupDestination.query().whereIn('id', [...used.keys()]).with('machine').get();
+
+    return {
+        machines: machines.length,
+        covered: covered.length,
+        failed: failed.size,
+        schedule: sortByTuple(schedules, (schedule) => [-covered.filter((machine) => machine.backup_schedule === schedule).length])[0] ?? null,
+        lastRunAt: lastRun === null ? null : Carbon.parse(lastRun).toIso8601String(),
+        sources: sortByTuple(covered, (machine) => [failed.has(machine.id) ? 0 : 1, machine.name])
+            .slice(0, GRAPH_SOURCES)
+            .map((machine) => ({
+                id: machine.id,
+                name: machine.name,
+                database: onlyDatabases(machine),
+                failed: failed.has(machine.id),
+            })),
+        destinations: sortByTuple(destinations, (destination) => [-(used.get(destination.id) ?? 0), destination.name])
+            .slice(0, GRAPH_DESTINATIONS)
+            .map((destination) => ({
+                id: destination.id,
+                name: destination.name,
+                logo: destinationLogo(destination),
+            })),
+    };
+}
+
+function onlyDatabases(machine: Machine): boolean {
+    const services = machine.backupableServices();
+    return services.length > 0 && services.every((service) => (service.kind ?? null) === 'database');
+}
+
+function destinationLogo(destination: BackupDestination): string | null {
+    if (destination.type !== 's3') {
+        const machine = destination.getRelation('machine') as Machine | null;
+        return machine?.provider ?? null;
+    }
+    const endpoint = String(destination.settings?.endpoint ?? '');
+    const host = parseUrlHost(endpoint) || endpoint;
+
+    return host === '' ? null : host.split('.').slice(-2).join('.');
+}
+
+async function issuesFor(workspace: Workspace, machines: Machine[], health: WorkspaceHealth, security: Security): Promise<HomeIssue[]> {
+    const issues: HomeIssue[] = [];
+    if (security.package !== null && ((Vulnerability.ALERTING as readonly (string | null)[]).includes(security.severity) || security.exploited > 0)) {
+        issues.push(securityIssue(workspace, security));
+    }
+
+    const fixes = await AgentFix.query().where('workspace_id', workspace.id).where('state', 'needs_approval').latest().limit(20).get();
+    if (fixes.length > 0) {
+        const title = fixes[0].title;
+        issues.push({
+            id: 'fixes-waiting',
+            severity: WorkspaceHealth.WARNING,
+            title: fixes.length === 1 ? t('A fix needs your approval') : t(':count fixes need your approval', { count: fixes.length }),
+            detail: title ?? t('An agent found a fix and is waiting for you to approve it.'),
+            brief: title ?? t('An agent found a fix and is waiting for you to approve it.'),
+            href: route('workspace.fixes.index', { workspace: workspace.slug, fix: fixes[0].id }),
+            action: t('Review'),
+            since: null,
+            machineId: null,
+            ask: null,
+            dismissible: false,
+        });
+    }
+
+    const monitors = new Map((await workspace.monitors().get()).map((monitor) => [monitor.id, monitor]));
+    const linked = new Map<string, { key: string; url: string } | null>();
+    const incidents = await IntegrationIncident.query()
+        .whereNotNull('open_key')
+        .whereNotNull('external_url')
+        .whereHas('integration', (q) => q.where('workspace_id', workspace.id))
+        .get();
+    for (const incident of incidents) linked.set(String(incident.open_key), incident.link());
+    for (const issue of await health.issues(workspace, machines)) {
+        const m = /^(monitor|machine)-(\d+)-(down|offline)$/.exec(issue.id);
+        const source = m === null ? null : `${m[1]}:${m[2]}`;
+        issues.push({
+            ...issue,
+            brief: brief(issue, machines, monitors),
+            href: workspace.url(issue.href),
+            dismissible: true,
+            linked: source === null ? null : (linked.get(source) ?? null),
+        });
+    }
+
+    const rank: Record<string, number> = { [WorkspaceHealth.CRITICAL]: 0, [WorkspaceHealth.WARNING]: 1, [WorkspaceHealth.NOTICE]: 2 };
+    issues.sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3));
+
+    return issues;
+}
+
+function securityIssue(workspace: Workspace, security: Security): HomeIssue {
+    const cves = security.cves;
+    const title =
+        cves === 1
+            ? t('1 :severity CVE in :package', { severity: String(security.severity), package: String(security.package) })
+            : t(':count :severity CVEs in :package', { count: cves, severity: String(security.severity), package: String(security.package) });
+    const exploited =
+        security.exploited === 1 ? t('One is being exploited.') : security.exploited > 1 ? t(':count are being exploited.', { count: security.exploited }) : null;
+    const brief = [exploited, updatesWaiting(security.updates)]
+        .filter((part): part is string => part !== null && part !== '')
+        .join(' ')
+        .trim();
+
+    return {
+        id: `security-${security.package}`,
+        severity: WorkspaceHealth.WARNING,
+        title,
+        detail: brief,
+        brief,
+        href: route('workspace.updates.index', { workspace: workspace.slug }),
+        action: t('Review'),
+        since: null,
+        machineId: null,
+        ask: null,
+        dismissible: false,
+    };
+}
+
+function updatesWaiting(updates: number): string | null {
+    if (updates === 1) return t('1 security update is waiting.');
+    if (updates > 1) return t(':count security updates are waiting.', { count: updates });
+    return null;
+}
+
+function brief(issue: Issue, machines: Machine[], monitors: Map<number, Monitor>): string {
+    const since = issue.since === null ? null : Carbon.parse(issue.since);
+    const match = /^(machine|monitor|service)-(\d+)-/.exec(issue.id);
+    const kind = match?.[1] ?? null;
+    const id = match ? Number(match[2]) : null;
+
+    if (kind === 'machine' && issue.id.endsWith('-offline') && since !== null) {
+        return t('Its daemon stopped answering :time.', { time: since.diffForHumans() });
+    }
+    const machine = kind === 'machine' ? machines.find((m) => m.id === id) : undefined;
+    if (kind === 'machine' && issue.id.endsWith('-memory') && machine !== undefined) {
+        return t(':used of :total in use.', {
+            used: WorkspaceHealth.bytes(Math.trunc(Number(machine.memory_used_mb ?? 0)) * 1048576),
+            total: WorkspaceHealth.bytes(Math.trunc(Number(machine.facts?.memory_bytes ?? 0))),
+        });
+    }
+    if (kind === 'monitor') {
+        const monitor = id === null ? undefined : monitors.get(id);
+        if (monitor !== undefined && issue.id.endsWith('-down')) {
+            const error = monitor.last_error ?? t('Checks are failing.');
+
+            return since === null ? error : t(':error Down for :time.', { error, time: since.diffForHumans(null, { syntax: Carbon.DIFF_ABSOLUTE }) });
+        }
+        if (monitor !== undefined && monitor.ssl_expires_at != null && issue.id.endsWith('-certificate')) {
+            return monitor.ssl_expires_at.isPast()
+                ? t('It expired on :date.', { date: monitor.ssl_expires_at.format('j M') })
+                : t('It expires on :date.', { date: monitor.ssl_expires_at.format('j M') });
+        }
+    }
+    if (kind === 'service' && issue.id.endsWith('-down') && since !== null) {
+        return t('It stopped :time.', { time: since.diffForHumans() });
+    }
+
+    // preg_split('/(?<=[.!?])\s+/u', ..., 2)[0]: PCRE's \s is ASCII whitespace.
+    return issue.detail.split(/(?<=[.!?])[ \t\n\x0B\f\r]+/)[0];
+}
+
+export const dismiss: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    await Gate.authorize('manageMachines', workspace);
+
+    const { ids } = await req.validate({
+        ids: ['required', 'array', 'min:1', 'max:200'],
+        'ids.*': ['string', 'max:300'],
+    });
+
+    const marked = await new WorkspaceHealth().dismiss(workspace, ids as string[]);
+    if (marked > 0) {
+        await Activity.record(workspace, 'issues.dismiss', marked === 1 ? '1 item' : `${marked} items`);
+    } else {
+        AuditContext.nothingChanged();
+    }
+
+    return back();
+};

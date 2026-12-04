@@ -1,0 +1,62 @@
+{
+    "component": "workspace/Home",
+    "props": {
+        "overview": {
+            "machines": 1,
+            "online": 1,
+            "offline": [],
+            "connecting": 0,
+            "services": 0,
+            "running": 0,
+            "serviceProblems": 0,
+            "monitors": 0,
+            "monitorsDown": 0,
+            "uptime": null,
+            "averageCpu": 3,
+            "reporting": 1
+        },
+        "issues": [],
+        "busiest": [
+            {
+                "id": 1,
+                "name": "one",
+                "cpu": 3
+            }
+        ],
+        "security": {
+            "package": null,
+            "severity": null,
+            "cves": 0,
+            "exploited": 0,
+            "machines": [
+                {
+                    "id": 1,
+                    "name": "one"
+                }
+            ],
+            "affected": 0,
+            "critical": 0,
+            "high": 0,
+            "updates": 0,
+            "checkedAt": null
+        },
+        "backups": {
+            "machines": 1,
+            "covered": 0,
+            "failed": 0,
+            "schedule": null,
+            "lastRunAt": null,
+            "sources": [],
+            "destinations": []
+        },
+        "panelUpdate": {
+            "version": "v1.10.0",
+            "current": "1.2.0"
+        },
+        "supportAsk": {
+            "donateUrl": "https://serveros.com/donate",
+            "licenseUrl": "https://serveros.com/pricing"
+        }
+    },
+    "status": 200
+}

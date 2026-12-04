@@ -1,0 +1,20 @@
+{
+    "enable_without_password_json": [
+        423,
+        {
+            "message": "Password confirmation required."
+        }
+    ],
+    "enable_without_password_browser": [
+        302,
+        "https://serveros.test/user/confirm-password"
+    ],
+    "challenge_wrong_codes": [
+        422,
+        422,
+        422,
+        422,
+        422,
+        429
+    ]
+}

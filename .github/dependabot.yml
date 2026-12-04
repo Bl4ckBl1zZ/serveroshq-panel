@@ -1,6 +1,20 @@
 version: 2
 updates:
-  # Composer and npm get added here when the panel's code lands.
+  # The panel's packages (package.json). A week's wait before taking a new
+  # release, so a compromised one has time to be noticed and pulled; minor
+  # and patch updates come together, majors one by one.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      npm:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "npm:"
   - package-ecosystem: github-actions
     directory: /
     schedule:

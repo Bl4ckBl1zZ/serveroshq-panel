@@ -1,0 +1,66 @@
+/** config/daemon.php: the ServerOS daemon, its gateway and the version gates per feature. */
+import { publicPath, storagePath } from '@/server/laravel/paths';
+import { boolval, parseUrlHost, rtrim, strval } from '@/server/laravel/php';
+import { env, type Cfg } from './helpers';
+
+const daemonConfig = (): Cfg => ({
+    install_ready: boolval(env('DAEMON_INSTALL_READY', false)),
+    ca_cert: env('DAEMON_CA_CERT', storagePath('app/private/daemon-ca.crt')),
+    ca_key: env('DAEMON_CA_KEY', storagePath('app/private/daemon-ca.key')),
+    gateway_host: env('DAEMON_GATEWAY_HOST', parseUrlHost(strval(env('APP_URL', '')))),
+    gateway_secret: env('DAEMON_GATEWAY_SECRET'),
+    gateway_internal_url: env('DAEMON_GATEWAY_INTERNAL_URL'),
+    commands_enabled: boolval(env('DAEMON_COMMANDS_ENABLED', false)),
+    package_install_since: env('DAEMON_PACKAGE_INSTALL_SINCE', '0.1.1-pre.1'),
+    repo_token_since: env('DAEMON_REPO_TOKEN_SINCE', '0.1.1-pre.10'),
+    inspect_since: env('DAEMON_INSPECT_SINCE', '0.1.1-pre.16'),
+    systemd_remove_since: env('DAEMON_SYSTEMD_REMOVE_SINCE', '0.1.1-pre.17'),
+    log_ip_masking_since: env('DAEMON_LOG_IP_MASKING_SINCE', '0.1.1-pre.21'),
+    project_data_since: env('DAEMON_PROJECT_DATA_SINCE', '0.1.1-pre.35'),
+    exec_env_since: env('DAEMON_EXEC_ENV_SINCE', '0.1.1-pre.34'),
+    log_skip_since: env('DAEMON_LOG_SKIP_SINCE', '0.1.1-pre.22'),
+    disk_usage_since: env('DAEMON_DISK_USAGE_SINCE', '0.1.1-pre.19'),
+    // Lists, cleans up and updates container images, and reads their packages.
+    images_since: env('DAEMON_IMAGES_SINCE', '0.1.1-pre.49'),
+    clone_since: env('DAEMON_CLONE_SINCE', '0.1.1-pre.23'),
+    wildcard_domains_since: env('DAEMON_WILDCARD_DOMAINS_SINCE', '0.1.1-pre.34'),
+    policy_since: env('DAEMON_POLICY_SINCE', '0.1.1-pre.24'),
+    package_versions_since: env('DAEMON_PACKAGE_VERSIONS_SINCE', '0.1.1-pre.26'),
+    package_add_since: env('DAEMON_PACKAGE_ADD_SINCE', '0.1.1-pre.35'),
+    tunnel_since: env('DAEMON_TUNNEL_SINCE', '0.1.1-pre.37'),
+    proxy_choice_since: env('DAEMON_PROXY_CHOICE_SINCE', '0.1.1-pre.40'),
+    // None: deploy an app without installing or starting a reverse proxy.
+    external_proxy_since: env('DAEMON_EXTERNAL_PROXY_SINCE', '0.1.1-pre.52'),
+    https_choice_since: env('DAEMON_HTTPS_CHOICE_SINCE', '0.1.1-pre.41'),
+    compose_repo_since: env('DAEMON_COMPOSE_REPO_SINCE', '0.1.1-pre.38'),
+    host_database_since: env('DAEMON_HOST_DATABASE_SINCE', '0.1.1-pre.39'),
+    base_dir_since: env('DAEMON_BASE_DIR_SINCE', '0.1.1-pre.45'),
+    resolve_ref_since: env('DAEMON_RESOLVE_REF_SINCE', '0.1.1-pre.45'),
+    site_options_since: env('DAEMON_SITE_OPTIONS_SINCE', '0.1.1-pre.46'),
+    traffic_since: env('DAEMON_TRAFFIC_SINCE', '0.1.1-pre.46'),
+    // Traffic for the sites the machine's own nginx and Apache configs serve.
+    existing_sites_traffic_since: env('DAEMON_EXISTING_SITES_TRAFFIC_SINCE', '0.1.1-pre.47'),
+    // Traffic for every site the machine serves.
+    any_site_traffic_since: env('DAEMON_ANY_SITE_TRAFFIC_SINCE', '0.1.1-pre.48'),
+    // CPU and memory limits per app, and registry logins for private images.
+    resource_limits_since: env('DAEMON_RESOURCE_LIMITS_SINCE', '0.1.1-pre.46'),
+    registry_logins_since: env('DAEMON_REGISTRY_LOGINS_SINCE', '0.1.1-pre.46'),
+    // Railpack and prebuilt images, build settings, volumes, release commands...
+    deploy_build_since: env('DAEMON_DEPLOY_BUILD_SINCE', '0.1.1-pre.51'),
+    // Several copies of an app behind its proxy. Unset until a daemon release carries it.
+    scaling_since: env('DAEMON_SCALING_SINCE'),
+    // Copies on another machine's proxy, over a project network. Unset until a release carries it.
+    multi_server_since: env('DAEMON_MULTI_SERVER_SINCE'),
+    install_url: env('DAEMON_INSTALL_URL', rtrim(strval(env('APP_URL', '')), '/') + '/install.sh'),
+    install_script: null,
+    releases_url: env('DAEMON_RELEASES_URL', 'https://releases.serveros.com'),
+    release_pubkey: env('DAEMON_RELEASE_PUBKEY'),
+    release_feed_url: env('DAEMON_RELEASE_FEED_URL', 'https://serveros.com/api/daemon/releases/latest'),
+    releases_path: env('DAEMON_RELEASES_PATH', publicPath('releases/daemon')),
+    deploy_token: env('SERVEROS_DEPLOY_TOKEN'),
+    local_node_port: env('DAEMON_LOCAL_NODE_PORT'),
+    local_node_ports: env('DAEMON_LOCAL_NODE_PORTS', ''),
+    panel_url: env('DAEMON_PANEL_URL', rtrim(strval(env('APP_URL', '')), '/')),
+});
+
+export default daemonConfig;

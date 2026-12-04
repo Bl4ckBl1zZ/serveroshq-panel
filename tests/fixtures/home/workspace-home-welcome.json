@@ -1,0 +1,96 @@
+{
+    "component": "welcome/Welcome",
+    "props": {
+        "answers": {
+            "segment": "agency",
+            "servers": "2-5",
+            "team": true,
+            "plan": null,
+            "interval": "monthly",
+            "control": {
+                "discovery": true,
+                "logs": true,
+                "log_ip_masking": "off",
+                "security_watch": true,
+                "error_reports": true,
+                "status_page_new": false,
+                "updates": "automatic",
+                "pinned_version": null
+            }
+        },
+        "presets": {
+            "own": {
+                "discovery": true,
+                "logs": true,
+                "log_ip_masking": "off",
+                "security_watch": true,
+                "error_reports": true,
+                "status_page_new": false,
+                "updates": "automatic",
+                "pinned_version": null
+            },
+            "agency": {
+                "discovery": true,
+                "logs": true,
+                "log_ip_masking": "off",
+                "security_watch": true,
+                "error_reports": true,
+                "status_page_new": false,
+                "updates": "automatic",
+                "pinned_version": null
+            },
+            "hosting": {
+                "discovery": true,
+                "logs": false,
+                "log_ip_masking": "partial",
+                "security_watch": true,
+                "error_reports": true,
+                "status_page_new": false,
+                "updates": "approve",
+                "pinned_version": null
+            },
+            "exploring": {
+                "discovery": true,
+                "logs": true,
+                "log_ip_masking": "off",
+                "security_watch": true,
+                "error_reports": true,
+                "status_page_new": false,
+                "updates": "automatic",
+                "pinned_version": null
+            }
+        },
+        "recommended": "business",
+        "plans": [
+            {
+                "key": "starter",
+                "label": "Essential",
+                "monthly": null,
+                "annual": null,
+                "machines": 2
+            },
+            {
+                "key": "pro",
+                "label": "Pro",
+                "monthly": null,
+                "annual": null,
+                "machines": 10
+            },
+            {
+                "key": "business",
+                "label": "Scale",
+                "monthly": null,
+                "annual": null,
+                "machines": 25
+            }
+        ],
+        "currency": "USD",
+        "trialDays": 14,
+        "cardRequired": false,
+        "cardTrialDays": 0,
+        "cardVerifyUrl": null,
+        "canConnect": false,
+        "apiUrl": "https://serveros.test/api/v1/machines",
+        "choosePlan": true
+    }
+}

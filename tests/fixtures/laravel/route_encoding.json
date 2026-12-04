@@ -1,0 +1,390 @@
+[
+    {
+        "value": "a b",
+        "url": "/probe-encoding/a%20b?q=a%20b&k%20y=v"
+    },
+    {
+        "value": "a!b",
+        "url": "/probe-encoding/a!b?q=a%21b&key=v"
+    },
+    {
+        "value": "a\"b",
+        "url": "/probe-encoding/a%22b?q=a%22b&key=v"
+    },
+    {
+        "value": "a#b",
+        "url": "/probe-encoding/a%23b?q=a%23b&key=v"
+    },
+    {
+        "value": "a$b",
+        "url": "/probe-encoding/a%24b?q=a%24b&key=v"
+    },
+    {
+        "value": "a%b",
+        "url": "/probe-encoding/a%25b?q=a%25b&key=v"
+    },
+    {
+        "value": "a&b",
+        "url": "/probe-encoding/a&b?q=a%26b&key=v"
+    },
+    {
+        "value": "a'b",
+        "url": "/probe-encoding/a%27b?q=a%27b&key=v"
+    },
+    {
+        "value": "a(b",
+        "url": "/probe-encoding/a%28b?q=a%28b&key=v"
+    },
+    {
+        "value": "a)b",
+        "url": "/probe-encoding/a%29b?q=a%29b&key=v"
+    },
+    {
+        "value": "a*b",
+        "url": "/probe-encoding/a*b?q=a%2Ab&key=v"
+    },
+    {
+        "value": "a+b",
+        "url": "/probe-encoding/a+b?q=a%2Bb&key=v"
+    },
+    {
+        "value": "a,b",
+        "url": "/probe-encoding/a,b?q=a%2Cb&key=v"
+    },
+    {
+        "value": "a-b",
+        "url": "/probe-encoding/a-b?q=a-b&key=v"
+    },
+    {
+        "value": "a.b",
+        "url": "/probe-encoding/a.b?q=a.b&key=v"
+    },
+    {
+        "value": "a/b",
+        "url": "/probe-encoding/a/b?q=a%2Fb&key=v"
+    },
+    {
+        "value": "a0b",
+        "url": "/probe-encoding/a0b?q=a0b&key=v"
+    },
+    {
+        "value": "a1b",
+        "url": "/probe-encoding/a1b?q=a1b&key=v"
+    },
+    {
+        "value": "a2b",
+        "url": "/probe-encoding/a2b?q=a2b&key=v"
+    },
+    {
+        "value": "a3b",
+        "url": "/probe-encoding/a3b?q=a3b&key=v"
+    },
+    {
+        "value": "a4b",
+        "url": "/probe-encoding/a4b?q=a4b&key=v"
+    },
+    {
+        "value": "a5b",
+        "url": "/probe-encoding/a5b?q=a5b&key=v"
+    },
+    {
+        "value": "a6b",
+        "url": "/probe-encoding/a6b?q=a6b&key=v"
+    },
+    {
+        "value": "a7b",
+        "url": "/probe-encoding/a7b?q=a7b&key=v"
+    },
+    {
+        "value": "a8b",
+        "url": "/probe-encoding/a8b?q=a8b&key=v"
+    },
+    {
+        "value": "a9b",
+        "url": "/probe-encoding/a9b?q=a9b&key=v"
+    },
+    {
+        "value": "a:b",
+        "url": "/probe-encoding/a:b?q=a%3Ab&key=v"
+    },
+    {
+        "value": "a;b",
+        "url": "/probe-encoding/a;b?q=a%3Bb&key=v"
+    },
+    {
+        "value": "a<b",
+        "url": "/probe-encoding/a%3Cb?q=a%3Cb&key=v"
+    },
+    {
+        "value": "a=b",
+        "url": "/probe-encoding/a=b?q=a%3Db&key=v"
+    },
+    {
+        "value": "a>b",
+        "url": "/probe-encoding/a%3Eb?q=a%3Eb&key=v"
+    },
+    {
+        "value": "a?b",
+        "url": "/probe-encoding/a%3Fb?q=a%3Fb&key=v"
+    },
+    {
+        "value": "a@b",
+        "url": "/probe-encoding/a@b?q=a%40b&key=v"
+    },
+    {
+        "value": "aAb",
+        "url": "/probe-encoding/aAb?q=aAb&key=v"
+    },
+    {
+        "value": "aBb",
+        "url": "/probe-encoding/aBb?q=aBb&key=v"
+    },
+    {
+        "value": "aCb",
+        "url": "/probe-encoding/aCb?q=aCb&key=v"
+    },
+    {
+        "value": "aDb",
+        "url": "/probe-encoding/aDb?q=aDb&key=v"
+    },
+    {
+        "value": "aEb",
+        "url": "/probe-encoding/aEb?q=aEb&key=v"
+    },
+    {
+        "value": "aFb",
+        "url": "/probe-encoding/aFb?q=aFb&key=v"
+    },
+    {
+        "value": "aGb",
+        "url": "/probe-encoding/aGb?q=aGb&key=v"
+    },
+    {
+        "value": "aHb",
+        "url": "/probe-encoding/aHb?q=aHb&key=v"
+    },
+    {
+        "value": "aIb",
+        "url": "/probe-encoding/aIb?q=aIb&key=v"
+    },
+    {
+        "value": "aJb",
+        "url": "/probe-encoding/aJb?q=aJb&key=v"
+    },
+    {
+        "value": "aKb",
+        "url": "/probe-encoding/aKb?q=aKb&key=v"
+    },
+    {
+        "value": "aLb",
+        "url": "/probe-encoding/aLb?q=aLb&key=v"
+    },
+    {
+        "value": "aMb",
+        "url": "/probe-encoding/aMb?q=aMb&key=v"
+    },
+    {
+        "value": "aNb",
+        "url": "/probe-encoding/aNb?q=aNb&key=v"
+    },
+    {
+        "value": "aOb",
+        "url": "/probe-encoding/aOb?q=aOb&key=v"
+    },
+    {
+        "value": "aPb",
+        "url": "/probe-encoding/aPb?q=aPb&key=v"
+    },
+    {
+        "value": "aQb",
+        "url": "/probe-encoding/aQb?q=aQb&key=v"
+    },
+    {
+        "value": "aRb",
+        "url": "/probe-encoding/aRb?q=aRb&key=v"
+    },
+    {
+        "value": "aSb",
+        "url": "/probe-encoding/aSb?q=aSb&key=v"
+    },
+    {
+        "value": "aTb",
+        "url": "/probe-encoding/aTb?q=aTb&key=v"
+    },
+    {
+        "value": "aUb",
+        "url": "/probe-encoding/aUb?q=aUb&key=v"
+    },
+    {
+        "value": "aVb",
+        "url": "/probe-encoding/aVb?q=aVb&key=v"
+    },
+    {
+        "value": "aWb",
+        "url": "/probe-encoding/aWb?q=aWb&key=v"
+    },
+    {
+        "value": "aXb",
+        "url": "/probe-encoding/aXb?q=aXb&key=v"
+    },
+    {
+        "value": "aYb",
+        "url": "/probe-encoding/aYb?q=aYb&key=v"
+    },
+    {
+        "value": "aZb",
+        "url": "/probe-encoding/aZb?q=aZb&key=v"
+    },
+    {
+        "value": "a[b",
+        "url": "/probe-encoding/a%5Bb?q=a%5Bb&key=v"
+    },
+    {
+        "value": "a\\b",
+        "url": "/probe-encoding/a%5Cb?q=a%5Cb&key=v"
+    },
+    {
+        "value": "a]b",
+        "url": "/probe-encoding/a%5Db?q=a%5Db&key=v"
+    },
+    {
+        "value": "a^b",
+        "url": "/probe-encoding/a%5Eb?q=a%5Eb&key=v"
+    },
+    {
+        "value": "a_b",
+        "url": "/probe-encoding/a_b?q=a_b&key=v"
+    },
+    {
+        "value": "a`b",
+        "url": "/probe-encoding/a%60b?q=a%60b&key=v"
+    },
+    {
+        "value": "aab",
+        "url": "/probe-encoding/aab?q=aab&key=v"
+    },
+    {
+        "value": "abb",
+        "url": "/probe-encoding/abb?q=abb&key=v"
+    },
+    {
+        "value": "acb",
+        "url": "/probe-encoding/acb?q=acb&key=v"
+    },
+    {
+        "value": "adb",
+        "url": "/probe-encoding/adb?q=adb&key=v"
+    },
+    {
+        "value": "aeb",
+        "url": "/probe-encoding/aeb?q=aeb&key=v"
+    },
+    {
+        "value": "afb",
+        "url": "/probe-encoding/afb?q=afb&key=v"
+    },
+    {
+        "value": "agb",
+        "url": "/probe-encoding/agb?q=agb&key=v"
+    },
+    {
+        "value": "ahb",
+        "url": "/probe-encoding/ahb?q=ahb&key=v"
+    },
+    {
+        "value": "aib",
+        "url": "/probe-encoding/aib?q=aib&key=v"
+    },
+    {
+        "value": "ajb",
+        "url": "/probe-encoding/ajb?q=ajb&key=v"
+    },
+    {
+        "value": "akb",
+        "url": "/probe-encoding/akb?q=akb&key=v"
+    },
+    {
+        "value": "alb",
+        "url": "/probe-encoding/alb?q=alb&key=v"
+    },
+    {
+        "value": "amb",
+        "url": "/probe-encoding/amb?q=amb&key=v"
+    },
+    {
+        "value": "anb",
+        "url": "/probe-encoding/anb?q=anb&key=v"
+    },
+    {
+        "value": "aob",
+        "url": "/probe-encoding/aob?q=aob&key=v"
+    },
+    {
+        "value": "apb",
+        "url": "/probe-encoding/apb?q=apb&key=v"
+    },
+    {
+        "value": "aqb",
+        "url": "/probe-encoding/aqb?q=aqb&key=v"
+    },
+    {
+        "value": "arb",
+        "url": "/probe-encoding/arb?q=arb&key=v"
+    },
+    {
+        "value": "asb",
+        "url": "/probe-encoding/asb?q=asb&key=v"
+    },
+    {
+        "value": "atb",
+        "url": "/probe-encoding/atb?q=atb&key=v"
+    },
+    {
+        "value": "aub",
+        "url": "/probe-encoding/aub?q=aub&key=v"
+    },
+    {
+        "value": "avb",
+        "url": "/probe-encoding/avb?q=avb&key=v"
+    },
+    {
+        "value": "awb",
+        "url": "/probe-encoding/awb?q=awb&key=v"
+    },
+    {
+        "value": "axb",
+        "url": "/probe-encoding/axb?q=axb&key=v"
+    },
+    {
+        "value": "ayb",
+        "url": "/probe-encoding/ayb?q=ayb&key=v"
+    },
+    {
+        "value": "azb",
+        "url": "/probe-encoding/azb?q=azb&key=v"
+    },
+    {
+        "value": "a{b",
+        "url": "/probe-encoding/a%7Bb?q=a%7Bb&key=v"
+    },
+    {
+        "value": "a|b",
+        "url": "/probe-encoding/a|b?q=a%7Cb&key=v"
+    },
+    {
+        "value": "a}b",
+        "url": "/probe-encoding/a%7Db?q=a%7Db&key=v"
+    },
+    {
+        "value": "a~b",
+        "url": "/probe-encoding/a~b?q=a~b&key=v"
+    },
+    {
+        "value": "aéb",
+        "url": "/probe-encoding/a%C3%A9b?q=a%C3%A9b&key=v"
+    },
+    {
+        "value": "a日本b",
+        "url": "/probe-encoding/a%E6%97%A5%E6%9C%ACb?q=a%E6%97%A5%E6%9C%ACb&key=v"
+    }
+]

@@ -1,0 +1,2558 @@
+{
+    "errors": {},
+    "name": "ServerOS",
+    "celebrate": false,
+    "appUrl": "https://serveros.test",
+    "dashboardUrl": "https://cloud.serveros.test",
+    "siteOrigin": "https://cloud.serveros.test",
+    "openSource": true,
+    "statusUrl": null,
+    "brand": {
+        "company": null,
+        "terms": null,
+        "privacy": null,
+        "source": "https://github.com/serveroshq/panel"
+    },
+    "docsUrl": "https://docs.serveros.com",
+    "feedbackUrl": null,
+    "auth": {
+        "user": {
+            "id": 1,
+            "name": "Olive Owner",
+            "email": "olive@acme.dev",
+            "email_verified_at": "2026-12-03T10:00:00.000000Z",
+            "created_at": "2026-12-03T10:00:00.000000Z",
+            "updated_at": "2026-12-03T10:00:00.000000Z",
+            "two_factor_confirmed_at": null,
+            "mcp_terms_accepted_at": null,
+            "is_admin": false,
+            "suspended_at": null,
+            "suspended_reason": null,
+            "early_access_at": null,
+            "locale": null,
+            "password_set_at": "2026-12-03T10:00:00.000000Z",
+            "signup_source": null,
+            "trial_used_at": null,
+            "nav_layout": null,
+            "integrations_promo_seen_at": null,
+            "avatar": null
+        }
+    },
+    "workspaces": [
+        {
+            "id": 1,
+            "name": "Acme",
+            "slug": "acme",
+            "host": "cloud.serveros.test",
+            "url": "https://cloud.serveros.test/acme",
+            "switchUrl": "https://cloud.serveros.test/acme/switch",
+            "logoUrl": null,
+            "pinnedAt": null
+        }
+    ],
+    "extensions": {
+        "nav": [],
+        "settings": []
+    },
+    "upgrade": null,
+    "workspaceBase": "/acme",
+    "workspaceAccess": {
+        "role": "owner",
+        "permissions": [
+            "manage-billing",
+            "manage-settings",
+            "manage-members",
+            "manage-machines"
+        ]
+    },
+    "viewingAs": null,
+    "workspaceTheme": {
+        "css": null,
+        "draft": false,
+        "published": false,
+        "off": false,
+        "settingsUrl": "https://cloud.serveros.test/acme/settings/theme"
+    },
+    "setupGuide": {
+        "percent": 50,
+        "groups": [
+            {
+                "key": "connect",
+                "title": "Connect your servers",
+                "locked": null,
+                "steps": [
+                    {
+                        "key": "machine",
+                        "title": "Connect a machine",
+                        "body": "Bring a VPS from any provider. What’s already running stays put.",
+                        "href": "https://cloud.serveros.test/acme/machines",
+                        "done": true
+                    },
+                    {
+                        "key": "service",
+                        "title": "Adopt or deploy a service",
+                        "body": "Pick up the apps already on it, or ship a new one.",
+                        "href": "https://cloud.serveros.test/acme/services",
+                        "done": true
+                    }
+                ]
+            },
+            {
+                "key": "safe",
+                "title": "Keep it running",
+                "locked": null,
+                "steps": [
+                    {
+                        "key": "monitor",
+                        "title": "Add a monitor",
+                        "body": "Hear about it when a site or port stops answering.",
+                        "href": "https://cloud.serveros.test/acme/monitors",
+                        "done": false
+                    },
+                    {
+                        "key": "backups",
+                        "title": "Back up a machine",
+                        "body": "So a bad deploy is one click to undo.",
+                        "href": "https://cloud.serveros.test/acme/backups",
+                        "done": true
+                    }
+                ]
+            },
+            {
+                "key": "team",
+                "title": "Bring your team",
+                "locked": null,
+                "steps": [
+                    {
+                        "key": "members",
+                        "title": "Invite a teammate",
+                        "body": "Share the workspace, with a role each.",
+                        "href": "https://cloud.serveros.test/acme/settings/members",
+                        "done": false
+                    },
+                    {
+                        "key": "security",
+                        "title": "Turn on two-factor",
+                        "body": "Or add a passkey and sign in with it.",
+                        "href": "https://cloud.serveros.test/acme/settings/security",
+                        "done": false
+                    }
+                ]
+            }
+        ]
+    },
+    "setupStepsLeft": 3,
+    "locale": "en",
+    "locales": {
+        "en": "English",
+        "es": "Español",
+        "de": "Deutsch",
+        "hi": "हिन्दी",
+        "zh-CN": "简体中文"
+    },
+    "githubApp": false,
+    "githubAppSetup": false,
+    "agentsPreview": false,
+    "panelVersion": "dev",
+    "sidebarOpen": true,
+    "staff": {
+        "admin": false,
+        "sales": false
+    },
+    "workspace": {
+        "id": 1,
+        "name": "Acme",
+        "slug": "acme",
+        "host": "cloud.serveros.test",
+        "url": "https://cloud.serveros.test/acme",
+        "logoUrl": null,
+        "billing": {
+            "plan": "pro",
+            "planLabel": "Pro",
+            "interval": null,
+            "subscriptionStatus": null,
+            "graceUntil": null,
+            "hasBillingPortal": false,
+            "onTrial": true,
+            "trialEndsAt": "2026-12-17T10:00:00+00:00",
+            "trialDaysLeft": 14,
+            "machineCount": 1,
+            "machineLimit": 10,
+            "canAddMachine": true,
+            "contract": null
+        }
+    },
+    "machine": {
+        "id": 201,
+        "name": "web-1",
+        "ip": "203.0.113.20",
+        "environment": "production",
+        "provider": "Hetzner",
+        "providerManual": false,
+        "region": null,
+        "regionManual": false,
+        "tier": null,
+        "tags": [],
+        "services": 4,
+        "memory": "7.7 GiB",
+        "memoryMb": 7900,
+        "cpu": 41,
+        "lastBackup": "3d ago",
+        "lastBackupAt": "2026-11-30T10:00:00+00:00",
+        "uid": "uid-201",
+        "iconUrl": null,
+        "connection": "online",
+        "daemonVersion": "0.1.0",
+        "lastSeen": "20s ago",
+        "inventory": {
+            "scanned_at": 1764700000,
+            "complete": true,
+            "services": [
+                {
+                    "key": "systemd:nginx.service",
+                    "name": "nginx",
+                    "kind": "proxy",
+                    "manager": "systemd",
+                    "status": "running",
+                    "ports": [
+                        80,
+                        443
+                    ],
+                    "confidence": 95,
+                    "details": {
+                        "managed": "true"
+                    },
+                    "working_dir": "/etc/nginx",
+                    "label": null,
+                    "found": null,
+                    "icon": null,
+                    "hidden": false
+                },
+                {
+                    "key": "docker:aaa",
+                    "name": "/serveros-shop-abcdef123456",
+                    "kind": "app",
+                    "manager": "docker",
+                    "status": "running",
+                    "ports": [
+                        3000
+                    ],
+                    "confidence": 99,
+                    "details": {
+                        "managed": "true"
+                    },
+                    "app": "shop",
+                    "label": "Shop",
+                    "found": null,
+                    "icon": null,
+                    "hidden": false
+                },
+                {
+                    "key": "docker:bbb",
+                    "name": "serveros-pg-postgres-1",
+                    "kind": "database",
+                    "manager": "docker",
+                    "status": "running",
+                    "ports": [
+                        5432
+                    ],
+                    "confidence": 95,
+                    "working_dir": "/var/lib/serveros/jobs/pg",
+                    "origin": "created",
+                    "details": {
+                        "managed": "true",
+                        "image": "postgres:17",
+                        "mounts": "/srv/pg/data:/var/lib/postgresql/data, /etc/ssl:/certs"
+                    },
+                    "label": null,
+                    "found": null,
+                    "icon": null,
+                    "hidden": false
+                },
+                {
+                    "key": "docker:ccc",
+                    "name": "Docs",
+                    "kind": "app",
+                    "manager": "docker",
+                    "status": "running",
+                    "ports": [],
+                    "confidence": 95,
+                    "working_dir": "/opt/docs/",
+                    "data_dir": "/srv/docs",
+                    "details": {
+                        "managed": "true",
+                        "needs_repair": "wings",
+                        "mounts": "/srv/docs/uploads:/app/uploads"
+                    },
+                    "label": null,
+                    "found": null,
+                    "icon": null,
+                    "hidden": false
+                },
+                {
+                    "key": "docker:ddd",
+                    "name": "dokploy.1.abc",
+                    "kind": "app",
+                    "manager": "docker",
+                    "status": "running",
+                    "ports": [],
+                    "confidence": 95,
+                    "label": null,
+                    "found": null,
+                    "icon": null,
+                    "hidden": false
+                }
+            ],
+            "listeners": [
+                {
+                    "proto": "tcp",
+                    "address": "0.0.0.0",
+                    "port": 22,
+                    "exe": "/usr/sbin/sshd"
+                },
+                {
+                    "proto": "tcp6",
+                    "address": "::",
+                    "port": 443,
+                    "exe": "/usr/sbin/nginx"
+                },
+                {
+                    "proto": "tcp",
+                    "address": "0.0.0.0",
+                    "port": 80,
+                    "exe": "/usr/sbin/nginx"
+                },
+                {
+                    "proto": "tcp",
+                    "address": "0.0.0.0",
+                    "port": 5432,
+                    "exe": "/usr/bin/docker-proxy",
+                    "cmdline": "docker-proxy -container-port 5432"
+                },
+                {
+                    "proto": "tcp",
+                    "address": "127.0.0.1",
+                    "port": 6379,
+                    "exe": "/usr/bin/redis-server"
+                },
+                {
+                    "proto": "tcp",
+                    "address": "172.17.0.1",
+                    "port": 9000,
+                    "exe": "/usr/bin/thing"
+                },
+                {
+                    "proto": "tcp",
+                    "address": "[::ffff:198.51.100.4]",
+                    "port": 3306,
+                    "exe": "/usr/sbin/mysqld"
+                }
+            ],
+            "firewall": {
+                "backend": "ufw",
+                "installed": true,
+                "active": true,
+                "default_incoming": "deny",
+                "ports": [
+                    {
+                        "port": 22,
+                        "proto": "tcp",
+                        "exposure": "open"
+                    },
+                    {
+                        "port": 5432,
+                        "proto": "tcp",
+                        "exposure": "docker",
+                        "because": "published by docker"
+                    }
+                ],
+                "rules": [
+                    {
+                        "verdict": "allow",
+                        "ports": [
+                            {
+                                "start": 22
+                            }
+                        ],
+                        "proto": "tcp",
+                        "text": "22/tcp ALLOW"
+                    },
+                    {
+                        "verdict": "deny",
+                        "ports": [
+                            {
+                                "start": 8000,
+                                "end": 8100
+                            }
+                        ],
+                        "source": "10.0.0.0/8",
+                        "ipv6": true,
+                        "managed": true,
+                        "text": "x"
+                    },
+                    "junk"
+                ],
+                "unreadable": 1,
+                "notes": [
+                    "one note",
+                    5
+                ]
+            },
+            "scheduled": [
+                {
+                    "command": "/usr/bin/certbot renew",
+                    "schedule": "0 */12 * * *",
+                    "user": "root",
+                    "source": "/etc/cron.d/certbot"
+                },
+                {
+                    "command": "docker exec serveros-pg-postgres-1 vacuumdb",
+                    "schedule": "30 3 * * 1-5",
+                    "source": "crontab"
+                },
+                {
+                    "command": "cd /opt/docs && ./backup.sh",
+                    "schedule": "@daily",
+                    "source": "crontab"
+                },
+                {
+                    "command": "logrotate.service",
+                    "schedule": "OnCalendar=*-*-* 00:00:00",
+                    "source": "systemd-timer",
+                    "unit": "logrotate.timer",
+                    "description": "Rotate logs",
+                    "next_run": "2026-12-04T00:00:00Z",
+                    "last_run": "2026-12-03 00:00:00"
+                },
+                {
+                    "command": "apt-daily.service",
+                    "schedule": "Mon..Fri *-*-* 6,18:00",
+                    "source": "systemd-timer",
+                    "unit": "apt-daily.timer"
+                },
+                {
+                    "command": "fstrim.service",
+                    "schedule": "OnBootSec=15min;OnUnitActiveSec=1w",
+                    "source": "systemd-timer"
+                },
+                {
+                    "command": "/usr/bin/serverosd tick",
+                    "schedule": "*/5 * * * *",
+                    "source": "crontab"
+                },
+                {
+                    "command": "weird",
+                    "schedule": "5 4 1 * 2",
+                    "source": "crontab"
+                },
+                {
+                    "command": "monthly",
+                    "schedule": "15 2 22 * *",
+                    "source": "crontab"
+                }
+            ],
+            "unknown": [],
+            "warnings": []
+        },
+        "facts": {
+            "hostname": "web-1",
+            "memory_bytes": 8589934592,
+            "docker_version": "27.0.1",
+            "interfaces": [
+                {
+                    "name": "docker0",
+                    "addresses": [
+                        "172.17.0.1/16"
+                    ]
+                },
+                {
+                    "name": "eth0",
+                    "addresses": [
+                        "203.0.113.20/24"
+                    ]
+                }
+            ],
+            "disks": [
+                {
+                    "mount": "/",
+                    "device": "/dev/sda1",
+                    "fs_type": "ext4",
+                    "total_bytes": 100000000000
+                }
+            ],
+            "security": {
+                "ssh": {
+                    "ports": [
+                        2222
+                    ],
+                    "permit_root_login": "no",
+                    "password_authentication": false,
+                    "kbd_interactive_authentication": true,
+                    "use_pam": true
+                },
+                "logins": {
+                    "window_secs": 7200,
+                    "failed": 5,
+                    "sources": 2,
+                    "root": 1,
+                    "accepted_password": 0
+                }
+            }
+        },
+        "disks": [
+            {
+                "mount": "/",
+                "used": 91000000000,
+                "total": 100000000000
+            }
+        ],
+        "diskPercent": 91,
+        "maintenance": null,
+        "setup": null,
+        "setupFindings": null,
+        "firewall": {
+            "supported": true,
+            "backend": "ufw",
+            "installed": true,
+            "active": true,
+            "defaultIncoming": "deny",
+            "unavailable": null,
+            "ports": [
+                {
+                    "port": 22,
+                    "proto": "tcp",
+                    "process": "sshd",
+                    "exposure": "open",
+                    "because": null,
+                    "what": null,
+                    "ssh": true
+                },
+                {
+                    "port": 80,
+                    "proto": "tcp",
+                    "process": "nginx",
+                    "exposure": null,
+                    "because": null,
+                    "what": null,
+                    "ssh": false
+                },
+                {
+                    "port": 443,
+                    "proto": "tcp",
+                    "process": "nginx",
+                    "exposure": null,
+                    "because": null,
+                    "what": null,
+                    "ssh": false
+                },
+                {
+                    "port": 3306,
+                    "proto": "tcp",
+                    "process": "mysqld",
+                    "exposure": null,
+                    "because": null,
+                    "what": "MySQL",
+                    "ssh": false
+                },
+                {
+                    "port": 5432,
+                    "proto": "tcp",
+                    "process": "docker-proxy",
+                    "exposure": "docker",
+                    "because": "published by docker",
+                    "what": "PostgreSQL",
+                    "ssh": false
+                }
+            ],
+            "rules": [
+                {
+                    "verdict": "allow",
+                    "ports": "22",
+                    "proto": "tcp",
+                    "source": null,
+                    "ipv6": false,
+                    "managed": false,
+                    "opaque": false,
+                    "text": "22/tcp ALLOW"
+                },
+                {
+                    "verdict": "deny",
+                    "ports": "8000-8100",
+                    "proto": null,
+                    "source": "10.0.0.0/8",
+                    "ipv6": true,
+                    "managed": true,
+                    "opaque": false,
+                    "text": "x"
+                }
+            ],
+            "unreadable": 1,
+            "notes": [
+                "one note"
+            ],
+            "presets": [
+                {
+                    "label": "SSH",
+                    "port": 22,
+                    "proto": "tcp"
+                },
+                {
+                    "label": "HTTP",
+                    "port": 80,
+                    "proto": "tcp"
+                },
+                {
+                    "label": "HTTPS",
+                    "port": 443,
+                    "proto": "tcp"
+                }
+            ]
+        },
+        "serviceStats": {
+            "docker:aaa": {
+                "cpu": 3.5,
+                "memUsed": 1000,
+                "pids": 12,
+                "netRx": 10,
+                "netTx": 20
+            }
+        },
+        "plannedMaintenance": [
+            {
+                "id": 1,
+                "startsAt": "2026-12-04T10:00:00+00:00",
+                "endsAt": "2026-12-04T11:00:00+00:00",
+                "reason": "Kernel update",
+                "state": "scheduled",
+                "action": "none",
+                "public": true,
+                "phase": null,
+                "outcome": null,
+                "by": "Olive Owner"
+            }
+        ]
+    },
+    "recent": [
+        {
+            "ts": 1796288460,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288580,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288700,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288820,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288940,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289060,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289180,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289300,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289420,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289540,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289660,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289780,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289900,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290020,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290140,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290260,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290380,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290500,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290620,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290740,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290860,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290980,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291100,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291220,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291340,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291460,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291580,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291700,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291820,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291880,
+            "cpu": 12,
+            "cpuMax": 22,
+            "mem": 100,
+            "memMax": 200,
+            "disk": 40
+        },
+        {
+            "ts": 1796291940,
+            "cpu": 11,
+            "cpuMax": 21,
+            "mem": 100,
+            "memMax": 200,
+            "disk": 40
+        },
+        {
+            "ts": 1796292000,
+            "cpu": 10,
+            "cpuMax": 20,
+            "mem": 100,
+            "memMax": 200,
+            "disk": 40
+        }
+    ],
+    "day": [
+        {
+            "ts": 1796206320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796207040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796207760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796208480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796209200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796209920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796210640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796211360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796212080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796212800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796213520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796214240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796214960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796215680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796216400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796217120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796217840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796218560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796219280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796220000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796220720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796221440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796222160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796222880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796223600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796224320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796225040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796225760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796226480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796227200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796227920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796228640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796229360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796230080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796230800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796231520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796232240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796232960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796233680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796234400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796235120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796235840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796236560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796237280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796238000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796238720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796239440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796240160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796240880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796241600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796242320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796243040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796243760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796244480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796245200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796245920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796246640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796247360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796248080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796248800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796249520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796250240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796250960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796251680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796252400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796253120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796253840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796254560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796255280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796256000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796256720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796257440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796258160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796258880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796259600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796260320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796261040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796261760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796262480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796263200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796263920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796264640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796265360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796266080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796266800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796267520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796268240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796268960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796269680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796270400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796271120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796271840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796272560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796273280,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796274000,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796274720,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796275440,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796276160,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796276880,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796277600,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796278320,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796279040,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796279760,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796280480,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796281200,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796281920,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796282640,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796283360,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796284080,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796284800,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796285520,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796286240,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796286960,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796287680,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796288400,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289120,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796289840,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796290560,
+            "cpu": null,
+            "cpuMax": null,
+            "mem": null,
+            "memMax": null,
+            "disk": null
+        },
+        {
+            "ts": 1796291280,
+            "cpu": 11.5,
+            "cpuMax": 22,
+            "mem": 100,
+            "memMax": 200,
+            "disk": 40
+        },
+        {
+            "ts": 1796292000,
+            "cpu": 10,
+            "cpuMax": 20,
+            "mem": 100,
+            "memMax": 200,
+            "disk": 40
+        }
+    ],
+    "live": {
+        "cpu": 41,
+        "memoryMb": 7900,
+        "load": [
+            0.5,
+            0.75,
+            1.25
+        ],
+        "processes": 210,
+        "networkIn": 1200,
+        "networkOut": 3400,
+        "at": "2026-12-03T09:59:35+00:00",
+        "last": null
+    },
+    "traffic": null,
+    "overview": {
+        "projects": 1,
+        "updates": {
+            "count": 2,
+            "security": 1,
+            "checkedAt": "2026-12-03T08:00:00+00:00",
+            "rebootRequired": true,
+            "packages": [
+                {
+                    "name": "zlib",
+                    "from": "1",
+                    "to": "2",
+                    "security": true,
+                    "archs": [
+                        "amd64",
+                        "i386"
+                    ]
+                },
+                {
+                    "name": "curl",
+                    "from": null,
+                    "to": "8",
+                    "security": false,
+                    "archs": []
+                }
+            ]
+        },
+        "backup": {
+            "schedule": "daily",
+            "destination": "Storage Box"
+        },
+        "backups": [
+            {
+                "id": 2,
+                "machine": {
+                    "id": 201,
+                    "name": "web-1"
+                },
+                "destination": null,
+                "service": "docker:bbb",
+                "serviceName": "pg",
+                "trigger": "manual",
+                "state": "failed",
+                "bytes": null,
+                "location": null,
+                "error": "disk full.",
+                "restore": null,
+                "createdAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": null
+            },
+            {
+                "id": 1,
+                "machine": {
+                    "id": 201,
+                    "name": "web-1"
+                },
+                "destination": "Storage Box",
+                "service": "docker:aaa",
+                "serviceName": "shop",
+                "trigger": "scheduled",
+                "state": "succeeded",
+                "bytes": 2048,
+                "location": null,
+                "error": null,
+                "restore": null,
+                "createdAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T01:00:00+00:00"
+            }
+        ]
+    },
+    "range": "24h",
+    "scheduled": [
+        {
+            "command": "/usr/bin/certbot renew",
+            "schedule": "0 */12 * * *",
+            "when": "every 12 hours at :00",
+            "user": "root",
+            "kind": "cron",
+            "source": "/etc/cron.d/certbot",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": null,
+            "ours": false
+        },
+        {
+            "command": "/usr/bin/serverosd tick",
+            "schedule": "*/5 * * * *",
+            "when": "every 5 minutes",
+            "user": null,
+            "kind": "cron",
+            "source": "crontab",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": null,
+            "ours": true
+        },
+        {
+            "command": "cd /opt/docs && ./backup.sh",
+            "schedule": "@daily",
+            "when": "every day",
+            "user": null,
+            "kind": "cron",
+            "source": "crontab",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": {
+                "key": "docker:ccc",
+                "name": "Docs"
+            },
+            "ours": false
+        },
+        {
+            "command": "docker exec serveros-pg-postgres-1 vacuumdb",
+            "schedule": "30 3 * * 1-5",
+            "when": "every weekday at 03:30",
+            "user": null,
+            "kind": "cron",
+            "source": "crontab",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": {
+                "key": "docker:bbb",
+                "name": "serveros-pg-postgres-1"
+            },
+            "ours": false
+        },
+        {
+            "command": "monthly",
+            "schedule": "15 2 22 * *",
+            "when": "every month on the 22nd at 02:15",
+            "user": null,
+            "kind": "cron",
+            "source": "crontab",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": null,
+            "ours": false
+        },
+        {
+            "command": "weird",
+            "schedule": "5 4 1 * 2",
+            "when": null,
+            "user": null,
+            "kind": "cron",
+            "source": "crontab",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": null,
+            "ours": false
+        },
+        {
+            "command": "apt-daily.service",
+            "schedule": "Mon..Fri *-*-* 6,18:00",
+            "when": "every weekday at 06:00 and 18:00",
+            "user": null,
+            "kind": "timer",
+            "source": "apt-daily.timer",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": null,
+            "ours": false
+        },
+        {
+            "command": "fstrim.service",
+            "schedule": "OnBootSec=15min;OnUnitActiveSec=1w",
+            "when": "15 minutes after the machine starts and every week",
+            "user": null,
+            "kind": "timer",
+            "source": "OnBootSec=15min;OnUnitActiveSec=1w",
+            "description": null,
+            "nextRun": null,
+            "lastRun": null,
+            "service": null,
+            "ours": false
+        },
+        {
+            "command": "logrotate.service",
+            "schedule": "OnCalendar=*-*-* 00:00:00",
+            "when": null,
+            "user": null,
+            "kind": "timer",
+            "source": "logrotate.timer",
+            "description": "Rotate logs",
+            "nextRun": "2026-12-04T00:00:00+00:00",
+            "lastRun": "2026-12-03T00:00:00+00:00",
+            "service": null,
+            "ours": false
+        }
+    ],
+    "issues": [
+        {
+            "id": "machine-201-disk",
+            "severity": "warning",
+            "title": "web-1 is 91% full",
+            "detail": "Its main disk has 8.4 GB left. When it fills, databases stop writing and apps usually crash. “See what’s using it” on the machine’s page shows the biggest folders and what’s safe to clear, like Docker images nobody runs. If it’s data you need, resize the disk with your provider.",
+            "href": "/machines/201",
+            "action": "Open machine",
+            "since": null,
+            "machineId": 201,
+            "ask": "web-1’s disk is 91% full. Find what’s using the space and free some safely. Ask me before deleting anything that isn’t clearly safe to remove."
+        },
+        {
+            "id": "machine-201-exposed-3306-5432",
+            "severity": "warning",
+            "title": "2 databases on web-1 are open to the internet",
+            "detail": "MySQL (3306), PostgreSQL (5432) accept connections from anywhere. Databases and caches should usually only be reachable from the machine itself or your own network: close the port from the machine’s Ports tab, or have it listen on 127.0.0.1.",
+            "href": "/machines/201/ports",
+            "action": "Review ports",
+            "since": null,
+            "machineId": 201,
+            "ask": "MySQL (3306), PostgreSQL (5432) on web-1 can be reached from the internet. Find out how each is exposed (the firewall, Docker publishing it, or what it listens on), restrict it so only the machine and what needs it can connect, then scan the machine again and check it worked. Choose the least disruptive fix, and ask me before stopping, removing or re-creating anything."
+        },
+        {
+            "id": "service-201-docker:aaa-loop",
+            "severity": "critical",
+            "title": "Shop keeps restarting on web-1",
+            "detail": "It starts, crashes and is started again. The error is in its logs, usually just before each restart: a missing setting, a database it can’t reach, or running out of memory.",
+            "href": "/logs?machine=201&service=%2Fserveros-shop-abcdef123456",
+            "action": "See its logs",
+            "since": null,
+            "machineId": 201,
+            "ask": "Shop on web-1 keeps restarting. Find out why from its logs and fix it."
+        },
+        {
+            "id": "service-201-systemd:nginx.service-down",
+            "severity": "critical",
+            "title": "nginx stopped on web-1",
+            "detail": "It was running and stopped without anyone stopping it from ServerOS. Its last log lines usually say why; start it again from its page once it’s fixed.",
+            "href": "/logs?machine=201&service=nginx",
+            "action": "See its logs",
+            "since": "2025-12-03T08:20:00+00:00",
+            "machineId": 201,
+            "ask": "nginx on web-1 stopped on its own. Find out why from its logs, fix it and start it again."
+        },
+        {
+            "id": "service-201-docker:ccc-repair",
+            "severity": "warning",
+            "title": "Docs needs repairing before it can start on web-1",
+            "detail": "Pterodactyl set it up with files Wings creates each time it starts a server. Wings isn’t running any more, so Docker won’t start it. ServerOS can recreate it without those files and keep its data.",
+            "href": "/machines/201/services/docker%3Accc",
+            "action": "Repair it",
+            "since": null,
+            "machineId": 201,
+            "ask": null
+        }
+    ],
+    "defaultTab": "overview",
+    "access": {
+        "canApprove": true,
+        "login": "serveros",
+        "logins": [
+            "serveros"
+        ],
+        "address": "203.0.113.20",
+        "hostname": "web-1",
+        "port": 2222,
+        "ssh": {
+            "passwords": false,
+            "keyboardInteractive": true,
+            "rootLogin": "no",
+            "ports": [
+                2222
+            ]
+        },
+        "signIns": {
+            "failed": 5,
+            "sources": 2,
+            "root": 1,
+            "password": 0,
+            "hours": 2
+        },
+        "people": [],
+        "history": [],
+        "lastChange": null,
+        "members": [
+            {
+                "id": 1,
+                "name": "Olive Owner",
+                "email": "olive@acme.dev",
+                "avatar": null,
+                "role": "Owner"
+            }
+        ],
+        "expiryDays": [
+            1,
+            7,
+            30,
+            90
+        ]
+    },
+    "cloudServer": null,
+    "tailnet": null,
+    "dokploy": true,
+    "serviceGroups": [
+        {
+            "id": 1,
+            "name": "Web",
+            "services": [
+                "systemd:nginx.service",
+                "docker:aaa"
+            ],
+            "iconUrl": null
+        }
+    ],
+    "deployEnabled": false,
+    "deployWorkflows": {
+        "available": true,
+        "count": 0
+    },
+    "jobs": [
+        {
+            "id": "00000000-0000-4000-8000-000000000007",
+            "kind": "release",
+            "service": "shop",
+            "command": null,
+            "state": "running",
+            "phase": null,
+            "progress": 40,
+            "log": null,
+            "result": null,
+            "error": null,
+            "explanation": null,
+            "createdAt": "2026-12-03T10:00:04+00:00",
+            "updatedAt": "2026-12-03T10:00:04+00:00",
+            "retryable": false,
+            "stale": false
+        },
+        {
+            "id": "00000000-0000-4000-8000-000000000004",
+            "kind": "service_exec",
+            "service": "docker:aaa",
+            "command": "env",
+            "state": "failed",
+            "phase": null,
+            "progress": null,
+            "log": [
+                "$ env",
+                "SECRET=1"
+            ],
+            "result": null,
+            "error": {
+                "message": "exit 1",
+                "output_tail": [
+                    "SECRET=1"
+                ]
+            },
+            "explanation": null,
+            "createdAt": "2026-12-03T10:00:03+00:00",
+            "updatedAt": "2026-12-03T10:00:03+00:00",
+            "retryable": false,
+            "stale": false
+        },
+        {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "kind": "package_install",
+            "service": null,
+            "command": null,
+            "state": "failed",
+            "phase": null,
+            "progress": null,
+            "log": null,
+            "result": null,
+            "error": {
+                "message": "E: Could not get lock /var/lib/dpkg/lock-frontend"
+            },
+            "explanation": {
+                "cause": "Another install or update is already running on the machine, so the package manager is locked.",
+                "fix": "Wait a few minutes and retry. If it stays locked, an earlier install was cut off; this on the machine as root repairs it:",
+                "command": "dpkg --configure -a"
+            },
+            "createdAt": "2026-12-03T10:00:02+00:00",
+            "updatedAt": "2026-12-03T10:00:02+00:00",
+            "retryable": false,
+            "stale": false
+        },
+        {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "kind": "deploy",
+            "service": "shop",
+            "command": null,
+            "state": "failed",
+            "phase": "health",
+            "progress": null,
+            "log": null,
+            "result": null,
+            "error": {
+                "phase": "health",
+                "message": "health check failed",
+                "output_tail": [
+                    "GET /up returned HTTP 404"
+                ]
+            },
+            "explanation": {
+                "cause": "The app answers its health check with HTTP 404, not the 204 it was set to expect, so the new version was never switched in. The old one, if any, is still running.",
+                "fix": "Change the health check path to one the app answers, or let it pass on any answer, in the app’s build settings.",
+                "settings": "health"
+            },
+            "createdAt": "2026-12-03T10:00:01+00:00",
+            "updatedAt": "2026-12-03T10:00:01+00:00",
+            "retryable": true,
+            "stale": false
+        },
+        {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "deploy",
+            "service": "shop",
+            "command": null,
+            "state": "succeeded",
+            "phase": null,
+            "progress": null,
+            "log": null,
+            "result": {
+                "commit": "abcdef123456"
+            },
+            "error": null,
+            "explanation": null,
+            "createdAt": "2026-12-03T10:00:00+00:00",
+            "updatedAt": "2026-12-03T10:00:00+00:00",
+            "retryable": true,
+            "stale": false
+        }
+    ],
+    "files": {
+        "places": [
+            {
+                "label": "Docs",
+                "path": "/opt/docs"
+            },
+            {
+                "label": "Docs · /app/uploads",
+                "path": "/srv/docs/uploads"
+            },
+            {
+                "label": "Docs · data",
+                "path": "/srv/docs"
+            },
+            {
+                "label": "serveros-pg-postgres-1 · /var/lib/postgresql/data",
+                "path": "/srv/pg/data"
+            },
+            {
+                "label": "serveros-pg-postgres-1 · compose files",
+                "path": "/var/lib/serveros/jobs/pg"
+            },
+            {
+                "label": "shop",
+                "path": "/var/lib/serveros/apps/shop"
+            }
+        ],
+        "maxWrite": 524288,
+        "maxRead": 2097152
+    },
+    "consoleLock": {
+        "twoFactorEnabled": false,
+        "unlockedUntil": null,
+        "minutes": 15
+    }
+}

@@ -1,0 +1,1960 @@
+{
+  "count": 66,
+  "pages_without_php_reference": [
+    "Dashboard"
+  ],
+  "pages_referenced_but_no_direct_route": [
+    "auth/GoogleSignInRequired",
+    "errors/Error"
+  ],
+  "rendered_names_without_page_file": [],
+  "note": "references = every PHP string literal equal to the component name (Inertia::render, Route::inertia, Fortify view callbacks, helpers). routes = routes whose action is the enclosing Class@method. 'no direct route' usually means a helper (ErrorPage, Fortify views, shared method) renders it.",
+  "pages": [
+    {
+      "component": "Dashboard",
+      "file": "resources/js/pages/Dashboard.vue",
+      "references": [],
+      "routes": []
+    },
+    {
+      "component": "auth/AcceptInvitation",
+      "file": "resources/js/pages/auth/AcceptInvitation.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/InvitationController.php:26",
+          "class": "App\\Http\\Controllers\\InvitationController",
+          "method": "show",
+          "code": "return Inertia::render('auth/AcceptInvitation', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "invitations/{token}",
+          "name": "invitations.show",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\InvitationController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/ConfirmPassword",
+      "file": "resources/js/pages/auth/ConfirmPassword.vue",
+      "references": [
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:148",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "user/confirm-password",
+          "name": "password.confirm",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Laravel\\Fortify\\Http\\Controllers\\ConfirmablePasswordController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/ForgotPassword",
+      "file": "resources/js/pages/auth/ForgotPassword.vue",
+      "references": [
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:128",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/ForgotPassword', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "forgot-password",
+          "name": "password.request",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Laravel\\Fortify\\Http\\Controllers\\PasswordResetLinkController@create",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/GoogleSignInRequired",
+      "file": "resources/js/pages/auth/GoogleSignInRequired.vue",
+      "references": [
+        {
+          "file": "app/Http/Middleware/RequireWorkspaceGoogleSignIn.php:46",
+          "class": "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+          "method": "handle",
+          "code": "return Inertia::render('auth/GoogleSignInRequired', ["
+        }
+      ],
+      "routes": []
+    },
+    {
+      "component": "auth/JoinRequested",
+      "file": "resources/js/pages/auth/JoinRequested.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceJoinRequestController.php:73",
+          "class": "App\\Http\\Controllers\\WorkspaceJoinRequestController",
+          "method": "show",
+          "code": "return Inertia::render('auth/JoinRequested', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "join-requests",
+          "name": "join-requests.show",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceJoinRequestController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/Login",
+      "file": "resources/js/pages/auth/Login.vue",
+      "references": [
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:112",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', ["
+        },
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:119",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "...app(Extensions::class)->pagePropsFor('auth/Login', $request),"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "login",
+          "name": "login",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Laravel\\Fortify\\Http\\Controllers\\AuthenticatedSessionController@create",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/OAuthAuthorize",
+      "file": "resources/js/pages/auth/OAuthAuthorize.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/Mcp/OAuthAuthorizeController.php:75",
+          "class": "App\\Http\\Controllers\\Mcp\\OAuthAuthorizeController",
+          "method": "show",
+          "code": "return $this->frameless(Inertia::render('auth/OAuthAuthorize', ["
+        },
+        {
+          "file": "app/Support/Mcp/OAuthPage.php:12",
+          "class": "App\\Support\\Mcp\\OAuthPage",
+          "method": "problem",
+          "code": "return self::frameless(Inertia::render('auth/OAuthAuthorize', ['problem' => $message])->toResponse(request()));"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "oauth/authorize",
+          "name": "mcp.oauth.authorize",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\Mcp\\OAuthAuthorizeController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/Register",
+      "file": "resources/js/pages/auth/Register.vue",
+      "references": [
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:136",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "Fortify::registerView(fn () => Inertia::render('auth/Register', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "register",
+          "name": "register",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Laravel\\Fortify\\Http\\Controllers\\RegisteredUserController@create",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/ResetPassword",
+      "file": "resources/js/pages/auth/ResetPassword.vue",
+      "references": [
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:122",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/ResetPassword', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "reset-password/{token}",
+          "name": "password.reset",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Laravel\\Fortify\\Http\\Controllers\\NewPasswordController@create",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/TwoFactorChallenge",
+      "file": "resources/js/pages/auth/TwoFactorChallenge.vue",
+      "references": [
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:146",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "two-factor-challenge",
+          "name": "two-factor.login",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Laravel\\Fortify\\Http\\Controllers\\TwoFactorAuthenticatedSessionController@create",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "auth/VerifyEmail",
+      "file": "resources/js/pages/auth/VerifyEmail.vue",
+      "references": [
+        {
+          "file": "app/Providers/FortifyServiceProvider.php:132",
+          "class": "App\\Providers\\FortifyServiceProvider",
+          "method": "configureViews",
+          "code": "Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "email/verify",
+          "name": "verification.notice",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Laravel\\Fortify\\Http\\Controllers\\EmailVerificationPromptController@__invoke",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "errors/Error",
+      "file": "resources/js/pages/errors/Error.vue",
+      "references": [
+        {
+          "file": "app/Support/ErrorPage.php:40",
+          "class": "App\\Support\\ErrorPage",
+          "method": "respond",
+          "code": "return Inertia::render('errors/Error', ["
+        }
+      ],
+      "routes": []
+    },
+    {
+      "component": "install/Install",
+      "file": "resources/js/pages/install/Install.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/InstallController.php:69",
+          "class": "App\\Http\\Controllers\\InstallController",
+          "method": "show",
+          "code": "return Inertia::render('install/Install', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "install",
+          "name": "install.show",
+          "domain": {
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\InstallController@show",
+          "editions": [
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "settings/Appearance",
+      "file": "resources/js/pages/settings/Appearance.vue",
+      "references": [
+        {
+          "file": "routes/settings.php:48",
+          "class": null,
+          "method": null,
+          "code": "Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "settings/appearance",
+          "name": "appearance.edit",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "Inertia\\Controller",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "settings/Profile",
+      "file": "resources/js/pages/settings/Profile.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/Settings/ProfileController.php:25",
+          "class": "App\\Http\\Controllers\\Settings\\ProfileController",
+          "method": "edit",
+          "code": "return Inertia::render('settings/Profile', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "settings/profile",
+          "name": "profile.edit",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\Settings\\ProfileController@edit",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "settings/Security",
+      "file": "resources/js/pages/settings/Security.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/Settings/SecurityController.php:23",
+          "class": "App\\Http\\Controllers\\Settings\\SecurityController",
+          "method": "edit",
+          "code": "return Inertia::render('settings/Security', self::props($request));"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "settings/security",
+          "name": "security.edit",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\Settings\\SecurityController@edit",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "status/Embed",
+      "file": "resources/js/pages/status/Embed.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/PublicStatusController.php:62",
+          "class": "App\\Http\\Controllers\\PublicStatusController",
+          "method": "embed",
+          "code": "$response = Inertia::render('status/Embed', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "status/{slug}/embed",
+          "name": "status.embed",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\PublicStatusController@embed",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "status/Show",
+      "file": "resources/js/pages/status/Show.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/PublicStatusController.php:35",
+          "class": "App\\Http\\Controllers\\PublicStatusController",
+          "method": "show",
+          "code": "$response = Inertia::render('status/Show', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "status/{slug}",
+          "name": "status.show",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\PublicStatusController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "themes/Show",
+      "file": "resources/js/pages/themes/Show.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/ThemeShareController.php:27",
+          "class": "App\\Http\\Controllers\\ThemeShareController",
+          "method": "show",
+          "code": "return Inertia::render('themes/Show', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "themes/{token}",
+          "name": "themes.show",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\ThemeShareController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "welcome/Welcome",
+      "file": "resources/js/pages/welcome/Welcome.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceWelcomeController.php:41",
+          "class": "App\\Http\\Controllers\\WorkspaceWelcomeController",
+          "method": "show",
+          "code": "return Inertia::render('welcome/Welcome', $this->props($request, $workspace));"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/welcome",
+          "name": "workspace.welcome.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceWelcomeController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Activity",
+      "file": "resources/js/pages/workspace/Activity.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/ActivityController.php:45",
+          "class": "App\\Http\\Controllers\\ActivityController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Activity', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/activity",
+          "name": "workspace.activity.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\ActivityController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/AgentTaskShow",
+      "file": "resources/js/pages/workspace/AgentTaskShow.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/AgentTaskController.php:69",
+          "class": "App\\Http\\Controllers\\AgentTaskController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/AgentTaskShow', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/agents/{task}",
+          "name": "workspace.agents.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\AgentTaskController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Agents",
+      "file": "resources/js/pages/workspace/Agents.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/AgentTaskController.php:39",
+          "class": "App\\Http\\Controllers\\AgentTaskController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Agents', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/agents",
+          "name": "workspace.agents.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\AgentTaskController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Backups",
+      "file": "resources/js/pages/workspace/Backups.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/BackupController.php:46",
+          "class": "App\\Http\\Controllers\\BackupController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Backups', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/backups",
+          "name": "workspace.backups.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\BackupController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/backups/{tab}",
+          "name": null,
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\BackupController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Fixes",
+      "file": "resources/js/pages/workspace/Fixes.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/FixController.php:32",
+          "class": "App\\Http\\Controllers\\FixController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Fixes', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/fixes",
+          "name": "workspace.fixes.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\FixController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Help",
+      "file": "resources/js/pages/workspace/Help.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/HelpController.php:15",
+          "class": "App\\Http\\Controllers\\HelpController",
+          "method": "__invoke",
+          "code": "return Inertia::render('workspace/Help', ["
+        },
+        {
+          "file": "app/Http/Controllers/HelpController.php:17",
+          "class": "App\\Http\\Controllers\\HelpController",
+          "method": "__invoke",
+          "code": "...app(Extensions::class)->pagePropsFor('workspace/Help', $request, $workspace),"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/help",
+          "name": "workspace.help",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\HelpController",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/help",
+          "name": "workspace.help",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\HelpController",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Home",
+      "file": "resources/js/pages/workspace/Home.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceHomeController.php:69",
+          "class": "App\\Http\\Controllers\\WorkspaceHomeController",
+          "method": "__invoke",
+          "code": "return Inertia::render('workspace/Home', ["
+        },
+        {
+          "file": "app/Http/Controllers/WorkspaceHomeController.php:78",
+          "class": "App\\Http\\Controllers\\WorkspaceHomeController",
+          "method": "__invoke",
+          "code": "...app(Extensions::class)->pagePropsFor('workspace/Home', $request, $workspace),"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}",
+          "name": "workspace.home",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceHomeController",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}",
+          "name": "workspace.home",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceHomeController",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/ImportShow",
+      "file": "resources/js/pages/workspace/ImportShow.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/ImportController.php:83",
+          "class": "App\\Http\\Controllers\\ImportController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/ImportShow', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/imports/{import}",
+          "name": "workspace.imports.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\ImportController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/IntegrationShow",
+      "file": "resources/js/pages/workspace/IntegrationShow.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/IntegrationAccountController.php:55",
+          "class": "App\\Http\\Controllers\\IntegrationAccountController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/IntegrationShow', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/integrations/{integration}",
+          "name": "workspace.integrations.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\IntegrationAccountController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Integrations",
+      "file": "resources/js/pages/workspace/Integrations.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/IntegrationController.php:21",
+          "class": "App\\Http\\Controllers\\IntegrationController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Integrations', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/integrations",
+          "name": "workspace.integrations",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\IntegrationController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Logs",
+      "file": "resources/js/pages/workspace/Logs.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/LogController.php:73",
+          "class": "App\\Http\\Controllers\\LogController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Logs', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/logs",
+          "name": "workspace.logs.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\LogController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/MachineSettings",
+      "file": "resources/js/pages/workspace/MachineSettings.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/MachineSettingsController.php:52",
+          "class": "App\\Http\\Controllers\\MachineSettingsController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/MachineSettings', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines/{machine}/settings",
+          "name": "workspace.machines.settings",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineSettingsController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines/{machine}/settings/{tab}",
+          "name": null,
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineSettingsController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/MachineShow",
+      "file": "resources/js/pages/workspace/MachineShow.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/MachineController.php:75",
+          "class": "App\\Http\\Controllers\\MachineController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/MachineShow', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines/{machine}",
+          "name": "workspace.machines.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines/{machine}/{tab}",
+          "name": null,
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Machines",
+      "file": "resources/js/pages/workspace/Machines.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/MachineController.php:43",
+          "class": "App\\Http\\Controllers\\MachineController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Machines', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines",
+          "name": "workspace.machines.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/MonitorShow",
+      "file": "resources/js/pages/workspace/MonitorShow.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/MonitorController.php:159",
+          "class": "App\\Http\\Controllers\\MonitorController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/MonitorShow', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/monitors/{monitor}",
+          "name": "workspace.monitors.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MonitorController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Monitors",
+      "file": "resources/js/pages/workspace/Monitors.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/MonitorController.php:46",
+          "class": "App\\Http\\Controllers\\MonitorController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Monitors', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/monitors",
+          "name": "workspace.monitors.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MonitorController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/ProjectShow",
+      "file": "resources/js/pages/workspace/ProjectShow.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/ProjectController.php:110",
+          "class": "App\\Http\\Controllers\\ProjectController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/ProjectShow', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/projects/{project}",
+          "name": "workspace.projects.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\ProjectController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Projects",
+      "file": "resources/js/pages/workspace/Projects.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/ProjectController.php:60",
+          "class": "App\\Http\\Controllers\\ProjectController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Projects', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/projects",
+          "name": "workspace.projects.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\ProjectController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/ServiceShow",
+      "file": "resources/js/pages/workspace/ServiceShow.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/MachineServiceController.php:93",
+          "class": "App\\Http\\Controllers\\MachineServiceController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/ServiceShow', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines/{machine}/services/{service}",
+          "name": "workspace.machines.services.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineServiceController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines/{machine}/services/{service}/{tab}",
+          "name": null,
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineServiceController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Services",
+      "file": "resources/js/pages/workspace/Services.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/ServiceController.php:25",
+          "class": "App\\Http\\Controllers\\ServiceController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Services', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/services",
+          "name": "workspace.services.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\ServiceController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/SetupGuide",
+      "file": "resources/js/pages/workspace/SetupGuide.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/SetupGuideController.php:22",
+          "class": "App\\Http\\Controllers\\SetupGuideController",
+          "method": "__invoke",
+          "code": "return Inertia::render('workspace/SetupGuide', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/setup",
+          "name": "workspace.setup",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\SetupGuideController",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/SlackLink",
+      "file": "resources/js/pages/workspace/SlackLink.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/SlackLinkController.php:30",
+          "class": "App\\Http\\Controllers\\SlackLinkController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/SlackLink', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/integrations/{integration}/slack/link/{token}",
+          "name": "workspace.integrations.slack.link",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\SlackLinkController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/SshAccessApproval",
+      "file": "resources/js/pages/workspace/SshAccessApproval.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/MachineSshAccessController.php:198",
+          "class": "App\\Http\\Controllers\\MachineSshAccessController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/SshAccessApproval', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/machines/{machine}/access/{access}",
+          "name": "workspace.machines.access.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\MachineSshAccessController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Updates",
+      "file": "resources/js/pages/workspace/Updates.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/UpdatesController.php:46",
+          "class": "App\\Http\\Controllers\\UpdatesController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Updates', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/updates",
+          "name": "workspace.updates.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\UpdatesController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/WorkflowEditor",
+      "file": "resources/js/pages/workspace/WorkflowEditor.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkflowController.php:109",
+          "class": "App\\Http\\Controllers\\WorkflowController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/WorkflowEditor', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/workflows/{workflow}",
+          "name": "workspace.workflows.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkflowController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/Workflows",
+      "file": "resources/js/pages/workspace/Workflows.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkflowController.php:41",
+          "class": "App\\Http\\Controllers\\WorkflowController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Workflows', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/workflows",
+          "name": "workspace.workflows.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkflowController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/code/ReviewChanges",
+      "file": "resources/js/pages/workspace/code/ReviewChanges.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceCodeController.php:46",
+          "class": "App\\Http\\Controllers\\WorkspaceCodeController",
+          "method": "changes",
+          "code": "return Inertia::render('workspace/code/ReviewChanges', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/code/changes",
+          "name": "workspace.code.changes",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceCodeController@changes",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/code/SetUpCode",
+      "file": "resources/js/pages/workspace/code/SetUpCode.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceCodeController.php:36",
+          "class": "App\\Http\\Controllers\\WorkspaceCodeController",
+          "method": "setup",
+          "code": "return Inertia::render('workspace/code/SetUpCode', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/code/setup",
+          "name": "workspace.code.setup",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceCodeController@setup",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/code/WorkspaceCode",
+      "file": "resources/js/pages/workspace/code/WorkspaceCode.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceCodeController.php:28",
+          "class": "App\\Http\\Controllers\\WorkspaceCodeController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/code/WorkspaceCode', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/code",
+          "name": "workspace.code.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceCodeController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Api",
+      "file": "resources/js/pages/workspace/settings/Api.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceApiController.php:49",
+          "class": "App\\Http\\Controllers\\WorkspaceApiController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/Api', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/api",
+          "name": "workspace.settings.api",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceApiController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Appearance",
+      "file": "resources/js/pages/workspace/settings/Appearance.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceSettingsController.php:207",
+          "class": "App\\Http\\Controllers\\WorkspaceSettingsController",
+          "method": "appearance",
+          "code": "return Inertia::render('workspace/settings/Appearance', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/appearance",
+          "name": "workspace.settings.appearance",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceSettingsController@appearance",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/CommunityLicense",
+      "file": "resources/js/pages/workspace/settings/CommunityLicense.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/CommunityLicenseController.php:16",
+          "class": "App\\Http\\Controllers\\CommunityLicenseController",
+          "method": "__invoke",
+          "code": "return Inertia::render('workspace/settings/CommunityLicense', ["
+        },
+        {
+          "file": "app/Support/Licensing/CommunityLicense.php:25",
+          "class": "App\\Support\\Licensing\\CommunityLicense",
+          "method": "register",
+          "code": "component: 'workspace/settings/CommunityLicense',"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/license",
+          "name": "workspace.settings.license",
+          "domain": {
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\CommunityLicenseController",
+          "editions": [
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Domains",
+      "file": "resources/js/pages/workspace/settings/Domains.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceDomainController.php:46",
+          "class": "App\\Http\\Controllers\\WorkspaceDomainController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/Domains', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/domains",
+          "name": "workspace.settings.domains",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceDomainController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/General",
+      "file": "resources/js/pages/workspace/settings/General.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceSettingsController.php:44",
+          "class": "App\\Http\\Controllers\\WorkspaceSettingsController",
+          "method": "general",
+          "code": "return Inertia::render('workspace/settings/General', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/general",
+          "name": "workspace.settings.general",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceSettingsController@general",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/GitHubApp",
+      "file": "resources/js/pages/workspace/settings/GitHubApp.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/GitHubAppSetupController.php:58",
+          "class": "App\\Http\\Controllers\\GitHubAppSetupController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/GitHubApp', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/github/app",
+          "name": "workspace.github.app",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\GitHubAppSetupController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/LogStorage",
+      "file": "resources/js/pages/workspace/settings/LogStorage.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceLogStoreController.php:29",
+          "class": "App\\Http\\Controllers\\WorkspaceLogStoreController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/LogStorage', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/log-storage",
+          "name": "workspace.settings.log-storage",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceLogStoreController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/MachinePolicies",
+      "file": "resources/js/pages/workspace/settings/MachinePolicies.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceMachinePolicyController.php:38",
+          "class": "App\\Http\\Controllers\\WorkspaceMachinePolicyController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/MachinePolicies', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/machine-policies",
+          "name": "workspace.settings.machine-policies",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Mcp",
+      "file": "resources/js/pages/workspace/settings/Mcp.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceMcpController.php:51",
+          "class": "App\\Http\\Controllers\\WorkspaceMcpController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/Mcp', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/mcp",
+          "name": "workspace.settings.mcp",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceMcpController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Members",
+      "file": "resources/js/pages/workspace/settings/Members.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceMemberController.php:87",
+          "class": "App\\Http\\Controllers\\WorkspaceMemberController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/settings/Members', ["
+        },
+        {
+          "file": "app/Http/Controllers/WorkspaceMemberController.php:100",
+          "class": "App\\Http\\Controllers\\WorkspaceMemberController",
+          "method": "index",
+          "code": "...$extensions->pagePropsFor('workspace/settings/Members', $request, $workspace),"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/members",
+          "name": "workspace.members.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceMemberController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/members",
+          "name": "workspace.members.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceMemberController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Profile",
+      "file": "resources/js/pages/workspace/settings/Profile.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceSettingsController.php:216",
+          "class": "App\\Http\\Controllers\\WorkspaceSettingsController",
+          "method": "profile",
+          "code": "return Inertia::render('workspace/settings/Profile', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/profile",
+          "name": "workspace.settings.profile",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceSettingsController@profile",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Security",
+      "file": "resources/js/pages/workspace/settings/Security.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceSettingsController.php:120",
+          "class": "App\\Http\\Controllers\\WorkspaceSettingsController",
+          "method": "security",
+          "code": "return Inertia::render('workspace/settings/Security', ["
+        },
+        {
+          "file": "app/Http/Controllers/WorkspaceSettingsController.php:137",
+          "class": "App\\Http\\Controllers\\WorkspaceSettingsController",
+          "method": "security",
+          "code": "...app(Extensions::class)->pagePropsFor('workspace/settings/Security', $request, $workspace),"
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/security",
+          "name": "workspace.settings.security",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceSettingsController@security",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        },
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/security",
+          "name": "workspace.settings.security",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceSettingsController@security",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/StatusPage",
+      "file": "resources/js/pages/workspace/settings/StatusPage.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceStatusPageController.php:30",
+          "class": "App\\Http\\Controllers\\WorkspaceStatusPageController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/StatusPage', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/status-page",
+          "name": "workspace.settings.status-page",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceStatusPageController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Tags",
+      "file": "resources/js/pages/workspace/settings/Tags.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/TagController.php:25",
+          "class": "App\\Http\\Controllers\\TagController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/settings/Tags', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/tags",
+          "name": "workspace.settings.tags",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\TagController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspace/settings/Theme",
+      "file": "resources/js/pages/workspace/settings/Theme.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceThemeController.php:33",
+          "class": "App\\Http\\Controllers\\WorkspaceThemeController",
+          "method": "show",
+          "code": "return Inertia::render('workspace/settings/Theme', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/settings/theme",
+          "name": "workspace.settings.theme",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceThemeController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "workspaces/Index",
+      "file": "resources/js/pages/workspaces/Index.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/WorkspaceIndexController.php:27",
+          "class": "App\\Http\\Controllers\\WorkspaceIndexController",
+          "method": "__invoke",
+          "code": "return Inertia::render('workspaces/Index', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "workspaces",
+          "name": "workspaces.index",
+          "domain": {
+            "cloud": null,
+            "self-hosted": null
+          },
+          "action": "App\\Http\\Controllers\\WorkspaceIndexController",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+    "locales": [
+        "en",
+        "es",
+        "de",
+        "hi",
+        "zh-CN"
+    ],
+    "groups": {
+        "en": [
+            "auth",
+            "pagination",
+            "passwords",
+            "validation"
+        ],
+        "es": [
+            "actions",
+            "auth",
+            "http-statuses",
+            "pagination",
+            "passwords",
+            "validation"
+        ],
+        "de": [
+            "actions",
+            "auth",
+            "http-statuses",
+            "pagination",
+            "passwords",
+            "validation"
+        ],
+        "hi": [
+            "actions",
+            "auth",
+            "http-statuses",
+            "pagination",
+            "passwords",
+            "validation"
+        ],
+        "zh-CN": [
+            "actions",
+            "auth",
+            "http-statuses",
+            "pagination",
+            "passwords",
+            "validation"
+        ]
+    }
+}

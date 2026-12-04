@@ -1,0 +1,85 @@
+/**
+ * Root layout: resources/views/app.blade.php's shell (lang, dark class from the
+ * appearance cookie or a workspace theme made for one mode, the system-theme and
+ * GPU checks, favicons, the CSRF meta tag, fonts and app.css).
+ */
+import { createElement, type ReactNode } from 'react';
+import { cookies } from 'next/headers';
+import { server } from '@/serverRuntime';
+import { currentPage } from './_server/requirePage';
+import { packageRootView } from '@/ui/extensions';
+import { workspaceThemeHead } from '@/ui/lib/workspaceThemeHead';
+import { HeadTags } from './_components/HeadTags';
+import '@/ui/styles/app.css';
+
+export const dynamic = 'force-dynamic';
+
+const SYSTEM_THEME = `(function(){var a=document.documentElement.dataset.appearance||'system';if(a==='system'&&!document.documentElement.dataset.themeAppearance){if(window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.classList.add('dark');}}})();`;
+
+const GPU_CHECK = `(function(){var slow;try{slow=sessionStorage.getItem('so-no-gpu');}catch(e){}if(slow===null||slow===undefined){slow='0';try{var gl=document.createElement('canvas').getContext('webgl',{failIfMajorPerformanceCaveat:true});if(!gl){slow='1';}else{var info=gl.getExtension('WEBGL_debug_renderer_info');var renderer=info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'';if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)){slow='1';}var lose=gl.getExtension('WEBGL_lose_context');if(lose)lose.loseContext();}}catch(e){}try{sessionStorage.setItem('so-no-gpu',slow);}catch(e){}}if(slow==='1'){document.documentElement.classList.add('no-gpu');}})();`;
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+    const { bootHttp, config, extensions } = await server();
+    await bootHttp();
+    const parked = await currentPage();
+    const page = parked?.page;
+    // A package site's root view (Inertia::setRootView) draws the whole document itself.
+    const SiteRoot = parked ? packageRootView(parked.rootView) : null;
+    // (A registered component looked up by name, not one made here: createElement says so.)
+    if (SiteRoot && page) return createElement(SiteRoot, { page, csrfToken: parked?.csrfToken ?? null }, children);
+    const jar = await cookies();
+    const raw = jar.get('appearance')?.value;
+    const appearance = raw === 'dark' || raw === 'light' ? raw : 'system';
+    const { appearance: themeAppearance, style: themeStyle } = workspaceThemeHead(page?.props.workspaceTheme);
+    const dark = themeAppearance !== null ? themeAppearance === 'dark' : appearance === 'dark';
+    const locale = String(page?.props.locale ?? config('app.locale') ?? 'en').replace('_', '-');
+    const local = config('app.env') === 'local';
+    const component = page?.component ?? '';
+    const authTitle = ({ 'auth/Login': 'Sign in', 'auth/Register': 'Create account', 'auth/ForgotPassword': 'Forgot password', 'auth/ResetPassword': 'Reset password' } as Record<string, string>)[component];
+
+    return (
+        <html
+            lang={locale}
+            className={dark ? 'dark' : undefined}
+            data-appearance={appearance}
+            {...(themeAppearance ? { 'data-theme-appearance': themeAppearance } : {})}
+            suppressHydrationWarning
+        >
+            <head>
+                <meta charSet="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                {parked?.csrfToken ? <meta name="csrf-token" content={parked.csrfToken} /> : null}
+                <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME }} />
+                <script dangerouslySetInnerHTML={{ __html: GPU_CHECK }} />
+                <style dangerouslySetInnerHTML={{ __html: 'html{background-color:oklch(1 0 0);}html.dark{background-color:#181818;}' }} />
+                {local ? (
+                    <>
+                        <link rel="icon" href="/favicon-local.png" sizes="64x64" type="image/png" />
+                        <link rel="icon" href="/favicon-local.svg" type="image/svg+xml" />
+                        <link rel="apple-touch-icon" href="/apple-touch-icon-local.png" />
+                    </>
+                ) : (
+                    <>
+                        <link rel="icon" href="/favicon.ico?v=6" sizes="32x32" />
+                        <link rel="icon" href="/favicon.png?v=6" sizes="64x64" type="image/png" />
+                        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6" />
+                    </>
+                )}
+                {component === 'status/Show' ? null : <meta name="robots" content="noindex" />}
+                {authTitle ? (
+                    <meta
+                        name="description"
+                        content={
+                            component === 'auth/Register'
+                                ? 'Create a ServerOS account: connect the servers you already own and manage everything on them from one panel.'
+                                : 'Sign in to ServerOS, the panel for the servers you already own.'
+                        }
+                    />
+                ) : null}
+                {page ? <HeadTags tags={extensions().headTags(page as unknown as Record<string, unknown>)} /> : null}
+                {themeStyle !== null ? <style id="workspace-theme" dangerouslySetInnerHTML={{ __html: themeStyle }} /> : null}
+            </head>
+            <body className="font-sans antialiased">{children}</body>
+        </html>
+    );
+}

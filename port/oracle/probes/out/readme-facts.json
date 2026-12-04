@@ -1,0 +1,256 @@
+{
+    "facts": {
+        "machine": {
+            "id": 2,
+            "name": "web-1",
+            "provider": "Hetzner",
+            "plan": "CX32",
+            "region": "fsn1",
+            "city": "Falkenstein",
+            "country": "Germany",
+            "os": "Ubuntu 24.04",
+            "cpus": 4,
+            "memory": 8589934592,
+            "environment": "production",
+            "bootedAt": "2026-10-23T10:00:00+00:00",
+            "upDays": 41,
+            "proxy": null,
+            "tunnel": false
+        },
+        "sites": [
+            "shop.northwind.dev"
+        ],
+        "services": [
+            {
+                "id": "systemd:nginx.service",
+                "key": "systemd:nginx.service",
+                "name": "nginx",
+                "kind": "proxy",
+                "how": "system",
+                "ports": [
+                    80,
+                    443
+                ],
+                "status": "running",
+                "logo": "nginx",
+                "iconUrl": null,
+                "image": null,
+                "app": null,
+                "framework": null,
+                "repo": null,
+                "branch": null,
+                "deploysOnPush": false,
+                "domains": [],
+                "project": null,
+                "roots": []
+            },
+            {
+                "id": "app:shop",
+                "key": "docker:aaa111",
+                "name": "shop",
+                "kind": "app",
+                "how": "docker",
+                "ports": [
+                    3000
+                ],
+                "status": "running",
+                "logo": "serveros/shop:0123456",
+                "iconUrl": null,
+                "image": "serveros/shop:0123456",
+                "app": "shop",
+                "framework": null,
+                "repo": "northwind/shop",
+                "branch": "main",
+                "deploysOnPush": true,
+                "domains": [
+                    "shop.northwind.dev"
+                ],
+                "project": "Shop",
+                "roots": []
+            },
+            {
+                "id": "container:serveros-redis-redis-1",
+                "key": "docker:bbb222",
+                "name": "redis",
+                "kind": "cache",
+                "how": "docker",
+                "ports": [
+                    6379
+                ],
+                "status": "running",
+                "logo": "redis",
+                "iconUrl": null,
+                "image": "redis:7-alpine",
+                "app": null,
+                "framework": null,
+                "repo": null,
+                "branch": null,
+                "deploysOnPush": false,
+                "domains": [],
+                "project": "Shop",
+                "roots": []
+            },
+            {
+                "id": "systemd:fail2ban.service",
+                "key": "systemd:fail2ban.service",
+                "name": "fail2ban",
+                "kind": "other",
+                "how": "system",
+                "ports": [],
+                "status": "running",
+                "logo": "fail2ban",
+                "iconUrl": null,
+                "image": null,
+                "app": null,
+                "framework": null,
+                "repo": null,
+                "branch": null,
+                "deploysOnPush": false,
+                "domains": [],
+                "project": null,
+                "roots": []
+            }
+        ],
+        "wiring": {
+            "entry": {
+                "id": "systemd:nginx.service",
+                "name": "nginx",
+                "logo": "nginx",
+                "port": 443,
+                "note": null,
+                "state": "live"
+            },
+            "apps": [
+                {
+                    "id": "app:shop",
+                    "name": "shop",
+                    "logo": "serveros/shop:0123456",
+                    "port": 3000,
+                    "note": null,
+                    "routed": true
+                }
+            ],
+            "deps": [
+                {
+                    "id": "container:serveros-redis-redis-1",
+                    "name": "redis",
+                    "logo": "redis",
+                    "port": 6379,
+                    "note": null,
+                    "machine": null,
+                    "from": [
+                        "app:shop"
+                    ],
+                    "private": false
+                },
+                {
+                    "id": "node:3",
+                    "name": "postgres",
+                    "logo": "postgres",
+                    "port": null,
+                    "note": null,
+                    "machine": {
+                        "id": 1,
+                        "name": "db-1"
+                    },
+                    "from": [
+                        "app:shop"
+                    ],
+                    "private": true
+                }
+            ]
+        },
+        "open": [
+            22,
+            80,
+            443
+        ],
+        "data": [
+            {
+                "id": "app:shop",
+                "what": "Uploads",
+                "where": "/mnt/uploads",
+                "size": 19327352832,
+                "tone": "good",
+                "backup": "Every day to Storage Box, last 9 hours ago"
+            },
+            {
+                "id": "container:serveros-redis-redis-1",
+                "what": "redis",
+                "where": "Inside its container",
+                "size": null,
+                "tone": "none",
+                "backup": "Not backed up, it’s a cache"
+            },
+            {
+                "id": "node:3",
+                "what": "postgres",
+                "where": "postgres on db-1",
+                "size": null,
+                "tone": "good",
+                "backup": "With db-1’s backups"
+            }
+        ],
+        "risks": [
+            {
+                "id": "security-openssl",
+                "severity": "urgent",
+                "title": "openssl has 2 critical bugs, and one is being exploited.",
+                "detail": "The fix is in the 3 security updates waiting for web-1.",
+                "action": "Install updates",
+                "href": "https://cloud.serveros.test/northwind/machines/2/system-updates",
+                "kind": "updates",
+                "ask": null
+            },
+            {
+                "id": "restore-2-never",
+                "severity": "fix",
+                "title": "The backups of shop have never been restored.",
+                "detail": "They’re copied, but a test restore is what proves a copy works.",
+                "action": "Test a restore",
+                "href": "https://cloud.serveros.test/northwind/machines/2/backups",
+                "kind": "link",
+                "ask": null
+            }
+        ],
+        "good": [
+            {
+                "id": "ports",
+                "text": "Only ports 22, 80 and 443 are open to the internet."
+            },
+            {
+                "id": "ssh-keys",
+                "text": "SSH only takes keys, not passwords."
+            },
+            {
+                "id": "auto-updates",
+                "text": "Security updates install on their own."
+            },
+            {
+                "id": "backups",
+                "text": "Backed up every day. The last copy finished 9 hours ago."
+            },
+            {
+                "id": "certificates",
+                "text": "HTTPS certificates renew on their own. The next one is due in 62 days."
+            },
+            {
+                "id": "uptime",
+                "text": "Up for 41 days without a reboot."
+            }
+        ]
+    },
+    "hash": "fc2e16c8ed4641b57c31e1ea4bc9405bb5ead24dc5206c2c69fdaf5ece25864e",
+    "panel": {
+        "intro": "web-1 is a Hetzner CX32 in Falkenstein running Ubuntu 24.04. It serves one site, **shop.northwind.dev**. nginx takes the web traffic and hands it to shop. It reaches postgres on **db-1**. One thing needs you now: !!openssl has 2 critical bugs, and one is being exploited!!.",
+        "wiring": "Requests come in through nginx, which passes them to shop. On this machine they use redis. They reach postgres on db-1 over the private network. Open to the internet: 22, 80 and 443.",
+        "services": {
+            "systemd:nginx.service": "Takes requests on ports 80 and 443 and passes them to the right app.",
+            "app:shop": "Serves shop.northwind.dev. A push to main on northwind/shop deploys a new version.",
+            "container:serveros-redis-redis-1": "The Shop cache.",
+            "systemd:fail2ban.service": "A system service."
+        }
+    },
+    "markdown": "# web-1\n\n_Written by ServerOS from what’s running now._\n\nweb-1 is a Hetzner CX32 in Falkenstein running Ubuntu 24.04. It serves one site, **shop.northwind.dev**. nginx takes the web traffic and hands it to shop. It reaches postgres on **db-1**. One thing needs you now: **openssl has 2 critical bugs, and one is being exploited**.\n\n## How it’s wired\n\n- Internet → nginx `:443`\n- nginx `:443` → shop `:3000`\n- shop `:3000` → redis `:6379`, postgres on db-1, over the private network\n\nRequests come in through nginx, which passes them to shop. On this machine they use redis. They reach postgres on db-1 over the private network. Open to the internet: 22, 80 and 443.\n\n## What runs here\n\n| Service | What it does | Runs as | Ports |\n| --- | --- | --- | --- |\n| nginx | Takes requests on ports 80 and 443 and passes them to the right app. | System | `:80` `:443` |\n| shop | Serves shop.northwind.dev. A push to main on northwind/shop deploys a new version. | Docker | `:3000` |\n| redis | The Shop cache. | Docker | `:6379` |\n| fail2ban | A system service. | System |  |\n\n## Where data lives\n\n| What | Where | Size | Backup |\n| --- | --- | --- | --- |\n| Uploads | `/mnt/uploads` | 18 GB | Every day to Storage Box, last 9 hours ago |\n| redis | `Inside its container` | – | Not backed up, it’s a cache |\n| postgres | `postgres on db-1` | – | With db-1’s backups |\n\n## What’s risky\n\n- **Urgent:** **openssl has 2 critical bugs, and one is being exploited.** The fix is in the 3 security updates waiting for web-1.\n- **The backups of shop have never been restored.** They’re copied, but a test restore is what proves a copy works.\n\n## Looks good\n\n- Only ports 22, 80 and 443 are open to the internet.\n- SSH only takes keys, not passwords.\n- Security updates install on their own.\n- Backed up every day. The last copy finished 9 hours ago.\n- HTTPS certificates renew on their own. The next one is due in 62 days.\n- Up for 41 days without a reboot.\n",
+    "markdownAt": "# web-1\n\n_Written by ServerOS from what’s running now, 3 Dec 2026 09:55 UTC._\n\nweb-1 is a Hetzner CX32 in Falkenstein running Ubuntu 24.04. It serves one site, **shop.northwind.dev**. nginx takes the web traffic and hands it to shop. It reaches postgres on **db-1**. One thing needs you now: **openssl has 2 critical bugs, and one is being exploited**.\n\n## How it’s wired\n\n- Internet → nginx `:443`\n- nginx `:443` → shop `:3000`\n- shop `:3000` → redis `:6379`, postgres on db-1, over the private network\n\nRequests come in through nginx, which passes them to shop. On this machine they use redis. They reach postgres on db-1 over the private network. Open to the internet: 22, 80 and 443.\n\n## What runs here\n\n| Service | What it does | Runs as | Ports |\n| --- | --- | --- | --- |\n| nginx | Takes requests on ports 80 and 443 and passes them to the right app. | System | `:80` `:443` |\n| shop | Serves shop.northwind.dev. A push to main on northwind/shop deploys a new version. | Docker | `:3000` |\n| redis | The Shop cache. | Docker | `:6379` |\n| fail2ban | A system service. | System |  |\n\n## Where data lives\n\n| What | Where | Size | Backup |\n| --- | --- | --- | --- |\n| Uploads | `/mnt/uploads` | 18 GB | Every day to Storage Box, last 9 hours ago |\n| redis | `Inside its container` | – | Not backed up, it’s a cache |\n| postgres | `postgres on db-1` | – | With db-1’s backups |\n\n## What’s risky\n\n- **Urgent:** **openssl has 2 critical bugs, and one is being exploited.** The fix is in the 3 security updates waiting for web-1.\n- **The backups of shop have never been restored.** They’re copied, but a test restore is what proves a copy works.\n\n## Looks good\n\n- Only ports 22, 80 and 443 are open to the internet.\n- SSH only takes keys, not passwords.\n- Security updates install on their own.\n- Backed up every day. The last copy finished 9 hours ago.\n- HTTPS certificates renew on their own. The next one is due in 62 days.\n- Up for 41 days without a reboot.\n"
+}

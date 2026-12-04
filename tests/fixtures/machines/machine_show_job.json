@@ -1,0 +1,30 @@
+{
+    "id": "00000000-0000-4000-8000-000000000002",
+    "kind": "deploy",
+    "service": "shop",
+    "command": null,
+    "state": "failed",
+    "phase": "health",
+    "progress": null,
+    "log": [
+        "starting",
+        "waiting"
+    ],
+    "result": null,
+    "error": {
+        "phase": "health",
+        "message": "health check failed",
+        "output_tail": [
+            "GET /up returned HTTP 404"
+        ]
+    },
+    "explanation": {
+        "cause": "The app answers its health check with HTTP 404, not the 204 it was set to expect, so the new version was never switched in. The old one, if any, is still running.",
+        "fix": "Change the health check path to one the app answers, or let it pass on any answer, in the app’s build settings.",
+        "settings": "health"
+    },
+    "createdAt": "2026-12-03T10:00:01+00:00",
+    "updatedAt": "2026-12-03T10:00:01+00:00",
+    "retryable": true,
+    "stale": false
+}

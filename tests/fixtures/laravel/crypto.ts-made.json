@@ -1,0 +1,180 @@
+{
+    "app_key": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+    "encrypted": [
+        {
+            "label": "encrypt($secret) serialized (Fortify 2FA secret)",
+            "payload": "eyJpdiI6IlQ5Skw2ejVadFVBM1pBSXJsb0FNOFE9PSIsInZhbHVlIjoicGNNL3ZVUnlIbHhzMjhwb2E4aGZGWDgxNHl1NUFZWk45QjVpU3ZIcGg2c3gydHVlbEl4Q1FPRHJ6dVBsOHUrZCIsIm1hYyI6ImJmMDMxY2U5ODNkN2Y3YTk0ODA1MjEzZjE1YjE2MjRmODhhYWQ2MWU1ZWJiZTM4MDkwNTg4MGVhNDk5MjE2YmIiLCJ0YWciOiIifQ==",
+            "unserialize": true,
+            "expected": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+            "php_decrypted": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+            "php_ok": true
+        },
+        {
+            "label": "encrypt(json_encode($codes)) serialized (recovery codes)",
+            "payload": "eyJpdiI6ImhYMW1lVjZLL2pmU1o0T25zSlYrdlE9PSIsInZhbHVlIjoiSU1mSEtBT3lEaXhmVkgzc1YxUjJyYjRtU3pGTUYrRlRTL0J6ZGRIVjNpL2pyMmxLSVlRc3dQYzRya0ExYXAydnVhdmEwVTIzV0hlNHNoUW5lbEVTc1E9PSIsIm1hYyI6ImJkZWJmN2FlNDRlNzY3YjQzNzlhMTZlMDQ5NWE4ZmFiZGJlYTEyZDdhOTNmZTY2MDcyMDcyMmM1Y2U5NzhiZDciLCJ0YWciOiIifQ==",
+            "unserialize": true,
+            "expected": "[\"Xb3kd9Lm2Q-aZ81pVr4Tc\",\"Mn7yU2wqPs-Lk09dFh5Jb\"]",
+            "php_decrypted": "[\"Xb3kd9Lm2Q-aZ81pVr4Tc\",\"Mn7yU2wqPs-Lk09dFh5Jb\"]",
+            "php_ok": true
+        },
+        {
+            "label": "encryptString",
+            "payload": "eyJpdiI6Ikc4WjJja0NxYkZRcUVndnEyMmU4a2c9PSIsInZhbHVlIjoiWUs0L093Mk1scE1vNUthSUZQL3lqdz09IiwibWFjIjoiOWIwMWFlMDcyOWFiOWE4MDQxZTU4MzFkZDE0NjM3ZjAyMWU3YWZjOTQ0YTU0NjQ1ZDM0ODZkNjgzMjNhYjFjZCIsInRhZyI6IiJ9",
+            "unserialize": false,
+            "expected": "hook-token-123",
+            "php_decrypted": "hook-token-123",
+            "php_ok": true
+        },
+        {
+            "label": "encrypted:array",
+            "payload": "eyJpdiI6Ino0RXhpMGl0RktwRC9ncUlJcnpPVnc9PSIsInZhbHVlIjoiRmd5SC8vMmdvVU9zSGF0Uy9MOGtqT1FScGxPRk9MNFZaU0J4cXJhU1dadz0iLCJtYWMiOiI1NTNlN2ZmMGE5MmRhMWU3ZDg1YjhkZTdlMjEzYWE2YmM4ZTNhZjE3NGYwZDQzYmVmODg4ZDMwMGMwZmQ2MjAwIiwidGFnIjoiIn0=",
+            "unserialize": false,
+            "expected": "{\"token\":\"abc\",\"zone\":7}",
+            "php_decrypted": "{\"token\":\"abc\",\"zone\":7}",
+            "php_ok": true
+        },
+        {
+            "label": "encrypt(array) serialized",
+            "payload": "eyJpdiI6IkdZYlpudTNacEQzRk5LMDREZkp4amc9PSIsInZhbHVlIjoiL0pFS0xZb1N6MmhSd2FKejBpV1hZaVpPT2RqUUdLcTlDTjhtUzN4THFwbW51MEZXMUsxY0NXYVd4WjdoL2FEYXVyei93MFlHcmJhSnhJY1YrR3RLYk1KRzA0eE1TWStzNEJ6UG5YV0FTSzQ9IiwibWFjIjoiMDc1NTdjNTgyM2IyMjE2YWNkMjcwMDk0NWI2MGQyOTlhODY5YjNjNzliM2ZmMGI2YWRhNGE2MTkyNzZjYTc4MCIsInRhZyI6IiJ9",
+            "unserialize": true,
+            "expected": {
+                "a": 1,
+                "b": [
+                    true,
+                    null,
+                    "x"
+                ],
+                "c": 0.5
+            },
+            "php_decrypted": {
+                "a": 1,
+                "b": [
+                    true,
+                    null,
+                    "x"
+                ],
+                "c": 0.5
+            },
+            "php_ok": true
+        },
+        {
+            "label": "multibyte encryptString",
+            "payload": "eyJpdiI6ImlzNVVwejJ5cVpHS0hqV0xBV2NqWFE9PSIsInZhbHVlIjoiTlptOWtNSk4zNTYyYWQ2SFJkNEh5YUR3N3djcXpoOUpHUk1DM092N3hkVT0iLCJtYWMiOiI2NGU4ZDgzMDIwMzQxY2QzZTU2YjU4Mjg4ZmYxY2FmMDFlM2ZlZTc3ZWQ0N2NiZWQwODY3MTE4OTlmZWFkMWMzIiwidGFnIjoiIn0=",
+            "unserialize": false,
+            "expected": "Grüße 日本 😀",
+            "php_decrypted": "Grüße 日本 😀",
+            "php_ok": true
+        },
+        {
+            "label": "empty encryptString",
+            "payload": "eyJpdiI6IldEOVRZMjRFS204OXpWaUttSGpDdlE9PSIsInZhbHVlIjoiUEFBd2w1ZGNzQndGVUxqVHFtbitUQT09IiwibWFjIjoiMDY1YWRmYmFiNGNiNjYwNWNiMjY4MDM5YWFmNDcxZjA5YTcwZjE4MzRmMjQ1YTU4MTVhYzQ1YzM3YjEyODAwMyIsInRhZyI6IiJ9",
+            "unserialize": false,
+            "expected": "",
+            "php_decrypted": "",
+            "php_ok": true
+        },
+        {
+            "label": "exactly one block (16 bytes)",
+            "payload": "eyJpdiI6IitGTDVzS3FaN0gwLzRhdlVGd0xyM0E9PSIsInZhbHVlIjoiRzhtVFlPajFBcW94RUVkdlV0WWU5NVZpdlRUMElhdHYxcFluMU9xTUY4VT0iLCJtYWMiOiI0OTIzMjRmNjQ5NjcxODkyNzA0Y2M3MmUxZWU3MTA3MzNmZTVmZTI4NmUzZjhkZmE3ODFiOGE5YzI5NjRiMDczIiwidGFnIjoiIn0=",
+            "unserialize": false,
+            "expected": "0123456789abcdef",
+            "php_decrypted": "0123456789abcdef",
+            "php_ok": true
+        }
+    ],
+    "bcrypt": [
+        {
+            "password": "password",
+            "hash": "$2y$04$APpL46WlwnVbFXNSEtTvZuygSJAWHlIDzBZuwUd3M81LOHY2pQ2ay",
+            "php_verify": true,
+            "php_verify_wrong": false,
+            "php_algo": "bcrypt"
+        },
+        {
+            "password": "password",
+            "hash": "$2y$12$svxS8WL/qVESWDRfFNpaMuSYyeSWHely.7LASOwgF5YP5o4263vgK",
+            "php_verify": true,
+            "php_verify_wrong": false,
+            "php_algo": "bcrypt"
+        },
+        {
+            "password": "Grüße 日本 😀",
+            "hash": "$2y$04$oc1/lSRc.FuUAmNq.x7GH.SHzrg9RdVWIviAj93ZJDgpPe2L8Q.cS",
+            "php_verify": true,
+            "php_verify_wrong": false,
+            "php_algo": "bcrypt"
+        }
+    ],
+    "serialized": [
+        {
+            "label": "string",
+            "serialized": "s:12:\"Grüße \"x\";\";",
+            "php_ok": true,
+            "php_reserialized": "s:12:\"Grüße \"x\";\";",
+            "php_json": "\"Grüße \\\"x\\\";\""
+        },
+        {
+            "label": "int",
+            "serialized": "i:-42;",
+            "php_ok": true,
+            "php_reserialized": "i:-42;",
+            "php_json": "-42"
+        },
+        {
+            "label": "float",
+            "serialized": "d:0.1;",
+            "php_ok": true,
+            "php_reserialized": "d:0.1;",
+            "php_json": "0.1"
+        },
+        {
+            "label": "PhpFloat(1)",
+            "serialized": "d:1;",
+            "php_ok": true,
+            "php_reserialized": "d:1;",
+            "php_json": "1.0"
+        },
+        {
+            "label": "float 1e25",
+            "serialized": "d:1.0E+25;",
+            "php_ok": true,
+            "php_reserialized": "d:1.0E+25;",
+            "php_json": "1.0e+25"
+        },
+        {
+            "label": "float 1e-5",
+            "serialized": "d:1.0E-5;",
+            "php_ok": true,
+            "php_reserialized": "d:1.0E-5;",
+            "php_json": "1.0e-5"
+        },
+        {
+            "label": "float 1e17",
+            "serialized": "d:1.0E+17;",
+            "php_ok": true,
+            "php_reserialized": "d:1.0E+17;",
+            "php_json": "1.0e+17"
+        },
+        {
+            "label": "bools/null",
+            "serialized": "a:3:{i:0;b:1;i:1;b:0;i:2;N;}",
+            "php_ok": true,
+            "php_reserialized": "a:3:{i:0;b:1;i:1;b:0;i:2;N;}",
+            "php_json": "[true,false,null]"
+        },
+        {
+            "label": "assoc",
+            "serialized": "a:3:{s:4:\"name\";s:3:\"web\";s:4:\"port\";i:8080;s:6:\"nested\";a:2:{s:4:\"list\";a:2:{i:0;i:1;i:1;i:2;}s:5:\"empty\";a:0:{}}}",
+            "php_ok": true,
+            "php_reserialized": "a:3:{s:4:\"name\";s:3:\"web\";s:4:\"port\";i:8080;s:6:\"nested\";a:2:{s:4:\"list\";a:2:{i:0;i:1;i:1;i:2;}s:5:\"empty\";a:0:{}}}",
+            "php_json": "{\"name\":\"web\",\"port\":8080,\"nested\":{\"list\":[1,2],\"empty\":[]}}"
+        },
+        {
+            "label": "numeric string keys",
+            "serialized": "a:3:{i:1;s:3:\"one\";s:1:\"x\";s:2:\"ex\";s:2:\"01\";s:8:\"zero-one\";}",
+            "php_ok": true,
+            "php_reserialized": "a:3:{i:1;s:3:\"one\";s:1:\"x\";s:2:\"ex\";s:2:\"01\";s:8:\"zero-one\";}",
+            "php_json": "{\"1\":\"one\",\"x\":\"ex\",\"01\":\"zero-one\"}"
+        }
+    ]
+}

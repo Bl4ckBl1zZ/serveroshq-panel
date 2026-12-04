@@ -1,0 +1,2267 @@
+{
+    "dotnet": [
+        false,
+        null,
+        true
+    ],
+    "docker-image": [
+        false,
+        null,
+        false
+    ],
+    "adonisjs": [
+        false,
+        null,
+        true
+    ],
+    "angular": [
+        false,
+        null,
+        true
+    ],
+    "astro": [
+        false,
+        null,
+        true
+    ],
+    "auto-build": [
+        false,
+        null,
+        false
+    ],
+    "bun": [
+        false,
+        null,
+        true
+    ],
+    "cakephp": [
+        false,
+        null,
+        true
+    ],
+    "chainlit": [
+        false,
+        null,
+        true
+    ],
+    "codeigniter": [
+        false,
+        null,
+        true
+    ],
+    "dart": [
+        false,
+        null,
+        true
+    ],
+    "deno": [
+        false,
+        null,
+        true
+    ],
+    "fresh": [
+        false,
+        null,
+        true
+    ],
+    "discord-php": [
+        false,
+        null,
+        true
+    ],
+    "django": [
+        false,
+        null,
+        true
+    ],
+    "docusaurus": [
+        false,
+        null,
+        true
+    ],
+    "eleventy": [
+        false,
+        null,
+        true
+    ],
+    "elysia": [
+        false,
+        null,
+        true
+    ],
+    "express": [
+        false,
+        null,
+        true
+    ],
+    "fastapi": [
+        false,
+        null,
+        true
+    ],
+    "fastify": [
+        false,
+        null,
+        true
+    ],
+    "flask": [
+        false,
+        null,
+        true
+    ],
+    "gatsby": [
+        false,
+        null,
+        true
+    ],
+    "gleam": [
+        false,
+        null,
+        true
+    ],
+    "go": [
+        false,
+        null,
+        true
+    ],
+    "gradio": [
+        false,
+        null,
+        true
+    ],
+    "hexo": [
+        false,
+        null,
+        true
+    ],
+    "hono": [
+        false,
+        null,
+        true
+    ],
+    "hugo": [
+        false,
+        null,
+        true
+    ],
+    "java-gradle": [
+        false,
+        null,
+        true
+    ],
+    "java-maven": [
+        false,
+        null,
+        true
+    ],
+    "jekyll": [
+        false,
+        null,
+        true
+    ],
+    "kemal": [
+        false,
+        null,
+        true
+    ],
+    "ktor": [
+        false,
+        null,
+        true
+    ],
+    "laravel": [
+        false,
+        null,
+        true
+    ],
+    "laravel-go": [
+        false,
+        null,
+        true
+    ],
+    "laravel-rust": [
+        false,
+        30,
+        true
+    ],
+    "litestar": [
+        false,
+        null,
+        true
+    ],
+    "micronaut": [
+        false,
+        null,
+        true
+    ],
+    "mkdocs": [
+        false,
+        null,
+        true
+    ],
+    "nestjs": [
+        false,
+        null,
+        true
+    ],
+    "nextjs": [
+        false,
+        null,
+        true
+    ],
+    "node": [
+        false,
+        null,
+        true
+    ],
+    "nuxt": [
+        false,
+        null,
+        true
+    ],
+    "php": [
+        false,
+        null,
+        true
+    ],
+    "payload": [
+        false,
+        null,
+        true
+    ],
+    "phoenix": [
+        false,
+        null,
+        true
+    ],
+    "dash": [
+        false,
+        null,
+        true
+    ],
+    "python": [
+        false,
+        null,
+        true
+    ],
+    "quarkus": [
+        false,
+        null,
+        true
+    ],
+    "qwik": [
+        false,
+        null,
+        true
+    ],
+    "react-router": [
+        false,
+        null,
+        true
+    ],
+    "remix": [
+        false,
+        null,
+        true
+    ],
+    "ruby": [
+        false,
+        null,
+        true
+    ],
+    "rails": [
+        false,
+        null,
+        true
+    ],
+    "rust": [
+        false,
+        null,
+        true
+    ],
+    "sinatra": [
+        false,
+        null,
+        true
+    ],
+    "slim": [
+        false,
+        null,
+        true
+    ],
+    "solidstart": [
+        false,
+        null,
+        true
+    ],
+    "spring-boot": [
+        false,
+        null,
+        true
+    ],
+    "statamic": [
+        false,
+        null,
+        true
+    ],
+    "static-site": [
+        false,
+        null,
+        true
+    ],
+    "storybook": [
+        false,
+        null,
+        true
+    ],
+    "strapi": [
+        false,
+        null,
+        true
+    ],
+    "streamlit": [
+        false,
+        null,
+        true
+    ],
+    "sveltekit": [
+        false,
+        null,
+        true
+    ],
+    "symfony": [
+        false,
+        null,
+        true
+    ],
+    "tanstack-start": [
+        false,
+        null,
+        true
+    ],
+    "vapor": [
+        false,
+        null,
+        true
+    ],
+    "vite-spa": [
+        false,
+        null,
+        true
+    ],
+    "vitepress": [
+        false,
+        null,
+        true
+    ],
+    "compose-file": [
+        true,
+        null,
+        false
+    ],
+    "custom-dockerfile": [
+        false,
+        null,
+        true
+    ],
+    "zola": [
+        false,
+        null,
+        true
+    ],
+    "discord-js": [
+        false,
+        null,
+        true
+    ],
+    "discord-py": [
+        false,
+        null,
+        true
+    ],
+    "aerospike": [
+        false,
+        null,
+        false
+    ],
+    "cassandra": [
+        false,
+        null,
+        false
+    ],
+    "ignite": [
+        false,
+        null,
+        false
+    ],
+    "kvrocks": [
+        false,
+        null,
+        false
+    ],
+    "arangodb": [
+        false,
+        null,
+        false
+    ],
+    "chroma": [
+        false,
+        null,
+        false
+    ],
+    "clickhouse": [
+        false,
+        null,
+        false
+    ],
+    "cockroachdb": [
+        false,
+        null,
+        false
+    ],
+    "couchdb": [
+        false,
+        null,
+        false
+    ],
+    "couchbase": [
+        false,
+        null,
+        false
+    ],
+    "cratedb": [
+        false,
+        null,
+        false
+    ],
+    "dgraph": [
+        false,
+        null,
+        false
+    ],
+    "dragonfly": [
+        false,
+        null,
+        false
+    ],
+    "ferretdb": [
+        false,
+        null,
+        false
+    ],
+    "firebird": [
+        false,
+        null,
+        false
+    ],
+    "garnet": [
+        false,
+        null,
+        false
+    ],
+    "gel": [
+        false,
+        null,
+        false
+    ],
+    "greptimedb": [
+        false,
+        null,
+        false
+    ],
+    "hazelcast": [
+        false,
+        null,
+        false
+    ],
+    "influxdb": [
+        false,
+        null,
+        false
+    ],
+    "janusgraph": [
+        false,
+        null,
+        false
+    ],
+    "keydb": [
+        false,
+        null,
+        false
+    ],
+    "eventstoredb": [
+        false,
+        null,
+        false
+    ],
+    "mariadb": [
+        false,
+        null,
+        false
+    ],
+    "memcached": [
+        false,
+        null,
+        false
+    ],
+    "memgraph": [
+        false,
+        null,
+        false
+    ],
+    "sql-server": [
+        false,
+        null,
+        false
+    ],
+    "milvus": [
+        false,
+        null,
+        false
+    ],
+    "mongodb": [
+        false,
+        null,
+        false
+    ],
+    "mysql": [
+        false,
+        null,
+        false
+    ],
+    "neo4j": [
+        false,
+        null,
+        false
+    ],
+    "oracle-free": [
+        false,
+        null,
+        false
+    ],
+    "orientdb": [
+        false,
+        null,
+        false
+    ],
+    "percona-server": [
+        false,
+        null,
+        false
+    ],
+    "pocketbase": [
+        false,
+        null,
+        false
+    ],
+    "postgis": [
+        false,
+        null,
+        false
+    ],
+    "postgres": [
+        false,
+        null,
+        false
+    ],
+    "qdrant": [
+        false,
+        null,
+        false
+    ],
+    "questdb": [
+        false,
+        null,
+        false
+    ],
+    "ravendb": [
+        false,
+        null,
+        false
+    ],
+    "redis": [
+        false,
+        null,
+        false
+    ],
+    "redis-stack": [
+        false,
+        null,
+        false
+    ],
+    "rethinkdb": [
+        false,
+        null,
+        false
+    ],
+    "scylladb": [
+        false,
+        null,
+        false
+    ],
+    "starrocks": [
+        false,
+        null,
+        false
+    ],
+    "surrealdb": [
+        false,
+        null,
+        false
+    ],
+    "tdengine": [
+        false,
+        null,
+        false
+    ],
+    "tarantool": [
+        false,
+        null,
+        false
+    ],
+    "timescaledb": [
+        false,
+        null,
+        false
+    ],
+    "typedb": [
+        false,
+        null,
+        false
+    ],
+    "valkey": [
+        false,
+        null,
+        false
+    ],
+    "victorialogs": [
+        false,
+        null,
+        false
+    ],
+    "victoriametrics": [
+        false,
+        null,
+        false
+    ],
+    "weaviate": [
+        false,
+        null,
+        false
+    ],
+    "yugabytedb": [
+        false,
+        null,
+        false
+    ],
+    "etcd": [
+        false,
+        null,
+        false
+    ],
+    "immudb": [
+        false,
+        null,
+        false
+    ],
+    "libsql": [
+        false,
+        null,
+        false
+    ],
+    "pgvector": [
+        false,
+        null,
+        false
+    ],
+    "rqlite": [
+        false,
+        null,
+        false
+    ],
+    "activemq-artemis": [
+        false,
+        null,
+        false
+    ],
+    "activepieces": [
+        false,
+        null,
+        false
+    ],
+    "adminer": [
+        false,
+        null,
+        false
+    ],
+    "alertmanager": [
+        false,
+        null,
+        false
+    ],
+    "kafka": [
+        false,
+        null,
+        false
+    ],
+    "pulsar": [
+        false,
+        null,
+        false
+    ],
+    "solr": [
+        false,
+        null,
+        false
+    ],
+    "tika": [
+        false,
+        null,
+        false
+    ],
+    "authelia": [
+        false,
+        null,
+        false
+    ],
+    "automatisch": [
+        false,
+        null,
+        false
+    ],
+    "browserless": [
+        false,
+        null,
+        false
+    ],
+    "casdoor": [
+        false,
+        null,
+        false
+    ],
+    "centrifugo": [
+        false,
+        null,
+        false
+    ],
+    "chartdb": [
+        false,
+        null,
+        false
+    ],
+    "cloudbeaver": [
+        false,
+        null,
+        false
+    ],
+    "coder": [
+        true,
+        null,
+        false
+    ],
+    "consul": [
+        false,
+        null,
+        false
+    ],
+    "cyberchef": [
+        false,
+        null,
+        false
+    ],
+    "dbgate": [
+        false,
+        null,
+        false
+    ],
+    "docker-registry": [
+        false,
+        null,
+        false
+    ],
+    "dozzle": [
+        true,
+        null,
+        false
+    ],
+    "emqx": [
+        false,
+        null,
+        false
+    ],
+    "elasticsearch": [
+        false,
+        null,
+        false
+    ],
+    "flagsmith": [
+        false,
+        null,
+        false
+    ],
+    "flowise": [
+        false,
+        null,
+        false
+    ],
+    "forgejo": [
+        false,
+        null,
+        false
+    ],
+    "garage": [
+        false,
+        null,
+        false
+    ],
+    "gitlab": [
+        false,
+        null,
+        false
+    ],
+    "glitchtip": [
+        false,
+        null,
+        false
+    ],
+    "gogs": [
+        false,
+        null,
+        false
+    ],
+    "gotenberg": [
+        false,
+        null,
+        false
+    ],
+    "loki": [
+        false,
+        null,
+        false
+    ],
+    "tempo": [
+        false,
+        null,
+        false
+    ],
+    "growthbook": [
+        false,
+        null,
+        false
+    ],
+    "hasura": [
+        false,
+        null,
+        false
+    ],
+    "hoppscotch": [
+        false,
+        null,
+        false
+    ],
+    "huginn": [
+        false,
+        null,
+        false
+    ],
+    "it-tools": [
+        false,
+        null,
+        false
+    ],
+    "infisical": [
+        false,
+        null,
+        false
+    ],
+    "jaeger": [
+        false,
+        null,
+        false
+    ],
+    "jenkins": [
+        false,
+        null,
+        false
+    ],
+    "jupyterlab": [
+        false,
+        null,
+        false
+    ],
+    "kafka-ui": [
+        false,
+        null,
+        false
+    ],
+    "kestra": [
+        true,
+        null,
+        false
+    ],
+    "keycloak": [
+        false,
+        null,
+        false
+    ],
+    "lldap": [
+        false,
+        null,
+        false
+    ],
+    "langflow": [
+        false,
+        null,
+        false
+    ],
+    "langfuse": [
+        false,
+        null,
+        false
+    ],
+    "litellm": [
+        false,
+        null,
+        false
+    ],
+    "localai": [
+        false,
+        null,
+        false
+    ],
+    "logto": [
+        false,
+        null,
+        false
+    ],
+    "mailpit": [
+        false,
+        null,
+        false
+    ],
+    "manticore": [
+        false,
+        null,
+        false
+    ],
+    "meilisearch": [
+        false,
+        null,
+        false
+    ],
+    "minio": [
+        false,
+        null,
+        false
+    ],
+    "mosquitto": [
+        false,
+        null,
+        false
+    ],
+    "nats": [
+        false,
+        null,
+        false
+    ],
+    "nsq": [
+        false,
+        null,
+        false
+    ],
+    "node-red": [
+        false,
+        null,
+        false
+    ],
+    "ollama": [
+        false,
+        null,
+        false
+    ],
+    "onedev": [
+        true,
+        null,
+        false
+    ],
+    "openbao": [
+        false,
+        null,
+        false
+    ],
+    "openobserve": [
+        false,
+        null,
+        false
+    ],
+    "opensearch": [
+        false,
+        null,
+        false
+    ],
+    "opensearch-dashboards": [
+        false,
+        null,
+        false
+    ],
+    "otel-collector": [
+        false,
+        null,
+        false
+    ],
+    "openvscode-server": [
+        false,
+        null,
+        false
+    ],
+    "pgbouncer": [
+        false,
+        null,
+        false
+    ],
+    "pocket-id": [
+        false,
+        null,
+        false
+    ],
+    "portainer": [
+        true,
+        null,
+        false
+    ],
+    "postgrest": [
+        false,
+        null,
+        false
+    ],
+    "prefect": [
+        false,
+        null,
+        false
+    ],
+    "prometheus": [
+        false,
+        null,
+        false
+    ],
+    "pushgateway": [
+        false,
+        null,
+        false
+    ],
+    "quickwit": [
+        false,
+        null,
+        false
+    ],
+    "rstudio": [
+        false,
+        null,
+        false
+    ],
+    "rabbitmq": [
+        false,
+        null,
+        false
+    ],
+    "redisinsight": [
+        false,
+        null,
+        false
+    ],
+    "redpanda": [
+        false,
+        null,
+        false
+    ],
+    "sqlpad": [
+        false,
+        null,
+        false
+    ],
+    "seaweedfs": [
+        false,
+        null,
+        false
+    ],
+    "selenium": [
+        false,
+        null,
+        false
+    ],
+    "soketi": [
+        false,
+        null,
+        false
+    ],
+    "sonarqube": [
+        false,
+        null,
+        false
+    ],
+    "nexus": [
+        false,
+        null,
+        false
+    ],
+    "sonic": [
+        false,
+        null,
+        false
+    ],
+    "swagger-ui": [
+        false,
+        null,
+        false
+    ],
+    "temporal": [
+        false,
+        null,
+        false
+    ],
+    "typesense": [
+        false,
+        null,
+        false
+    ],
+    "unleash": [
+        false,
+        null,
+        false
+    ],
+    "vault": [
+        false,
+        null,
+        false
+    ],
+    "verdaccio": [
+        false,
+        null,
+        false
+    ],
+    "windmill": [
+        false,
+        null,
+        false
+    ],
+    "woodpecker": [
+        true,
+        null,
+        false
+    ],
+    "zincsearch": [
+        false,
+        null,
+        false
+    ],
+    "zipkin": [
+        false,
+        null,
+        false
+    ],
+    "zitadel": [
+        false,
+        null,
+        false
+    ],
+    "authentik": [
+        false,
+        null,
+        false
+    ],
+    "code-server": [
+        false,
+        null,
+        false
+    ],
+    "drawdb": [
+        false,
+        null,
+        false
+    ],
+    "httpbin": [
+        false,
+        null,
+        false
+    ],
+    "imgproxy": [
+        false,
+        null,
+        false
+    ],
+    "mongo-express": [
+        false,
+        null,
+        false
+    ],
+    "pgadmin": [
+        false,
+        null,
+        false
+    ],
+    "pgweb": [
+        false,
+        null,
+        false
+    ],
+    "phpmyadmin": [
+        false,
+        null,
+        false
+    ],
+    "2fauth": [
+        false,
+        null,
+        false
+    ],
+    "actual-budget": [
+        false,
+        null,
+        false
+    ],
+    "ampache": [
+        false,
+        null,
+        false
+    ],
+    "anythingllm": [
+        false,
+        null,
+        false
+    ],
+    "apprise": [
+        false,
+        null,
+        false
+    ],
+    "appsmith": [
+        false,
+        null,
+        false
+    ],
+    "appwrite": [
+        true,
+        40,
+        false
+    ],
+    "archivebox": [
+        false,
+        null,
+        false
+    ],
+    "audiobookshelf": [
+        false,
+        null,
+        false
+    ],
+    "baikal": [
+        false,
+        null,
+        false
+    ],
+    "baserow": [
+        false,
+        null,
+        false
+    ],
+    "bazarr": [
+        false,
+        null,
+        false
+    ],
+    "bookstack": [
+        false,
+        null,
+        false
+    ],
+    "budibase": [
+        false,
+        null,
+        false
+    ],
+    "calibre-web": [
+        false,
+        null,
+        false
+    ],
+    "chatwoot": [
+        false,
+        null,
+        false
+    ],
+    "coding-agent": [
+        false,
+        null,
+        false
+    ],
+    "collabora": [
+        false,
+        null,
+        false
+    ],
+    "commafeed": [
+        false,
+        null,
+        false
+    ],
+    "continuwuity": [
+        false,
+        null,
+        false
+    ],
+    "dashy": [
+        false,
+        null,
+        false
+    ],
+    "deluge": [
+        false,
+        null,
+        false
+    ],
+    "directus": [
+        false,
+        null,
+        false
+    ],
+    "docmost": [
+        false,
+        null,
+        false
+    ],
+    "docuseal": [
+        false,
+        null,
+        false
+    ],
+    "dokuwiki": [
+        false,
+        null,
+        false
+    ],
+    "dolibarr": [
+        false,
+        null,
+        false
+    ],
+    "drupal": [
+        false,
+        null,
+        false
+    ],
+    "esphome": [
+        false,
+        null,
+        false
+    ],
+    "easy-appointments": [
+        false,
+        null,
+        false
+    ],
+    "element": [
+        false,
+        null,
+        false
+    ],
+    "emby": [
+        false,
+        null,
+        false
+    ],
+    "espocrm": [
+        false,
+        null,
+        false
+    ],
+    "etherpad": [
+        false,
+        null,
+        false
+    ],
+    "excalidraw": [
+        false,
+        null,
+        false
+    ],
+    "filebrowser": [
+        false,
+        null,
+        false
+    ],
+    "firefly-iii": [
+        false,
+        null,
+        false
+    ],
+    "firefox": [
+        false,
+        null,
+        false
+    ],
+    "flame": [
+        false,
+        null,
+        false
+    ],
+    "freshrss": [
+        false,
+        null,
+        false
+    ],
+    "ghost": [
+        false,
+        null,
+        false
+    ],
+    "ghostfolio": [
+        false,
+        null,
+        false
+    ],
+    "gitea": [
+        false,
+        null,
+        false
+    ],
+    "glance": [
+        false,
+        null,
+        false
+    ],
+    "gotosocial": [
+        false,
+        null,
+        false
+    ],
+    "goatcounter": [
+        false,
+        null,
+        false
+    ],
+    "gotify": [
+        false,
+        null,
+        false
+    ],
+    "grafana": [
+        false,
+        null,
+        false
+    ],
+    "grav": [
+        false,
+        null,
+        false
+    ],
+    "grist": [
+        false,
+        null,
+        false
+    ],
+    "grocy": [
+        false,
+        null,
+        false
+    ],
+    "hedgedoc": [
+        false,
+        null,
+        false
+    ],
+    "heimdall": [
+        false,
+        null,
+        false
+    ],
+    "homarr": [
+        false,
+        null,
+        false
+    ],
+    "home-assistant": [
+        false,
+        null,
+        false
+    ],
+    "homebox": [
+        false,
+        null,
+        false
+    ],
+    "homebridge": [
+        false,
+        null,
+        false
+    ],
+    "homepage": [
+        false,
+        null,
+        false
+    ],
+    "immich": [
+        false,
+        null,
+        false
+    ],
+    "invoice-ninja": [
+        false,
+        null,
+        false
+    ],
+    "jellyfin": [
+        false,
+        null,
+        false
+    ],
+    "jellyseerr": [
+        false,
+        null,
+        false
+    ],
+    "joomla": [
+        false,
+        null,
+        false
+    ],
+    "joplin": [
+        false,
+        null,
+        false
+    ],
+    "kanboard": [
+        false,
+        null,
+        false
+    ],
+    "karakeep": [
+        false,
+        null,
+        false
+    ],
+    "kavita": [
+        false,
+        null,
+        false
+    ],
+    "kimai": [
+        false,
+        null,
+        false
+    ],
+    "kitchenowl": [
+        false,
+        null,
+        false
+    ],
+    "komga": [
+        false,
+        null,
+        false
+    ],
+    "kroki": [
+        false,
+        null,
+        false
+    ],
+    "kutt": [
+        false,
+        null,
+        false
+    ],
+    "leantime": [
+        false,
+        null,
+        false
+    ],
+    "librechat": [
+        false,
+        null,
+        false
+    ],
+    "librespeed": [
+        false,
+        null,
+        false
+    ],
+    "libretranslate": [
+        false,
+        null,
+        false
+    ],
+    "lidarr": [
+        false,
+        null,
+        false
+    ],
+    "limesurvey": [
+        false,
+        null,
+        false
+    ],
+    "linkwarden": [
+        false,
+        null,
+        false
+    ],
+    "lobe-chat": [
+        false,
+        null,
+        false
+    ],
+    "lychee": [
+        false,
+        null,
+        false
+    ],
+    "matomo": [
+        false,
+        null,
+        false
+    ],
+    "synapse": [
+        false,
+        null,
+        false
+    ],
+    "mattermost": [
+        false,
+        null,
+        false
+    ],
+    "mautic": [
+        false,
+        null,
+        false
+    ],
+    "metube": [
+        false,
+        null,
+        false
+    ],
+    "mealie": [
+        false,
+        null,
+        false
+    ],
+    "mediawiki": [
+        false,
+        null,
+        false
+    ],
+    "memos": [
+        false,
+        null,
+        false
+    ],
+    "metabase": [
+        false,
+        null,
+        false
+    ],
+    "microbin": [
+        false,
+        null,
+        false
+    ],
+    "miniflux": [
+        false,
+        null,
+        false
+    ],
+    "monica": [
+        false,
+        null,
+        false
+    ],
+    "nzbget": [
+        false,
+        null,
+        false
+    ],
+    "navidrome": [
+        false,
+        null,
+        false
+    ],
+    "nextcloud": [
+        false,
+        null,
+        false
+    ],
+    "nocodb": [
+        false,
+        null,
+        false
+    ],
+    "onlyoffice": [
+        false,
+        null,
+        false
+    ],
+    "odoo": [
+        false,
+        null,
+        false
+    ],
+    "open-webui": [
+        false,
+        20,
+        false
+    ],
+    "openproject": [
+        false,
+        null,
+        false
+    ],
+    "opengist": [
+        false,
+        null,
+        false
+    ],
+    "owncast": [
+        false,
+        null,
+        false
+    ],
+    "pairdrop": [
+        false,
+        null,
+        false
+    ],
+    "paperless-ngx": [
+        false,
+        null,
+        false
+    ],
+    "passbolt": [
+        false,
+        null,
+        false
+    ],
+    "peertube": [
+        false,
+        null,
+        false
+    ],
+    "penpot": [
+        false,
+        null,
+        false
+    ],
+    "photoprism": [
+        false,
+        null,
+        false
+    ],
+    "pinchflat": [
+        false,
+        null,
+        false
+    ],
+    "piwigo": [
+        false,
+        null,
+        false
+    ],
+    "planka": [
+        false,
+        null,
+        false
+    ],
+    "plantuml": [
+        false,
+        null,
+        false
+    ],
+    "plausible": [
+        false,
+        null,
+        false
+    ],
+    "plex": [
+        false,
+        null,
+        false
+    ],
+    "privatebin": [
+        false,
+        null,
+        false
+    ],
+    "prowlarr": [
+        false,
+        null,
+        false
+    ],
+    "rss-bridge": [
+        false,
+        null,
+        false
+    ],
+    "rsshub": [
+        false,
+        null,
+        false
+    ],
+    "radarr": [
+        false,
+        null,
+        false
+    ],
+    "radicale": [
+        false,
+        null,
+        false
+    ],
+    "readeck": [
+        false,
+        null,
+        false
+    ],
+    "redmine": [
+        false,
+        null,
+        false
+    ],
+    "rocketchat": [
+        false,
+        null,
+        false
+    ],
+    "roundcube": [
+        false,
+        null,
+        false
+    ],
+    "rustdesk": [
+        false,
+        null,
+        false
+    ],
+    "sabnzbd": [
+        false,
+        null,
+        false
+    ],
+    "sftpgo": [
+        false,
+        null,
+        false
+    ],
+    "searxng": [
+        false,
+        null,
+        false
+    ],
+    "send": [
+        false,
+        null,
+        false
+    ],
+    "shiori": [
+        false,
+        null,
+        false
+    ],
+    "shlink": [
+        false,
+        null,
+        false
+    ],
+    "shynet": [
+        false,
+        null,
+        false
+    ],
+    "siyuan": [
+        false,
+        null,
+        false
+    ],
+    "silverbullet": [
+        false,
+        null,
+        false
+    ],
+    "snappymail": [
+        false,
+        null,
+        false
+    ],
+    "snipe-it": [
+        false,
+        null,
+        false
+    ],
+    "sonarr": [
+        false,
+        null,
+        false
+    ],
+    "stalwart": [
+        false,
+        null,
+        false
+    ],
+    "stirling-pdf": [
+        false,
+        null,
+        false
+    ],
+    "supabase": [
+        false,
+        40,
+        false
+    ],
+    "syncthing": [
+        false,
+        null,
+        false
+    ],
+    "tandoor": [
+        false,
+        null,
+        false
+    ],
+    "tautulli": [
+        false,
+        null,
+        false
+    ],
+    "teable": [
+        false,
+        null,
+        false
+    ],
+    "tooljet": [
+        false,
+        null,
+        false
+    ],
+    "transmission": [
+        false,
+        null,
+        false
+    ],
+    "trilium": [
+        false,
+        null,
+        false
+    ],
+    "twenty": [
+        false,
+        null,
+        false
+    ],
+    "umami": [
+        false,
+        null,
+        false
+    ],
+    "uptime-kuma": [
+        false,
+        null,
+        false
+    ],
+    "vaultwarden": [
+        false,
+        null,
+        false
+    ],
+    "vikunja": [
+        false,
+        null,
+        false
+    ],
+    "wakapi": [
+        false,
+        null,
+        false
+    ],
+    "wallos": [
+        false,
+        null,
+        false
+    ],
+    "wekan": [
+        false,
+        null,
+        false
+    ],
+    "webtop": [
+        false,
+        null,
+        false
+    ],
+    "whoogle": [
+        false,
+        null,
+        false
+    ],
+    "wikijs": [
+        false,
+        null,
+        false
+    ],
+    "wordpress": [
+        false,
+        null,
+        false
+    ],
+    "xwiki": [
+        false,
+        null,
+        false
+    ],
+    "yourls": [
+        false,
+        null,
+        false
+    ],
+    "zipline": [
+        false,
+        null,
+        false
+    ],
+    "changedetection": [
+        false,
+        null,
+        false
+    ],
+    "drawio": [
+        false,
+        null,
+        false
+    ],
+    "flatnotes": [
+        false,
+        null,
+        false
+    ],
+    "linkding": [
+        false,
+        null,
+        false
+    ],
+    "listmonk": [
+        false,
+        null,
+        false
+    ],
+    "n8n": [
+        false,
+        null,
+        false
+    ],
+    "ntfy": [
+        false,
+        null,
+        false
+    ],
+    "ocis": [
+        false,
+        null,
+        false
+    ],
+    "qbittorrent": [
+        false,
+        null,
+        false
+    ],
+    "wallabag": [
+        false,
+        null,
+        false
+    ],
+    "7-days-to-die": [
+        false,
+        null,
+        false
+    ],
+    "ark-ascended": [
+        false,
+        null,
+        false
+    ],
+    "ark-survival-evolved": [
+        false,
+        null,
+        false
+    ],
+    "arma-reforger": [
+        false,
+        null,
+        false
+    ],
+    "calagopus": [
+        false,
+        null,
+        false
+    ],
+    "core-keeper": [
+        false,
+        null,
+        false
+    ],
+    "counter-strike-2": [
+        false,
+        null,
+        false
+    ],
+    "dont-starve-together": [
+        false,
+        null,
+        false
+    ],
+    "enshrouded": [
+        false,
+        null,
+        false
+    ],
+    "factorio": [
+        false,
+        null,
+        false
+    ],
+    "garrys-mod": [
+        false,
+        null,
+        false
+    ],
+    "luanti": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-bedrock": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-curseforge": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-fabric": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-forge": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-java": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-modrinth": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-neoforge": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-paper": [
+        false,
+        null,
+        false
+    ],
+    "minecraft-purpur": [
+        false,
+        null,
+        false
+    ],
+    "mumble": [
+        false,
+        null,
+        false
+    ],
+    "openttd": [
+        false,
+        null,
+        false
+    ],
+    "palworld": [
+        false,
+        null,
+        false
+    ],
+    "pelican": [
+        false,
+        null,
+        false
+    ],
+    "project-zomboid": [
+        false,
+        null,
+        false
+    ],
+    "pterodactyl": [
+        false,
+        null,
+        false
+    ],
+    "rust-game": [
+        false,
+        null,
+        false
+    ],
+    "satisfactory": [
+        false,
+        null,
+        false
+    ],
+    "sons-of-the-forest": [
+        false,
+        null,
+        false
+    ],
+    "team-fortress-2": [
+        false,
+        null,
+        false
+    ],
+    "teamspeak": [
+        false,
+        null,
+        false
+    ],
+    "terraria": [
+        false,
+        null,
+        false
+    ],
+    "v-rising": [
+        false,
+        null,
+        false
+    ],
+    "valheim": [
+        false,
+        null,
+        false
+    ],
+    "velocity": [
+        false,
+        null,
+        false
+    ],
+    "veloren": [
+        false,
+        null,
+        false
+    ],
+    "tmodloader": [
+        false,
+        null,
+        false
+    ]
+}

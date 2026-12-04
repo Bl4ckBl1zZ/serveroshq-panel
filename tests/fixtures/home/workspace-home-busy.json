@@ -1,0 +1,232 @@
+{
+    "component": "workspace/Home",
+    "props": {
+        "overview": {
+            "machines": 6,
+            "online": 4,
+            "offline": [
+                "db-01"
+            ],
+            "connecting": 1,
+            "services": 13,
+            "running": 4,
+            "serviceProblems": 0,
+            "monitors": 3,
+            "monitorsDown": 1,
+            "uptime": 99.888,
+            "averageCpu": 36,
+            "reporting": 4
+        },
+        "issues": [
+            {
+                "id": "machine-102-offline",
+                "severity": "critical",
+                "title": "db-01 stopped reporting",
+                "detail": "The machine may be down or unreachable, or the ServerOS daemon stopped. Check it in your provider’s console; if it’s up, run “systemctl restart serverosd” on it. What’s below is from before it went quiet.",
+                "href": "https://cloud.serveros.test/acme/machines/102",
+                "action": "Open machine",
+                "since": "2026-12-03T09:55:00+00:00",
+                "machineId": 102,
+                "ask": null,
+                "brief": "Its daemon stopped answering 5 minutes ago.",
+                "dismissible": true,
+                "linked": {
+                    "key": "Incident b",
+                    "url": "https://pd.example.com/2"
+                }
+            },
+            {
+                "id": "monitor-1-down",
+                "severity": "critical",
+                "title": "Shop is down",
+                "detail": "Checks are failing. Visitors to https://x.example.com/ are likely seeing an error.",
+                "href": "https://cloud.serveros.test/acme/monitors/1",
+                "action": "Open monitor",
+                "since": "2026-12-03T08:45:00+00:00",
+                "machineId": null,
+                "ask": null,
+                "brief": "Checks are failing. Down for 1 hour.",
+                "dismissible": true,
+                "linked": {
+                    "key": "PD-1",
+                    "url": "https://pd.example.com/1"
+                }
+            },
+            {
+                "id": "machine-106-disk",
+                "severity": "critical",
+                "title": "full is 95% full",
+                "detail": "Its main disk has 4 GB left. When it fills, databases stop writing and apps usually crash. “See what’s using it” on the machine’s page shows the biggest folders and what’s safe to clear. If it’s data you need, resize the disk with your provider.",
+                "href": "https://cloud.serveros.test/acme/machines/106",
+                "action": "Open machine",
+                "since": null,
+                "machineId": 106,
+                "ask": "full’s disk is 95% full. Find what’s using the space and free some safely. Ask me before deleting anything that isn’t clearly safe to remove.",
+                "brief": "Its main disk has 4 GB left.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "monitor-1-certificate",
+                "severity": "critical",
+                "title": "Shop’s certificate has expired",
+                "detail": "Browsers block sites with an expired certificate. If it renews automatically (Let’s Encrypt, Caddy), check that renewal is working; otherwise renew it with whoever issued it.",
+                "href": "https://cloud.serveros.test/acme/monitors/1",
+                "action": "Open monitor",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "brief": "It expired on 1 Dec.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "security-sudo",
+                "severity": "warning",
+                "title": "1 medium CVE in sudo",
+                "detail": "One is being exploited. 3 security updates are waiting.",
+                "brief": "One is being exploited. 3 security updates are waiting.",
+                "href": "https://cloud.serveros.test/acme/updates",
+                "action": "Review",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "dismissible": false
+            },
+            {
+                "id": "fixes-waiting",
+                "severity": "warning",
+                "title": "2 fixes need your approval",
+                "detail": "nginx is stale",
+                "brief": "nginx is stale",
+                "href": "https://cloud.serveros.test/acme/fixes?fix=2",
+                "action": "Review",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "dismissible": false
+            },
+            {
+                "id": "backup-105-failed",
+                "severity": "warning",
+                "title": "The last backup of tight failed",
+                "detail": "Until one succeeds, a mistake or a lost machine can’t be undone.",
+                "href": "https://cloud.serveros.test/acme/backups",
+                "action": "Open backups",
+                "since": "2026-12-03T08:00:00+00:00",
+                "machineId": 105,
+                "ask": null,
+                "brief": "Until one succeeds, a mistake or a lost machine can’t be undone.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "monitor-2-certificate",
+                "severity": "warning",
+                "title": "API’s certificate expires in 5 days",
+                "detail": "Browsers block sites with an expired certificate. If it renews automatically (Let’s Encrypt, Caddy), check that renewal is working; otherwise renew it with whoever issued it.",
+                "href": "https://cloud.serveros.test/acme/monitors/2",
+                "action": "Open monitor",
+                "since": null,
+                "machineId": null,
+                "ask": null,
+                "brief": "It expires on 8 Dec.",
+                "dismissible": true,
+                "linked": null
+            },
+            {
+                "id": "backup-106-overdue",
+                "severity": "warning",
+                "title": "full hasn’t been backed up since 3 days ago",
+                "detail": "It’s set to back up daily, but no backup has finished. The machine may be offline, or the destination unreachable.",
+                "href": "https://cloud.serveros.test/acme/backups",
+                "action": "Open backups",
+                "since": null,
+                "machineId": 106,
+                "ask": null,
+                "brief": "It’s set to back up daily, but no backup has finished.",
+                "dismissible": true,
+                "linked": null
+            }
+        ],
+        "busiest": [
+            {
+                "id": 106,
+                "name": "full",
+                "cpu": 77
+            },
+            {
+                "id": 101,
+                "name": "app-01",
+                "cpu": 43
+            },
+            {
+                "id": 103,
+                "name": "Demo-01",
+                "cpu": 13
+            },
+            {
+                "id": 105,
+                "name": "tight",
+                "cpu": 13
+            }
+        ],
+        "security": {
+            "package": "sudo",
+            "severity": "medium",
+            "cves": 1,
+            "exploited": 1,
+            "machines": [
+                {
+                    "id": 105,
+                    "name": "tight"
+                }
+            ],
+            "affected": 1,
+            "critical": 0,
+            "high": 2,
+            "updates": 3,
+            "checkedAt": "2026-12-03T09:00:00+00:00"
+        },
+        "backups": {
+            "machines": 6,
+            "covered": 5,
+            "failed": 1,
+            "schedule": "daily",
+            "lastRunAt": "2026-12-03T05:00:00+00:00",
+            "sources": [
+                {
+                    "id": 105,
+                    "name": "tight",
+                    "database": false,
+                    "failed": true
+                },
+                {
+                    "id": 103,
+                    "name": "Demo-01",
+                    "database": false,
+                    "failed": false
+                }
+            ],
+            "destinations": [
+                {
+                    "id": 501,
+                    "name": "R2",
+                    "logo": "cloudflarestorage.com"
+                },
+                {
+                    "id": 503,
+                    "name": "Box",
+                    "logo": "Hetzner"
+                },
+                {
+                    "id": 505,
+                    "name": "Local",
+                    "logo": "localhost"
+                }
+            ]
+        },
+        "panelUpdate": null,
+        "supportAsk": null
+    }
+}

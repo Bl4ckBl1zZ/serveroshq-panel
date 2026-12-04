@@ -1,0 +1,84 @@
+/** resources/js/components/dash/DashButton.vue */
+import { LoaderCircle } from 'lucide-react';
+import type { ComponentType, MouseEvent, ReactNode } from 'react';
+import FilledIcon from '@/ui/components/icons/FilledIcon';
+import type { FilledIconName } from '@/ui/components/icons/filledIcons';
+import { Link } from '@/ui/lib/inertia';
+import { cn } from '@/ui/lib/utils';
+
+export type DashButtonIcon = ComponentType<{ className?: string; strokeWidth?: number | string }> | FilledIconName;
+
+export type DashButtonProps = {
+    variant?: 'primary' | 'secondary' | 'danger';
+    size?: 'md' | 'sm';
+    icon?: DashButtonIcon;
+    label?: string;
+    href?: string;
+    external?: boolean;
+    type?: 'button' | 'submit' | 'reset';
+    disabled?: boolean;
+    loading?: boolean;
+    block?: boolean;
+    children?: ReactNode;
+    className?: string;
+    onClick?: (event: MouseEvent<Element>) => void;
+    // Vue passed any other attribute (aria-*, data-*, title, form...) to the root element.
+    [attr: string]: unknown;
+};
+
+export default function DashButton({
+    variant = 'secondary',
+    size = 'md',
+    icon,
+    label,
+    href,
+    external = false,
+    type = 'button',
+    disabled = false,
+    loading = false,
+    block = false,
+    children,
+    className,
+    onClick,
+    ...attrs
+}: DashButtonProps) {
+    const hasContent = children !== undefined && children !== null && children !== false;
+    const iconName = typeof icon === 'string' ? icon : null;
+    const IconComponent = icon && typeof icon !== 'string' ? icon : null;
+    const inactive = disabled || loading;
+    const classes = cn(
+        'dash-button',
+        `dash-button--${variant}`,
+        size === 'sm' && 'dash-button--sm',
+        !label && !hasContent && 'dash-button--icon',
+        block && 'w-full',
+        className,
+    );
+    const content = hasContent ? children : label;
+    const iconNode = iconName ? <FilledIcon name={iconName} /> : IconComponent ? <IconComponent strokeWidth={1.4} /> : null;
+
+    if (href && external) {
+        return (
+            <a {...attrs} href={href} target="_blank" rel="noopener" className={classes} aria-disabled={inactive || undefined} onClick={onClick}>
+                {iconNode}
+                {content}
+            </a>
+        );
+    }
+
+    if (href) {
+        return (
+            <Link {...attrs} href={href} className={classes} aria-disabled={inactive || undefined} onClick={onClick}>
+                {iconNode}
+                {content}
+            </Link>
+        );
+    }
+
+    return (
+        <button {...attrs} type={type} className={classes} disabled={inactive} aria-busy={loading || undefined} onClick={onClick}>
+            {loading ? <LoaderCircle className="animate-spin" strokeWidth={1.4} /> : iconNode}
+            {content}
+        </button>
+    );
+}

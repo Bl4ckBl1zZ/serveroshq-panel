@@ -1,0 +1,312 @@
+[
+    {
+        "sql": "select (select \"key\" from \"pulse_entries\" as \"keys\" where \"keys\".\"key_hash\" = \"aggregated\".\"key_hash\" limit 1) as \"key\", \"max\", \"count\" from (select \"key_hash\", max(\"max\") as \"max\", sum(\"count\") as \"count\" from (select * from (select \"key_hash\", max(\"value\") as \"max\", count(*) as \"count\" from \"pulse_entries\" where \"type\" = ? and \"timestamp\" >= ? and \"timestamp\" <= ? group by \"key_hash\") union all select * from (select \"key_hash\", max(\"value\") as \"max\", null as \"count\" from \"pulse_aggregates\" where \"period\" = ? and \"type\" = ? and \"aggregate\" = ? and \"bucket\" >= ? group by \"key_hash\") union all select * from (select \"key_hash\", null as \"max\", sum(\"value\") as \"count\" from \"pulse_aggregates\" where \"period\" = ? and \"type\" = ? and \"aggregate\" = ? and \"bucket\" >= ? group by \"key_hash\")) as \"results\" group by \"key_hash\" order by \"max\" desc limit 101) as \"aggregated\"",
+        "bindings": [
+            "slow_request",
+            1796288438,
+            1796288459,
+            60,
+            "slow_request",
+            "max",
+            1796288460,
+            60,
+            "slow_request",
+            "count",
+            1796288460
+        ]
+    },
+    {
+        "sql": "select (select \"key\" from \"pulse_entries\" as \"keys\" where \"keys\".\"key_hash\" = \"aggregated\".\"key_hash\" limit 1) as \"key\", \"cache_hit\", \"cache_miss\" from (select \"key_hash\", sum(\"cache_hit\") as \"cache_hit\", sum(\"cache_miss\") as \"cache_miss\" from (select * from (select \"key_hash\", count(case when (\"type\" = ?) then true else null end) as \"cache_hit\", count(case when (\"type\" = ?) then true else null end) as \"cache_miss\" from \"pulse_entries\" where \"type\" in (?, ?) and \"timestamp\" >= ? and \"timestamp\" <= ? group by \"key_hash\") union all select * from (select \"key_hash\", sum(case when (\"type\" = ?) then \"value\" else null end) as \"cache_hit\", sum(case when (\"type\" = ?) then \"value\" else null end) as \"cache_miss\" from \"pulse_aggregates\" where \"period\" = ? and \"type\" in (?, ?) and \"aggregate\" = ? and \"bucket\" >= ? group by \"key_hash\")) as \"results\" group by \"key_hash\" order by \"cache_hit\" desc limit 101) as \"aggregated\"",
+        "bindings": [
+            "cache_hit",
+            "cache_miss",
+            "cache_hit",
+            "cache_miss",
+            1796288438,
+            1796288459,
+            "cache_hit",
+            "cache_miss",
+            60,
+            "cache_hit",
+            "cache_miss",
+            "count",
+            1796288460
+        ]
+    },
+    {
+        "sql": "select \"type\", sum(\"count\") as \"count\" from (select * from (select \"type\", count(*) as \"count\" from \"pulse_entries\" where \"type\" in (?, ?) and \"timestamp\" >= ? and \"timestamp\" <= ? group by \"type\") union all select * from (select \"type\", sum(\"value\") as \"count\" from \"pulse_aggregates\" where \"period\" = ? and \"type\" in (?, ?) and \"aggregate\" = ? and \"bucket\" >= ? group by \"type\")) as \"child\" group by \"type\"",
+        "bindings": [
+            "cache_hit",
+            "cache_miss",
+            1796288438,
+            1796288459,
+            60,
+            "cache_hit",
+            "cache_miss",
+            "count",
+            1796288460
+        ]
+    },
+    {
+        "sql": "select sum(\"count\") as \"count\" from (select * from (select \"type\", count(*) as \"count\" from \"pulse_entries\" where \"type\" = ? and \"timestamp\" >= ? and \"timestamp\" <= ? group by \"type\") union all select * from (select \"type\", sum(\"value\") as \"count\" from \"pulse_aggregates\" where \"period\" = ? and \"type\" = ? and \"aggregate\" = ? and \"bucket\" >= ? group by \"type\")) as \"child\" group by \"type\" limit 1",
+        "bindings": [
+            "user_request",
+            1796288438,
+            1796288459,
+            60,
+            "user_request",
+            "count",
+            1796288460
+        ]
+    },
+    {
+        "sql": "select \"bucket\", \"type\", \"key\", \"value\" from \"pulse_aggregates\" where \"type\" in (?, ?) and \"aggregate\" = ? and \"period\" = ? and \"bucket\" >= ? order by \"bucket\" asc",
+        "bindings": [
+            "cpu",
+            "memory",
+            "avg",
+            60,
+            1796288460
+        ]
+    },
+    {
+        "sql": "select \"timestamp\", \"key\", \"value\" from \"pulse_values\" where \"type\" = ? and \"key\" in (?)",
+        "bindings": [
+            "system",
+            "a"
+        ]
+    },
+    {
+        "sql": "insert into \"pulse_entries\" (\"key\", \"key_hash\", \"timestamp\", \"type\", \"value\") values (?, ?, ?, ?, ?)",
+        "bindings": [
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            1796292037,
+            "x",
+            5
+        ]
+    },
+    {
+        "sql": "insert into \"pulse_aggregates\" (\"aggregate\", \"bucket\", \"key\", \"key_hash\", \"period\", \"type\", \"value\") values (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?) on conflict (\"bucket\", \"period\", \"type\", \"aggregate\", \"key_hash\") do update set \"value\" = \"pulse_aggregates\".\"value\" + \"excluded\".\"value\"",
+        "bindings": [
+            "count",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            60,
+            "x",
+            1,
+            "count",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            360,
+            "x",
+            1,
+            "count",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            1440,
+            "x",
+            1,
+            "count",
+            1796286240,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            10080,
+            "x",
+            1
+        ]
+    },
+    {
+        "sql": "insert into \"pulse_aggregates\" (\"aggregate\", \"bucket\", \"key\", \"key_hash\", \"period\", \"type\", \"value\") values (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?) on conflict (\"bucket\", \"period\", \"type\", \"aggregate\", \"key_hash\") do update set \"value\" = min(\"pulse_aggregates\".\"value\", \"excluded\".\"value\")",
+        "bindings": [
+            "min",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            60,
+            "x",
+            5,
+            "min",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            360,
+            "x",
+            5,
+            "min",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            1440,
+            "x",
+            5,
+            "min",
+            1796286240,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            10080,
+            "x",
+            5
+        ]
+    },
+    {
+        "sql": "insert into \"pulse_aggregates\" (\"aggregate\", \"bucket\", \"key\", \"key_hash\", \"period\", \"type\", \"value\") values (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?) on conflict (\"bucket\", \"period\", \"type\", \"aggregate\", \"key_hash\") do update set \"value\" = max(\"pulse_aggregates\".\"value\", \"excluded\".\"value\")",
+        "bindings": [
+            "max",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            60,
+            "x",
+            5,
+            "max",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            360,
+            "x",
+            5,
+            "max",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            1440,
+            "x",
+            5,
+            "max",
+            1796286240,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            10080,
+            "x",
+            5
+        ]
+    },
+    {
+        "sql": "insert into \"pulse_aggregates\" (\"aggregate\", \"bucket\", \"key\", \"key_hash\", \"period\", \"type\", \"value\") values (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?) on conflict (\"bucket\", \"period\", \"type\", \"aggregate\", \"key_hash\") do update set \"value\" = \"pulse_aggregates\".\"value\" + \"excluded\".\"value\"",
+        "bindings": [
+            "sum",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            60,
+            "x",
+            5,
+            "sum",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            360,
+            "x",
+            5,
+            "sum",
+            1796292000,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            1440,
+            "x",
+            5,
+            "sum",
+            1796286240,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            10080,
+            "x",
+            5
+        ]
+    },
+    {
+        "sql": "insert into \"pulse_aggregates\" (\"aggregate\", \"bucket\", \"count\", \"key\", \"key_hash\", \"period\", \"type\", \"value\") values (?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?) on conflict (\"bucket\", \"period\", \"type\", \"aggregate\", \"key_hash\") do update set \"value\" = (\"pulse_aggregates\".\"value\" * \"pulse_aggregates\".\"count\" + (\"excluded\".\"value\" * \"excluded\".\"count\")) / (\"pulse_aggregates\".\"count\" + \"excluded\".\"count\"), \"count\" = \"pulse_aggregates\".\"count\" + \"excluded\".\"count\"",
+        "bindings": [
+            "avg",
+            1796292000,
+            1,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            60,
+            "x",
+            5,
+            "avg",
+            1796292000,
+            1,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            360,
+            "x",
+            5,
+            "avg",
+            1796292000,
+            1,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            1440,
+            "x",
+            5,
+            "avg",
+            1796286240,
+            1,
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            10080,
+            "x",
+            5
+        ]
+    },
+    {
+        "sql": "insert into \"pulse_values\" (\"key\", \"key_hash\", \"timestamp\", \"type\", \"value\") values (?, ?, ?, ?, ?) on conflict (\"type\", \"key_hash\") do update set \"timestamp\" = \"excluded\".\"timestamp\", \"value\" = \"excluded\".\"value\"",
+        "bindings": [
+            "k",
+            "8ce4b16b22b58894aa86c421e8759df3",
+            1796292037,
+            "v",
+            "x"
+        ]
+    },
+    {
+        "sql": "delete from \"pulse_values\" where \"timestamp\" <= ?",
+        "bindings": [
+            1795687237
+        ]
+    },
+    {
+        "sql": "delete from \"pulse_entries\" where \"timestamp\" <= ?",
+        "bindings": [
+            1795687237
+        ]
+    },
+    {
+        "sql": "select distinct \"period\" from \"pulse_aggregates\"",
+        "bindings": []
+    },
+    {
+        "sql": "delete from \"pulse_aggregates\" where \"period\" = ? and \"bucket\" <= ?",
+        "bindings": [
+            60,
+            1796288437
+        ]
+    },
+    {
+        "sql": "delete from \"pulse_aggregates\" where \"period\" = ? and \"bucket\" <= ?",
+        "bindings": [
+            360,
+            1796270437
+        ]
+    },
+    {
+        "sql": "delete from \"pulse_aggregates\" where \"period\" = ? and \"bucket\" <= ?",
+        "bindings": [
+            1440,
+            1796205637
+        ]
+    },
+    {
+        "sql": "delete from \"pulse_aggregates\" where \"period\" = ? and \"bucket\" <= ?",
+        "bindings": [
+            10080,
+            1795687237
+        ]
+    }
+]

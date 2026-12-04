@@ -1,0 +1,321 @@
+{
+    "post": [
+        {
+            "slug": "postgres",
+            "name": "PostgreSQL",
+            "icon": "postgresql",
+            "category": "Databases",
+            "description": "The relational database. Version 17, data kept in a volume.",
+            "fromRepo": false
+        },
+        {
+            "slug": "postgis",
+            "name": "PostGIS",
+            "icon": "postgresql",
+            "category": "Databases",
+            "description": "Postgres 17 with PostGIS for maps, places and spatial queries.",
+            "fromRepo": false
+        },
+        {
+            "slug": "postgrest",
+            "name": "PostgREST",
+            "icon": "postgresql",
+            "category": "Infrastructure",
+            "description": "Turns a Postgres database into a REST API, Postgres included.",
+            "fromRepo": false
+        },
+        {
+            "slug": "nextcloud",
+            "name": "Nextcloud",
+            "icon": "nextcloud",
+            "category": "Self-hosted",
+            "description": "Files, calendar and contacts in your own cloud, with Postgres and Redis.",
+            "fromRepo": false
+        },
+        {
+            "slug": "plausible",
+            "name": "Plausible",
+            "icon": "plausible",
+            "category": "Self-hosted",
+            "description": "Lightweight, cookie-free web analytics, with Postgres and ClickHouse.",
+            "fromRepo": false
+        },
+        {
+            "slug": "umami",
+            "name": "Umami",
+            "icon": "umami",
+            "category": "Self-hosted",
+            "description": "Privacy-friendly website analytics, with Postgres.",
+            "fromRepo": false
+        },
+        {
+            "slug": "mattermost",
+            "name": "Mattermost",
+            "icon": "mattermost",
+            "category": "Self-hosted",
+            "description": "Team chat with channels, threads and integrations, with Postgres.",
+            "fromRepo": false
+        }
+    ],
+    "redis": [
+        {
+            "slug": "redis",
+            "name": "Redis",
+            "icon": "redis",
+            "category": "Databases",
+            "description": "Redis 7 with a password and append-only persistence.",
+            "fromRepo": false
+        },
+        {
+            "slug": "redis-stack",
+            "name": "Redis Stack",
+            "icon": "redis",
+            "category": "Databases",
+            "description": "Redis with search, JSON, time series and probabilistic types built in.",
+            "fromRepo": false
+        },
+        {
+            "slug": "redisinsight",
+            "name": "Redis Insight",
+            "icon": "redis",
+            "category": "Infrastructure",
+            "description": "Redis's own GUI for browsing keys, running commands and watching memory.",
+            "fromRepo": false
+        },
+        {
+            "slug": "nextcloud",
+            "name": "Nextcloud",
+            "icon": "nextcloud",
+            "category": "Self-hosted",
+            "description": "Files, calendar and contacts in your own cloud, with Postgres and Redis.",
+            "fromRepo": false
+        },
+        {
+            "slug": "valkey",
+            "name": "Valkey",
+            "icon": "valkey",
+            "category": "Databases",
+            "description": "The open source Redis fork, version 8, with persistence.",
+            "fromRepo": false
+        },
+        {
+            "slug": "keydb",
+            "name": "KeyDB",
+            "icon": "database",
+            "category": "Databases",
+            "description": "Multithreaded Redis fork, with a password and append-only persistence.",
+            "fromRepo": false
+        },
+        {
+            "slug": "garnet",
+            "name": "Garnet",
+            "icon": "database",
+            "category": "Databases",
+            "description": "Fast Redis-compatible cache from Microsoft Research, with a password and an append-only log.",
+            "fromRepo": false
+        }
+    ],
+    "sql": [
+        {
+            "slug": "sqlpad",
+            "name": "SQLPad",
+            "icon": "database",
+            "category": "Infrastructure",
+            "description": "Write SQL in the browser, see results and charts, share queries.",
+            "fromRepo": false
+        },
+        {
+            "slug": "sql-server",
+            "name": "Microsoft SQL Server",
+            "icon": "database",
+            "category": "Databases",
+            "description": "SQL Server 2022 on Linux, Express edition by default.",
+            "fromRepo": false
+        },
+        {
+            "slug": "postgres",
+            "name": "PostgreSQL",
+            "icon": "postgresql",
+            "category": "Databases",
+            "description": "The relational database. Version 17, data kept in a volume.",
+            "fromRepo": false
+        },
+        {
+            "slug": "mysql",
+            "name": "MySQL",
+            "icon": "mysql",
+            "category": "Databases",
+            "description": "MySQL 8.4 LTS, data kept in a volume.",
+            "fromRepo": false
+        },
+        {
+            "slug": "libsql",
+            "name": "libSQL Server",
+            "icon": "turso",
+            "category": "Databases",
+            "description": "The open source SQLite fork behind Turso, served over HTTP.",
+            "fromRepo": false
+        },
+        {
+            "slug": "percona-server",
+            "name": "Percona Server for MySQL",
+            "icon": "database",
+            "category": "Databases",
+            "description": "Drop-in MySQL 8.4 with extra performance and monitoring features.",
+            "fromRepo": false
+        },
+        {
+            "slug": "ghost",
+            "name": "Ghost",
+            "icon": "ghost",
+            "category": "Self-hosted",
+            "description": "Publishing and newsletters, with a MySQL database.",
+            "fromRepo": false
+        }
+    ],
+    "a": [
+        {
+            "slug": "appsmith",
+            "name": "Appsmith",
+            "icon": "appsmith",
+            "category": "Self-hosted",
+            "description": "Build internal tools and admin panels on top of your databases and APIs.",
+            "fromRepo": false
+        },
+        {
+            "slug": "authentik",
+            "name": "authentik",
+            "icon": "authentik",
+            "category": "Infrastructure",
+            "description": "Identity provider for single sign-on: OAuth, SAML, LDAP and proxy auth.",
+            "fromRepo": false
+        },
+        {
+            "slug": "astro",
+            "name": "Astro",
+            "icon": "astro",
+            "category": "Apps",
+            "description": "Builds a static Astro site and serves dist/ with Nginx.",
+            "fromRepo": true
+        },
+        {
+            "slug": "adminer",
+            "name": "Adminer",
+            "icon": "adminer",
+            "category": "Infrastructure",
+            "description": "Database manager in one page, for Postgres, MySQL and more.",
+            "fromRepo": false
+        },
+        {
+            "slug": "ampache",
+            "name": "Ampache",
+            "icon": "music",
+            "category": "Self-hosted",
+            "description": "Stream your music collection from the browser or any Subsonic app.",
+            "fromRepo": false
+        },
+        {
+            "slug": "angular",
+            "name": "Angular",
+            "icon": "angular",
+            "category": "Apps",
+            "description": "Builds your Angular app and serves the browser bundle with Nginx.",
+            "fromRepo": true
+        },
+        {
+            "slug": "adonisjs",
+            "name": "AdonisJS",
+            "icon": "adonisjs",
+            "category": "Apps",
+            "description": "AdonisJS 6: builds with node ace build and runs the compiled server.",
+            "fromRepo": true
+        }
+    ],
+    "Git": [
+        {
+            "slug": "gitea",
+            "name": "Gitea",
+            "icon": "gitea",
+            "category": "Self-hosted",
+            "description": "Lightweight Git hosting. SSH for clones on port 2222.",
+            "fromRepo": false
+        },
+        {
+            "slug": "gitlab",
+            "name": "GitLab CE",
+            "icon": "gitlab",
+            "category": "Infrastructure",
+            "description": "The full GitLab: Git hosting, merge requests, CI/CD, registry and wiki.",
+            "fromRepo": false
+        },
+        {
+            "slug": "gogs",
+            "name": "Gogs",
+            "icon": "code",
+            "category": "Infrastructure",
+            "description": "Small, painless self-hosted Git service written in Go.",
+            "fromRepo": false
+        },
+        {
+            "slug": "onedev",
+            "name": "OneDev",
+            "icon": "code",
+            "category": "Infrastructure",
+            "description": "Git server with CI/CD, kanban boards and package registries built in.",
+            "fromRepo": false
+        },
+        {
+            "slug": "forgejo",
+            "name": "Forgejo",
+            "icon": "forgejo",
+            "category": "Infrastructure",
+            "description": "Community-run Git forge with issues, pull requests, packages and Actions.",
+            "fromRepo": false
+        },
+        {
+            "slug": "opengist",
+            "name": "Opengist",
+            "icon": "code",
+            "category": "Self-hosted",
+            "description": "Your own GitHub Gist, with snippets you can clone and push with Git.",
+            "fromRepo": false
+        },
+        {
+            "slug": "docker-image",
+            "name": "A Docker image",
+            "icon": "docker",
+            "category": "Apps",
+            "description": "Runs an image that’s already built, from Docker Hub, GitHub’s registry or your own. Nothing is built on the machine.",
+            "fromRepo": false
+        }
+    ],
+    "monitoring": [
+        {
+            "slug": "uptime-kuma",
+            "name": "Uptime Kuma",
+            "icon": "uptime-kuma",
+            "category": "Self-hosted",
+            "description": "Status pages and uptime monitoring.",
+            "fromRepo": false
+        },
+        {
+            "slug": "percona-server",
+            "name": "Percona Server for MySQL",
+            "icon": "database",
+            "category": "Databases",
+            "description": "Drop-in MySQL 8.4 with extra performance and monitoring features.",
+            "fromRepo": false
+        }
+    ],
+    "zzz": [],
+    " n8n ": [
+        {
+            "slug": "n8n",
+            "name": "n8n",
+            "icon": "n8n",
+            "category": "Self-hosted",
+            "description": "Workflow automation with a visual editor.",
+            "fromRepo": false
+        }
+    ]
+}

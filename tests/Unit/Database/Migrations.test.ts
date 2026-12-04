@@ -1,0 +1,198 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import BetterSqlite3 from 'better-sqlite3';
+import { sql } from 'kysely';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createSqliteDbFromHandle, type Database } from '@/server/db';
+import { compileSchema, compileTable } from '@/server/db/migrations/blueprint';
+import { baselineTables, LARAVEL_MIGRATIONS, LATEST_LARAVEL_MIGRATION } from '@/server/db/migrations/baseline.tables';
+import { BASELINE_MIGRATION } from '@/server/db/migrations';
+import { dropAllTables, laravelInstallState, listTables, migrateFresh, migrateToLatest, MigrationError, migrationStatus } from '@/server/db/migrator';
+
+const repo = path.resolve(__dirname, '..', '..', '..');
+const schemaSql = fs.readFileSync(path.join(repo, 'port/manifest/schema.sql'), 'utf8');
+const laravelTables = [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS "(\w+)"/gm)].map((m) => m[1]);
+
+const open: Database[] = [];
+
+function memoryDb(): { handle: BetterSqlite3.Database; db: Database } {
+    const handle = new BetterSqlite3(':memory:');
+    handle.pragma('foreign_keys = ON');
+    const db = createSqliteDbFromHandle(handle);
+    open.push(db);
+    return { handle, db };
+}
+
+afterEach(async () => {
+    while (open.length) await open.pop()!.destroy();
+});
+
+describe('baseline migration on sqlite', () => {
+    it('creates every one of the 113 Laravel tables, and only those', async () => {
+        const { db } = memoryDb();
+        const results = await migrateToLatest(db);
+
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect(laravelTables).toHaveLength(113);
+        const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
+        expect(tables.sort()).toEqual([...laravelTables].sort());
+        expect(baselineTables.map((t) => t.name).sort()).toEqual([...laravelTables].sort());
+    });
+
+    it('records every Laravel migration in the migrations table, like php artisan migrate', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+
+        const rows = await sql<{ migration: string; batch: number }>`select migration, batch from migrations order by id`.execute(db);
+        expect(rows.rows.map((r) => r.migration)).toEqual([...LARAVEL_MIGRATIONS]);
+        expect(rows.rows.every((r) => r.batch === 1)).toBe(true);
+        // database/migrations/*.php of the Laravel app, frozen by port/scripts/freeze-laravel-fixtures.mjs.
+        const files = (JSON.parse(fs.readFileSync(path.join(repo, 'tests/fixtures/laravel-source/migrations.json'), 'utf8')) as { migrations: string[] }).migrations;
+        expect(LARAVEL_MIGRATIONS).toEqual(files);
+        expect(LATEST_LARAVEL_MIGRATION).toBe(files[files.length - 1]);
+        expect(await laravelInstallState(db)).toBe('current');
+    });
+
+    it('runs once: a second migrate has nothing to do', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await migrateToLatest(db)).toEqual([]);
+        expect(await migrationStatus(db)).toEqual([{ name: BASELINE_MIGRATION, ran: true, executedAt: expect.any(Date) }]);
+    });
+
+    it('enforces foreign keys and their delete actions', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+
+        await expect(sql`insert into passkeys (user_id, name, credential_id, credential) values (999, 'k', 'c', '{}')`.execute(db)).rejects.toThrow(/FOREIGN KEY/);
+        await sql`insert into users (name, email, password) values ('Ada', 'ada@example.com', 'x')`.execute(db);
+        await sql`insert into passkeys (user_id, name, credential_id, credential) values (1, 'k', 'c', '{}')`.execute(db);
+        await sql`delete from users where id = 1`.execute(db);
+        const left = await sql<{ n: number }>`select count(*) as n from passkeys`.execute(db);
+        expect(left.rows[0].n).toBe(0);
+    });
+
+    it('applies Laravel column defaults', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await sql`insert into users (name, email, password) values ('Ada', 'ada@example.com', 'x')`.execute(db);
+        const user = await sql<{ is_admin: number }>`select is_admin from users`.execute(db);
+        expect(user.rows[0].is_admin).toBe(0);
+        await expect(sql`insert into users (name, email, password) values ('Ada', 'ada@example.com', 'x')`.execute(db)).rejects.toThrow(/UNIQUE/);
+    });
+
+    it('drops everything and builds it again on migrate:fresh', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await sql`insert into users (name, email, password) values ('Ada', 'ada@example.com', 'x')`.execute(db);
+
+        await migrateFresh(db);
+
+        const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
+        expect(users.rows[0].n).toBe(0);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(113);
+        const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
+        expect(fk.rows[0].foreign_keys).toBe(1);
+
+        await dropAllTables(db);
+        expect(await listTables(db)).toEqual([]);
+    });
+});
+
+describe('existing Laravel installs', () => {
+    async function laravelInstall(handle: BetterSqlite3.Database, latest: string): Promise<void> {
+        handle.exec(`
+            create table "migrations" ("id" integer primary key autoincrement not null, "migration" varchar not null, "batch" integer not null);
+            create table "users" ("id" integer primary key autoincrement not null, "name" varchar not null);
+            insert into "users" ("name") values ('Existing');
+        `);
+        const insert = handle.prepare('insert into migrations (migration, batch) values (?, ?)');
+        insert.run('0001_01_01_000000_create_users_table', 1);
+        insert.run(latest, 7);
+    }
+
+    it('marks the baseline as run without touching a schema that has the latest Laravel migration', async () => {
+        const { handle, db } = memoryDb();
+        await laravelInstall(handle, LATEST_LARAVEL_MIGRATION);
+        expect(await laravelInstallState(db)).toBe('current');
+
+        const results = await migrateToLatest(db);
+
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toEqual(['migrations', 'users']);
+        expect(handle.prepare('select migration, batch from migrations order by id').all()).toEqual([
+            { migration: '0001_01_01_000000_create_users_table', batch: 1 },
+            { migration: LATEST_LARAVEL_MIGRATION, batch: 7 },
+        ]);
+        expect(handle.prepare('select name from users').all()).toEqual([{ name: 'Existing' }]);
+        expect((await migrationStatus(db))[0].ran).toBe(true);
+    });
+
+    it('refuses a Laravel install that has not run the latest Laravel migration', async () => {
+        const { handle, db } = memoryDb();
+        await laravelInstall(handle, '2026_12_31_005600_create_app_remotes');
+        expect(await laravelInstallState(db)).toBe('outdated');
+
+        const error = await migrateToLatest(db).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(MigrationError);
+        expect((error as Error).message).toContain(`not its last migration (${LATEST_LARAVEL_MIGRATION})`);
+        expect((await migrationStatus(db))[0].ran).toBe(false);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toEqual(['migrations', 'users']);
+    });
+
+    it('treats a database without a migrations table as a fresh install', async () => {
+        const { db } = memoryDb();
+        expect(await laravelInstallState(db)).toBe('none');
+    });
+});
+
+describe('schema compiler', () => {
+    const users = baselineTables.find((t) => t.name === 'users')!;
+
+    it('writes the same create table statement as Laravel on sqlite', () => {
+        const line = schemaSql.split('\n').find((l) => l.startsWith('CREATE TABLE IF NOT EXISTS "users"'))!;
+        expect(compileTable(users, 'sqlite')[0]).toBe(line.replace('CREATE TABLE IF NOT EXISTS', 'create table').replace(/;$/, ''));
+        expect(compileTable(users, 'sqlite')[1]).toBe('create unique index "users_email_unique" on "users" ("email")');
+    });
+
+    it('maps column types like the pgsql and mysql grammars', () => {
+        const pg = compileTable(users, 'pgsql');
+        expect(pg[0]).toContain('"id" bigserial not null primary key');
+        expect(pg[0]).toContain('"email_verified_at" timestamp(0) without time zone null');
+        expect(pg[0]).toContain(`"is_admin" boolean not null default '0'`);
+        expect(pg[0]).toContain('"signup_source" json null');
+        expect(pg[1]).toBe('alter table "users" add constraint "users_email_unique" unique ("email")');
+
+        const mysql = compileTable(users, 'mysql')[0];
+        expect(mysql).toContain('`id` bigint unsigned not null auto_increment primary key');
+        expect(mysql).toContain('`is_admin` tinyint(1) not null default \'0\'');
+        expect(mysql).toContain('`email_verified_at` timestamp null');
+        expect(mysql).toContain("unique key `users_email_unique` (`email`)");
+        // MySQL keeps the column order of ->after() in the Laravel migrations.
+        expect(mysql.indexOf('`avatar_path`')).toBeLessThan(mysql.indexOf('`email_verified_at`'));
+    });
+
+    it('adds foreign keys after every table on pgsql and mysql, inline on sqlite', () => {
+        for (const dialect of ['pgsql', 'mysql'] as const) {
+            const statements = compileSchema(baselineTables, dialect);
+            const firstFk = statements.findIndex((s) => s.includes(' foreign key '));
+            const lastCreate = statements.map((s) => s.startsWith('create table')).lastIndexOf(true);
+            expect(firstFk).toBeGreaterThan(lastCreate);
+        }
+        expect(compileSchema(baselineTables, 'sqlite').some((s) => s.startsWith('alter table'))).toBe(false);
+    });
+
+    it('keeps driver branches of the Laravel migrations', () => {
+        const pulse = baselineTables.find((t) => t.name === 'pulse_entries')!;
+        expect(compileTable(pulse, 'sqlite')[0]).toContain('"key_hash" varchar not null');
+        expect(compileTable(pulse, 'pgsql')[0]).toContain('"key_hash" uuid not null generated always as ((md5(key))::uuid) stored');
+        // MySqlGrammar::modifyNullable adds nothing to a generated column that isn't nullable(false); MariaDB refuses `null` there.
+        expect(compileTable(pulse, 'mysql')[0]).toContain('`key_hash` binary(16) as (unhex(md5(`key`))) virtual, ');
+
+        const domains = baselineTables.find((t) => t.name === 'workspace_email_domains')!;
+        expect(compileTable(domains, 'sqlite')).toContain('create unique index workspace_email_domains_verified_unique on workspace_email_domains (domain) where verified_at is not null');
+        expect(compileTable(domains, 'mysql')[0]).toContain('unique key `workspace_email_domains_verified_unique` (`verified_domain`)');
+        expect(compileTable(domains, 'sqlite')[0]).not.toContain('verified_domain');
+    });
+});

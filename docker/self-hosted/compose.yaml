@@ -39,7 +39,6 @@ x-panel: &panel
         DB_DATABASE: serveros
         DB_USERNAME: serveros
         DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-        REDIS_CLIENT: phpredis
         REDIS_HOST: redis
         REDIS_PORT: '6379'
         REDIS_PASSWORD: ${REDIS_PASSWORD:-}

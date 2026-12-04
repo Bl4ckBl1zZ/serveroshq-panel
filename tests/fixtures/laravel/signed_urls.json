@@ -1,0 +1,299 @@
+{
+    "env": {
+        "APP_KEY": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+        "APP_URL": "https://serveros.test",
+        "APP_NAME": "ServerOS",
+        "APP_PREVIOUS_KEYS": "base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "SERVEROS_EDITION": null,
+        "DASHBOARD_DOMAIN": null
+    },
+    "now": "2026-12-03T10:00:00Z",
+    "old_key_link": "https://serveros.test/unsubscribe?email=old%40example.com&signature=73929a1b605ea270beb9cfdab80878b2e88e54a6e61c58d49b30cba37f5de126",
+    "generated": [
+        {
+            "label": "verification.verify, 60 minutes",
+            "method": "temporarySignedRoute",
+            "args": [
+                "verification.verify",
+                3600,
+                {
+                    "id": 42,
+                    "hash": "0850a4cffb73cbc53fd33e8990c2184c915ff041"
+                }
+            ],
+            "url": "https://serveros.test/email/verify/42/0850a4cffb73cbc53fd33e8990c2184c915ff041?expires=1796295600&signature=045efd5eb6c01ad4557e61317aff5117895a9086d5a451f47a2e8b7f8e2b2f9f"
+        },
+        {
+            "label": "verification.verify, 1 minute",
+            "method": "temporarySignedRoute",
+            "args": [
+                "verification.verify",
+                60,
+                {
+                    "id": 7,
+                    "hash": "22a9ae647493aaf5ebcefae33a1ecf69f684285f"
+                }
+            ],
+            "url": "https://serveros.test/email/verify/7/22a9ae647493aaf5ebcefae33a1ecf69f684285f?expires=1796292060&signature=3e1b4f280ea5925a4ff038778b87681c33a75e506b4b725f41d0368439386556"
+        },
+        {
+            "label": "unsubscribe, email only",
+            "method": "signedRoute",
+            "args": [
+                "unsubscribe",
+                {
+                    "email": "jane@example.com"
+                }
+            ],
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2"
+        },
+        {
+            "label": "unsubscribe, list and workspace",
+            "method": "signedRoute",
+            "args": [
+                "unsubscribe",
+                {
+                    "email": "jane@example.com",
+                    "list": "alerts",
+                    "workspace": 12
+                }
+            ],
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&list=alerts&workspace=12&signature=f429e070e6a2becd0910e7793bd79c865ba3ff23b109332667def941e80fd797"
+        },
+        {
+            "label": "unsubscribe, awkward email",
+            "method": "signedRoute",
+            "args": [
+                "unsubscribe",
+                {
+                    "email": "o'brien+tag!*(x)@ex ample.com",
+                    "list": "summary"
+                }
+            ],
+            "url": "https://serveros.test/unsubscribe?email=o%27brien%2Btag%21%2A%28x%29%40ex%20ample.com&list=summary&signature=9fe6b15524daa8ed9945a7c8bc88f1c08fe4ade5d33991aa39f2757da64d7a90"
+        },
+        {
+            "label": "unsubscribe, unicode email",
+            "method": "signedRoute",
+            "args": [
+                "unsubscribe",
+                {
+                    "email": "jöhn@exämple.com"
+                }
+            ],
+            "url": "https://serveros.test/unsubscribe?email=j%C3%B6hn%40ex%C3%A4mple.com&signature=ed4ef35bd3ad6fb6814621f4ddc0a734a170cdddb86d20e8011282a2109c3ec5"
+        },
+        {
+            "label": "unsubscribe, keys ksorted",
+            "method": "signedRoute",
+            "args": [
+                "unsubscribe",
+                {
+                    "workspace": 3,
+                    "list": "trial",
+                    "email": "z@x.io"
+                }
+            ],
+            "url": "https://serveros.test/unsubscribe?email=z%40x.io&list=trial&workspace=3&signature=1107f0f2cd0fcf3742c8c211903ddeede60756a7126ec252b99698f620734c5b"
+        },
+        {
+            "label": "unsubscribe, expiring",
+            "method": "signedRoute",
+            "args": [
+                "unsubscribe",
+                {
+                    "email": "jane@example.com"
+                },
+                600
+            ],
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&expires=1796292600&signature=f2edc68a7eeef228acfe7aef8da0526da9829eca6a066d2051601da995900640"
+        },
+        {
+            "label": "unsubscribe, relative",
+            "method": "signedRoute",
+            "args": [
+                "unsubscribe",
+                {
+                    "email": "jane@example.com"
+                },
+                null,
+                false
+            ],
+            "url": "/unsubscribe?email=jane%40example.com&signature=195b509e6788dfad02098bd8b900257dcb2e1c5d93088f6b6706e6a7affb0ea5"
+        },
+        {
+            "label": "verification.verify, relative and expiring",
+            "method": "temporarySignedRoute",
+            "args": [
+                "verification.verify",
+                3600,
+                {
+                    "id": 1,
+                    "hash": "abc"
+                },
+                false
+            ],
+            "url": "/email/verify/1/abc?expires=1796295600&signature=2a9095c1442782525559f6a442b18b29c1b5a7237d13ca0986ab4d01a613702e"
+        }
+    ],
+    "validations": [
+        {
+            "url": "https://serveros.test/email/verify/42/0850a4cffb73cbc53fd33e8990c2184c915ff041?expires=1796295600&signature=045efd5eb6c01ad4557e61317aff5117895a9086d5a451f47a2e8b7f8e2b2f9f",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2&utm_source=mail",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2&utm_source=mail",
+            "absolute": true,
+            "ignore": [
+                "utm_source"
+            ],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=john%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        },
+        {
+            "url": "http://serveros.test/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=deadbeef",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test:8443/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=195b509e6788dfad02098bd8b900257dcb2e1c5d93088f6b6706e6a7affb0ea5",
+            "absolute": false,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        },
+        {
+            "url": "https://other.example/unsubscribe?email=jane%40example.com&signature=195b509e6788dfad02098bd8b900257dcb2e1c5d93088f6b6706e6a7affb0ea5",
+            "absolute": false,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=195b509e6788dfad02098bd8b900257dcb2e1c5d93088f6b6706e6a7affb0ea5",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=old%40example.com&signature=73929a1b605ea270beb9cfdab80878b2e88e54a6e61c58d49b30cba37f5de126",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2&signature[]=x",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test/unsubscribe/?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=x&expires=abc&signature=00",
+            "absolute": true,
+            "ignore": [],
+            "correct": false,
+            "not_expired": true,
+            "valid": false
+        }
+    ],
+    "after_3601s": [
+        {
+            "url": "https://serveros.test/email/verify/42/0850a4cffb73cbc53fd33e8990c2184c915ff041?expires=1796295600&signature=045efd5eb6c01ad4557e61317aff5117895a9086d5a451f47a2e8b7f8e2b2f9f",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": false,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test/email/verify/7/22a9ae647493aaf5ebcefae33a1ecf69f684285f?expires=1796292060&signature=3e1b4f280ea5925a4ff038778b87681c33a75e506b4b725f41d0368439386556",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": false,
+            "valid": false
+        },
+        {
+            "url": "https://serveros.test/unsubscribe?email=jane%40example.com&signature=fbc2439c0f4d7ff71f190674c645fb16983948cda8c98e8c53414cab29f48fa2",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        }
+    ],
+    "at_3600s": [
+        {
+            "url": "https://serveros.test/email/verify/42/0850a4cffb73cbc53fd33e8990c2184c915ff041?expires=1796295600&signature=045efd5eb6c01ad4557e61317aff5117895a9086d5a451f47a2e8b7f8e2b2f9f",
+            "absolute": true,
+            "ignore": [],
+            "correct": true,
+            "not_expired": true,
+            "valid": true
+        }
+    ]
+}

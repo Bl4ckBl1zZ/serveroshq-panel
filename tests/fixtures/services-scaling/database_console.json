@@ -1,0 +1,139 @@
+{
+    "nonce": "0123456789abcdef0123456789abcdef",
+    "sql": [
+        [
+            "postgres",
+            "databases",
+            "SELECT datname AS name FROM pg_database WHERE NOT datistemplate AND datallowconn ORDER BY datname"
+        ],
+        [
+            "postgres",
+            "tables",
+            "SELECT n.nspname AS schema, c.relname AS name,\n    CASE c.relkind WHEN 'v' THEN 'view' WHEN 'm' THEN 'view' ELSE 'table' END AS kind,\n    CASE WHEN c.reltuples < 0 THEN NULL ELSE c.reltuples::bigint END AS rows,\n    pg_total_relation_size(c.oid) AS bytes\nFROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace\nWHERE c.relkind IN ('r', 'p', 'v', 'm')\n    AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\\_toast%'\nORDER BY n.nspname = 'public' DESC, n.nspname, c.relname"
+        ],
+        [
+            "postgres",
+            "query",
+            "SELECT 'x'"
+        ],
+        [
+            "mysql",
+            "databases",
+            "SELECT schema_name AS name FROM information_schema.schemata WHERE schema_name NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys') ORDER BY schema_name"
+        ],
+        [
+            "mysql",
+            "tables",
+            "SELECT table_schema AS `schema`, table_name AS name,\n    IF(table_type = 'VIEW', 'view', 'table') AS kind,\n    table_rows AS `rows`, data_length + index_length AS bytes\nFROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name"
+        ],
+        [
+            "mysql",
+            "query",
+            "SELECT 'x'"
+        ]
+    ],
+    "commands": [
+        [
+            "postgres",
+            "databases",
+            null,
+            null,
+            false,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nU=\"${POSTGRES_USER:-postgres}\"\nD=''; [ -n \"$D\" ] || D=\"${POSTGRES_DB:-$U}\"\nexport PGPASSWORD=\"${POSTGRES_PASSWORD:-}\" PGCLIENTENCODING=UTF8 PGOPTIONS=\"-c statement_timeout=50s -c default_transaction_read_only=on\"\n$T psql -X -q -v ON_ERROR_STOP=1 --csv -P null=NULL -U \"$U\" -d \"$D\" -c 'SELECT datname AS name FROM pg_database WHERE NOT datistemplate AND datallowconn ORDER BY datname' > \"$O\" 2> \"$E\"\ncode=$?\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ],
+        [
+            "postgres",
+            "tables",
+            "shop",
+            null,
+            false,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nU=\"${POSTGRES_USER:-postgres}\"\nD='shop'; [ -n \"$D\" ] || D=\"${POSTGRES_DB:-$U}\"\nexport PGPASSWORD=\"${POSTGRES_PASSWORD:-}\" PGCLIENTENCODING=UTF8 PGOPTIONS=\"-c statement_timeout=50s -c default_transaction_read_only=on\"\n$T psql -X -q -v ON_ERROR_STOP=1 --csv -P null=NULL -U \"$U\" -d \"$D\" -c 'SELECT n.nspname AS schema, c.relname AS name,\n    CASE c.relkind WHEN '\\''v'\\'' THEN '\\''view'\\'' WHEN '\\''m'\\'' THEN '\\''view'\\'' ELSE '\\''table'\\'' END AS kind,\n    CASE WHEN c.reltuples < 0 THEN NULL ELSE c.reltuples::bigint END AS rows,\n    pg_total_relation_size(c.oid) AS bytes\nFROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace\nWHERE c.relkind IN ('\\''r'\\'', '\\''p'\\'', '\\''v'\\'', '\\''m'\\'')\n    AND n.nspname NOT IN ('\\''pg_catalog'\\'', '\\''information_schema'\\'') AND n.nspname NOT LIKE '\\''pg\\_toast%'\\''\nORDER BY n.nspname = '\\''public'\\'' DESC, n.nspname, c.relname' > \"$O\" 2> \"$E\"\ncode=$?\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ],
+        [
+            "postgres",
+            "query",
+            "o'brien db",
+            "SELECT * FROM users WHERE name = 'o''brien'; -- $(rm -rf /)",
+            false,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nU=\"${POSTGRES_USER:-postgres}\"\nD='o'\\''brien db'; [ -n \"$D\" ] || D=\"${POSTGRES_DB:-$U}\"\nexport PGPASSWORD=\"${POSTGRES_PASSWORD:-}\" PGCLIENTENCODING=UTF8 PGOPTIONS=\"-c statement_timeout=50s -c default_transaction_read_only=on\"\n$T psql -X -q -v ON_ERROR_STOP=1 --csv -P null=NULL -U \"$U\" -d \"$D\" -c 'SELECT * FROM users WHERE name = '\\''o'\\'''\\''brien'\\''; -- $(rm -rf /)' -c '\\echo 0123456789abcdef0123456789abcdef :ROW_COUNT' > \"$O\" 2> \"$E\"\ncode=$?\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ],
+        [
+            "postgres",
+            "query",
+            "",
+            "DELETE FROM posts",
+            true,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nU=\"${POSTGRES_USER:-postgres}\"\nD=''; [ -n \"$D\" ] || D=\"${POSTGRES_DB:-$U}\"\nexport PGPASSWORD=\"${POSTGRES_PASSWORD:-}\" PGCLIENTENCODING=UTF8 PGOPTIONS=\"-c statement_timeout=50s\"\n$T psql -X -q -v ON_ERROR_STOP=1 --csv -P null=NULL -U \"$U\" -d \"$D\" -c 'DELETE FROM posts' -c '\\echo 0123456789abcdef0123456789abcdef :ROW_COUNT' > \"$O\" 2> \"$E\"\ncode=$?\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ],
+        [
+            "mysql",
+            "databases",
+            null,
+            null,
+            false,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nC=mysql; command -v mariadb >/dev/null 2>&1 && C=mariadb\nL=\"SET SESSION max_execution_time=50000;\"\n$C --version 2>/dev/null | grep -qi mariadb && L=\"SET SESSION max_statement_time=50;\"\nexport MYSQL_PWD=\"${MARIADB_ROOT_PASSWORD:-$MYSQL_ROOT_PASSWORD}\"\nD=''; [ -n \"$D\" ] || D=\"${MARIADB_DATABASE:-$MYSQL_DATABASE}\"\n$T $C -uroot --batch --unbuffered --binary-mode --default-character-set=utf8mb4 ${D:+-D \"$D\"} -e \"SELECT CONNECTION_ID() AS id;$L\"'SET SESSION TRANSACTION READ ONLY; SELECT schema_name AS name FROM information_schema.schemata WHERE schema_name NOT IN ('\\''mysql'\\'', '\\''information_schema'\\'', '\\''performance_schema'\\'', '\\''sys'\\'') ORDER BY schema_name' > \"$O\" 2> \"$E\"\ncode=$?\nI=$(sed -n 2p \"$O\"); sed -i 1,2d \"$O\"\ncase \"$I\" in *[!0-9]*|'') ;; *) [ \"$code\" = 124 ] && $C -uroot -e \"KILL $I\" >/dev/null 2>&1 ;; esac\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ],
+        [
+            "mysql",
+            "tables",
+            "shop",
+            null,
+            false,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nC=mysql; command -v mariadb >/dev/null 2>&1 && C=mariadb\nL=\"SET SESSION max_execution_time=50000;\"\n$C --version 2>/dev/null | grep -qi mariadb && L=\"SET SESSION max_statement_time=50;\"\nexport MYSQL_PWD=\"${MARIADB_ROOT_PASSWORD:-$MYSQL_ROOT_PASSWORD}\"\nD='shop'; [ -n \"$D\" ] || D=\"${MARIADB_DATABASE:-$MYSQL_DATABASE}\"\n$T $C -uroot --batch --unbuffered --binary-mode --default-character-set=utf8mb4 ${D:+-D \"$D\"} -e \"SELECT CONNECTION_ID() AS id;$L\"'SET SESSION TRANSACTION READ ONLY; SELECT table_schema AS `schema`, table_name AS name,\n    IF(table_type = '\\''VIEW'\\'', '\\''view'\\'', '\\''table'\\'') AS kind,\n    table_rows AS `rows`, data_length + index_length AS bytes\nFROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name' > \"$O\" 2> \"$E\"\ncode=$?\nI=$(sed -n 2p \"$O\"); sed -i 1,2d \"$O\"\ncase \"$I\" in *[!0-9]*|'') ;; *) [ \"$code\" = 124 ] && $C -uroot -e \"KILL $I\" >/dev/null 2>&1 ;; esac\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ],
+        [
+            "mysql",
+            "query",
+            "o'brien db",
+            "SELECT * FROM users WHERE name = 'o''brien'; -- $(rm -rf /)",
+            false,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nC=mysql; command -v mariadb >/dev/null 2>&1 && C=mariadb\nL=\"SET SESSION max_execution_time=50000;\"\n$C --version 2>/dev/null | grep -qi mariadb && L=\"SET SESSION max_statement_time=50;\"\nexport MYSQL_PWD=\"${MARIADB_ROOT_PASSWORD:-$MYSQL_ROOT_PASSWORD}\"\nD='o'\\''brien db'; [ -n \"$D\" ] || D=\"${MARIADB_DATABASE:-$MYSQL_DATABASE}\"\n$T $C -uroot --batch --unbuffered --binary-mode --default-character-set=utf8mb4 ${D:+-D \"$D\"} -e \"SELECT CONNECTION_ID() AS id;$L\"'SET SESSION TRANSACTION READ ONLY; SELECT * FROM users WHERE name = '\\''o'\\'''\\''brien'\\''; -- $(rm -rf /)\n;SELECT CONCAT('\\''0123456789abcdef0123456789abcdef '\\'', ROW_COUNT()) AS `0123456789abcdef0123456789abcdef`' > \"$O\" 2> \"$E\"\ncode=$?\nI=$(sed -n 2p \"$O\"); sed -i 1,2d \"$O\"\ncase \"$I\" in *[!0-9]*|'') ;; *) [ \"$code\" = 124 ] && $C -uroot -e \"KILL $I\" >/dev/null 2>&1 ;; esac\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ],
+        [
+            "mysql",
+            "query",
+            "",
+            "DELETE FROM posts",
+            true,
+            "O=$(mktemp) E=$(mktemp)\ntrap 'rm -f \"$O\" \"$E\"' EXIT\nT=; command -v timeout >/dev/null 2>&1 && T=\"timeout 55\"\nC=mysql; command -v mariadb >/dev/null 2>&1 && C=mariadb\nL=\"SET SESSION max_execution_time=50000;\"\n$C --version 2>/dev/null | grep -qi mariadb && L=\"SET SESSION max_statement_time=50;\"\nexport MYSQL_PWD=\"${MARIADB_ROOT_PASSWORD:-$MYSQL_ROOT_PASSWORD}\"\nD=''; [ -n \"$D\" ] || D=\"${MARIADB_DATABASE:-$MYSQL_DATABASE}\"\n$T $C -uroot --batch --unbuffered --binary-mode --default-character-set=utf8mb4 ${D:+-D \"$D\"} -e \"SELECT CONNECTION_ID() AS id;$L\"'DELETE FROM posts\n;SELECT CONCAT('\\''0123456789abcdef0123456789abcdef '\\'', ROW_COUNT()) AS `0123456789abcdef0123456789abcdef`' > \"$O\" 2> \"$E\"\ncode=$?\nI=$(sed -n 2p \"$O\"); sed -i 1,2d \"$O\"\ncase \"$I\" in *[!0-9]*|'') ;; *) [ \"$code\" = 124 ] && $C -uroot -e \"KILL $I\" >/dev/null 2>&1 ;; esac\necho '0123456789abcdef0123456789abcdef database' \"$D\"\necho '0123456789abcdef0123456789abcdef result'\nhead -c 160000 \"$O\" | head -n 400 | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef error'\nhead -c 4000 \"$E\" | base64 | tr -d '=\\n' | fold -w 3000\necho\necho '0123456789abcdef0123456789abcdef end' \"$code\" $(wc -c < \"$O\") $(wc -l < \"$O\")"
+        ]
+    ],
+    "hostJobs": [
+        [
+            "postgres",
+            "systemd:x.service",
+            "query",
+            "shop",
+            "SELECT 1",
+            false,
+            {
+                "type": "database_query",
+                "service": "systemd:x.service",
+                "engine": "postgres",
+                "database": "shop",
+                "sql": "SELECT 1",
+                "read_only": true,
+                "count": true,
+                "nonce": "0123456789abcdef0123456789abcdef"
+            }
+        ],
+        [
+            "mysql",
+            "systemd:x.service",
+            "tables",
+            "",
+            null,
+            true,
+            {
+                "type": "database_query",
+                "service": "systemd:x.service",
+                "engine": "mysql",
+                "database": null,
+                "sql": "SELECT table_schema AS `schema`, table_name AS name,\n    IF(table_type = 'VIEW', 'view', 'table') AS kind,\n    table_rows AS `rows`, data_length + index_length AS bytes\nFROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name",
+                "read_only": false,
+                "count": false,
+                "nonce": "0123456789abcdef0123456789abcdef"
+            }
+        ]
+    ]
+}

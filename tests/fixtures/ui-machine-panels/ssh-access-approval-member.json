@@ -1,0 +1,219 @@
+{
+    "component": "workspace/SshAccessApproval",
+    "props": {
+        "errors": {},
+        "name": "ServerOS",
+        "celebrate": false,
+        "appUrl": "https://serveros.test",
+        "dashboardUrl": "https://cloud.serveros.test",
+        "siteOrigin": "https://cloud.serveros.test",
+        "openSource": true,
+        "statusUrl": null,
+        "brand": {
+            "company": null,
+            "terms": null,
+            "privacy": null,
+            "source": "https://github.com/serveroshq/panel"
+        },
+        "docsUrl": "https://docs.serveros.com",
+        "feedbackUrl": null,
+        "auth": {
+            "user": {
+                "name": "Maya Patel",
+                "email": "maya@acme.dev",
+                "email_verified_at": "2026-12-03T10:00:00.000000Z",
+                "password_set_at": "2026-12-03T10:00:00.000000Z",
+                "two_factor_confirmed_at": null,
+                "updated_at": "2026-12-03T10:00:00.000000Z",
+                "created_at": "2026-12-03T10:00:00.000000Z",
+                "id": 2,
+                "avatar": null
+            }
+        },
+        "workspaces": [
+            {
+                "id": 1,
+                "name": "Acme",
+                "slug": "acme",
+                "host": "cloud.serveros.test",
+                "url": "https://cloud.serveros.test/acme",
+                "switchUrl": "https://cloud.serveros.test/acme/switch",
+                "logoUrl": null,
+                "pinnedAt": null
+            }
+        ],
+        "extensions": {
+            "nav": [],
+            "settings": []
+        },
+        "upgrade": null,
+        "workspaceBase": "/acme",
+        "workspaceAccess": {
+            "role": "member",
+            "permissions": [
+                "manage-machines"
+            ]
+        },
+        "viewingAs": null,
+        "workspaceTheme": {
+            "css": null,
+            "draft": false,
+            "published": false,
+            "off": false,
+            "settingsUrl": "https://cloud.serveros.test/acme/settings/theme"
+        },
+        "setupGuide": {
+            "percent": 50,
+            "groups": [
+                {
+                    "key": "connect",
+                    "title": "Connect your servers",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "machine",
+                            "title": "Connect a machine",
+                            "body": "Bring a VPS from any provider. What’s already running stays put.",
+                            "href": "https://cloud.serveros.test/acme/machines",
+                            "done": true
+                        },
+                        {
+                            "key": "service",
+                            "title": "Adopt or deploy a service",
+                            "body": "Pick up the apps already on it, or ship a new one.",
+                            "href": "https://cloud.serveros.test/acme/services",
+                            "done": false
+                        }
+                    ]
+                },
+                {
+                    "key": "safe",
+                    "title": "Keep it running",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "monitor",
+                            "title": "Add a monitor",
+                            "body": "Hear about it when a site or port stops answering.",
+                            "href": "https://cloud.serveros.test/acme/monitors",
+                            "done": false
+                        },
+                        {
+                            "key": "backups",
+                            "title": "Back up a machine",
+                            "body": "So a bad deploy is one click to undo.",
+                            "href": "https://cloud.serveros.test/acme/backups",
+                            "done": true
+                        }
+                    ]
+                },
+                {
+                    "key": "team",
+                    "title": "Bring your team",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "members",
+                            "title": "Invite a teammate",
+                            "body": "Share the workspace, with a role each.",
+                            "href": "https://cloud.serveros.test/acme/settings/members",
+                            "done": true
+                        },
+                        {
+                            "key": "security",
+                            "title": "Turn on two-factor",
+                            "body": "Or add a passkey and sign in with it.",
+                            "href": "https://cloud.serveros.test/acme/settings/security",
+                            "done": false
+                        }
+                    ]
+                }
+            ]
+        },
+        "setupStepsLeft": 3,
+        "locale": "en",
+        "locales": {
+            "en": "English",
+            "es": "Español",
+            "de": "Deutsch",
+            "hi": "हिन्दी",
+            "zh-CN": "简体中文"
+        },
+        "githubApp": false,
+        "githubAppSetup": false,
+        "agentsPreview": false,
+        "panelVersion": "dev",
+        "sidebarOpen": true,
+        "staff": {
+            "admin": false,
+            "sales": false
+        },
+        "workspace": {
+            "name": "Acme",
+            "slug": "acme"
+        },
+        "machine": {
+            "id": 1,
+            "name": "web-1",
+            "provider": "Hetzner",
+            "iconUrl": null
+        },
+        "access": {
+            "id": 1,
+            "state": "requested",
+            "name": "Maya Patel",
+            "email": "maya@acme.dev",
+            "avatar": null,
+            "external": false,
+            "mine": true,
+            "login": "serveros",
+            "keyType": "ED25519",
+            "fingerprint": "SHA256:/0yqGWgTMB6OHeRdsuaadhD9R0nY0bhZ6qo/LJkfJXU",
+            "comment": "maya@laptop",
+            "note": "Checking the queue",
+            "requestedAt": "2026-12-03T08:00:00+00:00",
+            "expiresAt": null,
+            "decidedBy": null,
+            "decidedAt": null,
+            "error": null
+        },
+        "viewer": {
+            "email": "maya@acme.dev"
+        },
+        "canDecide": false,
+        "accessUrl": "https://cloud.serveros.test/acme/machines/1/access"
+    },
+    "url": "/acme/machines/1/access/1",
+    "version": "332030102bc24e060e7678f5bd43d9ba",
+    "sharedProps": [
+        "errors",
+        "name",
+        "celebrate",
+        "appUrl",
+        "dashboardUrl",
+        "siteOrigin",
+        "openSource",
+        "statusUrl",
+        "brand",
+        "docsUrl",
+        "feedbackUrl",
+        "auth",
+        "workspaces",
+        "extensions",
+        "upgrade",
+        "workspaceBase",
+        "workspaceAccess",
+        "viewingAs",
+        "workspaceTheme",
+        "setupGuide",
+        "setupStepsLeft",
+        "locale",
+        "locales",
+        "githubApp",
+        "githubAppSetup",
+        "agentsPreview",
+        "panelVersion",
+        "sidebarOpen",
+        "staff"
+    ]
+}

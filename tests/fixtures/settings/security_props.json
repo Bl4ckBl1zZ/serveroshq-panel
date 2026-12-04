@@ -1,0 +1,46 @@
+{
+    "canManageTwoFactor": true,
+    "canManagePasskeys": true,
+    "passkeys": [],
+    "passwordRules": "minlength: 8;",
+    "hasPassword": true,
+    "connectedAccounts": [
+        {
+            "provider": "github",
+            "label": "GitHub",
+            "connected": true,
+            "email": "ada@github.test",
+            "connectedAt": "2026-12-03T10:00:00+00:00",
+            "canDisconnect": true
+        }
+    ],
+    "devices": [
+        {
+            "key": "4bb03188504352778db5a444b3ef72cc",
+            "device": "Firefox on Linux",
+            "ip": "10.0.0.2",
+            "lastActiveAt": "2026-12-03T12:00:00+00:00",
+            "current": false
+        },
+        {
+            "key": "5cecc1dad6a3917e4e0ee637c2473429",
+            "device": "Chrome on macOS",
+            "ip": "10.0.0.1",
+            "lastActiveAt": "2026-12-03T11:00:00+00:00",
+            "current": false
+        }
+    ],
+    "securityEvents": [
+        {
+            "id": 1,
+            "text": "Changed your password",
+            "by": null,
+            "device": null,
+            "ip": null,
+            "tone": "neutral",
+            "createdAt": "2026-12-03T11:00:00+00:00"
+        }
+    ],
+    "twoFactorEnabled": false,
+    "requiresConfirmation": true
+}

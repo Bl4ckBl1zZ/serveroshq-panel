@@ -1,0 +1,982 @@
+/* Styles from Vue SFC <style> blocks, scoped under the component root class (see PORTING_GUIDE §11). */
+
+/* NotchToaster (resources/js/components/workspace/NotchToaster.vue <style scoped>) */
+.notch-dock .notch {
+    --notch-bg: #161615;
+    --notch-text: #f6f5f1;
+    --notch-muted: rgb(246 245 241 / 0.6);
+    --notch-ok: #4ade80;
+    --notch-bad: #f87171;
+    --notch-warn: #fbbf24;
+    --notch-info: #93c5fd;
+    --shoulder: 14px;
+
+    border-radius: 0 0 20px 20px;
+    background: var(--notch-bg);
+    color: var(--notch-text);
+    box-shadow:
+        0 12px 32px -8px rgb(0 0 0 / 0.35),
+        0 4px 10px -4px rgb(0 0 0 / 0.2);
+}
+
+.dark .notch-dock .notch {
+    --notch-bg: #f6f5f1;
+    --notch-text: #161615;
+    --notch-muted: rgb(22 22 21 / 0.6);
+    --notch-ok: #16a34a;
+    --notch-bad: #dc2626;
+    --notch-warn: #d97706;
+    --notch-info: #2563eb;
+}
+
+.notch-dock .notch::before,
+.notch-dock .notch::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: var(--shoulder);
+    height: var(--shoulder);
+    background: var(--notch-bg);
+}
+
+.notch-dock .notch::before {
+    right: 100%;
+    mask: radial-gradient(circle at 0 100%, transparent calc(var(--shoulder) - 0.5px), black var(--shoulder));
+}
+
+.notch-dock .notch::after {
+    left: 100%;
+    mask: radial-gradient(circle at 100% 100%, transparent calc(var(--shoulder) - 0.5px), black var(--shoulder));
+}
+
+.notch-dock .notch-muted {
+    color: var(--notch-muted);
+}
+
+.notch-dock .notch-success {
+    color: var(--notch-ok);
+}
+
+.notch-dock .notch-error {
+    color: var(--notch-bad);
+}
+
+.notch-dock .notch-warning {
+    color: var(--notch-warn);
+}
+
+.notch-dock .notch-info,
+.notch-dock .notch-loading {
+    color: var(--notch-info);
+}
+
+.notch-dock .notch-action {
+    background: var(--notch-text);
+    color: var(--notch-bg);
+}
+
+.notch-dock .notch-enter-active {
+    transition: translate 460ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.notch-dock .notch-leave-active {
+    transition: translate 280ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.notch-dock .notch-enter-from,
+.notch-dock .notch-leave-to {
+    translate: 0 calc(-100% - 24px);
+}
+
+.notch-dock .notch-swap-enter-active {
+    transition:
+        opacity 200ms ease-out,
+        filter 200ms ease-out,
+        translate 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.notch-dock .notch-swap-leave-active {
+    display: none;
+}
+
+.notch-dock .notch-swap-enter-from {
+    opacity: 0;
+    filter: blur(4px);
+    translate: 0 4px;
+}
+
+/* On a phone the notch would sit over the header and tabs: toasts come up
+   from the bottom as a pill instead, clear of the home indicator. */
+@media (max-width: 639px) {
+    .notch-dock {
+        top: auto;
+        bottom: 0;
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    }
+
+    .notch-dock .notch {
+        border-radius: 20px;
+    }
+
+    .notch-dock .notch::before,
+    .notch-dock .notch::after {
+        display: none;
+    }
+
+    .notch-dock .notch-enter-from,
+    .notch-dock .notch-leave-to {
+        translate: 0 calc(100% + 40px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notch-dock .notch-enter-active,
+    .notch-dock .notch-leave-active {
+        transition: opacity 150ms ease;
+    }
+
+    .notch-dock .notch-enter-from,
+    .notch-dock .notch-leave-to {
+        translate: none;
+        opacity: 0;
+    }
+
+    .notch-dock .notch-swap-enter-active {
+        transition: opacity 120ms ease;
+    }
+
+    .notch-dock .notch-swap-enter-from {
+        filter: none;
+        translate: none;
+    }
+}
+/* end NotchToaster */
+
+/* WorkspaceLayout (resources/js/layouts/WorkspaceLayout.vue <style scoped>, and its skeleton fade) */
+.side-to-agents-enter-active,
+.side-to-agents-leave-active,
+.side-to-servers-enter-active,
+.side-to-servers-leave-active {
+    transition:
+        transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 220ms ease;
+}
+.side-to-agents-enter-from,
+.side-to-servers-leave-to {
+    transform: translateX(28%);
+    opacity: 0;
+}
+.side-to-agents-leave-to,
+.side-to-servers-enter-from {
+    transform: translateX(-28%);
+    opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+    .side-to-agents-enter-active,
+    .side-to-agents-leave-active,
+    .side-to-servers-enter-active,
+    .side-to-servers-leave-active {
+        transition: opacity 150ms ease;
+    }
+    .side-to-agents-enter-from,
+    .side-to-agents-leave-to,
+    .side-to-servers-enter-from,
+    .side-to-servers-leave-to {
+        transform: none;
+    }
+}
+
+/* The <Transition enter-active-class="transition-opacity duration-150 ease-out ..." leave-active-class="... duration-300 ..."> around PageLoadingSkeleton. */
+.page-skeleton-fade-enter-active {
+    transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+.page-skeleton-fade-leave-active {
+    transition: opacity 300ms cubic-bezier(0, 0, 0.2, 1);
+}
+.page-skeleton-fade-enter-from,
+.page-skeleton-fade-leave-to {
+    opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+    .page-skeleton-fade-enter-active,
+    .page-skeleton-fade-leave-active {
+        transition: none;
+    }
+}
+/* end WorkspaceLayout */
+
+/* WorkspaceSettingsLayout (resources/js/layouts/workspace/WorkspaceSettingsLayout.vue <style>, global) */
+:is(.settings-body, .settings-body > div, .settings-body > form) > section:not(.settings-section) {
+    gap: 16px;
+    padding-block: 28px;
+    border-top: 0.5px solid var(--dash-edge-tabs);
+    scroll-margin-top: 24px;
+}
+
+:is(.settings-body, .settings-body > div, .settings-body > form) > section:not(.settings-section) > :first-child h2 {
+    color: var(--dash-fg-primary);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+@media (width >= 64rem) {
+    :is(.settings-body, .settings-body > div, .settings-body > form) > section:not(.settings-section, .settings-wide) {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        align-items: start;
+        column-gap: 48px;
+        row-gap: 0;
+    }
+
+    :is(.settings-body, .settings-body > div, .settings-body > form) > section:not(.settings-section, .settings-wide) > :first-child {
+        grid-row: 1 / span 8;
+        grid-column: 1;
+    }
+
+    :is(.settings-body, .settings-body > div, .settings-body > form) > section:not(.settings-section, .settings-wide) > :not(:first-child) {
+        grid-column: 2;
+    }
+
+    :is(.settings-body, .settings-body > div, .settings-body > form) > section:not(.settings-section, .settings-wide) > :nth-child(n + 3) {
+        margin-top: 12px;
+    }
+}
+/* end WorkspaceSettingsLayout */
+
+/* CssEditor (resources/js/components/workspace/CssEditor.vue <style scoped>) */
+.css-editor .css-comment {
+    color: var(--ds-text-faint);
+    font-style: italic;
+}
+
+.css-editor .css-selector {
+    color: var(--ds-text);
+    font-weight: 500;
+}
+
+.css-editor .css-at {
+    color: var(--ds-red);
+}
+
+.css-editor .css-property {
+    color: var(--ds-accent);
+}
+
+.css-editor .css-variable {
+    color: var(--ds-accent-strong);
+}
+
+.css-editor .css-value,
+.css-editor .css-mark {
+    color: var(--ds-text-secondary);
+}
+
+.css-editor .css-number {
+    color: var(--ds-amber);
+}
+
+.css-editor .css-string {
+    color: var(--ds-green);
+}
+/* end CssEditor */
+
+/* DatabaseBrowser */
+.sql-highlight .hljs-keyword,
+.sql-highlight .hljs-type,
+.sql-highlight .hljs-literal {
+    color: var(--ds-blue);
+}
+
+.sql-highlight .hljs-string {
+    color: var(--ds-green);
+}
+
+.sql-highlight .hljs-number {
+    color: var(--ds-amber);
+}
+
+.sql-highlight .hljs-built_in,
+.sql-highlight .hljs-title {
+    color: var(--ds-accent);
+}
+
+.sql-highlight .hljs-comment {
+    color: var(--ds-text-muted);
+    font-style: italic;
+}
+
+.sql-highlight .hljs-operator,
+.sql-highlight .hljs-symbol {
+    color: var(--ds-text-secondary);
+}
+/* end DatabaseBrowser */
+
+/* resources/js/components/fixes/FixShockwave.vue (scoped) */
+.fix-shockwave .fix-haze {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    -webkit-backdrop-filter: blur(5px) saturate(1.1);
+    backdrop-filter: blur(5px) saturate(1.1);
+    will-change: opacity;
+}
+
+.fix-shockwave .fix-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 160vmax;
+    height: 160vmax;
+    border-radius: 9999px;
+    opacity: 0;
+    background: radial-gradient(closest-side, transparent 86%, rgb(194 255 61 / 0.22) 92%, rgb(0 229 214 / 0.5) 96.5%, rgb(0 229 214 / 0.12) 98.5%, transparent 100%);
+    transform: translate(-50%, -50%) scale(0.02);
+    will-change: transform, opacity;
+}
+
+/* resources/js/components/home/HomeStartCard.vue (scoped) */
+.start-card .start-card-float {
+    animation: start-card-float 4.8s ease-in-out infinite alternate;
+}
+
+.start-card-enter-active,
+.start-card-leave-active {
+    transition:
+        opacity 220ms ease,
+        transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.start-card-enter-from,
+.start-card-leave-to {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+@keyframes start-card-float {
+    from {
+        translate: 0 0;
+    }
+    to {
+        translate: 0 -3px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .start-card .start-card-float {
+        animation: none;
+    }
+
+    .start-card-enter-active,
+    .start-card-leave-active {
+        transition: none;
+    }
+}
+
+/* resources/js/pages/status/Show.vue (scoped) */
+.status-page {
+    --sp-bg: #ffffff;
+    --sp-card: #ffffff;
+    --sp-sunken: #fafafa;
+    --sp-edge: #e4e4e7;
+    --sp-line: #ececee;
+    --sp-text: #18181b;
+    --sp-strong: #27272a;
+    --sp-muted: #71717a;
+    --sp-up: #1fa382;
+    --sp-up-head: #e8f6f1;
+    --sp-degraded: #f59e0b;
+    --sp-degraded-head: #fef3e2;
+    --sp-down: #e5484d;
+    --sp-down-head: #fdecec;
+    --sp-unknown: #a1a1aa;
+    --sp-unknown-head: #f4f4f5;
+    --sp-empty: #e4e4e7;
+    --sp-focus: #2563eb;
+    background: var(--sp-bg);
+    color: var(--sp-text);
+    color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+.status-page {
+        --sp-bg: #161618;
+        --sp-card: #161618;
+        --sp-sunken: #1b1b1e;
+        --sp-edge: #39393f;
+        --sp-line: #29292f;
+        --sp-text: #f7f7f8;
+        --sp-strong: #e4e4e7;
+        --sp-muted: #787882;
+        --sp-up-head: #0e493a;
+        --sp-degraded-head: #4a3207;
+        --sp-down-head: #4c1d1f;
+        --sp-unknown: #6b6b75;
+        --sp-unknown-head: #26262b;
+        --sp-empty: #29292f;
+        --sp-focus: #60a5fa;
+        color-scheme: dark;
+    }
+}
+.status-page .card {
+    background: var(--sp-edge);
+}
+.status-page .banner.is-operational {
+    background: var(--sp-up);
+}
+.status-page .banner.is-degraded {
+    background: var(--sp-degraded);
+}
+.status-page .banner.is-down {
+    background: var(--sp-down);
+}
+.status-page .banner.is-unknown {
+    background: var(--sp-edge);
+}
+.status-page .banner.is-operational .banner-head {
+    background: var(--sp-up-head);
+}
+.status-page .banner.is-degraded .banner-head {
+    background: var(--sp-degraded-head);
+}
+.status-page .banner.is-down .banner-head {
+    background: var(--sp-down-head);
+}
+.status-page .banner.is-unknown .banner-head {
+    background: var(--sp-unknown-head);
+}
+.status-page .banner.is-operational .banner-icon {
+    fill: var(--sp-up);
+}
+.status-page .banner.is-degraded .banner-icon {
+    fill: var(--sp-degraded);
+}
+.status-page .banner.is-down .banner-icon {
+    fill: var(--sp-down);
+}
+.status-page .banner.is-unknown .banner-icon {
+    fill: var(--sp-unknown);
+}
+.status-page .dot {
+    width: 8px;
+    height: 8px;
+    margin-inline: 4px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+.status-page .dot.is-operational {
+    background: var(--sp-up);
+}
+.status-page .dot.is-degraded {
+    background: var(--sp-degraded);
+}
+.status-page .dot.is-down {
+    background: var(--sp-down);
+}
+.status-page .dot.is-unknown {
+    background: var(--sp-unknown);
+}
+.status-page .bars {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    gap: 2.4px;
+    height: 16px;
+}
+.status-page .bars > span {
+    border-radius: 1px;
+}
+.status-page .bars > .is-up {
+    background: var(--sp-up);
+}
+.status-page .bars > .is-degraded {
+    background: var(--sp-degraded);
+}
+.status-page .bars > .is-down {
+    background: var(--sp-down);
+}
+.status-page .bars > .is-empty {
+    background: var(--sp-empty);
+}
+.status-page .ghost-button {
+    border: 0.5px solid var(--sp-edge);
+    color: var(--sp-text);
+}
+.status-page .ghost-button:hover {
+    background: var(--sp-sunken);
+}
+.status-page .incident-open {
+    color: var(--sp-down);
+}
+.status-page .word.is-operational {
+    color: var(--sp-up);
+}
+.status-page .word.is-degraded {
+    color: var(--sp-degraded);
+}
+.status-page .word.is-down {
+    color: var(--sp-down);
+}
+.status-page .word.is-unknown {
+    color: var(--sp-muted);
+}
+
+/* resources/js/pages/status/Embed.vue (scoped) */
+.embed {
+    --bg: #ffffff;
+    --fg: #18181b;
+    --strong: #27272a;
+    --muted: #71717a;
+    --edge: #e4e4e7;
+    --line: #ececee;
+    --hover: #fafafa;
+    --up: #1fa382;
+    --up-head: #e8f6f1;
+    --degraded: #f59e0b;
+    --degraded-head: #fef3e2;
+    --down: #e5484d;
+    --down-head: #fdecec;
+    --unknown: #a1a1aa;
+    --unknown-head: #f4f4f5;
+    --empty: #e4e4e7;
+    color: var(--fg);
+    font-size: 14px;
+    line-height: 20px;
+}
+.embed.theme-dark {
+    --bg: #161618;
+    --fg: #f7f7f8;
+    --strong: #e4e4e7;
+    --muted: #787882;
+    --edge: #39393f;
+    --line: #29292f;
+    --hover: #1b1b1e;
+    --up-head: #0e493a;
+    --degraded-head: #4a3207;
+    --down-head: #4c1d1f;
+    --unknown: #6b6b75;
+    --unknown-head: #26262b;
+    --empty: #29292f;
+}
+@media (prefers-color-scheme: dark) {
+.embed.theme-auto {
+        --bg: #161618;
+        --fg: #f7f7f8;
+        --strong: #e4e4e7;
+        --muted: #787882;
+        --edge: #39393f;
+        --line: #29292f;
+        --hover: #1b1b1e;
+        --up-head: #0e493a;
+        --degraded-head: #4a3207;
+        --down-head: #4c1d1f;
+        --unknown: #6b6b75;
+        --unknown-head: #26262b;
+        --empty: #29292f;
+    }
+}
+.embed .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+.embed .dot.is-operational {
+    background: var(--up);
+}
+.embed .dot.is-degraded {
+    background: var(--degraded);
+}
+.embed .dot.is-down {
+    background: var(--down);
+}
+.embed .dot.is-unknown {
+    background: var(--unknown);
+}
+.embed a {
+    color: inherit;
+    text-decoration: none;
+}
+.embed a:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+.embed .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 12px;
+    background: var(--bg);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    min-width: 0;
+}
+.embed .bar:hover {
+    background: var(--hover);
+}
+.embed .bar-label {
+    font-weight: 500;
+    white-space: nowrap;
+}
+.embed .bar-title {
+    color: var(--muted);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.embed .arrow {
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    color: var(--muted);
+    flex-shrink: 0;
+}
+.embed .card {
+    background: var(--bg);
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.embed .card.is-operational {
+    border-color: var(--up);
+}
+.embed .card.is-degraded {
+    border-color: var(--degraded);
+}
+.embed .card.is-down {
+    border-color: var(--down);
+}
+.embed .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+}
+.embed .card.is-operational .head {
+    background: var(--up-head);
+}
+.embed .card.is-degraded .head {
+    background: var(--degraded-head);
+}
+.embed .card.is-down .head {
+    background: var(--down-head);
+}
+.embed .card.is-unknown .head {
+    background: var(--unknown-head);
+}
+.embed .title {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+.embed .head-name {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 13px;
+}
+.embed .notice {
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    white-space: pre-line;
+}
+.embed .rows {
+    border-top: 1px solid var(--line);
+}
+.embed .row {
+    padding: 10px 16px;
+    border-bottom: 0.5px solid var(--line);
+}
+.embed .row-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.embed .row-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+    color: var(--strong);
+}
+.embed .row-word {
+    flex-shrink: 0;
+    font-size: 13px;
+}
+.embed .row-word.is-operational {
+    color: var(--up);
+}
+.embed .row-word.is-degraded {
+    color: var(--degraded);
+}
+.embed .row-word.is-down {
+    color: var(--down);
+}
+.embed .row-word.is-unknown {
+    color: var(--muted);
+}
+.embed .row-uptime {
+    margin-left: auto;
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+.embed .days {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    gap: 2px;
+    height: 10px;
+    margin-top: 6px;
+}
+.embed .days > span {
+    border-radius: 1px;
+}
+.embed .days > .is-up {
+    background: var(--up);
+}
+.embed .days > .is-degraded {
+    background: var(--degraded);
+}
+.embed .days > .is-down {
+    background: var(--down);
+}
+.embed .days > .is-empty {
+    background: var(--empty);
+}
+.embed .more {
+    color: var(--muted);
+    font-size: 13px;
+}
+.embed .empty {
+    border-top: 1px solid var(--line);
+    padding: 16px;
+    color: var(--muted);
+    font-size: 13px;
+}
+.embed .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--muted);
+}
+.embed .foot-links {
+    display: flex;
+    gap: 12px;
+}
+.embed .foot-links a:hover {
+    color: var(--fg);
+}
+
+/* resources/js/components/agents/AgentActivity.vue (scoped, under .agent-activity) */
+.agent-activity .agent-shimmer {
+    background: linear-gradient(90deg, var(--ds-text-faint) 30%, var(--ds-text) 50%, var(--ds-text-faint) 70%) 0 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: activity-shimmer 2.2s linear infinite;
+}
+@keyframes activity-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: -200% 0;
+    }
+}
+/* New steps settle in as they arrive. */
+.agent-activity .agent-step {
+    transition:
+        opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+        transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    @starting-style {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .agent-activity .agent-shimmer {
+        animation: none;
+        color: var(--ds-text-muted);
+        background: none;
+    }
+    .agent-activity .agent-step {
+        transition: opacity 150ms ease;
+        @starting-style {
+            opacity: 0;
+            transform: none;
+        }
+    }
+}
+/* end AgentActivity */
+
+/* resources/js/pages/workspace/AgentTaskShow.vue (scoped; :deep() children of .agent-prose) */
+.agent-prose p + p,
+.agent-prose ul,
+.agent-prose ol,
+.agent-prose pre {
+    margin-top: 0.7em;
+}
+.agent-prose ul {
+    list-style: disc;
+    padding-left: 1.2em;
+}
+.agent-prose ol {
+    list-style: decimal;
+    padding-left: 1.2em;
+}
+.agent-prose li + li {
+    margin-top: 0.25em;
+}
+.agent-prose h1,
+.agent-prose h2,
+.agent-prose h3 {
+    margin-top: 1em;
+    font-weight: 600;
+}
+.agent-prose code {
+    font-family: var(--font-ui-mono, ui-monospace, monospace);
+    font-size: 0.86em;
+    color: var(--ds-text);
+}
+.agent-prose pre {
+    overflow-x: auto;
+    padding: 0.6em 0.8em;
+    border: 1px solid var(--ds-divider);
+    border-radius: 6px;
+}
+.agent-prose a {
+    color: var(--ds-blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+/* end AgentTaskShow */
+
+/* resources/js/components/agents/AgentSetup.vue (scoped) */
+.agent-setup-shimmer {
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.65) 0%, #fff 45%, rgb(255 255 255 / 0.65) 60%) 0 0 / 220% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: agent-setup-shimmer 2.2s linear infinite;
+}
+@keyframes agent-setup-shimmer {
+    from {
+        background-position: 110% 0;
+    }
+    to {
+        background-position: -110% 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .agent-setup-shimmer {
+        animation: none;
+        color: #fff;
+    }
+}
+/* end AgentSetup */
+
+/* resources/js/components/workflows/SimpleChain.vue (scoped, under .simple-chain) */
+.simple-chain .simple-icon {
+    color: var(--accent-ink);
+    background: color-mix(in oklab, var(--accent-ink) 12%, transparent);
+}
+.dark .simple-chain .simple-icon {
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+/* end SimpleChain */
+
+/* resources/js/pages/workspace/Fixes.vue (scoped, under .fixes-page) */
+.fixes-page .fix-state-icon {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+}
+.fixes-page .fix-state-icon.is-large {
+    width: 26px;
+    height: 26px;
+    border-width: 3px;
+}
+.fixes-page .fix-state-icon.is-busy {
+    border-right-color: transparent;
+    animation: fix-spin 900ms linear infinite;
+}
+@keyframes fix-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.fixes-page .fix-step-busy {
+    animation: fix-breathe 1.4s ease-in-out infinite;
+}
+@keyframes fix-breathe {
+    50% {
+        opacity: 0.55;
+    }
+}
+
+.fixes-page .fix-wave {
+    height: 8px;
+    background: repeating-radial-gradient(circle at 6px -2px, transparent 0 5px, var(--ds-border) 5px 6.4px, transparent 6.4px 12px) 0 0 / 12px 8px repeat-x;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+
+.fixes-page .fix-glow {
+    background: radial-gradient(120% 60% at 80% 115%, var(--fix-glow), transparent 70%);
+    transition: background 600ms ease;
+}
+
+.fixes-page .fix-shimmer {
+    background: linear-gradient(90deg, var(--ds-text-faint) 30%, var(--ds-text) 50%, var(--ds-text-faint) 70%) 0 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: fix-shimmer 2.2s linear infinite;
+}
+@keyframes fix-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: -200% 0;
+    }
+}
+
+.fixes-page .fix-prose p + p {
+    margin-top: 0.75rem;
+}
+.fixes-page .fix-prose code {
+    font-family: var(--font-ui-mono, ui-monospace, monospace);
+    font-size: 0.85em;
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+    background: var(--ds-hover);
+    color: var(--ds-text);
+}
+.fixes-page .fix-prose ul {
+    margin-top: 0.5rem;
+    padding-left: 1.2rem;
+    list-style: disc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fixes-page .fix-state-icon.is-busy,
+    .fixes-page .fix-shimmer,
+    .fixes-page .fix-step-busy {
+        animation: none;
+    }
+}
+/* end Fixes */

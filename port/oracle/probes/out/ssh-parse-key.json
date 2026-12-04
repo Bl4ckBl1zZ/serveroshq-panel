@@ -1,0 +1,40 @@
+[
+    [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOa5UVLh9q5PqF8muKTP2DGKLJrZn2qznkNYi2utyZPM sam@laptop",
+        {
+            "type": "ssh-ed25519",
+            "body": "AAAAC3NzaC1lZDI1NTE5AAAAIOa5UVLh9q5PqF8muKTP2DGKLJrZn2qznkNYi2utyZPM",
+            "comment": "sam@laptop",
+            "fingerprint": "SHA256:VeLpNV/SxMNZHKMk84vTfBNuN52oogR9Bjc6lnyjnJ4"
+        }
+    ],
+    [
+        "  ssh-ed25519   AAAAC3NzaC1lZDI1NTE5AAAAII0f60yGQh4H30UzqGNBIiq2z8VO+u8wAM/MJTfft7fj  my  long\tcomment é  ",
+        {
+            "type": "ssh-ed25519",
+            "body": "AAAAC3NzaC1lZDI1NTE5AAAAII0f60yGQh4H30UzqGNBIiq2z8VO+u8wAM/MJTfft7fj",
+            "comment": "my  longcomment",
+            "fingerprint": "SHA256:wiUx8hYNQIJ18u9ja8Vh90t7D6aQRssj+8/5ZCXrNMI"
+        }
+    ],
+    [
+        "ssh-ed25519 notbase64!!",
+        null
+    ],
+    [
+        "ssh-dss AAAAB3NzaC1kc3MAAACBAP",
+        null
+    ],
+    [
+        "ssh-rsa AAAAC3NzaC1lZDI1NTE5AAAAID3ubrWIidC40h+ZxYSYIaudOGNpgpQmmMymSHis6Jzp",
+        null
+    ],
+    [
+        "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA",
+        null
+    ],
+    [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOa5UVLh9q5PqF8muKTP2DGKLJrZn2qznkNYi2utyZPM=",
+        null
+    ]
+]

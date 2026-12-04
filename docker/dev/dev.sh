@@ -2,12 +2,12 @@
 # Run the ServerOS panel in Docker on Linux. See docker/dev/README.md.
 #
 #   docker/dev/dev.sh setup        first time: .env, dependencies, database
-#   docker/dev/dev.sh up           start the panel, Vite, queue and scheduler
+#   docker/dev/dev.sh up           start the panel and the worker
 #   docker/dev/dev.sh down         stop them
 #   docker/dev/dev.sh logs [svc]   follow the logs
 #   docker/dev/dev.sh shell        a shell in the container
-#   docker/dev/dev.sh artisan ...  php artisan ...
-#   docker/dev/dev.sh composer ... / npm ... / test ... / check
+#   docker/dev/dev.sh artisan ...  the panel's console (npm run artisan -- ...)
+#   docker/dev/dev.sh npm ... / test ... / check
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -41,16 +41,15 @@ setup() {
     fi
     # Browsers send *.localhost to 127.0.0.1 by themselves, so the cloud.
     # dashboard host works without touching /etc/hosts.
-    env_set APP_URL http://serveros.localhost:8000
+    env_set APP_URL http://serveros.localhost:3000
     env_set APP_DOMAIN serveros.localhost
     env_set SESSION_DOMAIN .serveros.localhost
 
-    run composer install
-    grep -qE '^APP_KEY=.+' "$root/.env" || run php artisan key:generate
-    [ -f "$root/database/database.sqlite" ] || touch "$root/database/database.sqlite"
-    run php artisan migrate --force
-    run php artisan storage:link --force
     run npm install
+    grep -qE '^APP_KEY=.+' "$root/.env" || run npm run artisan -- key:generate
+    [ -f "$root/database/database.sqlite" ] || touch "$root/database/database.sqlite"
+    run npm run artisan -- migrate --force
+    run npm run artisan -- storage:link --force
 
     echo
     echo "Set up. Start it with: docker/dev/dev.sh up"
@@ -60,7 +59,7 @@ case "${1:-}" in
     setup) setup ;;
     up)
         "${compose[@]}" up -d
-        echo "Panel: http://serveros.localhost:8000  (logs: docker/dev/dev.sh logs)"
+        echo "Panel: http://serveros.localhost:3000  (logs: docker/dev/dev.sh logs)"
         ;;
     down) "${compose[@]}" down ;;
     restart) "${compose[@]}" restart ;;
@@ -68,11 +67,10 @@ case "${1:-}" in
     ps) "${compose[@]}" ps ;;
     build) "${compose[@]}" build --pull ;;
     shell) run bash ;;
-    artisan) shift; run php artisan "$@" ;;
-    composer) shift; run composer "$@" ;;
+    artisan) shift; run npm run --silent artisan -- "$@" ;;
     npm) shift; run npm "$@" ;;
-    test) shift; run php artisan test --compact "$@" ;;
-    check) run composer run ci:check ;;
+    test) shift; run npm test -- "$@" ;;
+    check) run sh -c 'npm run typecheck && npm run lint && npm test' ;;
     *)
         sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
         exit 1

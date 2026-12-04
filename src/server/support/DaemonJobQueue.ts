@@ -1,0 +1,732 @@
+/**
+ * App\Support\DaemonJobQueue (app/Support/DaemonJobQueue.php): the daemon_jobs state
+ * machine every machine action goes through (port/FACTS.md §4).
+ *
+ *   const queue = DaemonJobQueue.make();          // app(DaemonJobQueue::class)
+ *   await queue.unavailable(machine, 'deploy');   // why it can't take the job now, or null
+ *   await queue.queue(machine, user, 'discover', { type: 'discover' }, null, 120);
+ *   await DaemonJobQueue.afterCommit(() => transaction(async () => ...));
+ *
+ * A job is recorded, then sent to its machine through the gateway (DaemonGatewayClient);
+ * one that can't be sent is marked refused and the RuntimeException is thrown. Secrets
+ * (repository token, registry logins, one-off env) are added as the job is sent, never stored.
+ * PHP's named arguments are the `options` object of queue() and deploy().
+ */
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { afterCommit as dbAfterCommit } from '@/server/db';
+import { Event } from '@/server/events';
+import { DeployQueued } from '@/server/events/DeployQueued';
+import { now } from '@/server/laravel/clock';
+import { config } from '@/server/laravel/config';
+import { app } from '@/server/laravel/container';
+import { ltrim, strval } from '@/server/laravel/php';
+import { Str } from '@/server/laravel/str';
+import { report } from '@/server/log';
+import { Activity } from '@/server/models/Activity';
+import { AppRemote } from '@/server/models/AppRemote';
+import type { ContainerRegistry } from '@/server/models/ContainerRegistry';
+import { DaemonJob, type DaemonJobThen } from '@/server/models/DaemonJob';
+import { DaemonRelease } from '@/server/models/DaemonRelease';
+import { DeploySource } from '@/server/models/DeploySource';
+import { ImpersonationView } from '@/server/models/ImpersonationView';
+import type { Machine } from '@/server/models/Machine';
+import type { User } from '@/server/models/User';
+import type { Workspace } from '@/server/models/Workspace';
+import { AuditContext } from '@/server/support/Audit/AuditContext';
+import { DaemonGatewayClient } from '@/server/support/DaemonGatewayClient';
+import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+
+type Bag = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** PHP's (array) cast of a decoded JSON value. */
+const asArray = (value: unknown): Bag | unknown[] => (Array.isArray(value) ? value : isRecord(value) ? value : value === null || value === undefined ? [] : [value]);
+
+/** mb_substr($s, 0, $length). */
+const mbCut = (s: string, length: number): string => Array.from(s).slice(0, length).join('');
+
+/** A PHP list or assoc array's values. */
+const values = (value: unknown): unknown[] => (Array.isArray(value) ? value : isRecord(value) ? Object.values(value) : []);
+
+export interface QueueOptions {
+    then?: DaemonJobThen | null;
+    /** What the activity log keeps instead of the job itself. */
+    meta?: Bag;
+    hold?: boolean;
+    trigger?: string | null;
+    audit?: boolean;
+    /** Settings added to the job's env as it's sent, never stored (a one-off key). */
+    secretEnv?: Record<string, string>;
+}
+
+export interface DeployOptions {
+    hold?: boolean;
+    trigger?: string | null;
+    noCache?: boolean;
+    meta?: Bag;
+    snapshot?: boolean | null;
+}
+
+/** Jobs recorded inside afterCommit(), sent once the transaction commits (PHP's static $deferred). */
+// One per process (globalThis), so every route bundle's copy of this module shares it.
+const deferred = ((globalThis as unknown as Record<symbol, unknown>)[Symbol.for('serveros.daemonJobQueue.deferred')] ??= new AsyncLocalStorage<(() => Promise<void>)[]>()) as AsyncLocalStorage<(() => Promise<void>)[]>;
+
+export class DaemonJobQueue {
+    static readonly phpClass = 'App\\Support\\DaemonJobQueue';
+
+    static readonly DEPLOY_TIMEOUT_SECS = 1800;
+
+    static readonly NEEDS_PLAN = ['deploy', 'release', 'rollback', 'scale', 'service_exec', 'service_clone', 'database_query'];
+
+    private static readonly READS = ['database_query', 'service_logs', 'service_inspect', 'discover', 'file_list', 'file_read', 'package_updates', 'disk_usage', 'docker_resources', 'image_packages', 'repo_inspect'];
+
+    private static readonly MAPS = ['files', 'env'];
+
+    constructor(private readonly gateway: DaemonGatewayClient = app.make<DaemonGatewayClient>('App\\Support\\DaemonGatewayClient', () => new DaemonGatewayClient())) {}
+
+    /** app(DaemonJobQueue::class): a test can bind a fake under the PHP class name. */
+    static make(): DaemonJobQueue {
+        return app.make<DaemonJobQueue>(DaemonJobQueue.phpClass, () => new DaemonJobQueue());
+    }
+
+    /**
+     * Runs `work` (which opens the transaction) with the jobs it queues recorded now and
+     * sent to their machines only once the transaction commits: none goes out for changes
+     * rolled back. One that can't be sent then is marked refused, as it would have been
+     * straight away.
+     */
+    static async afterCommit<T>(work: () => Promise<T>): Promise<T> {
+        const sends: (() => Promise<void>)[] = [];
+        const result = await deferred.run(sends, work);
+        await dbAfterCommit(async () => {
+            for (const send of sends) {
+                try {
+                    await send();
+                } catch (e) {
+                    if (!(e instanceof RuntimeException)) throw e;
+                    report(e);
+                }
+            }
+        });
+
+        return result;
+    }
+
+    async unavailable(machine: Machine, kind: string | null = null, job: Bag = {}): Promise<string | null> {
+        if (!config('daemon.commands_enabled')) {
+            return 'Sending work to machines isn’t turned on for this panel.';
+        }
+
+        if (kind !== null) {
+            const reason = await DaemonJobQueue.needsPlan(machine, kind, job);
+            if (reason !== null) return reason;
+        }
+
+        if (machine.uid == null || machine.disconnected_at != null || machine.last_seen_at == null || machine.last_seen_at.lt(now().subSeconds(60))) {
+            return `${machine.name} is offline, so it can’t take work right now. Check the machine is on and the ServerOS daemon is running.`;
+        }
+
+        return null;
+    }
+
+    static async needsPlan(machine: Machine, kind: string, job: Bag = {}): Promise<string | null> {
+        // A package's own machine is paid for by the package (agent time on ServerOS's machines).
+        if (!DaemonJobQueue.NEEDS_PLAN.includes(kind) || machine.hosted_by != null || (await machine.related<Workspace>('workspace')).isActive()) {
+            return null;
+        }
+        // Fewer of an app's copies for another machine (stopping them, or
+        // draining some) is clean-up, never new work.
+        if (kind === 'scale' && job.elsewhere === true && Number.isInteger(job.replicas)) {
+            const replicas = job.replicas as number;
+            const most = await AppRemote.query()
+                .where('node_machine_id', machine.id)
+                .where('service', typeof job.service === 'string' ? job.service : '')
+                .max('replicas');
+            if (replicas === 0 || replicas < Math.trunc(Number(most ?? 0))) {
+                return null;
+            }
+        }
+
+        switch (kind) {
+            case 'service_exec':
+                return 'The console needs a plan. Choose one in Billing to run commands again.';
+            case 'database_query':
+                return 'The Database tab needs a plan. Choose one in Billing to run queries again.';
+            default:
+                return 'Deploys need a plan. Choose one in Billing to deploy again. Everything that’s already running keeps running.';
+        }
+    }
+
+    /** @throws RuntimeException */
+    async deploy(machine: Machine, user: User, job: Bag, options: DeployOptions = {}): Promise<DaemonJob> {
+        const { hold = false, trigger = null, noCache = false, meta = {}, snapshot = null } = options;
+        const { SentryReleases } = await import('@/server/support/Integrations/Sentry/SentryReleases');
+        const { AppScaling } = await import('@/server/support/Deploys/AppScaling');
+        const { AppLimits } = await import('@/server/support/Deploys/AppLimits');
+        const { AppDatabase } = await import('@/server/support/Deploys/AppDatabase');
+        job = { ...(await SentryReleases.withRelease(machine, await AppScaling.forJob(machine, AppLimits.forJob(machine, { ...job })))) };
+        // Building from scratch is for the one deploy that asks for it: the
+        // next deploy copies this spec, so it's never left in.
+        if (isRecord(job.build)) {
+            const { no_cache: _dropped, ...build } = job.build;
+            job = { ...job, build };
+        }
+        if (noCache) {
+            job = { ...job, build: { ...(isRecord(job.build) ? job.build : { method: 'dockerfile' }), no_cache: true } };
+        }
+        // A caller whose service holds no data (copies for another machine) says so; others follow the app's setting.
+        job.snapshot_before = snapshot ?? machine.snapshotsBeforeDeploy(strval(job.service));
+        const database = job.snapshot_before ? AppDatabase.for(machine, strval(job.service), asArray(job.env) as Bag) : null;
+        job.snapshot_also = database === null ? [] : [database.key];
+
+        const kept = Object.fromEntries(Object.entries({ ...meta, trigger, no_cache: noCache || null }).filter(([, value]) => value !== null));
+        const record = await this.queue(machine, user, 'deploy', job, job.service as string | null, DaemonJobQueue.DEPLOY_TIMEOUT_SECS, { meta: kept, hold, trigger });
+        await Event.dispatch(new DeployQueued(machine as never, record as never, values(job.domains)));
+
+        return record;
+    }
+
+    /**
+     * Send a job that was held in the panel (a push deploy waiting for the
+     * deploy before it) to its machine now.
+     */
+    async release(record: DaemonJob): Promise<void> {
+        if (!record.held || record.state !== 'queued' || record.command == null) return;
+        await record.forceFill({ held: false, phase: null, log: [...(record.log ?? []), 'The deploy before it finished: starting now.'] }).save();
+
+        const machine = await record.related<Machine>('machine');
+        const reason = await DaemonJobQueue.needsPlan(machine, record.kind);
+        if (reason !== null) {
+            await record.forceFill({ state: 'refused', error: { phase: 'queue', message: reason }, finished_at: now() }).save();
+            return;
+        }
+
+        // How many copies is decided now, not when it was held.
+        let command = record.command as Bag;
+        if (record.kind === 'deploy' && isRecord(command.job)) {
+            const { AppScaling } = await import('@/server/support/Deploys/AppScaling');
+            command = { ...command, job: await AppScaling.forJob(machine, command.job) };
+            await record.forceFill({ command }).save();
+        }
+
+        try {
+            await this.send(machine, record, command);
+        } catch (e) {
+            // send() has marked it refused, with why.
+            if (!(e instanceof RuntimeException)) throw e;
+        }
+    }
+
+    /** @throws RuntimeException */
+    async queue(machine: Machine, user: User, kind: string, job: Bag, service: string | null, timeoutSecs = 300, options: QueueOptions = {}): Promise<DaemonJob> {
+        const { then = null, meta = {}, hold = false, trigger = null, audit = true, secretEnv = {} } = options;
+        let reason = await DaemonJobQueue.needsPlan(machine, kind, job);
+        if (reason !== null) throw new RuntimeException(reason);
+        // Copies of another machine's app change only with that app.
+        const { AppNodes } = await import('@/server/support/Deploys/AppNodes');
+        if (trigger !== AppNodes.TRIGGER) {
+            reason = (await AppNodes.copyRefusal(machine, kind, job, service)) ?? (then !== null ? await AppNodes.copyRefusal(machine, then.kind, then.job, then.service) : null);
+            if (reason !== null) throw new RuntimeException(reason);
+        }
+        if (hold && Object.keys(secretEnv).length > 0) {
+            throw new RuntimeException('A job with secrets is sent straight away, never held.');
+        }
+
+        const session = AuditContext.viewAsSession(user);
+        const command: Bag = {
+            actor: DaemonJobQueue.actor(user, session),
+            confirmed: true,
+            timeout_secs: timeoutSecs,
+            job,
+        };
+
+        const record = new DaemonJob();
+        record.forceFill({
+            id: Str.uuid(),
+            machine_id: machine.id,
+            user_id: user.id,
+            impersonation_session_id: session,
+            kind,
+            command,
+            service,
+            state: 'queued',
+            phase: hold ? 'waiting' : null,
+            log: hold ? ['Waiting for the deploy before it to finish.'] : [],
+            mcp_call_id: DaemonJobQueue.callId(),
+            trigger,
+            held: hold,
+        });
+        record.setAttribute('then', then);
+        await record.save();
+
+        if (!hold) {
+            await this.send(machine, record, command, secretEnv);
+        }
+        // A scheduled command is recorded once, when it's saved, not every run.
+        if (audit) {
+            await this.recordActivity(machine, user, kind, job, service, meta);
+        }
+
+        return record;
+    }
+
+    async followUp(job: DaemonJob): Promise<DaemonJob | null> {
+        const then = job.attr<DaemonJobThen | null>('then');
+        if (then == null || job.state !== 'succeeded') return null;
+        job.setAttribute('then', null);
+        await job.saveQuietly();
+
+        const user = await job.related<User | null>('user');
+        if (user === null) return null;
+
+        const from = job.mcp_call_id == null ? {} : { via: 'mcp', call: job.mcp_call_id };
+
+        try {
+            const machine = await job.related<Machine>('machine');
+            return await AuditContext.within(from, () => this.queue(machine, user, then.kind, then.job, then.service));
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+            report(e);
+            return null;
+        }
+    }
+
+    private async recordActivity(machine: Machine, user: User, kind: string, job: Bag, service: string | null, meta: Bag = {}): Promise<void> {
+        let action: string | null;
+        switch (kind) {
+            case 'deploy':
+            case 'release':
+                action = 'service.deploy';
+                break;
+            case 'rollback':
+                action = 'service.rollback';
+                break;
+            case 'service_action':
+                action = typeof job.action === 'string' && ['start', 'stop', 'restart', 'reload'].includes(job.action) ? `service.${job.action}` : null;
+                break;
+            case 'service_exec':
+                action = 'console.command';
+                break;
+            // A query is audited by what it asked; a listing of tables isn't.
+            case 'database_query':
+                action = Object.keys(meta).length === 0 ? null : 'console.command';
+                break;
+            case 'adopt':
+                action = 'service.adopt';
+                break;
+            case 'service_remove':
+                action = 'service.remove';
+                break;
+            case 'service_repair':
+                action = 'service.repair';
+                break;
+            case 'service_clone':
+                action = 'service.clone';
+                break;
+            case 'image_update':
+                action = 'service.image_update';
+                break;
+            case 'file_write':
+                action = 'file.write';
+                break;
+            case 'file_delete':
+                action = 'file.delete';
+                break;
+            default:
+                action = null;
+        }
+        if (action === null) {
+            if (DaemonJobQueue.READS.includes(kind) && !job.apply) {
+                AuditContext.nothingChanged();
+            }
+            const session = AuditContext.viewAsSession(user);
+            if (['file_list', 'file_read'].includes(kind) && session !== null) {
+                await ImpersonationView.query().create({
+                    impersonation_session_id: session,
+                    route: 'workspace.machines.files',
+                    parameters: { machine: String(machine.id), path: mbCut(strval(job.path ?? ''), 500) },
+                });
+            }
+
+            return;
+        }
+
+        if (kind.startsWith('file_')) {
+            const bytes = job.content_b64 !== undefined && job.content_b64 !== null ? Buffer.from(strval(job.content_b64), 'base64').length : null;
+            await Activity.record(machine.workspace_id, action, strval(job.path ?? ''), machine, user, bytes === null ? {} : { bytes });
+
+            return;
+        }
+
+        let name = service;
+        let found: Bag | null = null;
+        for (const candidate of values(machine.inventory?.services)) {
+            if (isRecord(candidate) && (candidate.key ?? null) === service && typeof candidate.name === 'string') {
+                name = candidate.name;
+                found = candidate;
+                break;
+            }
+        }
+
+        meta = { ...meta };
+        const upload = kind === 'deploy' ? /\/api\/deploy-sources\/(\w+)\.git\n?$/.exec(strval(job.repo ?? '')) : null;
+        if (upload !== null) {
+            const file = await DeploySource.query().where('token', upload[1]).value('filename');
+            if (typeof file === 'string') meta.upload = file;
+        }
+        if (kind === 'service_clone') {
+            for (const [key, value] of Object.entries({ as: job.name ?? null, data: Boolean(job.copy_data ?? false) })) {
+                if (value !== null && !(key in meta)) meta[key] = value;
+            }
+        }
+        if (kind === 'rollback') {
+            meta.commit = strval(job.release ?? '').slice(0, 7);
+            meta.data = values(job.restore).length > 0 || (job.restore !== undefined && job.restore !== null && !Array.isArray(job.restore) && !isRecord(job.restore));
+        }
+        if (kind === 'release') {
+            meta.commit = strval(job.commit ?? '').slice(0, 7);
+        }
+        const details = isRecord(found?.details) ? found.details : null;
+        if (kind === 'image_update' && typeof details?.image === 'string') {
+            meta.image = details.image;
+        }
+        if (kind === 'service_exec') {
+            meta.command = mbCut(strval(job.command ?? ''), 500);
+        }
+        if (kind === 'service_remove' && job.delete_data) {
+            meta.deleted_data = true;
+        }
+        if (kind === 'service_remove' && found !== null && (found.origin ?? null) !== 'created') {
+            meta.adopted = true;
+        }
+
+        await Activity.record(machine.workspace_id, action, name, machine, user, meta);
+    }
+
+    private static actor(user: User, viewAs: number | null): Record<string, string> {
+        const from = AuditContext.via();
+        const workflow = (from.via ?? null) === 'workflow';
+        const actor: Record<string, string | null> = {
+            kind: 'user',
+            name: viewAs === null ? user.email : AuditContext.SUPPORT,
+            id: String(user.id),
+            via: DaemonJobQueue.text(from.via ?? null),
+            client: DaemonJobQueue.text(workflow ? (from.workflow ?? null) : (from.client ?? null)),
+            tool: DaemonJobQueue.text(from.tool ?? null),
+            call: DaemonJobQueue.text(workflow && from.run !== undefined && from.run !== null ? `run-${strval(from.run)}` : (from.call ?? null)),
+        };
+
+        return Object.fromEntries(Object.entries(actor).filter((entry): entry is [string, string] => entry[1] !== null && entry[1] !== ''));
+    }
+
+    private static text(value: unknown): string | null {
+        return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? mbCut(strval(value), 120) : null;
+    }
+
+    private static callId(): string | null {
+        const from = AuditContext.via();
+
+        return ['mcp', 'api'].includes(from.via as string) && typeof from.call === 'string' ? from.call : null;
+    }
+
+    /**
+     * Stops waiting on a queued or running job: it's marked cancelled here,
+     * and a job the machine has is cancelled there too (every daemon takes
+     * cancel_job). If the machine finishes it anyway, that's still recorded.
+     */
+    async stopWaiting(job: DaemonJob): Promise<void> {
+        const held = job.held;
+        let sent = false;
+        const machine = await job.related<Machine>('machine');
+        if (!held && machine.uid != null) {
+            try {
+                await this.gateway.control(machine, { type: 'cancel_job', job_id: job.id });
+                sent = true;
+            } catch (e) {
+                // Offline, or no gateway: the panel stops waiting all the same.
+                if (!(e instanceof RuntimeException)) throw e;
+            }
+        }
+        await job.forceFill({
+            state: 'cancelled',
+            held: false,
+            error: held
+                ? { phase: 'panel', message: 'Cancelled before it was sent to the machine.' }
+                : { phase: 'panel', message: sent ? DaemonJob.STOPPED : DaemonJob.STOPPED_WAITING, stopped: true },
+            finished_at: now(),
+        }).save();
+        if (!held && (DaemonJob.LONG_KINDS as readonly string[]).includes(job.kind) && typeof job.service === 'string') {
+            const { DeployOnPush } = await import('@/server/support/Deploys/DeployOnPush');
+            await app.make<typeof DeployOnPush>('App\\Support\\Deploys\\DeployOnPush', () => DeployOnPush).release(machine, job.service);
+        }
+    }
+
+    /** @throws RuntimeException */
+    async retry(job: DaemonJob, user: User): Promise<DaemonJob> {
+        if (job.command == null) throw new RuntimeException('This deploy can’t be retried.');
+        let command = { ...(job.command as Bag) };
+        const machine = await job.related<Machine>('machine');
+        const spec = asArray(command.job) as Bag;
+        const { AppNodes } = await import('@/server/support/Deploys/AppNodes');
+        const reason = (await DaemonJobQueue.needsPlan(machine, job.kind, spec)) ?? (await AppNodes.copyRefusal(machine, job.kind, spec, job.service));
+        if (reason !== null) throw new RuntimeException(reason);
+        const session = AuditContext.viewAsSession(user);
+        command.actor = DaemonJobQueue.actor(user, session);
+        // An old deploy's copies are what the app should run now.
+        if (job.kind === 'deploy' && isRecord(command.job)) {
+            const { AppScaling } = await import('@/server/support/Deploys/AppScaling');
+            command = { ...command, job: await AppScaling.forJob(machine, command.job) };
+        }
+
+        const record = await DaemonJob.query().create({
+            id: Str.uuid(),
+            machine_id: job.machine_id,
+            user_id: user.id,
+            impersonation_session_id: session,
+            kind: job.kind,
+            command,
+            service: job.service,
+            state: 'queued',
+            log: [],
+            mcp_call_id: DaemonJobQueue.callId(),
+        });
+
+        await this.send(machine, record, command);
+        await this.recordActivity(machine, user, job.kind, isRecord(command.job) ? command.job : {}, job.service, { retry: true });
+
+        return record;
+    }
+
+    /** A job's `files` and `env` go as JSON objects, even when empty (PHP's (object) cast). */
+    private static withMaps(command: Bag): Bag {
+        if (!isRecord(command.job)) return command;
+        const job = { ...command.job };
+        for (const field of DaemonJobQueue.MAPS) {
+            const value = job[field];
+            if (Array.isArray(value)) job[field] = Object.assign({}, value);
+        }
+
+        return { ...command, job };
+    }
+
+    // Added as the job is sent, never stored: the database must never hold the token.
+    private async withRepoToken(machine: Machine, command: Bag): Promise<Bag> {
+        const job = isRecord(command.job) ? command.job : {};
+        const repo = job.repo ?? null;
+        if (!['deploy', 'repo_inspect'].includes(job.type as string) || typeof repo !== 'string') return command;
+        const workspace = await machine.related<Workspace>('workspace');
+        const m = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?\n?$/.exec(repo);
+        if (m === null) {
+            // Only ever for an address on the account's own GitLab, so the token can't be sent anywhere else.
+            const { GitLabRepositories } = await import('@/server/support/Integrations/GitLab/GitLabRepositories');
+            const gitlab = await app.make<InstanceType<typeof GitLabRepositories>>('App\\Support\\Integrations\\GitLab\\GitLabRepositories', () => new GitLabRepositories()).find(workspace, repo);
+            if (gitlab !== null && DaemonJobQueue.canFetchPrivate(machine)) {
+                return { ...command, job: { ...job, repo_token: gitlab[0].credential('token') } };
+            }
+
+            return command;
+        }
+
+        const { GitHubApp } = await import('@/server/support/GitHub/GitHubApp');
+        const token = await app.make<InstanceType<typeof GitHubApp>>('App\\Support\\GitHub\\GitHubApp', () => new GitHubApp()).tokenFor(workspace, m[1], m[2]);
+        if (token === null) return command;
+        if (!DaemonJobQueue.canFetchPrivate(machine)) {
+            throw new RuntimeException(`${machine.name}’s daemon is too old to deploy private repositories. Update it with “sudo serverosd update”, then deploy again.`);
+        }
+
+        return { ...command, job: { ...job, repo_token: token } };
+    }
+
+    // Added as the job is sent, never stored, like the repository token: the
+    // workspace's registry logins, for a deploy that pulls private images.
+    private async withRegistryLogins(machine: Machine, command: Bag): Promise<Bag> {
+        const job = isRecord(command.job) ? command.job : {};
+        if (!['deploy', 'image_update'].includes(job.type as string) || !DaemonJobQueue.canUseRegistryLogins(machine)) return command;
+        const workspace = await machine.related<Workspace>('workspace');
+        const registries: ContainerRegistry[] = await workspace.containerRegistries().orderBy('host').get();
+        const logins = registries.map((registry) => ({ host: registry.host, username: registry.username, password: registry.password }));
+        if (logins.length === 0) return command;
+
+        return { ...command, job: { ...job, registries: logins } };
+    }
+
+    static canFetchPrivate(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.repo_token_since')));
+    }
+
+    static canInspect(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.inspect_since')));
+    }
+
+    static canSkipLogs(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.log_skip_since')));
+    }
+
+    static canRunTunnel(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.tunnel_since')));
+    }
+
+    static canBuildFromFolder(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.base_dir_since')));
+    }
+
+    static canResolveRef(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.resolve_ref_since')));
+    }
+
+    static canLimitResources(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.resource_limits_since')));
+    }
+
+    static canDeployBuild(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.deploy_build_since')));
+    }
+
+    static canUseRegistryLogins(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.registry_logins_since')));
+    }
+
+    static canComposeFromRepo(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.compose_repo_since')));
+    }
+
+    static canFollowPolicy(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.policy_since')));
+    }
+
+    static canMaskIps(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.log_ip_masking_since')));
+    }
+
+    static canRemoveSystemd(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.systemd_remove_since')));
+    }
+
+    static canProjectData(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.project_data_since')));
+    }
+
+    static canExecEnv(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.exec_env_since')));
+    }
+
+    static canClone(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.clone_since')));
+    }
+
+    static canInstallVersions(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.package_versions_since')));
+    }
+
+    static canAddPackages(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.package_add_since')));
+    }
+
+    static canQueryHostDatabases(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.host_database_since')));
+    }
+
+    static canChooseProxy(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.proxy_choice_since')));
+    }
+
+    static canUseExternalProxy(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.external_proxy_since')));
+    }
+
+    static canChooseHttps(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.https_choice_since')));
+    }
+
+    static canSetSiteOptions(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.site_options_since')));
+    }
+
+    static canCollectTraffic(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.traffic_since')));
+    }
+
+    static canCountExistingSites(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.existing_sites_traffic_since')));
+    }
+
+    static canCountAnySite(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.any_site_traffic_since')));
+    }
+
+    static canWildcard(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.wildcard_domains_since')));
+    }
+
+    static canScanDisk(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.disk_usage_since')));
+    }
+
+    static canManageImages(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.images_since')));
+    }
+
+    static canRunElsewhere(machine: Machine): boolean {
+        const since = config('daemon.multi_server_since');
+        return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
+    }
+
+    static canScale(machine: Machine): boolean {
+        const since = config('daemon.scaling_since');
+        return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
+    }
+
+    async rescan(machine: Machine, user: User): Promise<DaemonJob | null> {
+        if ((await this.unavailable(machine)) !== null) return null;
+
+        const running = await DaemonJob.query()
+            .where('machine_id', machine.id)
+            .where('kind', 'discover')
+            .whereIn('state', ['queued', 'running'])
+            .where('created_at', '>', now().subMinutes(2))
+            .latest()
+            .first();
+
+        try {
+            return running ?? (await this.queue(machine, user, 'discover', { type: 'discover' }, null, 120));
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+            return null;
+        }
+    }
+
+    static async inspectReleased(): Promise<boolean> {
+        const latest = (await DaemonRelease.latest('stable', 'amd64'))?.version ?? null;
+
+        return latest !== null && DaemonRelease.compare(latest, strval(config('daemon.inspect_since'))) >= 0;
+    }
+
+    private static atLeast(machine: Machine, since: string): boolean {
+        const version = ltrim(strval(machine.daemon_version), 'v');
+        if (version.endsWith('-local')) return true;
+
+        return /^\d+\.\d+\.\d+/.test(version) && DaemonRelease.compare(version, since) >= 0;
+    }
+
+    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}): Promise<void> {
+        const sends = deferred.getStore();
+        if (sends !== undefined) {
+            // Recorded now, sent once the transaction commits (afterCommit()).
+            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv)));
+            return;
+        }
+        if (Object.keys(secretEnv).length > 0 && isRecord(command.job)) {
+            command = { ...command, job: { ...command.job, env: { ...(asArray(command.job.env) as Bag), ...secretEnv } } };
+        }
+
+        try {
+            await this.gateway.dispatch(machine, record.id, await this.withRegistryLogins(machine, await this.withRepoToken(machine, DaemonJobQueue.withMaps(command))));
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+            await record.forceFill({ state: 'refused', error: { phase: 'queue', message: e.message }, finished_at: now() }).save();
+
+            throw e;
+        }
+    }
+}

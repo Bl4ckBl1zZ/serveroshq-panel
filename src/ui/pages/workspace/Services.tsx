@@ -1,0 +1,799 @@
+/** resources/js/pages/workspace/Services.vue */
+import { Check, Plus } from 'lucide-react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { MouseEvent } from 'react';
+import DashButton from '@/ui/components/dash/DashButton';
+import DashHeader from '@/ui/components/dash/DashHeader';
+import DashTable from '@/ui/components/dash/DashTable';
+import DashTh from '@/ui/components/dash/DashTh';
+import EmptyArt from '@/ui/components/dash/EmptyArt';
+import SearchWell from '@/ui/components/dash/SearchWell';
+import type { SearchWellHandle } from '@/ui/components/dash/SearchWell';
+import TablePagination from '@/ui/components/dash/TablePagination';
+import ToolbarButton from '@/ui/components/dash/ToolbarButton';
+import FilledIcon from '@/ui/components/icons/FilledIcon';
+import { buildingServices } from '@/ui/components/machines/buildingServices';
+import type { DeployJob } from '@/ui/components/machines/buildingServices';
+import { serviceSortOptions, statusTabs } from '@/ui/components/machines/serviceFilters';
+import type { ServiceSortKey, StatusFilter, WorkspaceService } from '@/ui/components/machines/serviceFilters';
+import { passes } from '@/ui/components/machines/serviceFormat';
+import type { ServiceGroup } from '@/ui/components/machines/ServicesTable';
+import ServiceListBuildingRow from '@/ui/components/services/ServiceListBuildingRow';
+import ServiceListGroupRow from '@/ui/components/services/ServiceListGroupRow';
+import ServiceListRow from '@/ui/components/services/ServiceListRow';
+import { displayName, imageLabel } from '@/ui/components/services/serviceList';
+import type { AdoptJob, ListMachine } from '@/ui/components/services/serviceList';
+import StatusTab from '@/ui/components/services/StatusTab';
+import type { StatusTabIcon } from '@/ui/components/services/StatusTab';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
+import ConnectMachineButton from '@/ui/components/workspace/ConnectMachineButton';
+import type { ServiceTemplate } from '@/ui/components/workspace/DeployServiceDialog';
+import { usePagination } from '@/ui/composables/usePagination';
+import { useWhenVisible } from '@/ui/composables/useWhenVisible';
+import { describe, errorMessage, jobReason } from '@/ui/lib/errors';
+import { useWatch } from '@/ui/lib/hooks';
+import { trans } from '@/ui/lib/i18n';
+import { Head, router, usePage } from '@/ui/lib/inertia';
+import { toast } from '@/ui/lib/toast';
+import { onWorkspace } from '@/ui/lib/workspaceRoute';
+import machinesRoutes from '@/ui/routes/workspace/machines';
+import servicesRoutes from '@/ui/routes/workspace/machines/services';
+import type { Workspace, WorkspaceAccess } from '@/ui/types';
+
+const loadDeployDialog = () => import('@/ui/components/workspace/DeployServiceDialog');
+const DeployServiceDialog = lazy(loadDeployDialog);
+
+type Props = {
+    workspace: Workspace;
+    services: WorkspaceService[];
+    groups: (ServiceGroup & { machineId: number })[];
+    machines: ListMachine[];
+    templates: ServiceTemplate[];
+    deployEnabled: boolean;
+    deploys: (DeployJob & { machineId: number })[];
+    adopts: AdoptJob[];
+};
+
+type GroupEntry = {
+    id: string;
+    kind: 'group' | 'stack';
+    name: string;
+    iconUrl: string | null;
+    machineId: number;
+    services: WorkspaceService[];
+};
+
+type Row = { type: 'service'; id: string; service: WorkspaceService } | ({ type: 'group' } & GroupEntry);
+
+type PendingAdopt = { jobId: string; toast: string | number; name: string };
+
+const tabIcons: Record<StatusFilter, StatusTabIcon> = {
+    all: 'layers-fill',
+    managed: 'managed-fill',
+    running: 'running-fill',
+    stopped: 'activity-fill',
+    problems: 'info-fill',
+};
+
+const closedKey = 'serveros:services:closed-groups';
+const reloadOnly = ['services', 'groups', 'machines', 'deploys', 'adopts'];
+const moving = ['queued', 'accepted', 'running'];
+
+function noSubscription(): () => void {
+    return () => {};
+}
+
+function readClosed(): Set<string> {
+    try {
+        return new Set(JSON.parse(localStorage.getItem(closedKey) ?? '[]'));
+    } catch {
+        return new Set();
+    }
+}
+
+function isOnline(machine: ListMachine): boolean {
+    return ['online', 'degraded'].includes(machine.connection);
+}
+
+function adoptKey(machineId: number, key: string): string {
+    return `${machineId}:${key}`;
+}
+
+function clockNow(): number {
+    return Date.now();
+}
+
+export default function Services({ workspace, services, groups, machines, templates, deployEnabled, deploys, adopts }: Props) {
+    const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
+    const canManage = page.props.workspaceAccess?.permissions.includes('manage-machines') ?? false;
+
+    const machineById = useMemo(() => new Map(machines.map((machine) => [machine.id, machine])), [machines]);
+
+    const deployTargets = canManage && deployEnabled ? machines.filter(isOnline) : [];
+
+    const waitingForScan = machines.some((m) => !m.scanned);
+
+    const [aboutOpen, setAboutOpen] = useState(false);
+    const [deployOpen, setDeployOpen] = useState(false);
+    const [deployMachine, setDeployMachine] = useState<number | null>(null);
+
+    function deployTo(id: number): void {
+        setDeployMachine(id);
+        setDeployOpen(true);
+    }
+
+    const [filter, setFilter] = useState<StatusFilter>('all');
+    const [search, setSearch] = useState('');
+    const [sort, setSort] = useState<ServiceSortKey>('cpu');
+    const [machineFilter, setMachineFilter] = useState<number | null>(null);
+    const [grouping, setGrouping] = useState<'groups' | 'none'>('groups');
+    const searchWell = useRef<SearchWellHandle>(null);
+
+    const [showHidden, setShowHidden] = useState(false);
+    const hiddenCount = services.filter((service) => service.hidden).length;
+
+    useWatch(hiddenCount, (count) => {
+        if (count === 0) setShowHidden(false);
+    });
+
+    const shown = useMemo(() => (showHidden ? services : services.filter((service) => !service.hidden)), [showHidden, services]);
+
+    const tabs = statusTabs(shown);
+
+    const sortLabel = serviceSortOptions.find((o) => o.value === sort)?.label ?? '';
+
+    const machineOptions = machines.filter((m) => services.some((s) => s.machine.id === m.id));
+
+    const filterLabel = machines.find((m) => m.id === machineFilter)?.name ?? trans('Filter');
+
+    const groupingLabels = {
+        groups: trans('Groups'),
+        none: trans('No groups'),
+    };
+
+    const needle = search.trim().toLowerCase();
+
+    const [sortNow, setSortNow] = useState(0);
+
+    const visible = useMemo(() => {
+        const now = sortNow / 1000;
+        const value = (service: WorkspaceService): number => {
+            if (machineById.get(service.machine.id)?.connection === 'offline') return -2;
+            switch (sort) {
+                case 'cpu':
+                    return service.stat?.cpu ?? -1;
+                case 'memory':
+                    return service.stat?.memUsed ?? -1;
+                case 'uptime':
+                    return service.stat?.startedAt ? now - service.stat.startedAt : -1;
+                default:
+                    return 0;
+            }
+        };
+
+        return shown
+            .filter((s) => passes(s, filter))
+            .filter((s) => machineFilter === null || s.machine.id === machineFilter)
+            .filter(
+                (s) =>
+                    !needle ||
+                    [displayName(s), s.name, s.manager, s.kind, imageLabel(s.details?.image) ?? '', s.ports.join(' '), s.machine.name]
+                        .join(' ')
+                        .toLowerCase()
+                        .includes(needle),
+            )
+            .sort((a, b) => (sort === 'name' ? displayName(a).localeCompare(displayName(b)) : value(b) - value(a)));
+    }, [shown, filter, machineFilter, needle, sort, machineById, sortNow]);
+
+    const building = useMemo(
+        () =>
+            machines
+                .filter((m) => machineFilter === null || m.id === machineFilter)
+                .flatMap((machine) =>
+                    buildingServices(
+                        deploys.filter((job) => job.machineId === machine.id),
+                        services.filter((s) => s.machine.id === machine.id),
+                        machine.scannedAt,
+                    ).map((entry) => ({ ...entry, machine })),
+                )
+                .filter((entry) => !needle || `${entry.name} ${entry.machine.name}`.toLowerCase().includes(needle)),
+        [machines, machineFilter, deploys, services, needle],
+    );
+
+    function openDeployLog(machineId: number, jobId: string): void {
+        router.visit(onWorkspace(machinesRoutes.show({ workspace: workspace.slug, machine: machineId }, { query: { job: jobId } })).url);
+    }
+
+    const rows = useMemo<Row[]>(() => {
+        if (grouping === 'none') {
+            return visible.map((service) => ({
+                type: 'service' as const,
+                id: `${service.machine.id}:${service.key}`,
+                service,
+            }));
+        }
+
+        const owner = new Map<WorkspaceService, string>();
+        const found = new Map<string, GroupEntry>();
+
+        for (const group of groups) {
+            const id = `${group.machineId}:g:${group.id}`;
+            const inside = visible.filter((s) => s.machine.id === group.machineId && !owner.has(s) && (group.services.includes(s.key) || (!!s.app && group.services.includes(`app:${s.app}`))));
+            inside.forEach((s) => owner.set(s, id));
+            if (inside.length) {
+                found.set(id, {
+                    id,
+                    kind: 'group',
+                    name: group.name,
+                    iconUrl: group.iconUrl ?? null,
+                    machineId: group.machineId,
+                    services: inside,
+                });
+            }
+        }
+
+        const stacks = new Map<string, WorkspaceService[]>();
+        for (const s of visible) {
+            const project = s.details?.compose_project;
+            if (!project || owner.has(s)) continue;
+            const id = `${s.machine.id}:s:${project}`;
+            stacks.set(id, [...(stacks.get(id) ?? []), s]);
+        }
+        for (const [id, inside] of stacks) {
+            if (inside.length < 2) continue;
+            inside.forEach((s) => owner.set(s, id));
+            found.set(id, {
+                id,
+                kind: 'stack',
+                name: String(inside[0].details?.compose_project).replace(/^serveros-/, ''),
+                iconUrl: null,
+                machineId: inside[0].machine.id,
+                services: inside,
+            });
+        }
+
+        const result: Row[] = [];
+        const placed = new Set<string>();
+        for (const service of visible) {
+            const id = owner.get(service);
+            if (id === undefined) {
+                result.push({
+                    type: 'service',
+                    id: `${service.machine.id}:${service.key}`,
+                    service,
+                });
+            } else if (!placed.has(id)) {
+                placed.add(id);
+                result.push({ type: 'group', ...found.get(id)! });
+            }
+        }
+
+        return result;
+    }, [grouping, visible, groups]);
+
+    // A group is one row here, so a page never splits one.
+    const {
+        page: tablePage,
+        setPage: setTablePage,
+        pageSize,
+        setPageSize,
+        pages,
+        paged: pagedRows,
+        total: rowCount,
+    } = usePagination(rows, 'services', [search, filter, sort, machineFilter, grouping]);
+
+    // Closed groups are remembered on this browser; read after hydration.
+    const storedClosed = useSyncExternalStore(
+        noSubscription,
+        () => localStorage.getItem(closedKey) ?? '[]',
+        () => '[]',
+    );
+    const [toggledClosed, setToggledClosed] = useState<Set<string> | null>(null);
+    const closed = useMemo(() => toggledClosed ?? (storedClosed === '[]' ? new Set<string>() : readClosed()), [toggledClosed, storedClosed]);
+
+    function isOpen(id: string): boolean {
+        return !closed.has(id) || needle !== '';
+    }
+
+    function toggle(id: string): void {
+        const next = new Set(closed);
+        if (!next.delete(id)) next.add(id);
+        setToggledClosed(next);
+        try {
+            localStorage.setItem(closedKey, JSON.stringify([...next]));
+        } catch {}
+    }
+
+    function serviceArgs(service: WorkspaceService) {
+        return {
+            workspace: workspace.slug,
+            machine: service.machine.id,
+            service: service.app ? `app:${service.app}` : service.key,
+        };
+    }
+
+    function serviceUrl(service: WorkspaceService): string {
+        return onWorkspace(servicesRoutes.show(serviceArgs(service))).url;
+    }
+
+    function open(service: WorkspaceService, event: MouseEvent): void {
+        if (event.metaKey || event.ctrlKey) {
+            window.open(serviceUrl(service), '_blank');
+
+            return;
+        }
+        router.visit(serviceUrl(service));
+    }
+
+    const updatedAt = useRef(0);
+    const [ago, setAgo] = useState(0);
+    const updatedLabel = trans('Live · updated :ago ago', {
+        ago: ago < 60 ? `${ago}s` : `${Math.round(ago / 60)}m`,
+    });
+
+    function markUpdated(): void {
+        updatedAt.current = clockNow();
+        setAgo(0);
+        setSortNow(updatedAt.current);
+    }
+
+    function refresh(): void {
+        router.reload({
+            only: reloadOnly,
+            onSuccess: markUpdated,
+        });
+    }
+
+    function setHidden(service: WorkspaceService, hidden: boolean): void {
+        const name = displayName(service);
+        router.put(
+            onWorkspace(
+                servicesRoutes.hide({
+                    workspace: workspace.slug,
+                    machine: service.machine.id,
+                }),
+            ).url,
+            { services: [service.key], hidden },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () =>
+                    toast.success(
+                        hidden
+                            ? trans(':displayName is hidden from the lists. It still runs as before.', { displayName: name })
+                            : trans(':displayName shows in the lists again.', {
+                                  displayName: name,
+                              }),
+                    ),
+            },
+        );
+    }
+
+    const [pendingAdopts, setPendingAdopts] = useState<Record<string, PendingAdopt>>({});
+    const [sending, setSending] = useState<string | null>(null);
+
+    function isAdopting(service: WorkspaceService): boolean {
+        const key = adoptKey(service.machine.id, service.key);
+
+        return sending === key || key in pendingAdopts || adopts.some((job) => job.machineId === service.machine.id && job.service === service.key && moving.includes(job.state));
+    }
+
+    // The poll reads the latest values through this ref.
+    const live = useRef({ waitingForScan, pendingAdopts, adopts, building });
+    useEffect(() => {
+        live.current = { waitingForScan, pendingAdopts, adopts, building };
+    });
+
+    const whenVisible = useWhenVisible();
+    const pollRef = useRef<() => void>(() => {});
+
+    async function adopt(service: WorkspaceService): Promise<void> {
+        const key = adoptKey(service.machine.id, service.key);
+        if (isAdopting(service)) return;
+        const name = displayName(service);
+        setSending(key);
+
+        try {
+            const response = await fetch(
+                onWorkspace(
+                    servicesRoutes.action({
+                        workspace: workspace.slug,
+                        machine: service.machine.id,
+                        service: service.key,
+                    }),
+                ).url,
+                {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                    },
+                    body: JSON.stringify({ action: 'adopt' }),
+                },
+            );
+            const body = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                toast.error(describe(response.status, body));
+
+                return;
+            }
+
+            const pending = {
+                ...live.current.pendingAdopts,
+                [key]: {
+                    jobId: String(body.jobId ?? ''),
+                    toast: toast.loading(
+                        trans(':verb :name…', {
+                            verb: trans('Adopting'),
+                            name,
+                        }),
+                    ),
+                    name,
+                },
+            };
+            live.current.pendingAdopts = pending;
+            setPendingAdopts(pending);
+            refresh();
+            pollRef.current();
+        } catch (cause) {
+            toast.error(errorMessage(cause));
+        } finally {
+            setSending(null);
+        }
+    }
+
+    useWatch(adopts, (jobs) => {
+        const next = { ...live.current.pendingAdopts };
+        for (const [key, pending] of Object.entries(next)) {
+            const job = jobs.find((j) => j.id === pending.jobId);
+            if (!job || moving.includes(job.state)) continue;
+
+            if (job.state === 'succeeded') {
+                toast.success(
+                    trans(':verb :name.', {
+                        verb: trans('Adopted'),
+                        name: pending.name,
+                    }),
+                    { id: pending.toast },
+                );
+            } else {
+                toast.error(
+                    jobReason(
+                        job.error,
+                        trans('Couldn’t :action :displayName.', {
+                            action: trans('adopt'),
+                            displayName: pending.name,
+                        }),
+                    ),
+                    { id: pending.toast },
+                );
+            }
+            delete next[key];
+        }
+        live.current.pendingAdopts = next;
+        setPendingAdopts(next);
+    });
+
+    useEffect(() => {
+        function onKeydown(event: KeyboardEvent): void {
+            const target = event.target as HTMLElement | null;
+            const typing = target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '');
+
+            if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey) {
+                event.preventDefault();
+                searchWell.current?.focus();
+            }
+        }
+
+        let stopped = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+
+        function poll(): void {
+            clearTimeout(timer);
+            if (stopped) return;
+            const state = live.current;
+            const busy = state.waitingForScan || Object.keys(state.pendingAdopts).length > 0 || state.adopts.some((job) => moving.includes(job.state)) || state.building.some((entry) => entry.state !== 'failed');
+            timer = setTimeout(
+                () =>
+                    whenVisible(() =>
+                        router.reload({
+                            only: reloadOnly,
+                            onSuccess: () => {
+                                updatedAt.current = clockNow();
+                                setAgo(0);
+                                setSortNow(updatedAt.current);
+                            },
+                            onFinish: poll,
+                        }),
+                    ),
+                busy ? 5000 : 15000,
+            );
+        }
+
+        pollRef.current = poll;
+        updatedAt.current = clockNow();
+        const start = setTimeout(() => setSortNow(updatedAt.current), 0);
+        window.addEventListener('keydown', onKeydown);
+        poll();
+        const clock = setInterval(() => setAgo(Math.max(0, Math.round((clockNow() - updatedAt.current) / 1000))), 1000);
+        void loadDeployDialog();
+
+        return () => {
+            stopped = true;
+            pollRef.current = () => {};
+            window.removeEventListener('keydown', onKeydown);
+            clearTimeout(timer);
+            clearTimeout(start);
+            clearInterval(clock);
+        };
+    }, [whenVisible]);
+
+    const learnMore = (
+        <button
+            type="button"
+            className="cursor-pointer font-medium text-dash-blue hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)"
+            onClick={() => setAboutOpen(true)}
+        >
+            {trans('Learn more')}
+        </button>
+    );
+
+    return (
+        <>
+            <Head title={trans('Services')} />
+
+            <DashHeader
+                crumbs={[{ label: trans('Services') }]}
+                actions={
+                    machines.length ? (
+                        deployTargets.length > 1 ? (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <DashButton variant="primary" icon={Plus} label={trans('Deploy service')} />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="ds-modal min-w-48 font-ui" align="end">
+                                    <DropdownMenuLabel className="text-[11.5px]/4 font-medium text-fg-muted">{trans('Deploy to')}</DropdownMenuLabel>
+                                    {deployTargets.map((machine) => (
+                                        <DropdownMenuItem key={machine.id} onSelect={() => deployTo(machine.id)}>
+                                            <span className="truncate">{machine.name}</span>
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        ) : (
+                            <DashButton
+                                variant="primary"
+                                icon={Plus}
+                                label={trans('Deploy service')}
+                                disabled={deployTargets.length === 0}
+                                title={deployTargets.length === 0 ? trans('Deploying needs a machine that is online') : undefined}
+                                onClick={() => {
+                                    if (deployTargets[0]) deployTo(deployTargets[0].id);
+                                }}
+                            />
+                        )
+                    ) : undefined
+                }
+            />
+
+            {machines.length === 0 ? (
+                <div className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center">
+                    <EmptyArt kind="drop" />
+                    <h2 className="mt-6 text-[15px]/6 font-medium tracking-[-0.01em] text-fg-primary">{trans('No services yet')}</h2>
+                    <p className="mt-1 max-w-sm text-[13px]/5 text-pretty text-fg-tertiary">
+                        {trans('Connect a machine and everything already running on it shows up here: apps, sites, databases, workers.')} {learnMore}
+                    </p>
+                    <ConnectMachineButton className="mt-5" />
+                </div>
+            ) : services.length === 0 && building.length === 0 ? (
+                <div className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center">
+                    <EmptyArt kind="drop" />
+                    <h2 className="mt-6 text-[15px]/6 font-medium tracking-[-0.01em] text-fg-primary">{waitingForScan ? trans('Looking for services') : trans('Nothing running yet')}</h2>
+                    <p className="mt-1 max-w-sm text-[13px]/5 text-pretty text-fg-tertiary">
+                        {waitingForScan
+                            ? trans('The daemon is scanning for what already runs. Services appear here as soon as it reports back.')
+                            : trans('Deploy an app, a site or a database from the library, and it shows up here.')}{' '}
+                        {learnMore}
+                    </p>
+                    {!waitingForScan && deployTargets.length ? (
+                        <DashButton variant="primary" className="mt-5" icon={Plus} label={trans('Deploy service')} onClick={() => deployTo(deployTargets[0].id)} />
+                    ) : null}
+                </div>
+            ) : (
+                <>
+                    <nav
+                        className="flex h-11 shrink-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto border-b-[0.5px] border-edge-tabs pl-3.5 [&::-webkit-scrollbar]:hidden"
+                        aria-label={trans('Filter by status')}
+                    >
+                        {tabs.map((tab) => (
+                            <StatusTab key={tab.value} label={tab.label} icon={tabIcons[tab.value]} count={tab.count} active={filter === tab.value} onClick={() => setFilter(tab.value)} />
+                        ))}
+                    </nav>
+
+                    <div className="flex min-h-14 flex-wrap items-center gap-2 px-5 py-3">
+                        <SearchWell ref={searchWell} value={search} onValueChange={setSearch} placeholder={trans('Search services')} width={260} shortcut="/" className="max-sm:w-full!" />
+
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <ToolbarButton icon="filter-fill" label={filterLabel} active={machineFilter !== null} />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="ds-modal max-h-[60svh] min-w-48 overflow-y-auto font-ui" align="start">
+                                <DropdownMenuLabel className="text-[11.5px]/4 font-medium text-fg-muted">{trans('Machine')}</DropdownMenuLabel>
+                                <DropdownMenuItem onSelect={() => setMachineFilter(null)}>
+                                    {trans('All machines')}
+                                    {machineFilter === null ? <Check className="ml-auto size-3.5" /> : null}
+                                </DropdownMenuItem>
+                                {machineOptions.length ? <DropdownMenuSeparator /> : null}
+                                {machineOptions.map((option) => (
+                                    <DropdownMenuItem key={option.id} onSelect={() => setMachineFilter(option.id)}>
+                                        <span className="truncate">{option.name}</span>
+                                        {machineFilter === option.id ? <Check className="ml-auto size-3.5" /> : null}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <ToolbarButton icon="folder-fill" label={groupingLabels[grouping]} active={grouping !== 'groups'} />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="ds-modal min-w-52 font-ui" align="start">
+                                <DropdownMenuLabel className="text-[11.5px]/4 font-medium text-fg-muted">{trans('Group by')}</DropdownMenuLabel>
+                                <DropdownMenuItem onSelect={() => setGrouping('groups')}>
+                                    {trans('Groups and Compose stacks')}
+                                    {grouping === 'groups' ? <Check className="ml-auto size-3.5" /> : null}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setGrouping('none')}>
+                                    {trans('No groups')}
+                                    {grouping === 'none' ? <Check className="ml-auto size-3.5" /> : null}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="max-w-60 text-[11.5px]/4 font-normal text-fg-muted">{trans('Make groups on a machine’s page. Compose stacks group themselves.')}</DropdownMenuLabel>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <ToolbarButton icon="sort-fill" label={sortLabel} />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="ds-modal min-w-40 font-ui" align="start">
+                                <DropdownMenuLabel className="text-[11.5px]/4 font-medium text-fg-muted">{trans('Sort by')}</DropdownMenuLabel>
+                                {serviceSortOptions.map((option) => (
+                                    <DropdownMenuItem key={option.value} onSelect={() => setSort(option.value)}>
+                                        {option.label}
+                                        {sort === option.value ? <Check className="ml-auto size-3.5" /> : null}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <ToolbarButton
+                            className="pl-3! disabled:cursor-default disabled:hover:text-fg-secondary"
+                            active={showHidden}
+                            aria-pressed={showHidden}
+                            disabled={hiddenCount === 0}
+                            title={hiddenCount === 0 ? trans('Nothing is hidden. Hide a service from its menu.') : undefined}
+                            onClick={() => setShowHidden(!showHidden)}
+                        >
+                            {showHidden ? trans('Leave out hidden') : trans('Show hidden')} <span className="text-fg-faint tabular-nums dark:text-[#6b6b6b]">{hiddenCount}</span>
+                        </ToolbarButton>
+
+                        <span className="grow" />
+                        <span className="flex items-center gap-2 text-[12px]/4 whitespace-nowrap text-fg-muted max-md:hidden">
+                            <span className="size-1.5 rounded-full bg-status-live" aria-hidden="true" />
+                            {updatedLabel}
+                        </span>
+                    </div>
+
+                    <DashTable
+                        head={
+                            <>
+                                <DashTh first fill lead={<FilledIcon name="layers-fill" className="-mr-1 text-fg-muted" />}>
+                                    {trans('Service')}
+                                </DashTh>
+                                <DashTh icon="monitors-fill" width={168}>
+                                    {trans('Status')}
+                                </DashTh>
+                                <DashTh icon="machines-fill" width={124}>
+                                    {trans('Machine')}
+                                </DashTh>
+                                <DashTh icon="monitors-fill" width={112}>
+                                    {trans('CPU')}
+                                </DashTh>
+                                <DashTh icon="package-fill" width={150}>
+                                    {trans('Memory')}
+                                </DashTh>
+                                <DashTh icon="globe-fill" width={128}>
+                                    {trans('Ports')}
+                                </DashTh>
+                                <DashTh width={92} className="border-r-0!">
+                                    <span className="sr-only">{trans('Actions')}</span>
+                                </DashTh>
+                            </>
+                        }
+                    >
+                        {building.map((entry) => (
+                            <ServiceListBuildingRow key={`building-${entry.jobId}`} entry={entry} machineName={entry.machine.name} onOpen={() => openDeployLog(entry.machine.id, entry.jobId)} />
+                        ))}
+
+                        {pagedRows.map((row) =>
+                            row.type === 'service' ? (
+                                <ServiceListRow
+                                    key={row.id}
+                                    service={row.service}
+                                    machine={machineById.get(row.service.machine.id)}
+                                    href={serviceUrl(row.service)}
+                                    canManage={canManage}
+                                    adopting={isAdopting(row.service)}
+                                    onOpen={(event) => open(row.service, event)}
+                                    onAdopt={() => void adopt(row.service)}
+                                    onHide={(hidden) => setHidden(row.service, hidden)}
+                                />
+                            ) : (
+                                <Fragment key={row.id}>
+                                    <ServiceListGroupRow name={row.name} kind={row.kind} iconUrl={row.iconUrl} services={row.services} machine={machineById.get(row.machineId)} open={isOpen(row.id)} onToggle={() => toggle(row.id)} />
+                                    {isOpen(row.id)
+                                        ? row.services.map((service, index) => (
+                                              <ServiceListRow
+                                                  key={service.key}
+                                                  service={service}
+                                                  machine={machineById.get(service.machine.id)}
+                                                  href={serviceUrl(service)}
+                                                  guide={index === row.services.length - 1 ? 'last' : 'middle'}
+                                                  canManage={canManage}
+                                                  adopting={isAdopting(service)}
+                                                  onOpen={(event) => open(service, event)}
+                                                  onAdopt={() => void adopt(service)}
+                                                  onHide={(hidden) => setHidden(service, hidden)}
+                                              />
+                                          ))
+                                        : null}
+                                </Fragment>
+                            ),
+                        )}
+                    </DashTable>
+                    <TablePagination page={tablePage} onPageChange={setTablePage} pageSize={pageSize} onPageSizeChange={setPageSize} total={rowCount} pages={pages} />
+
+                    {visible.length === 0 && building.length === 0 ? <p className="px-5 py-10 text-center text-[13px]/5 text-fg-muted">{trans('No services match these filters.')}</p> : null}
+                </>
+            )}
+
+            <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
+                <DialogContent className="workspace-panel ds-modal font-ui text-foreground sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{trans('About services')}</DialogTitle>
+                        <DialogDescription>{trans('A service is anything running on a machine: an app, a site, a database, a worker, a cache.')}</DialogDescription>
+                    </DialogHeader>
+                    <ul className="flex list-disc flex-col gap-2.5 pl-4 text-[13px]/5 text-fg-secondary marker:text-fg-faint">
+                        <li>
+                            <span className="font-medium text-fg-primary">{trans('Found for you.')}</span>
+                            {' ' + trans('The daemon scans each machine for containers, systemd units and processes, every hour and after every deploy. Nothing you already run needs moving.')}
+                        </li>
+                        <li>
+                            <span className="font-medium text-fg-primary">{trans('Adopt to control.')}</span>
+                            {' ' + trans('Services you deploy here are managed from the start. Adopt one you set up yourself to start, stop, restart, read its logs and open a console.')}
+                        </li>
+                        <li>
+                            <span className="font-medium text-fg-primary">{trans('Deploy from the library.')}</span>
+                            {' ' + trans('Pick an app, a site or a database, choose a machine, and it shows up here once it starts.')}
+                        </li>
+                        <li>
+                            <span className="font-medium text-fg-primary">{trans('Group them on a machine.')}</span>
+                            {' ' + trans("On a machine's page, put services in groups. Compose stacks group themselves.")}
+                        </li>
+                    </ul>
+                </DialogContent>
+            </Dialog>
+
+            {deployMachine !== null ? (
+                <Suspense fallback={null}>
+                    <DeployServiceDialog open={deployOpen} onOpenChange={setDeployOpen} templates={templates} machineId={deployMachine} onDeployed={refresh} />
+                </Suspense>
+            ) : null}
+        </>
+    );
+}

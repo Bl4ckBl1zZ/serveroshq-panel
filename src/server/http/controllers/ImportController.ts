@@ -1,0 +1,173 @@
+/**
+ * App\Http\Controllers\ImportController (app/Http/Controllers/ImportController.php): moving
+ * another platform's projects into ServerOS, starting with reading them: a Dokploy install
+ * through its API, or a project it exported. For now an import shows what would move and
+ * changes nothing on any machine. Reading takes a workspace admin, since it brings in every
+ * app's secrets.
+ */
+import { Gate } from '@/server/auth/gate';
+import { __ } from '@/server/laravel/translator';
+import { Rule } from '@/server/laravel/validation';
+import { ValidationException } from '@/server/laravel/validation/ValidationException';
+import { Activity } from '@/server/models/Activity';
+import { Import } from '@/server/models/Import';
+import type { Machine } from '@/server/models/Machine';
+import type { User } from '@/server/models/User';
+import type { Workspace } from '@/server/models/Workspace';
+import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
+import { DokployApi } from '@/server/support/Imports/Dokploy/DokployApi';
+import { DokployBundle } from '@/server/support/Imports/Dokploy/DokployBundle';
+import { Imports, type ImportCredentials } from '@/server/support/Imports/Imports';
+import { inertia } from '../inertia';
+import { back, toRoute } from '../redirect';
+import type { Request, UploadedFile } from '../Request';
+import { abortUnless } from '../responses';
+import type { Handler } from '../types';
+
+export const audit: ControllerAudit = {
+    store: Audited,
+    update: Audited,
+    read: Audited,
+    destroy: Audited,
+};
+
+const passphraseMessages = (): Record<string, string> => ({ 'passphrase.min': __('Dokploy’s export passphrases are at least 12 characters.') });
+
+function scope(req: Request): { workspace: Workspace; record: Import } {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    const record = req.routeParameter<Import>('import');
+    abortUnless(record.workspace_id === workspace.id, 404);
+
+    return { workspace, record };
+}
+
+async function contentsOf(file: UploadedFile): Promise<string> {
+    return Buffer.from(await file.arrayBuffer()).toString('utf8');
+}
+
+export const store: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+    const data = await req.validate(
+        {
+            source: ['required', Rule.in(['api', 'file'])],
+            url: ['required_if:source,api', 'nullable', 'string', 'max:500'],
+            api_key: ['required_if:source,api', 'nullable', 'string', 'max:500'],
+            file: ['required_if:source,file', 'nullable', 'file', `max:${DokployBundle.MAX_UPLOAD_KB}`],
+            passphrase: ['required_if:source,file', 'nullable', 'string', 'min:12', 'max:500'],
+            machine: ['nullable', 'integer', Rule.exists('machines', 'id').where('workspace_id', workspace.id)],
+        },
+        passphraseMessages(),
+    );
+
+    let credentials: ImportCredentials;
+    let label: string;
+    if (data.source === 'api') {
+        const url = DokployApi.normalise(String(data.url ?? ''));
+        if (url === null) {
+            throw ValidationException.withMessages({ url: __('Enter the address you open Dokploy at, like https://dokploy.example.com.') });
+        }
+        // It's kept as the import's label, to read it again from.
+        if ([...url].length > 255) {
+            throw ValidationException.withMessages({ url: __('That address is too long. Use the one Dokploy opens at, like https://dokploy.example.com.') });
+        }
+        credentials = { url, key: String(data.api_key ?? '').trim() };
+        label = url;
+    } else {
+        const file = data.file as UploadedFile;
+        const contents = await contentsOf(file);
+        if (!DokployBundle.looksLikeOne(contents)) {
+            throw ValidationException.withMessages({ file: __('That isn’t a Dokploy export. In Dokploy, open the project and choose Export to get a .dokploy file.') });
+        }
+        credentials = { bundle: contents, passphrase: String(data.passphrase ?? '') };
+        label = file.name;
+    }
+
+    // One read at a time: each can be large.
+    if (await Imports.reading(workspace)) {
+        throw ValidationException.withMessages({ source: __('An import is still being read. Wait for it to finish, then start another.') });
+    }
+    const machine = data.machine !== null && data.machine !== undefined ? ((await workspace.machines().whereKey(data.machine).first()) as Machine | null) : null;
+    const record = await Imports.start(workspace, req.user<User>(), machine, String(data.source), label, credentials);
+    await Activity.record(workspace, 'import.create', record.label, null, null, { platform: 'dokploy', source: record.source });
+
+    return toRoute('workspace.imports.show', [workspace, record]);
+};
+
+export const show: Handler = async (req) => {
+    const { workspace, record } = scope(req);
+    await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+    const machines = (await workspace.machines().orderBy('name').select('id', 'name').get()) as Machine[];
+
+    return inertia('workspace/ImportShow', {
+        workspace: await workspace.toPageProps(),
+        summary: Imports.present(record),
+        preview: () => Imports.preview(record),
+        machines: machines.map((machine) => ({ id: machine.id, name: machine.name })),
+    });
+};
+
+export const update: Handler = async (req) => {
+    const { workspace, record } = scope(req);
+    await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+    const data = await req.validate({
+        machine: ['nullable', 'integer', Rule.exists('machines', 'id').where('workspace_id', workspace.id)],
+    });
+    if (record.status === Import.READING) {
+        throw ValidationException.withMessages({ machine: __('Wait until it’s read, then change it.') });
+    }
+
+    await record.forceFill({ machine_id: data.machine ?? null }).save();
+    await record.load('machine');
+    await Activity.record(workspace, 'import.update', record.label, null, null, { machine: record.getRelation<Machine | null>('machine')?.name ?? null });
+
+    return back();
+};
+
+/**
+ * Reads it again, from the same Dokploy or a new export of the same project: what's read isn't
+ * kept with what it was read with, so the key, or the file and its passphrase, come again.
+ */
+export const read: Handler = async (req) => {
+    const { workspace, record } = scope(req);
+    await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+    const data = await req.validate(
+        record.source === 'api'
+            ? { api_key: ['required', 'string', 'max:500'] }
+            : { file: ['required', 'file', `max:${DokployBundle.MAX_UPLOAD_KB}`], passphrase: ['required', 'string', 'min:12', 'max:500'] },
+        passphraseMessages(),
+    );
+    if (record.status === Import.READING || (await Imports.reading(workspace))) {
+        throw ValidationException.withMessages({ import: __('An import is still being read. Wait for it to finish, then start another.') });
+    }
+
+    let credentials: ImportCredentials;
+    if (record.source === 'api') {
+        const url = DokployApi.normalise(record.label);
+        if (url === null) {
+            throw ValidationException.withMessages({ import: __('ServerOS can’t read that address again. Import it again from the Projects page.') });
+        }
+        credentials = { url, key: String(data.api_key ?? '').trim() };
+    } else {
+        const contents = await contentsOf(data.file as UploadedFile);
+        if (!DokployBundle.looksLikeOne(contents)) {
+            throw ValidationException.withMessages({ file: __('That isn’t a Dokploy export. In Dokploy, open the project and choose Export to get a .dokploy file.') });
+        }
+        credentials = { bundle: contents, passphrase: String(data.passphrase ?? '') };
+    }
+    await Imports.readAgain(record, credentials);
+    await Activity.record(workspace, 'import.read', record.label, null, null, { source: record.source });
+
+    return back();
+};
+
+export const destroy: Handler = async (req) => {
+    const { workspace, record } = scope(req);
+    await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+
+    await record.delete();
+    await Activity.record(workspace, 'import.delete', record.label);
+
+    return toRoute('workspace.projects.index', workspace);
+};
+

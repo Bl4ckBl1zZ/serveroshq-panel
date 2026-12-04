@@ -1,0 +1,2726 @@
+[
+    {
+        "env": "API_RATE_STARTER",
+        "default": "60",
+        "config": "api.rate_limits.starter",
+        "file": "config/api.php:5"
+    },
+    {
+        "env": "API_RATE_PRO",
+        "default": "300",
+        "config": "api.rate_limits.pro",
+        "file": "config/api.php:6"
+    },
+    {
+        "env": "API_RATE_BUSINESS",
+        "default": "1000",
+        "config": "api.rate_limits.business",
+        "file": "config/api.php:7"
+    },
+    {
+        "env": "APP_NAME",
+        "default": "'Laravel'",
+        "config": "app.name",
+        "file": "config/app.php:5"
+    },
+    {
+        "env": "APP_ENV",
+        "default": "'production'",
+        "config": "app.env",
+        "file": "config/app.php:7"
+    },
+    {
+        "env": "APP_DEBUG",
+        "default": "false",
+        "config": "app.debug",
+        "file": "config/app.php:9"
+    },
+    {
+        "env": "APP_URL",
+        "default": "'http://localhost'",
+        "config": "app.url",
+        "file": "config/app.php:11"
+    },
+    {
+        "env": "APP_DOMAIN",
+        "default": "parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)",
+        "config": "app.domain",
+        "file": "config/app.php:13"
+    },
+    {
+        "env": "APP_URL",
+        "default": "'http://localhost'",
+        "config": "app",
+        "file": "config/app.php:13"
+    },
+    {
+        "env": "APP_LOCALE",
+        "default": "'en'",
+        "config": "app.locale",
+        "file": "config/app.php:17"
+    },
+    {
+        "env": "APP_FALLBACK_LOCALE",
+        "default": "'en'",
+        "config": "app.fallback_locale",
+        "file": "config/app.php:19"
+    },
+    {
+        "env": "APP_FAKER_LOCALE",
+        "default": "'en_US'",
+        "config": "app.faker_locale",
+        "file": "config/app.php:29"
+    },
+    {
+        "env": "APP_KEY",
+        "default": null,
+        "config": "app.key",
+        "file": "config/app.php:33"
+    },
+    {
+        "env": "APP_PREVIOUS_KEYS",
+        "default": "''",
+        "config": "app.previous_keys",
+        "file": "config/app.php:37"
+    },
+    {
+        "env": "APP_MAINTENANCE_DRIVER",
+        "default": "'file'",
+        "config": "app.maintenance.driver",
+        "file": "config/app.php:42"
+    },
+    {
+        "env": "APP_MAINTENANCE_STORE",
+        "default": "'database'",
+        "config": "app.maintenance.store",
+        "file": "config/app.php:43"
+    },
+    {
+        "env": "AUTH_GUARD",
+        "default": "'web'",
+        "config": "auth.defaults.guard",
+        "file": "config/auth.php:8"
+    },
+    {
+        "env": "AUTH_PASSWORD_BROKER",
+        "default": "'users'",
+        "config": "auth.defaults.passwords",
+        "file": "config/auth.php:9"
+    },
+    {
+        "env": "AUTH_MODEL",
+        "default": "User::class",
+        "config": "auth.providers.users.model",
+        "file": "config/auth.php:22"
+    },
+    {
+        "env": "AUTH_PASSWORD_RESET_TOKEN_TABLE",
+        "default": "'password_reset_tokens'",
+        "config": "auth.passwords.users.table",
+        "file": "config/auth.php:29"
+    },
+    {
+        "env": "AUTH_PASSWORD_TIMEOUT",
+        "default": "10800",
+        "config": "auth.password_timeout",
+        "file": "config/auth.php:35"
+    },
+    {
+        "env": "CACHE_STORE",
+        "default": "'database'",
+        "config": "cache.default",
+        "file": "config/cache.php:7"
+    },
+    {
+        "env": "DB_CACHE_CONNECTION",
+        "default": null,
+        "config": "cache.stores.database.connection",
+        "file": "config/cache.php:18"
+    },
+    {
+        "env": "DB_CACHE_TABLE",
+        "default": "'cache'",
+        "config": "cache.stores.database.table",
+        "file": "config/cache.php:19"
+    },
+    {
+        "env": "DB_CACHE_LOCK_CONNECTION",
+        "default": null,
+        "config": "cache.stores.database.lock_connection",
+        "file": "config/cache.php:20"
+    },
+    {
+        "env": "DB_CACHE_LOCK_TABLE",
+        "default": null,
+        "config": "cache.stores.database.lock_table",
+        "file": "config/cache.php:21"
+    },
+    {
+        "env": "CACHE_STORAGE_DISK",
+        "default": null,
+        "config": "cache.stores.storage.disk",
+        "file": "config/cache.php:32"
+    },
+    {
+        "env": "CACHE_STORAGE_PATH",
+        "default": "'framework/cache/data'",
+        "config": "cache.stores.storage.path",
+        "file": "config/cache.php:33"
+    },
+    {
+        "env": "MEMCACHED_PERSISTENT_ID",
+        "default": null,
+        "config": "cache.stores.memcached.persistent_id",
+        "file": "config/cache.php:38"
+    },
+    {
+        "env": "MEMCACHED_USERNAME",
+        "default": null,
+        "config": "cache.stores.memcached.sasl",
+        "file": "config/cache.php:40"
+    },
+    {
+        "env": "MEMCACHED_PASSWORD",
+        "default": null,
+        "config": "cache.stores.memcached.sasl",
+        "file": "config/cache.php:41"
+    },
+    {
+        "env": "MEMCACHED_HOST",
+        "default": "'127.0.0.1'",
+        "config": "cache.stores.memcached.servers.host",
+        "file": "config/cache.php:47"
+    },
+    {
+        "env": "MEMCACHED_PORT",
+        "default": "11211",
+        "config": "cache.stores.memcached.servers.port",
+        "file": "config/cache.php:48"
+    },
+    {
+        "env": "REDIS_CACHE_CONNECTION",
+        "default": "'cache'",
+        "config": "cache.stores.redis.connection",
+        "file": "config/cache.php:56"
+    },
+    {
+        "env": "REDIS_CACHE_LOCK_CONNECTION",
+        "default": "'default'",
+        "config": "cache.stores.redis.lock_connection",
+        "file": "config/cache.php:57"
+    },
+    {
+        "env": "AWS_ACCESS_KEY_ID",
+        "default": null,
+        "config": "cache.stores.dynamodb.key",
+        "file": "config/cache.php:62"
+    },
+    {
+        "env": "AWS_SECRET_ACCESS_KEY",
+        "default": null,
+        "config": "cache.stores.dynamodb.secret",
+        "file": "config/cache.php:63"
+    },
+    {
+        "env": "AWS_DEFAULT_REGION",
+        "default": "'us-east-1'",
+        "config": "cache.stores.dynamodb.region",
+        "file": "config/cache.php:64"
+    },
+    {
+        "env": "DYNAMODB_CACHE_TABLE",
+        "default": "'cache'",
+        "config": "cache.stores.dynamodb.table",
+        "file": "config/cache.php:65"
+    },
+    {
+        "env": "DYNAMODB_ENDPOINT",
+        "default": null,
+        "config": "cache.stores.dynamodb.endpoint",
+        "file": "config/cache.php:66"
+    },
+    {
+        "env": "CACHE_PREFIX",
+        "default": "Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'",
+        "config": "cache.prefix",
+        "file": "config/cache.php:83"
+    },
+    {
+        "env": "APP_NAME",
+        "default": "'laravel'",
+        "config": "cache",
+        "file": "config/cache.php:83"
+    },
+    {
+        "env": "DAEMON_INSTALL_READY",
+        "default": "false",
+        "config": "daemon.install_ready",
+        "file": "config/daemon.php:4"
+    },
+    {
+        "env": "DAEMON_CA_CERT",
+        "default": "storage_path('app/private/daemon-ca.crt')",
+        "config": "daemon.ca_cert",
+        "file": "config/daemon.php:5"
+    },
+    {
+        "env": "DAEMON_CA_KEY",
+        "default": "storage_path('app/private/daemon-ca.key')",
+        "config": "daemon.ca_key",
+        "file": "config/daemon.php:6"
+    },
+    {
+        "env": "DAEMON_GATEWAY_HOST",
+        "default": "parse_url((string) env('APP_URL', ''), PHP_URL_HOST)",
+        "config": "daemon.gateway_host",
+        "file": "config/daemon.php:7"
+    },
+    {
+        "env": "APP_URL",
+        "default": "''",
+        "config": "daemon",
+        "file": "config/daemon.php:7"
+    },
+    {
+        "env": "DAEMON_GATEWAY_SECRET",
+        "default": null,
+        "config": "daemon.gateway_secret",
+        "file": "config/daemon.php:8"
+    },
+    {
+        "env": "DAEMON_GATEWAY_INTERNAL_URL",
+        "default": null,
+        "config": "daemon.gateway_internal_url",
+        "file": "config/daemon.php:9"
+    },
+    {
+        "env": "DAEMON_COMMANDS_ENABLED",
+        "default": "false",
+        "config": "daemon.commands_enabled",
+        "file": "config/daemon.php:10"
+    },
+    {
+        "env": "DAEMON_PACKAGE_INSTALL_SINCE",
+        "default": "'0.1.1-pre.1'",
+        "config": "daemon.package_install_since",
+        "file": "config/daemon.php:11"
+    },
+    {
+        "env": "DAEMON_REPO_TOKEN_SINCE",
+        "default": "'0.1.1-pre.10'",
+        "config": "daemon.repo_token_since",
+        "file": "config/daemon.php:12"
+    },
+    {
+        "env": "DAEMON_INSPECT_SINCE",
+        "default": "'0.1.1-pre.16'",
+        "config": "daemon.inspect_since",
+        "file": "config/daemon.php:13"
+    },
+    {
+        "env": "DAEMON_SYSTEMD_REMOVE_SINCE",
+        "default": "'0.1.1-pre.17'",
+        "config": "daemon.systemd_remove_since",
+        "file": "config/daemon.php:14"
+    },
+    {
+        "env": "DAEMON_LOG_IP_MASKING_SINCE",
+        "default": "'0.1.1-pre.21'",
+        "config": "daemon.log_ip_masking_since",
+        "file": "config/daemon.php:15"
+    },
+    {
+        "env": "DAEMON_PROJECT_DATA_SINCE",
+        "default": "'0.1.1-pre.35'",
+        "config": "daemon.project_data_since",
+        "file": "config/daemon.php:17"
+    },
+    {
+        "env": "DAEMON_EXEC_ENV_SINCE",
+        "default": "'0.1.1-pre.34'",
+        "config": "daemon.exec_env_since",
+        "file": "config/daemon.php:18"
+    },
+    {
+        "env": "DAEMON_LOG_SKIP_SINCE",
+        "default": "'0.1.1-pre.22'",
+        "config": "daemon.log_skip_since",
+        "file": "config/daemon.php:20"
+    },
+    {
+        "env": "DAEMON_DISK_USAGE_SINCE",
+        "default": "'0.1.1-pre.19'",
+        "config": "daemon.disk_usage_since",
+        "file": "config/daemon.php:21"
+    },
+    {
+        "env": "DAEMON_IMAGES_SINCE",
+        "default": "'0.1.1-pre.49'",
+        "config": "daemon.images_since",
+        "file": "config/daemon.php:23"
+    },
+    {
+        "env": "DAEMON_CLONE_SINCE",
+        "default": "'0.1.1-pre.23'",
+        "config": "daemon.clone_since",
+        "file": "config/daemon.php:24"
+    },
+    {
+        "env": "DAEMON_WILDCARD_DOMAINS_SINCE",
+        "default": "'0.1.1-pre.34'",
+        "config": "daemon.wildcard_domains_since",
+        "file": "config/daemon.php:25"
+    },
+    {
+        "env": "DAEMON_POLICY_SINCE",
+        "default": "'0.1.1-pre.24'",
+        "config": "daemon.policy_since",
+        "file": "config/daemon.php:26"
+    },
+    {
+        "env": "DAEMON_PACKAGE_VERSIONS_SINCE",
+        "default": "'0.1.1-pre.26'",
+        "config": "daemon.package_versions_since",
+        "file": "config/daemon.php:27"
+    },
+    {
+        "env": "DAEMON_PACKAGE_ADD_SINCE",
+        "default": "'0.1.1-pre.35'",
+        "config": "daemon.package_add_since",
+        "file": "config/daemon.php:29"
+    },
+    {
+        "env": "DAEMON_TUNNEL_SINCE",
+        "default": "'0.1.1-pre.37'",
+        "config": "daemon.tunnel_since",
+        "file": "config/daemon.php:30"
+    },
+    {
+        "env": "DAEMON_PROXY_CHOICE_SINCE",
+        "default": "'0.1.1-pre.40'",
+        "config": "daemon.proxy_choice_since",
+        "file": "config/daemon.php:31"
+    },
+    {
+        "env": "DAEMON_EXTERNAL_PROXY_SINCE",
+        "default": "'0.1.1-pre.52'",
+        "config": "daemon.external_proxy_since",
+        "file": "config/daemon.php:33"
+    },
+    {
+        "env": "DAEMON_HTTPS_CHOICE_SINCE",
+        "default": "'0.1.1-pre.41'",
+        "config": "daemon.https_choice_since",
+        "file": "config/daemon.php:34"
+    },
+    {
+        "env": "DAEMON_COMPOSE_REPO_SINCE",
+        "default": "'0.1.1-pre.38'",
+        "config": "daemon.compose_repo_since",
+        "file": "config/daemon.php:35"
+    },
+    {
+        "env": "DAEMON_HOST_DATABASE_SINCE",
+        "default": "'0.1.1-pre.39'",
+        "config": "daemon.host_database_since",
+        "file": "config/daemon.php:36"
+    },
+    {
+        "env": "DAEMON_BASE_DIR_SINCE",
+        "default": "'0.1.1-pre.45'",
+        "config": "daemon.base_dir_since",
+        "file": "config/daemon.php:37"
+    },
+    {
+        "env": "DAEMON_RESOLVE_REF_SINCE",
+        "default": "'0.1.1-pre.45'",
+        "config": "daemon.resolve_ref_since",
+        "file": "config/daemon.php:38"
+    },
+    {
+        "env": "DAEMON_SITE_OPTIONS_SINCE",
+        "default": "'0.1.1-pre.46'",
+        "config": "daemon.site_options_since",
+        "file": "config/daemon.php:39"
+    },
+    {
+        "env": "DAEMON_TRAFFIC_SINCE",
+        "default": "'0.1.1-pre.46'",
+        "config": "daemon.traffic_since",
+        "file": "config/daemon.php:40"
+    },
+    {
+        "env": "DAEMON_EXISTING_SITES_TRAFFIC_SINCE",
+        "default": "'0.1.1-pre.47'",
+        "config": "daemon.existing_sites_traffic_since",
+        "file": "config/daemon.php:43"
+    },
+    {
+        "env": "DAEMON_ANY_SITE_TRAFFIC_SINCE",
+        "default": "'0.1.1-pre.48'",
+        "config": "daemon.any_site_traffic_since",
+        "file": "config/daemon.php:47"
+    },
+    {
+        "env": "DAEMON_RESOURCE_LIMITS_SINCE",
+        "default": "'0.1.1-pre.46'",
+        "config": "daemon.resource_limits_since",
+        "file": "config/daemon.php:49"
+    },
+    {
+        "env": "DAEMON_REGISTRY_LOGINS_SINCE",
+        "default": "'0.1.1-pre.46'",
+        "config": "daemon.registry_logins_since",
+        "file": "config/daemon.php:50"
+    },
+    {
+        "env": "DAEMON_DEPLOY_BUILD_SINCE",
+        "default": "'0.1.1-pre.51'",
+        "config": "daemon.deploy_build_since",
+        "file": "config/daemon.php:54"
+    },
+    {
+        "env": "DAEMON_SCALING_SINCE",
+        "default": null,
+        "config": "daemon.scaling_since",
+        "file": "config/daemon.php:58"
+    },
+    {
+        "env": "DAEMON_MULTI_SERVER_SINCE",
+        "default": null,
+        "config": "daemon.multi_server_since",
+        "file": "config/daemon.php:62"
+    },
+    {
+        "env": "DAEMON_INSTALL_URL",
+        "default": "rtrim((string) env('APP_URL', ''), '/').'/install.sh'",
+        "config": "daemon.install_url",
+        "file": "config/daemon.php:63"
+    },
+    {
+        "env": "APP_URL",
+        "default": "''",
+        "config": "daemon",
+        "file": "config/daemon.php:63"
+    },
+    {
+        "env": "DAEMON_RELEASES_URL",
+        "default": "'https://releases.serveros.com'",
+        "config": "daemon.releases_url",
+        "file": "config/daemon.php:65"
+    },
+    {
+        "env": "DAEMON_RELEASE_PUBKEY",
+        "default": null,
+        "config": "daemon.release_pubkey",
+        "file": "config/daemon.php:66"
+    },
+    {
+        "env": "DAEMON_RELEASE_FEED_URL",
+        "default": "'https://serveros.com/api/daemon/releases/latest'",
+        "config": "daemon.release_feed_url",
+        "file": "config/daemon.php:67"
+    },
+    {
+        "env": "DAEMON_RELEASES_PATH",
+        "default": "public_path('releases/daemon')",
+        "config": "daemon.releases_path",
+        "file": "config/daemon.php:68"
+    },
+    {
+        "env": "SERVEROS_DEPLOY_TOKEN",
+        "default": null,
+        "config": "daemon.deploy_token",
+        "file": "config/daemon.php:69"
+    },
+    {
+        "env": "DAEMON_LOCAL_NODE_PORT",
+        "default": null,
+        "config": "daemon.local_node_port",
+        "file": "config/daemon.php:70"
+    },
+    {
+        "env": "DAEMON_LOCAL_NODE_PORTS",
+        "default": "''",
+        "config": "daemon.local_node_ports",
+        "file": "config/daemon.php:71"
+    },
+    {
+        "env": "DAEMON_PANEL_URL",
+        "default": "rtrim((string) env('APP_URL', ''), '/')",
+        "config": "daemon.panel_url",
+        "file": "config/daemon.php:72"
+    },
+    {
+        "env": "APP_URL",
+        "default": "''",
+        "config": "daemon",
+        "file": "config/daemon.php:72"
+    },
+    {
+        "env": "DB_CONNECTION",
+        "default": "'sqlite'",
+        "config": "database.default",
+        "file": "config/database.php:8"
+    },
+    {
+        "env": "DB_URL",
+        "default": null,
+        "config": "database.connections.sqlite.url",
+        "file": "config/database.php:14"
+    },
+    {
+        "env": "DB_DATABASE",
+        "default": "database_path('database.sqlite')",
+        "config": "database.connections.sqlite.database",
+        "file": "config/database.php:15"
+    },
+    {
+        "env": "DB_FOREIGN_KEYS",
+        "default": "true",
+        "config": "database.connections.sqlite.foreign_key_constraints",
+        "file": "config/database.php:17"
+    },
+    {
+        "env": "DB_BUSY_TIMEOUT",
+        "default": "5000",
+        "config": "database.connections.sqlite.busy_timeout",
+        "file": "config/database.php:18"
+    },
+    {
+        "env": "DB_JOURNAL_MODE",
+        "default": "'wal'",
+        "config": "database.connections.sqlite.journal_mode",
+        "file": "config/database.php:19"
+    },
+    {
+        "env": "DB_SYNCHRONOUS",
+        "default": "'normal'",
+        "config": "database.connections.sqlite.synchronous",
+        "file": "config/database.php:20"
+    },
+    {
+        "env": "DB_TRANSACTION_MODE",
+        "default": "'DEFERRED'",
+        "config": "database.connections.sqlite.transaction_mode",
+        "file": "config/database.php:24"
+    },
+    {
+        "env": "DB_URL",
+        "default": null,
+        "config": "database.connections.mysql.url",
+        "file": "config/database.php:29"
+    },
+    {
+        "env": "DB_HOST",
+        "default": "'127.0.0.1'",
+        "config": "database.connections.mysql.host",
+        "file": "config/database.php:30"
+    },
+    {
+        "env": "DB_PORT",
+        "default": "'3306'",
+        "config": "database.connections.mysql.port",
+        "file": "config/database.php:31"
+    },
+    {
+        "env": "DB_DATABASE",
+        "default": "'laravel'",
+        "config": "database.connections.mysql.database",
+        "file": "config/database.php:32"
+    },
+    {
+        "env": "DB_USERNAME",
+        "default": "'root'",
+        "config": "database.connections.mysql.username",
+        "file": "config/database.php:33"
+    },
+    {
+        "env": "DB_PASSWORD",
+        "default": "''",
+        "config": "database.connections.mysql.password",
+        "file": "config/database.php:34"
+    },
+    {
+        "env": "DB_SOCKET",
+        "default": "''",
+        "config": "database.connections.mysql.unix_socket",
+        "file": "config/database.php:35"
+    },
+    {
+        "env": "DB_CHARSET",
+        "default": "'utf8mb4'",
+        "config": "database.connections.mysql.charset",
+        "file": "config/database.php:36"
+    },
+    {
+        "env": "DB_COLLATION",
+        "default": "'utf8mb4_unicode_ci'",
+        "config": "database.connections.mysql.collation",
+        "file": "config/database.php:37"
+    },
+    {
+        "env": "MYSQL_ATTR_SSL_CA",
+        "default": null,
+        "config": "database.connections.mysql.options",
+        "file": "config/database.php:43"
+    },
+    {
+        "env": "DB_URL",
+        "default": null,
+        "config": "database.connections.mariadb.url",
+        "file": "config/database.php:49"
+    },
+    {
+        "env": "DB_HOST",
+        "default": "'127.0.0.1'",
+        "config": "database.connections.mariadb.host",
+        "file": "config/database.php:50"
+    },
+    {
+        "env": "DB_PORT",
+        "default": "'3306'",
+        "config": "database.connections.mariadb.port",
+        "file": "config/database.php:51"
+    },
+    {
+        "env": "DB_DATABASE",
+        "default": "'laravel'",
+        "config": "database.connections.mariadb.database",
+        "file": "config/database.php:52"
+    },
+    {
+        "env": "DB_USERNAME",
+        "default": "'root'",
+        "config": "database.connections.mariadb.username",
+        "file": "config/database.php:53"
+    },
+    {
+        "env": "DB_PASSWORD",
+        "default": "''",
+        "config": "database.connections.mariadb.password",
+        "file": "config/database.php:54"
+    },
+    {
+        "env": "DB_SOCKET",
+        "default": "''",
+        "config": "database.connections.mariadb.unix_socket",
+        "file": "config/database.php:55"
+    },
+    {
+        "env": "DB_CHARSET",
+        "default": "'utf8mb4'",
+        "config": "database.connections.mariadb.charset",
+        "file": "config/database.php:56"
+    },
+    {
+        "env": "DB_COLLATION",
+        "default": "'utf8mb4_unicode_ci'",
+        "config": "database.connections.mariadb.collation",
+        "file": "config/database.php:57"
+    },
+    {
+        "env": "MYSQL_ATTR_SSL_CA",
+        "default": null,
+        "config": "database.connections.mariadb.options",
+        "file": "config/database.php:63"
+    },
+    {
+        "env": "DB_URL",
+        "default": null,
+        "config": "database.connections.pgsql.url",
+        "file": "config/database.php:69"
+    },
+    {
+        "env": "DB_HOST",
+        "default": "'127.0.0.1'",
+        "config": "database.connections.pgsql.host",
+        "file": "config/database.php:70"
+    },
+    {
+        "env": "DB_PORT",
+        "default": "'5432'",
+        "config": "database.connections.pgsql.port",
+        "file": "config/database.php:71"
+    },
+    {
+        "env": "DB_DATABASE",
+        "default": "'laravel'",
+        "config": "database.connections.pgsql.database",
+        "file": "config/database.php:72"
+    },
+    {
+        "env": "DB_USERNAME",
+        "default": "'root'",
+        "config": "database.connections.pgsql.username",
+        "file": "config/database.php:73"
+    },
+    {
+        "env": "DB_PASSWORD",
+        "default": "''",
+        "config": "database.connections.pgsql.password",
+        "file": "config/database.php:74"
+    },
+    {
+        "env": "DB_CHARSET",
+        "default": "'utf8'",
+        "config": "database.connections.pgsql.charset",
+        "file": "config/database.php:75"
+    },
+    {
+        "env": "DB_SSLMODE",
+        "default": "'prefer'",
+        "config": "database.connections.pgsql.sslmode",
+        "file": "config/database.php:79"
+    },
+    {
+        "env": "DB_URL",
+        "default": null,
+        "config": "database.connections.sqlsrv.url",
+        "file": "config/database.php:84"
+    },
+    {
+        "env": "DB_HOST",
+        "default": "'localhost'",
+        "config": "database.connections.sqlsrv.host",
+        "file": "config/database.php:85"
+    },
+    {
+        "env": "DB_PORT",
+        "default": "'1433'",
+        "config": "database.connections.sqlsrv.port",
+        "file": "config/database.php:86"
+    },
+    {
+        "env": "DB_DATABASE",
+        "default": "'laravel'",
+        "config": "database.connections.sqlsrv.database",
+        "file": "config/database.php:87"
+    },
+    {
+        "env": "DB_USERNAME",
+        "default": "'root'",
+        "config": "database.connections.sqlsrv.username",
+        "file": "config/database.php:88"
+    },
+    {
+        "env": "DB_PASSWORD",
+        "default": "''",
+        "config": "database.connections.sqlsrv.password",
+        "file": "config/database.php:89"
+    },
+    {
+        "env": "DB_CHARSET",
+        "default": "'utf8'",
+        "config": "database.connections.sqlsrv.charset",
+        "file": "config/database.php:90"
+    },
+    {
+        "env": "REDIS_CLIENT",
+        "default": "'phpredis'",
+        "config": "database.redis.client",
+        "file": "config/database.php:104"
+    },
+    {
+        "env": "REDIS_CLUSTER",
+        "default": "'redis'",
+        "config": "database.redis.options.cluster",
+        "file": "config/database.php:107"
+    },
+    {
+        "env": "REDIS_PREFIX",
+        "default": "Str::slug((string) env('APP_NAME', 'laravel')).'-database-'",
+        "config": "database.redis.options.prefix",
+        "file": "config/database.php:108"
+    },
+    {
+        "env": "APP_NAME",
+        "default": "'laravel'",
+        "config": "database.redis.options",
+        "file": "config/database.php:108"
+    },
+    {
+        "env": "REDIS_PERSISTENT",
+        "default": "false",
+        "config": "database.redis.options.persistent",
+        "file": "config/database.php:109"
+    },
+    {
+        "env": "REDIS_URL",
+        "default": null,
+        "config": "database.redis.default.url",
+        "file": "config/database.php:113"
+    },
+    {
+        "env": "REDIS_HOST",
+        "default": "'127.0.0.1'",
+        "config": "database.redis.default.host",
+        "file": "config/database.php:114"
+    },
+    {
+        "env": "REDIS_USERNAME",
+        "default": null,
+        "config": "database.redis.default.username",
+        "file": "config/database.php:115"
+    },
+    {
+        "env": "REDIS_PASSWORD",
+        "default": null,
+        "config": "database.redis.default.password",
+        "file": "config/database.php:116"
+    },
+    {
+        "env": "REDIS_PORT",
+        "default": "'6379'",
+        "config": "database.redis.default.port",
+        "file": "config/database.php:117"
+    },
+    {
+        "env": "REDIS_DB",
+        "default": "'0'",
+        "config": "database.redis.default.database",
+        "file": "config/database.php:118"
+    },
+    {
+        "env": "REDIS_MAX_RETRIES",
+        "default": "3",
+        "config": "database.redis.default.max_retries",
+        "file": "config/database.php:119"
+    },
+    {
+        "env": "REDIS_BACKOFF_ALGORITHM",
+        "default": "'decorrelated_jitter'",
+        "config": "database.redis.default.backoff_algorithm",
+        "file": "config/database.php:120"
+    },
+    {
+        "env": "REDIS_BACKOFF_BASE",
+        "default": "100",
+        "config": "database.redis.default.backoff_base",
+        "file": "config/database.php:121"
+    },
+    {
+        "env": "REDIS_BACKOFF_CAP",
+        "default": "1000",
+        "config": "database.redis.default.backoff_cap",
+        "file": "config/database.php:122"
+    },
+    {
+        "env": "REDIS_URL",
+        "default": null,
+        "config": "database.redis.cache.url",
+        "file": "config/database.php:126"
+    },
+    {
+        "env": "REDIS_HOST",
+        "default": "'127.0.0.1'",
+        "config": "database.redis.cache.host",
+        "file": "config/database.php:127"
+    },
+    {
+        "env": "REDIS_USERNAME",
+        "default": null,
+        "config": "database.redis.cache.username",
+        "file": "config/database.php:128"
+    },
+    {
+        "env": "REDIS_PASSWORD",
+        "default": null,
+        "config": "database.redis.cache.password",
+        "file": "config/database.php:129"
+    },
+    {
+        "env": "REDIS_PORT",
+        "default": "'6379'",
+        "config": "database.redis.cache.port",
+        "file": "config/database.php:130"
+    },
+    {
+        "env": "REDIS_CACHE_DB",
+        "default": "'1'",
+        "config": "database.redis.cache.database",
+        "file": "config/database.php:131"
+    },
+    {
+        "env": "REDIS_MAX_RETRIES",
+        "default": "3",
+        "config": "database.redis.cache.max_retries",
+        "file": "config/database.php:132"
+    },
+    {
+        "env": "REDIS_BACKOFF_ALGORITHM",
+        "default": "'decorrelated_jitter'",
+        "config": "database.redis.cache.backoff_algorithm",
+        "file": "config/database.php:133"
+    },
+    {
+        "env": "REDIS_BACKOFF_BASE",
+        "default": "100",
+        "config": "database.redis.cache.backoff_base",
+        "file": "config/database.php:134"
+    },
+    {
+        "env": "REDIS_BACKOFF_CAP",
+        "default": "1000",
+        "config": "database.redis.cache.backoff_cap",
+        "file": "config/database.php:135"
+    },
+    {
+        "env": "FILESYSTEM_DISK",
+        "default": "'local'",
+        "config": "filesystems.default",
+        "file": "config/filesystems.php:5"
+    },
+    {
+        "env": "APP_URL",
+        "default": "'http://localhost'",
+        "config": "filesystems.disks.public.url",
+        "file": "config/filesystems.php:20"
+    },
+    {
+        "env": "AWS_ACCESS_KEY_ID",
+        "default": null,
+        "config": "filesystems.disks.s3.key",
+        "file": "config/filesystems.php:28"
+    },
+    {
+        "env": "AWS_SECRET_ACCESS_KEY",
+        "default": null,
+        "config": "filesystems.disks.s3.secret",
+        "file": "config/filesystems.php:29"
+    },
+    {
+        "env": "AWS_DEFAULT_REGION",
+        "default": null,
+        "config": "filesystems.disks.s3.region",
+        "file": "config/filesystems.php:30"
+    },
+    {
+        "env": "AWS_BUCKET",
+        "default": null,
+        "config": "filesystems.disks.s3.bucket",
+        "file": "config/filesystems.php:31"
+    },
+    {
+        "env": "AWS_URL",
+        "default": null,
+        "config": "filesystems.disks.s3.url",
+        "file": "config/filesystems.php:32"
+    },
+    {
+        "env": "AWS_ENDPOINT",
+        "default": null,
+        "config": "filesystems.disks.s3.endpoint",
+        "file": "config/filesystems.php:33"
+    },
+    {
+        "env": "AWS_USE_PATH_STYLE_ENDPOINT",
+        "default": "false",
+        "config": "filesystems.disks.s3.use_path_style_endpoint",
+        "file": "config/filesystems.php:34"
+    },
+    {
+        "env": "PASSKEYS_USER_HANDLE_SECRET",
+        "default": "config('app.key')",
+        "config": "fortify.passkeys.user_handle_secret",
+        "file": "config/fortify.php:36"
+    },
+    {
+        "env": "INERTIA_SSR_ENABLED",
+        "default": "true",
+        "config": "inertia.ssr.enabled",
+        "file": "config/inertia.php:6"
+    },
+    {
+        "env": "INERTIA_SSR_URL",
+        "default": "'http://127.0.0.1:13714'",
+        "config": "inertia.ssr.url",
+        "file": "config/inertia.php:7"
+    },
+    {
+        "env": "INERTIA_SSR_TIMEOUT",
+        "default": "1.5",
+        "config": "inertia.ssr.timeout",
+        "file": "config/inertia.php:10"
+    },
+    {
+        "env": "LOG_CHANNEL",
+        "default": "'stack'",
+        "config": "logging.default",
+        "file": "config/logging.php:10"
+    },
+    {
+        "env": "LOG_DEPRECATIONS_CHANNEL",
+        "default": "'null'",
+        "config": "logging.deprecations.channel",
+        "file": "config/logging.php:13"
+    },
+    {
+        "env": "LOG_DEPRECATIONS_TRACE",
+        "default": "false",
+        "config": "logging.deprecations.trace",
+        "file": "config/logging.php:14"
+    },
+    {
+        "env": "LOG_STACK",
+        "default": "'single'",
+        "config": "logging.channels.stack",
+        "file": "config/logging.php:21"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "logging.channels.single.level",
+        "file": "config/logging.php:28"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "logging.channels.daily.level",
+        "file": "config/logging.php:35"
+    },
+    {
+        "env": "LOG_DAILY_DAYS",
+        "default": "14",
+        "config": "logging.channels.daily.max_files",
+        "file": "config/logging.php:36"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "logging.channels.monthly.level",
+        "file": "config/logging.php:43"
+    },
+    {
+        "env": "LOG_SLACK_WEBHOOK_URL",
+        "default": null,
+        "config": "logging.channels.slack.url",
+        "file": "config/logging.php:50"
+    },
+    {
+        "env": "LOG_SLACK_USERNAME",
+        "default": "env('APP_NAME', 'Laravel')",
+        "config": "logging.channels.slack.username",
+        "file": "config/logging.php:51"
+    },
+    {
+        "env": "APP_NAME",
+        "default": "'Laravel'",
+        "config": "logging.channels.slack",
+        "file": "config/logging.php:51"
+    },
+    {
+        "env": "LOG_SLACK_EMOJI",
+        "default": "':boom:'",
+        "config": "logging.channels.slack.emoji",
+        "file": "config/logging.php:52"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'critical'",
+        "config": "logging.channels.slack.level",
+        "file": "config/logging.php:53"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "logging.channels.papertrail.level",
+        "file": "config/logging.php:59"
+    },
+    {
+        "env": "LOG_PAPERTRAIL_HANDLER",
+        "default": "SyslogUdpHandler::class",
+        "config": "logging.channels.papertrail.handler",
+        "file": "config/logging.php:60"
+    },
+    {
+        "env": "PAPERTRAIL_URL",
+        "default": null,
+        "config": "logging.channels.papertrail.handler_with.host",
+        "file": "config/logging.php:62"
+    },
+    {
+        "env": "PAPERTRAIL_PORT",
+        "default": null,
+        "config": "logging.channels.papertrail.handler_with.port",
+        "file": "config/logging.php:63"
+    },
+    {
+        "env": "PAPERTRAIL_URL",
+        "default": null,
+        "config": "logging.channels.papertrail.handler_with.connectionString",
+        "file": "config/logging.php:64"
+    },
+    {
+        "env": "PAPERTRAIL_PORT",
+        "default": null,
+        "config": "logging.channels.papertrail.handler_with.connectionString",
+        "file": "config/logging.php:64"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "logging.channels.stderr.level",
+        "file": "config/logging.php:71"
+    },
+    {
+        "env": "LOG_STDERR_FORMATTER",
+        "default": null,
+        "config": "logging.channels.stderr.formatter",
+        "file": "config/logging.php:76"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "logging.channels.syslog.level",
+        "file": "config/logging.php:82"
+    },
+    {
+        "env": "LOG_SYSLOG_FACILITY",
+        "default": "LOG_USER",
+        "config": "logging.channels.syslog.facility",
+        "file": "config/logging.php:83"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "logging.channels.errorlog.level",
+        "file": "config/logging.php:89"
+    },
+    {
+        "env": "MAIL_MAILER",
+        "default": "'log'",
+        "config": "mail.default",
+        "file": "config/mail.php:5"
+    },
+    {
+        "env": "MAIL_SCHEME",
+        "default": null,
+        "config": "mail.mailers.smtp.scheme",
+        "file": "config/mail.php:11"
+    },
+    {
+        "env": "MAIL_URL",
+        "default": null,
+        "config": "mail.mailers.smtp.url",
+        "file": "config/mail.php:12"
+    },
+    {
+        "env": "MAIL_HOST",
+        "default": "'127.0.0.1'",
+        "config": "mail.mailers.smtp.host",
+        "file": "config/mail.php:13"
+    },
+    {
+        "env": "MAIL_PORT",
+        "default": "2525",
+        "config": "mail.mailers.smtp.port",
+        "file": "config/mail.php:14"
+    },
+    {
+        "env": "MAIL_USERNAME",
+        "default": null,
+        "config": "mail.mailers.smtp.username",
+        "file": "config/mail.php:15"
+    },
+    {
+        "env": "MAIL_PASSWORD",
+        "default": null,
+        "config": "mail.mailers.smtp.password",
+        "file": "config/mail.php:16"
+    },
+    {
+        "env": "MAIL_EHLO_DOMAIN",
+        "default": "parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)",
+        "config": "mail.mailers.smtp.local_domain",
+        "file": "config/mail.php:18"
+    },
+    {
+        "env": "APP_URL",
+        "default": "'http://localhost'",
+        "config": "mail.mailers.smtp",
+        "file": "config/mail.php:18"
+    },
+    {
+        "env": "BREVO_SMTP_HOST",
+        "default": "'smtp-relay.brevo.com'",
+        "config": "mail.mailers.brevo.host",
+        "file": "config/mail.php:24"
+    },
+    {
+        "env": "BREVO_SMTP_PORT",
+        "default": "2525",
+        "config": "mail.mailers.brevo.port",
+        "file": "config/mail.php:25"
+    },
+    {
+        "env": "BREVO_SMTP_LOGIN",
+        "default": null,
+        "config": "mail.mailers.brevo.username",
+        "file": "config/mail.php:26"
+    },
+    {
+        "env": "BREVO_SMTP_KEY",
+        "default": null,
+        "config": "mail.mailers.brevo.password",
+        "file": "config/mail.php:27"
+    },
+    {
+        "env": "MAIL_EHLO_DOMAIN",
+        "default": "parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)",
+        "config": "mail.mailers.brevo.local_domain",
+        "file": "config/mail.php:29"
+    },
+    {
+        "env": "APP_URL",
+        "default": "'http://localhost'",
+        "config": "mail.mailers.brevo",
+        "file": "config/mail.php:29"
+    },
+    {
+        "env": "MAIL_SENDMAIL_PATH",
+        "default": "'/usr/sbin/sendmail -bs -i'",
+        "config": "mail.mailers.sendmail.path",
+        "file": "config/mail.php:46"
+    },
+    {
+        "env": "MAIL_LOG_CHANNEL",
+        "default": null,
+        "config": "mail.mailers.log.channel",
+        "file": "config/mail.php:51"
+    },
+    {
+        "env": "MAIL_FAILOVER_MAILERS",
+        "default": "'resend,brevo'",
+        "config": "mail.mailers.failover",
+        "file": "config/mail.php:60"
+    },
+    {
+        "env": "MAIL_FROM_ADDRESS",
+        "default": "'hello@example.com'",
+        "config": "mail.from.address",
+        "file": "config/mail.php:76"
+    },
+    {
+        "env": "MAIL_FROM_NAME",
+        "default": "env('APP_NAME', 'Laravel')",
+        "config": "mail.from.name",
+        "file": "config/mail.php:77"
+    },
+    {
+        "env": "APP_NAME",
+        "default": "'Laravel'",
+        "config": "mail.from",
+        "file": "config/mail.php:77"
+    },
+    {
+        "env": "MAIL_SUPPORT_ADDRESS",
+        "default": null,
+        "config": "mail.support.address",
+        "file": "config/mail.php:81"
+    },
+    {
+        "env": "MAIL_SUPPORT_NAME",
+        "default": "'ServerOS Support'",
+        "config": "mail.support.name",
+        "file": "config/mail.php:82"
+    },
+    {
+        "env": "MAIL_MARKDOWN_THEME",
+        "default": "'serveros'",
+        "config": "mail.markdown.theme",
+        "file": "config/mail.php:86"
+    },
+    {
+        "env": "MCP_RATE_LIMIT",
+        "default": "120",
+        "config": "mcp.rate_limit",
+        "file": "config/mcp.php:24"
+    },
+    {
+        "env": "MONITORS_ALLOW_PRIVATE",
+        "default": "false",
+        "config": "monitors.allow_private",
+        "file": "config/monitors.php:4"
+    },
+    {
+        "env": "MONITORS_CHECK_CERTIFICATES",
+        "default": "true",
+        "config": "monitors.check_certificates",
+        "file": "config/monitors.php:6"
+    },
+    {
+        "env": "PULSE_DOMAIN",
+        "default": "env('APP_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST))",
+        "config": "pulse.domain",
+        "file": "config/pulse.php:10"
+    },
+    {
+        "env": "APP_DOMAIN",
+        "default": "parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)",
+        "config": "pulse",
+        "file": "config/pulse.php:10"
+    },
+    {
+        "env": "APP_URL",
+        "default": "'http://localhost'",
+        "config": "pulse",
+        "file": "config/pulse.php:10"
+    },
+    {
+        "env": "PULSE_PATH",
+        "default": "'admin/pulse'",
+        "config": "pulse.path",
+        "file": "config/pulse.php:12"
+    },
+    {
+        "env": "PULSE_ENABLED",
+        "default": "true",
+        "config": "pulse.enabled",
+        "file": "config/pulse.php:14"
+    },
+    {
+        "env": "PULSE_STORAGE_DRIVER",
+        "default": "'database'",
+        "config": "pulse.storage.driver",
+        "file": "config/pulse.php:17"
+    },
+    {
+        "env": "PULSE_STORAGE_KEEP",
+        "default": "'7 days'",
+        "config": "pulse.storage.trim.keep",
+        "file": "config/pulse.php:20"
+    },
+    {
+        "env": "PULSE_DB_CONNECTION",
+        "default": null,
+        "config": "pulse.storage.database.connection",
+        "file": "config/pulse.php:24"
+    },
+    {
+        "env": "PULSE_INGEST_DRIVER",
+        "default": "'storage'",
+        "config": "pulse.ingest.driver",
+        "file": "config/pulse.php:30"
+    },
+    {
+        "env": "PULSE_INGEST_BUFFER",
+        "default": "5_000",
+        "config": "pulse.ingest.buffer",
+        "file": "config/pulse.php:32"
+    },
+    {
+        "env": "PULSE_INGEST_KEEP",
+        "default": "'7 days'",
+        "config": "pulse.ingest.trim.keep",
+        "file": "config/pulse.php:36"
+    },
+    {
+        "env": "PULSE_REDIS_CONNECTION",
+        "default": null,
+        "config": "pulse.ingest.redis.connection",
+        "file": "config/pulse.php:40"
+    },
+    {
+        "env": "PULSE_CACHE_DRIVER",
+        "default": "'array'",
+        "config": "pulse.cache",
+        "file": "config/pulse.php:45"
+    },
+    {
+        "env": "PULSE_CACHE_INTERACTIONS_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:57"
+    },
+    {
+        "env": "PULSE_CACHE_INTERACTIONS_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:58"
+    },
+    {
+        "env": "PULSE_EXCEPTIONS_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:68"
+    },
+    {
+        "env": "PULSE_EXCEPTIONS_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:69"
+    },
+    {
+        "env": "PULSE_EXCEPTIONS_LOCATION",
+        "default": "true",
+        "config": "pulse.recorders.location",
+        "file": "config/pulse.php:70"
+    },
+    {
+        "env": "PULSE_QUEUES_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:76"
+    },
+    {
+        "env": "PULSE_QUEUES_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:77"
+    },
+    {
+        "env": "PULSE_SERVER_NAME",
+        "default": "gethostname()",
+        "config": "pulse.recorders.server_name",
+        "file": "config/pulse.php:83"
+    },
+    {
+        "env": "PULSE_SERVER_DIRECTORIES",
+        "default": "'/'",
+        "config": "pulse.recorders",
+        "file": "config/pulse.php:84"
+    },
+    {
+        "env": "PULSE_SLOW_JOBS_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:88"
+    },
+    {
+        "env": "PULSE_SLOW_JOBS_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:89"
+    },
+    {
+        "env": "PULSE_SLOW_JOBS_THRESHOLD",
+        "default": "1000",
+        "config": "pulse.recorders.threshold",
+        "file": "config/pulse.php:90"
+    },
+    {
+        "env": "PULSE_SLOW_OUTGOING_REQUESTS_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:96"
+    },
+    {
+        "env": "PULSE_SLOW_OUTGOING_REQUESTS_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:97"
+    },
+    {
+        "env": "PULSE_SLOW_OUTGOING_REQUESTS_THRESHOLD",
+        "default": "1000",
+        "config": "pulse.recorders.threshold",
+        "file": "config/pulse.php:98"
+    },
+    {
+        "env": "PULSE_SLOW_QUERIES_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:106"
+    },
+    {
+        "env": "PULSE_SLOW_QUERIES_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:107"
+    },
+    {
+        "env": "PULSE_SLOW_QUERIES_THRESHOLD",
+        "default": "1000",
+        "config": "pulse.recorders.threshold",
+        "file": "config/pulse.php:108"
+    },
+    {
+        "env": "PULSE_SLOW_QUERIES_LOCATION",
+        "default": "true",
+        "config": "pulse.recorders.location",
+        "file": "config/pulse.php:109"
+    },
+    {
+        "env": "PULSE_SLOW_QUERIES_MAX_QUERY_LENGTH",
+        "default": null,
+        "config": "pulse.recorders.max_query_length",
+        "file": "config/pulse.php:110"
+    },
+    {
+        "env": "PULSE_SLOW_REQUESTS_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:118"
+    },
+    {
+        "env": "PULSE_SLOW_REQUESTS_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:119"
+    },
+    {
+        "env": "PULSE_SLOW_REQUESTS_THRESHOLD",
+        "default": "1000",
+        "config": "pulse.recorders.threshold",
+        "file": "config/pulse.php:120"
+    },
+    {
+        "env": "PULSE_PATH",
+        "default": "'pulse'",
+        "config": "pulse.recorders.ignore",
+        "file": "config/pulse.php:122"
+    },
+    {
+        "env": "PULSE_USER_JOBS_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:128"
+    },
+    {
+        "env": "PULSE_USER_JOBS_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:129"
+    },
+    {
+        "env": "PULSE_USER_REQUESTS_ENABLED",
+        "default": "true",
+        "config": "pulse.recorders.enabled",
+        "file": "config/pulse.php:135"
+    },
+    {
+        "env": "PULSE_USER_REQUESTS_SAMPLE_RATE",
+        "default": "1",
+        "config": "pulse.recorders.sample_rate",
+        "file": "config/pulse.php:136"
+    },
+    {
+        "env": "PULSE_PATH",
+        "default": "'pulse'",
+        "config": "pulse.recorders.ignore",
+        "file": "config/pulse.php:138"
+    },
+    {
+        "env": "QUEUE_CONNECTION",
+        "default": "'database'",
+        "config": "queue.default",
+        "file": "config/queue.php:5"
+    },
+    {
+        "env": "DB_QUEUE_CONNECTION",
+        "default": null,
+        "config": "queue.connections.database.connection",
+        "file": "config/queue.php:15"
+    },
+    {
+        "env": "DB_QUEUE_TABLE",
+        "default": "'jobs'",
+        "config": "queue.connections.database.table",
+        "file": "config/queue.php:16"
+    },
+    {
+        "env": "DB_QUEUE",
+        "default": "'default'",
+        "config": "queue.connections.database.queue",
+        "file": "config/queue.php:17"
+    },
+    {
+        "env": "DB_QUEUE_RETRY_AFTER",
+        "default": "90",
+        "config": "queue.connections.database.retry_after",
+        "file": "config/queue.php:18"
+    },
+    {
+        "env": "BEANSTALKD_QUEUE_HOST",
+        "default": "'localhost'",
+        "config": "queue.connections.beanstalkd.host",
+        "file": "config/queue.php:24"
+    },
+    {
+        "env": "BEANSTALKD_QUEUE",
+        "default": "'default'",
+        "config": "queue.connections.beanstalkd.queue",
+        "file": "config/queue.php:25"
+    },
+    {
+        "env": "BEANSTALKD_QUEUE_RETRY_AFTER",
+        "default": "90",
+        "config": "queue.connections.beanstalkd.retry_after",
+        "file": "config/queue.php:26"
+    },
+    {
+        "env": "AWS_ACCESS_KEY_ID",
+        "default": null,
+        "config": "queue.connections.sqs.key",
+        "file": "config/queue.php:33"
+    },
+    {
+        "env": "AWS_SECRET_ACCESS_KEY",
+        "default": null,
+        "config": "queue.connections.sqs.secret",
+        "file": "config/queue.php:34"
+    },
+    {
+        "env": "SQS_PREFIX",
+        "default": "'https://sqs.us-east-1.amazonaws.com/your-account-id'",
+        "config": "queue.connections.sqs.prefix",
+        "file": "config/queue.php:35"
+    },
+    {
+        "env": "SQS_QUEUE",
+        "default": "'default'",
+        "config": "queue.connections.sqs.queue",
+        "file": "config/queue.php:36"
+    },
+    {
+        "env": "SQS_SUFFIX",
+        "default": null,
+        "config": "queue.connections.sqs.suffix",
+        "file": "config/queue.php:37"
+    },
+    {
+        "env": "AWS_DEFAULT_REGION",
+        "default": "'us-east-1'",
+        "config": "queue.connections.sqs.region",
+        "file": "config/queue.php:38"
+    },
+    {
+        "env": "REDIS_QUEUE_CONNECTION",
+        "default": "'default'",
+        "config": "queue.connections.redis.connection",
+        "file": "config/queue.php:44"
+    },
+    {
+        "env": "REDIS_QUEUE",
+        "default": "'default'",
+        "config": "queue.connections.redis.queue",
+        "file": "config/queue.php:45"
+    },
+    {
+        "env": "REDIS_QUEUE_RETRY_AFTER",
+        "default": "90",
+        "config": "queue.connections.redis.retry_after",
+        "file": "config/queue.php:46"
+    },
+    {
+        "env": "DB_CONNECTION",
+        "default": "'sqlite'",
+        "config": "queue.batching.database",
+        "file": "config/queue.php:70"
+    },
+    {
+        "env": "QUEUE_FAILED_DRIVER",
+        "default": "'database-uuids'",
+        "config": "queue.failed.driver",
+        "file": "config/queue.php:75"
+    },
+    {
+        "env": "DB_CONNECTION",
+        "default": "'sqlite'",
+        "config": "queue.failed.database",
+        "file": "config/queue.php:76"
+    },
+    {
+        "env": "CVE_WATCH",
+        "default": "true",
+        "config": "security.cves.enabled",
+        "file": "config/security.php:13"
+    },
+    {
+        "env": "CVE_EMAIL_EVERY_HOURS",
+        "default": "20",
+        "config": "security.cves.email_every_hours",
+        "file": "config/security.php:17"
+    },
+    {
+        "env": "CVE_RESCAN_HOURS",
+        "default": "12",
+        "config": "security.cves.rescan_hours",
+        "file": "config/security.php:21"
+    },
+    {
+        "env": "SENTRY_LARAVEL_DSN",
+        "default": "env('SENTRY_DSN')",
+        "config": "sentry.dsn",
+        "file": "config/sentry.php:7"
+    },
+    {
+        "env": "SENTRY_DSN",
+        "default": null,
+        "config": "sentry",
+        "file": "config/sentry.php:7"
+    },
+    {
+        "env": "SENTRY_RELEASE",
+        "default": null,
+        "config": "sentry.release",
+        "file": "config/sentry.php:9"
+    },
+    {
+        "env": "SENTRY_ENVIRONMENT",
+        "default": null,
+        "config": "sentry.environment",
+        "file": "config/sentry.php:11"
+    },
+    {
+        "env": "SENTRY_ORG_ID",
+        "default": null,
+        "config": "sentry.org_id",
+        "file": "config/sentry.php:13"
+    },
+    {
+        "env": "SENTRY_ORG_ID",
+        "default": null,
+        "config": "sentry.org_id",
+        "file": "config/sentry.php:13"
+    },
+    {
+        "env": "SENTRY_SAMPLE_RATE",
+        "default": null,
+        "config": "sentry.sample_rate",
+        "file": "config/sentry.php:15"
+    },
+    {
+        "env": "SENTRY_SAMPLE_RATE",
+        "default": null,
+        "config": "sentry.sample_rate",
+        "file": "config/sentry.php:15"
+    },
+    {
+        "env": "SENTRY_TRACES_SAMPLE_RATE",
+        "default": null,
+        "config": "sentry.traces_sample_rate",
+        "file": "config/sentry.php:17"
+    },
+    {
+        "env": "SENTRY_TRACES_SAMPLE_RATE",
+        "default": null,
+        "config": "sentry.traces_sample_rate",
+        "file": "config/sentry.php:17"
+    },
+    {
+        "env": "SENTRY_PROFILES_SAMPLE_RATE",
+        "default": null,
+        "config": "sentry.profiles_sample_rate",
+        "file": "config/sentry.php:19"
+    },
+    {
+        "env": "SENTRY_PROFILES_SAMPLE_RATE",
+        "default": null,
+        "config": "sentry.profiles_sample_rate",
+        "file": "config/sentry.php:19"
+    },
+    {
+        "env": "SENTRY_STRICT_TRACE_CONTINUATION",
+        "default": "false",
+        "config": "sentry.strict_trace_continuation",
+        "file": "config/sentry.php:21"
+    },
+    {
+        "env": "SENTRY_ENABLE_LOGS",
+        "default": "false",
+        "config": "sentry.enable_logs",
+        "file": "config/sentry.php:23"
+    },
+    {
+        "env": "SENTRY_ENABLE_METRICS",
+        "default": "true",
+        "config": "sentry.enable_metrics",
+        "file": "config/sentry.php:25"
+    },
+    {
+        "env": "SENTRY_LOG_FLUSH_THRESHOLD",
+        "default": null,
+        "config": "sentry.log_flush_threshold",
+        "file": "config/sentry.php:27"
+    },
+    {
+        "env": "SENTRY_LOG_FLUSH_THRESHOLD",
+        "default": null,
+        "config": "sentry.log_flush_threshold",
+        "file": "config/sentry.php:27"
+    },
+    {
+        "env": "SENTRY_LOG_LEVEL",
+        "default": "env('SENTRY_LOGS_LEVEL', env('LOG_LEVEL', 'debug'))",
+        "config": "sentry.logs_channel_level",
+        "file": "config/sentry.php:29"
+    },
+    {
+        "env": "SENTRY_LOGS_LEVEL",
+        "default": "env('LOG_LEVEL', 'debug')",
+        "config": "sentry",
+        "file": "config/sentry.php:29"
+    },
+    {
+        "env": "LOG_LEVEL",
+        "default": "'debug'",
+        "config": "sentry",
+        "file": "config/sentry.php:29"
+    },
+    {
+        "env": "SENTRY_SEND_DEFAULT_PII",
+        "default": "false",
+        "config": "sentry.send_default_pii",
+        "file": "config/sentry.php:31"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_LOGS_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.logs",
+        "file": "config/sentry.php:45"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_CACHE_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.cache",
+        "file": "config/sentry.php:47"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_LIVEWIRE_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.livewire",
+        "file": "config/sentry.php:49"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_SQL_QUERIES_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.sql_queries",
+        "file": "config/sentry.php:51"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_SQL_BINDINGS_ENABLED",
+        "default": "false",
+        "config": "sentry.breadcrumbs.sql_bindings",
+        "file": "config/sentry.php:53"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_QUEUE_INFO_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.queue_info",
+        "file": "config/sentry.php:55"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_COMMAND_JOBS_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.command_info",
+        "file": "config/sentry.php:57"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_HTTP_CLIENT_REQUESTS_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.http_client_requests",
+        "file": "config/sentry.php:59"
+    },
+    {
+        "env": "SENTRY_BREADCRUMBS_NOTIFICATIONS_ENABLED",
+        "default": "true",
+        "config": "sentry.breadcrumbs.notifications",
+        "file": "config/sentry.php:61"
+    },
+    {
+        "env": "SENTRY_AI_CONTENT",
+        "default": "true",
+        "config": "sentry.tracing.gen_ai_content",
+        "file": "config/sentry.php:65"
+    },
+    {
+        "env": "SENTRY_TRACE_QUEUE_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.queue_job_transactions",
+        "file": "config/sentry.php:67"
+    },
+    {
+        "env": "SENTRY_TRACE_QUEUE_JOBS_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.queue_jobs",
+        "file": "config/sentry.php:69"
+    },
+    {
+        "env": "SENTRY_TRACE_SQL_QUERIES_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.sql_queries",
+        "file": "config/sentry.php:71"
+    },
+    {
+        "env": "SENTRY_TRACE_SQL_BINDINGS_ENABLED",
+        "default": "false",
+        "config": "sentry.tracing.sql_bindings",
+        "file": "config/sentry.php:73"
+    },
+    {
+        "env": "SENTRY_TRACE_SQL_ORIGIN_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.sql_origin",
+        "file": "config/sentry.php:75"
+    },
+    {
+        "env": "SENTRY_TRACE_SQL_ORIGIN_THRESHOLD_MS",
+        "default": "100",
+        "config": "sentry.tracing.sql_origin_threshold_ms",
+        "file": "config/sentry.php:77"
+    },
+    {
+        "env": "SENTRY_TRACE_VIEWS_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.views",
+        "file": "config/sentry.php:79"
+    },
+    {
+        "env": "SENTRY_TRACE_LIVEWIRE_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.livewire",
+        "file": "config/sentry.php:81"
+    },
+    {
+        "env": "SENTRY_TRACE_HTTP_CLIENT_REQUESTS_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.http_client_requests",
+        "file": "config/sentry.php:83"
+    },
+    {
+        "env": "SENTRY_TRACE_HTTP_CLIENT_REQUESTS_ORIGIN_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.http_client_requests_origin",
+        "file": "config/sentry.php:85"
+    },
+    {
+        "env": "SENTRY_TRACE_HTTP_CLIENT_REQUESTS_ORIGIN_THRESHOLD_MS",
+        "default": "250",
+        "config": "sentry.tracing.http_client_requests_origin_threshold_ms",
+        "file": "config/sentry.php:87"
+    },
+    {
+        "env": "SENTRY_TRACE_CACHE_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.cache",
+        "file": "config/sentry.php:89"
+    },
+    {
+        "env": "SENTRY_TRACE_REDIS_COMMANDS",
+        "default": "false",
+        "config": "sentry.tracing.redis_commands",
+        "file": "config/sentry.php:91"
+    },
+    {
+        "env": "SENTRY_TRACE_REDIS_ORIGIN_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.redis_origin",
+        "file": "config/sentry.php:93"
+    },
+    {
+        "env": "SENTRY_TRACE_NOTIFICATIONS_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.notifications",
+        "file": "config/sentry.php:95"
+    },
+    {
+        "env": "SENTRY_TRACE_MISSING_ROUTES_ENABLED",
+        "default": "false",
+        "config": "sentry.tracing.missing_routes",
+        "file": "config/sentry.php:97"
+    },
+    {
+        "env": "SENTRY_TRACE_CONTINUE_AFTER_RESPONSE",
+        "default": "true",
+        "config": "sentry.tracing.continue_after_response",
+        "file": "config/sentry.php:99"
+    },
+    {
+        "env": "SENTRY_TRACE_GEN_AI_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.gen_ai",
+        "file": "config/sentry.php:101"
+    },
+    {
+        "env": "SENTRY_TRACE_GEN_AI_INVOKE_AGENT_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.gen_ai_invoke_agent",
+        "file": "config/sentry.php:103"
+    },
+    {
+        "env": "SENTRY_TRACE_GEN_AI_CHAT_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.gen_ai_chat",
+        "file": "config/sentry.php:105"
+    },
+    {
+        "env": "SENTRY_TRACE_GEN_AI_EXECUTE_TOOL_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.gen_ai_execute_tool",
+        "file": "config/sentry.php:107"
+    },
+    {
+        "env": "SENTRY_TRACE_GEN_AI_EMBEDDINGS_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.gen_ai_embeddings",
+        "file": "config/sentry.php:109"
+    },
+    {
+        "env": "SENTRY_TRACE_GEN_AI_EVALUATE_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.gen_ai_evaluate",
+        "file": "config/sentry.php:111"
+    },
+    {
+        "env": "SENTRY_TRACE_DEFAULT_INTEGRATIONS_ENABLED",
+        "default": "true",
+        "config": "sentry.tracing.default_integrations",
+        "file": "config/sentry.php:113"
+    },
+    {
+        "env": "SERVEROS_STATUS_PAGE",
+        "default": null,
+        "config": "serveros.status_page",
+        "file": "config/serveros.php:4"
+    },
+    {
+        "env": "SERVEROS_EGRESS_IP",
+        "default": null,
+        "config": "serveros.egress_ip",
+        "file": "config/serveros.php:6"
+    },
+    {
+        "env": "SERVEROS_OPEN_SOURCE",
+        "default": "true",
+        "config": "serveros.open_source",
+        "file": "config/serveros.php:9"
+    },
+    {
+        "env": "SERVEROS_EDITION",
+        "default": "'self-hosted'",
+        "config": "serveros.edition",
+        "file": "config/serveros.php:11"
+    },
+    {
+        "env": "DASHBOARD_DOMAIN",
+        "default": null,
+        "config": "serveros.dashboard_domain",
+        "file": "config/serveros.php:15"
+    },
+    {
+        "env": "SERVEROS_SIGN_UPS",
+        "default": "'closed'",
+        "config": "serveros.sign_ups",
+        "file": "config/serveros.php:17"
+    },
+    {
+        "env": "SERVEROS_AGENTS",
+        "default": "false",
+        "config": "serveros.agents",
+        "file": "config/serveros.php:21"
+    },
+    {
+        "env": "SERVEROS_TUNNEL",
+        "default": null,
+        "config": "serveros.tunnel",
+        "file": "config/serveros.php:26"
+    },
+    {
+        "env": "SERVEROS_TUNNEL_READY_URL",
+        "default": "'http://cloudflared:20241/ready'",
+        "config": "serveros.tunnel_ready_url",
+        "file": "config/serveros.php:29"
+    },
+    {
+        "env": "SERVEROS_COMPANY",
+        "default": null,
+        "config": "serveros.brand.company",
+        "file": "config/serveros.php:32"
+    },
+    {
+        "env": "SERVEROS_COMPANY_ADDRESS",
+        "default": null,
+        "config": "serveros.brand.address",
+        "file": "config/serveros.php:33"
+    },
+    {
+        "env": "SERVEROS_WEBSITE_NAME",
+        "default": null,
+        "config": "serveros.brand.website",
+        "file": "config/serveros.php:34"
+    },
+    {
+        "env": "SERVEROS_TERMS_URL",
+        "default": null,
+        "config": "serveros.brand.terms_url",
+        "file": "config/serveros.php:35"
+    },
+    {
+        "env": "SERVEROS_PRIVACY_URL",
+        "default": null,
+        "config": "serveros.brand.privacy_url",
+        "file": "config/serveros.php:36"
+    },
+    {
+        "env": "SERVEROS_SOURCE_URL",
+        "default": "'https://github.com/serveroshq/panel'",
+        "config": "serveros.brand.source_url",
+        "file": "config/serveros.php:37"
+    },
+    {
+        "env": "SERVEROS_DISCORD_URL",
+        "default": "'https://discord.gg/serveros'",
+        "config": "serveros.brand.discord_url",
+        "file": "config/serveros.php:38"
+    },
+    {
+        "env": "SERVEROS_AGENT_EMAIL",
+        "default": null,
+        "config": "serveros.brand.agent_email",
+        "file": "config/serveros.php:39"
+    },
+    {
+        "env": "SERVEROS_DOCKER",
+        "default": "false",
+        "config": "serveros.install.docker",
+        "file": "config/serveros.php:43"
+    },
+    {
+        "env": "SERVEROS_INSTALL_PATH",
+        "default": null,
+        "config": "serveros.install.path",
+        "file": "config/serveros.php:44"
+    },
+    {
+        "env": "SERVEROS_UPDATE_FEED_URL",
+        "default": "'https://api.github.com/repos/serveroshq/panel/releases/latest'",
+        "config": "serveros.updates.feed_url",
+        "file": "config/serveros.php:49"
+    },
+    {
+        "env": "SERVEROS_SUPPORT_ASK",
+        "default": "true",
+        "config": "serveros.support_ask.enabled",
+        "file": "config/serveros.php:55"
+    },
+    {
+        "env": "SERVEROS_DONATE_URL",
+        "default": "'https://serveros.com/donate'",
+        "config": "serveros.support_ask.donate_url",
+        "file": "config/serveros.php:56"
+    },
+    {
+        "env": "SERVEROS_LICENSE_URL",
+        "default": "'https://serveros.com/pricing'",
+        "config": "serveros.support_ask.license_url",
+        "file": "config/serveros.php:57"
+    },
+    {
+        "env": "SERVEROS_TELEMETRY",
+        "default": "true",
+        "config": "serveros.telemetry.enabled",
+        "file": "config/serveros.php:61"
+    },
+    {
+        "env": "SERVEROS_TELEMETRY_URL",
+        "default": "'https://serveros.com/api/installs/ping'",
+        "config": "serveros.telemetry.url",
+        "file": "config/serveros.php:62"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_MACHINES",
+        "default": null,
+        "config": "serveros.self_hosted.machines",
+        "file": "config/serveros.php:66"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_MCP_CALLS",
+        "default": null,
+        "config": "serveros.self_hosted.mcp_calls",
+        "file": "config/serveros.php:67"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_LOG_RETENTION_DAYS",
+        "default": "30",
+        "config": "serveros.self_hosted.log_retention_days",
+        "file": "config/serveros.php:68"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_LOG_LINES_PER_DAY",
+        "default": "5_000_000",
+        "config": "serveros.self_hosted.log_lines_per_day",
+        "file": "config/serveros.php:69"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_ACTIVITY_RETENTION_DAYS",
+        "default": "365",
+        "config": "serveros.self_hosted.activity_retention_days",
+        "file": "config/serveros.php:70"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_MONITORS",
+        "default": "1_000",
+        "config": "serveros.self_hosted.monitors",
+        "file": "config/serveros.php:71"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_MIN_MONITOR_INTERVAL",
+        "default": "30",
+        "config": "serveros.self_hosted.min_monitor_interval",
+        "file": "config/serveros.php:72"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_STATUS_SUBSCRIBERS",
+        "default": "100_000",
+        "config": "serveros.self_hosted.status_subscribers",
+        "file": "config/serveros.php:73"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_API_REQUESTS_PER_MINUTE",
+        "default": "1_000",
+        "config": "serveros.self_hosted.api_requests_per_minute",
+        "file": "config/serveros.php:74"
+    },
+    {
+        "env": "SERVEROS_SELF_HOSTED_APP_COPIES",
+        "default": null,
+        "config": "serveros.self_hosted.app_copies",
+        "file": "config/serveros.php:75"
+    },
+    {
+        "env": "SERVEROS_WORKFLOW_OUTSIDE_EMAILS_PER_DAY",
+        "default": "200",
+        "config": "serveros.workflow_outside_emails_per_day",
+        "file": "config/serveros.php:78"
+    },
+    {
+        "env": "SERVEROS_ADMIN_EMAILS",
+        "default": "''",
+        "config": "serveros.legacy_admin_emails",
+        "file": "config/serveros.php:80"
+    },
+    {
+        "env": "POSTMARK_API_KEY",
+        "default": null,
+        "config": "services.postmark.key",
+        "file": "config/services.php:6"
+    },
+    {
+        "env": "RESEND_API_KEY",
+        "default": null,
+        "config": "services.resend.key",
+        "file": "config/services.php:10"
+    },
+    {
+        "env": "RESEND_WEBHOOK_SECRET",
+        "default": null,
+        "config": "services.resend.webhook_secret",
+        "file": "config/services.php:12"
+    },
+    {
+        "env": "DISCORD_CHANGELOG_WEBHOOK",
+        "default": null,
+        "config": "services.discord.changelog_webhook",
+        "file": "config/services.php:16"
+    },
+    {
+        "env": "DISCORD_SECURITY_WEBHOOK",
+        "default": null,
+        "config": "services.discord.security_webhook",
+        "file": "config/services.php:18"
+    },
+    {
+        "env": "DISCORD_APPLICATION_ID",
+        "default": null,
+        "config": "services.discord.application_id",
+        "file": "config/services.php:20"
+    },
+    {
+        "env": "DISCORD_PUBLIC_KEY",
+        "default": null,
+        "config": "services.discord.public_key",
+        "file": "config/services.php:21"
+    },
+    {
+        "env": "DISCORD_BOT_TOKEN",
+        "default": null,
+        "config": "services.discord.bot_token",
+        "file": "config/services.php:22"
+    },
+    {
+        "env": "DISCORD_CLIENT_SECRET",
+        "default": null,
+        "config": "services.discord.client_secret",
+        "file": "config/services.php:23"
+    },
+    {
+        "env": "TELEGRAM_WEBHOOKS",
+        "default": "true",
+        "config": "services.telegram.webhooks",
+        "file": "config/services.php:28"
+    },
+    {
+        "env": "NVD_API_KEY",
+        "default": null,
+        "config": "services.nvd.key",
+        "file": "config/services.php:34"
+    },
+    {
+        "env": "GROQ_API_KEY",
+        "default": null,
+        "config": "services.groq.key",
+        "file": "config/services.php:38"
+    },
+    {
+        "env": "GROQ_MODEL",
+        "default": null,
+        "config": "services.groq.model",
+        "file": "config/services.php:39"
+    },
+    {
+        "env": "GROQ_VISION_MODEL",
+        "default": null,
+        "config": "services.groq.vision_model",
+        "file": "config/services.php:41"
+    },
+    {
+        "env": "AGENT_QUEUE",
+        "default": null,
+        "config": "services.groq.agent_queue",
+        "file": "config/services.php:42"
+    },
+    {
+        "env": "GROQ_TRANSLATE_KEY",
+        "default": null,
+        "config": "services.groq.translate_key",
+        "file": "config/services.php:44"
+    },
+    {
+        "env": "GROQ_API_KEY",
+        "default": null,
+        "config": "services.groq.translate_key",
+        "file": "config/services.php:44"
+    },
+    {
+        "env": "GROQ_TRANSLATE_MODEL",
+        "default": null,
+        "config": "services.groq.translate_model",
+        "file": "config/services.php:45"
+    },
+    {
+        "env": "OPENROUTER_REFERER",
+        "default": null,
+        "config": "services.openrouter.referer",
+        "file": "config/services.php:51"
+    },
+    {
+        "env": "OPENROUTER_TITLE",
+        "default": null,
+        "config": "services.openrouter.title",
+        "file": "config/services.php:52"
+    },
+    {
+        "env": "AWS_ACCESS_KEY_ID",
+        "default": null,
+        "config": "services.ses.key",
+        "file": "config/services.php:56"
+    },
+    {
+        "env": "AWS_SECRET_ACCESS_KEY",
+        "default": null,
+        "config": "services.ses.secret",
+        "file": "config/services.php:57"
+    },
+    {
+        "env": "AWS_DEFAULT_REGION",
+        "default": "'us-east-1'",
+        "config": "services.ses.region",
+        "file": "config/services.php:58"
+    },
+    {
+        "env": "SLACK_BOT_USER_OAUTH_TOKEN",
+        "default": null,
+        "config": "services.slack.notifications.bot_user_oauth_token",
+        "file": "config/services.php:63"
+    },
+    {
+        "env": "SLACK_BOT_USER_DEFAULT_CHANNEL",
+        "default": null,
+        "config": "services.slack.notifications.channel",
+        "file": "config/services.php:64"
+    },
+    {
+        "env": "SLACK_CLIENT_ID",
+        "default": null,
+        "config": "services.slack_app.client_id",
+        "file": "config/services.php:70"
+    },
+    {
+        "env": "SLACK_CLIENT_SECRET",
+        "default": null,
+        "config": "services.slack_app.client_secret",
+        "file": "config/services.php:71"
+    },
+    {
+        "env": "SLACK_SIGNING_SECRET",
+        "default": null,
+        "config": "services.slack_app.signing_secret",
+        "file": "config/services.php:72"
+    },
+    {
+        "env": "GITHUB_TOKEN",
+        "default": null,
+        "config": "services.github.token",
+        "file": "config/services.php:76"
+    },
+    {
+        "env": "GITHUB_CLIENT_ID",
+        "default": null,
+        "config": "services.github.client_id",
+        "file": "config/services.php:77"
+    },
+    {
+        "env": "GITHUB_CLIENT_SECRET",
+        "default": null,
+        "config": "services.github.client_secret",
+        "file": "config/services.php:78"
+    },
+    {
+        "env": "TURNSTILE_SITE_KEY",
+        "default": null,
+        "config": "services.turnstile.site_key",
+        "file": "config/services.php:83"
+    },
+    {
+        "env": "TURNSTILE_SECRET_KEY",
+        "default": null,
+        "config": "services.turnstile.secret_key",
+        "file": "config/services.php:84"
+    },
+    {
+        "env": "CLOUDFLARE_API_TOKEN",
+        "default": null,
+        "config": "services.cloudflare.token",
+        "file": "config/services.php:88"
+    },
+    {
+        "env": "CLOUDFLARE_ZONE_ID",
+        "default": null,
+        "config": "services.cloudflare.zone_id",
+        "file": "config/services.php:89"
+    },
+    {
+        "env": "CLOUDFLARE_CNAME_TARGET",
+        "default": "'customers.'.env('APP_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST))",
+        "config": "services.cloudflare.cname_target",
+        "file": "config/services.php:90"
+    },
+    {
+        "env": "APP_DOMAIN",
+        "default": "parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)",
+        "config": "services.cloudflare",
+        "file": "config/services.php:90"
+    },
+    {
+        "env": "APP_URL",
+        "default": "'http://localhost'",
+        "config": "services.cloudflare",
+        "file": "config/services.php:90"
+    },
+    {
+        "env": "GITHUB_APP_ID",
+        "default": null,
+        "config": "services.github_app.id",
+        "file": "config/services.php:94"
+    },
+    {
+        "env": "GITHUB_APP_SLUG",
+        "default": null,
+        "config": "services.github_app.slug",
+        "file": "config/services.php:95"
+    },
+    {
+        "env": "GITHUB_APP_CLIENT_ID",
+        "default": null,
+        "config": "services.github_app.client_id",
+        "file": "config/services.php:96"
+    },
+    {
+        "env": "GITHUB_CLIENT_ID",
+        "default": null,
+        "config": "services.github_app.client_id",
+        "file": "config/services.php:96"
+    },
+    {
+        "env": "GITHUB_APP_CLIENT_SECRET",
+        "default": null,
+        "config": "services.github_app.client_secret",
+        "file": "config/services.php:97"
+    },
+    {
+        "env": "GITHUB_CLIENT_SECRET",
+        "default": null,
+        "config": "services.github_app.client_secret",
+        "file": "config/services.php:97"
+    },
+    {
+        "env": "GITHUB_APP_PRIVATE_KEY",
+        "default": null,
+        "config": "services.github_app.private_key",
+        "file": "config/services.php:98"
+    },
+    {
+        "env": "GITHUB_APP_WEBHOOK_SECRET",
+        "default": null,
+        "config": "services.github_app.webhook_secret",
+        "file": "config/services.php:100"
+    },
+    {
+        "env": "GOOGLE_CLIENT_ID",
+        "default": null,
+        "config": "services.google.client_id",
+        "file": "config/services.php:104"
+    },
+    {
+        "env": "GOOGLE_CLIENT_SECRET",
+        "default": null,
+        "config": "services.google.client_secret",
+        "file": "config/services.php:105"
+    },
+    {
+        "env": "GOOGLE_IDENTITY_BUTTON",
+        "default": "false",
+        "config": "services.google.identity_button",
+        "file": "config/services.php:107"
+    },
+    {
+        "env": "NTFY_SERVER",
+        "default": "'https://ntfy.sh'",
+        "config": "services.ntfy.server",
+        "file": "config/services.php:111"
+    },
+    {
+        "env": "NTFY_TOPIC",
+        "default": null,
+        "config": "services.ntfy.topic",
+        "file": "config/services.php:112"
+    },
+    {
+        "env": "NTFY_TOKEN",
+        "default": null,
+        "config": "services.ntfy.token",
+        "file": "config/services.php:113"
+    },
+    {
+        "env": "SELINE_TOKEN",
+        "default": null,
+        "config": "services.seline.token",
+        "file": "config/services.php:117"
+    },
+    {
+        "env": "TAILSCALE_IMAGE",
+        "default": "'tailscale/tailscale:stable'",
+        "config": "services.tailscale.image",
+        "file": "config/services.php:122"
+    },
+    {
+        "env": "TAILSCALE_KEY_MINUTES",
+        "default": "15",
+        "config": "services.tailscale.key_minutes",
+        "file": "config/services.php:123"
+    },
+    {
+        "env": "BACKBLAZE_PRICE_PER_TB_MONTH",
+        "default": "6.95",
+        "config": "services.backblaze.price_per_tb_month",
+        "file": "config/services.php:128"
+    },
+    {
+        "env": "R2_PRICE_PER_GB_MONTH",
+        "default": "0.015",
+        "config": "services.r2.price_per_gb_month",
+        "file": "config/services.php:132"
+    },
+    {
+        "env": "SESSION_DRIVER",
+        "default": "'database'",
+        "config": "session.driver",
+        "file": "config/session.php:7"
+    },
+    {
+        "env": "SESSION_LIFETIME",
+        "default": "120",
+        "config": "session.lifetime",
+        "file": "config/session.php:9"
+    },
+    {
+        "env": "SESSION_EXPIRE_ON_CLOSE",
+        "default": "false",
+        "config": "session.expire_on_close",
+        "file": "config/session.php:11"
+    },
+    {
+        "env": "SESSION_ENCRYPT",
+        "default": "false",
+        "config": "session.encrypt",
+        "file": "config/session.php:13"
+    },
+    {
+        "env": "SESSION_CONNECTION",
+        "default": null,
+        "config": "session.connection",
+        "file": "config/session.php:17"
+    },
+    {
+        "env": "SESSION_TABLE",
+        "default": "'sessions'",
+        "config": "session.table",
+        "file": "config/session.php:19"
+    },
+    {
+        "env": "SESSION_STORE",
+        "default": null,
+        "config": "session.store",
+        "file": "config/session.php:21"
+    },
+    {
+        "env": "SESSION_COOKIE",
+        "default": "Str::slug((string) env('APP_NAME', 'laravel')).'-session'",
+        "config": "session.cookie",
+        "file": "config/session.php:25"
+    },
+    {
+        "env": "APP_NAME",
+        "default": "'laravel'",
+        "config": "session",
+        "file": "config/session.php:27"
+    },
+    {
+        "env": "SESSION_PATH",
+        "default": "'/'",
+        "config": "session.path",
+        "file": "config/session.php:30"
+    },
+    {
+        "env": "SESSION_DOMAIN",
+        "default": null,
+        "config": "session.domain",
+        "file": "config/session.php:32"
+    },
+    {
+        "env": "SESSION_SECURE_COOKIE",
+        "default": null,
+        "config": "session.secure",
+        "file": "config/session.php:34"
+    },
+    {
+        "env": "SESSION_HTTP_ONLY",
+        "default": "true",
+        "config": "session.http_only",
+        "file": "config/session.php:36"
+    },
+    {
+        "env": "SESSION_SAME_SITE",
+        "default": "'lax'",
+        "config": "session.same_site",
+        "file": "config/session.php:38"
+    },
+    {
+        "env": "SESSION_PARTITIONED_COOKIE",
+        "default": "false",
+        "config": "session.partitioned",
+        "file": "config/session.php:40"
+    }
+]

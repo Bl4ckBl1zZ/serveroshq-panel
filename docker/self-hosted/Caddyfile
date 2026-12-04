@@ -1,4 +1,5 @@
-# The self-hosted panel's web server: FrankenPHP (Caddy with PHP built in).
+# The self-hosted panel's web server: Caddy, in front of the panel (Next.js on
+# 127.0.0.1:$NEXT_PORT, started next to it by entrypoint.sh).
 #
 # The panel answers on SERVEROS_DOMAIN, with each workspace at a path on it
 # (panel.example.com/acme), so DNS needs SERVEROS_DOMAIN pointing here.
@@ -20,16 +21,13 @@
 	on_demand_tls {
 		ask http://127.0.0.1:8081/api/internal/tls-check
 	}
-
-	frankenphp {
-		{$FRANKENPHP_CONFIG}
-	}
 }
 
+# Caddy sets X-Forwarded-For to the address it saw (it ignores one a visitor
+# sends), and X-Forwarded-Proto, which the panel reads.
 (panel) {
-	root * /app/public
-	encode zstd br gzip
-	php_server
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{$NEXT_PORT:3000}
 }
 
 https:// {

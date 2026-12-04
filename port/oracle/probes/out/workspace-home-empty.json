@@ -1,0 +1,44 @@
+{
+    "component": "workspace/Home",
+    "props": {
+        "overview": {
+            "machines": 0,
+            "online": 0,
+            "offline": [],
+            "connecting": 0,
+            "services": 0,
+            "running": 0,
+            "serviceProblems": 0,
+            "monitors": 0,
+            "monitorsDown": 0,
+            "uptime": null,
+            "averageCpu": null,
+            "reporting": 0
+        },
+        "issues": [],
+        "busiest": [],
+        "security": {
+            "package": null,
+            "severity": null,
+            "cves": 0,
+            "exploited": 0,
+            "machines": [],
+            "affected": 0,
+            "critical": 0,
+            "high": 0,
+            "updates": 0,
+            "checkedAt": null
+        },
+        "backups": {
+            "machines": 0,
+            "covered": 0,
+            "failed": 0,
+            "schedule": null,
+            "lastRunAt": null,
+            "sources": [],
+            "destinations": []
+        },
+        "panelUpdate": null,
+        "supportAsk": null
+    }
+}

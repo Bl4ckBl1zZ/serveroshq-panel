@@ -1,0 +1,361 @@
+{
+    "component": "workspace/Agents",
+    "props": {
+        "errors": {},
+        "name": "ServerOS",
+        "celebrate": false,
+        "appUrl": "https://serveros.test",
+        "dashboardUrl": "https://cloud.serveros.test",
+        "siteOrigin": "https://cloud.serveros.test",
+        "openSource": true,
+        "statusUrl": null,
+        "brand": {
+            "company": null,
+            "terms": null,
+            "privacy": null,
+            "source": "https://github.com/serveroshq/panel"
+        },
+        "docsUrl": "https://docs.serveros.com",
+        "feedbackUrl": null,
+        "auth": {
+            "user": {
+                "id": 1,
+                "name": "Olive Owner",
+                "email": "olive@acme.dev",
+                "email_verified_at": "2026-12-03T10:00:00.000000Z",
+                "created_at": "2026-12-03T10:00:00.000000Z",
+                "updated_at": "2026-12-03T10:00:00.000000Z",
+                "two_factor_confirmed_at": "2026-12-03T10:00:00.000000Z",
+                "mcp_terms_accepted_at": null,
+                "is_admin": false,
+                "suspended_at": null,
+                "suspended_reason": null,
+                "early_access_at": null,
+                "locale": null,
+                "password_set_at": "2026-12-03T10:00:00.000000Z",
+                "signup_source": null,
+                "trial_used_at": null,
+                "nav_layout": null,
+                "integrations_promo_seen_at": null,
+                "avatar": null
+            }
+        },
+        "workspaces": [
+            {
+                "id": 1,
+                "name": "Acme",
+                "slug": "acme",
+                "host": "cloud.serveros.test",
+                "url": "https://cloud.serveros.test/acme",
+                "switchUrl": "https://cloud.serveros.test/acme/switch",
+                "logoUrl": null,
+                "pinnedAt": null
+            }
+        ],
+        "extensions": {
+            "nav": [],
+            "settings": []
+        },
+        "upgrade": null,
+        "workspaceBase": "/acme",
+        "workspaceAccess": {
+            "role": "owner",
+            "permissions": [
+                "manage-billing",
+                "manage-settings",
+                "manage-members",
+                "manage-machines"
+            ]
+        },
+        "viewingAs": null,
+        "workspaceTheme": {
+            "css": null,
+            "draft": false,
+            "published": false,
+            "off": false,
+            "settingsUrl": "https://cloud.serveros.test/acme/settings/theme"
+        },
+        "setupGuide": {
+            "percent": 66,
+            "groups": [
+                {
+                    "key": "connect",
+                    "title": "Connect your servers",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "machine",
+                            "title": "Connect a machine",
+                            "body": "Bring a VPS from any provider. What’s already running stays put.",
+                            "href": "https://cloud.serveros.test/acme/machines",
+                            "done": true
+                        },
+                        {
+                            "key": "service",
+                            "title": "Adopt or deploy a service",
+                            "body": "Pick up the apps already on it, or ship a new one.",
+                            "href": "https://cloud.serveros.test/acme/services",
+                            "done": true
+                        }
+                    ]
+                },
+                {
+                    "key": "safe",
+                    "title": "Keep it running",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "monitor",
+                            "title": "Add a monitor",
+                            "body": "Hear about it when a site or port stops answering.",
+                            "href": "https://cloud.serveros.test/acme/monitors",
+                            "done": false
+                        },
+                        {
+                            "key": "backups",
+                            "title": "Back up a machine",
+                            "body": "So a bad deploy is one click to undo.",
+                            "href": "https://cloud.serveros.test/acme/backups",
+                            "done": true
+                        }
+                    ]
+                },
+                {
+                    "key": "team",
+                    "title": "Bring your team",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "members",
+                            "title": "Invite a teammate",
+                            "body": "Share the workspace, with a role each.",
+                            "href": "https://cloud.serveros.test/acme/settings/members",
+                            "done": false
+                        },
+                        {
+                            "key": "security",
+                            "title": "Turn on two-factor",
+                            "body": "Or add a passkey and sign in with it.",
+                            "href": "https://cloud.serveros.test/acme/settings/security",
+                            "done": true
+                        }
+                    ]
+                }
+            ]
+        },
+        "setupStepsLeft": 2,
+        "locale": "en",
+        "locales": {
+            "en": "English",
+            "es": "Español",
+            "de": "Deutsch",
+            "hi": "हिन्दी",
+            "zh-CN": "简体中文"
+        },
+        "githubApp": false,
+        "githubAppSetup": false,
+        "agentsPreview": true,
+        "panelVersion": "dev",
+        "sidebarOpen": true,
+        "staff": {
+            "admin": false,
+            "sales": false
+        },
+        "workspace": {
+            "id": 1,
+            "name": "Acme",
+            "slug": "acme",
+            "host": "cloud.serveros.test",
+            "url": "https://cloud.serveros.test/acme",
+            "logoUrl": null,
+            "billing": {
+                "plan": "pro",
+                "planLabel": "Pro",
+                "interval": "monthly",
+                "subscriptionStatus": null,
+                "graceUntil": null,
+                "hasBillingPortal": false,
+                "onTrial": false,
+                "trialEndsAt": null,
+                "trialDaysLeft": null,
+                "machineCount": 1,
+                "machineLimit": 10,
+                "canAddMachine": true,
+                "contract": null
+            }
+        },
+        "tasks": [
+            {
+                "id": 1,
+                "title": "Fix the coupon total at checkout.",
+                "agent": "claude",
+                "agentName": "Claude Code",
+                "model": null,
+                "repo": null,
+                "branch": "main",
+                "pullRequest": false,
+                "context": null,
+                "machine": {
+                    "id": 1,
+                    "name": "web-1"
+                },
+                "user": "Olive Owner",
+                "createdAt": "2026-12-03T10:00:00+00:00",
+                "updatedAt": "2026-12-03T10:00:00+00:00",
+                "status": "running",
+                "agents": [
+                    {
+                        "run": 1,
+                        "state": "running",
+                        "phase": null,
+                        "message": "Claude Code is working in coding-agent-agent-1 on web-1, for up to 20 min",
+                        "pr": null,
+                        "prState": null,
+                        "startedAt": "2026-12-03T10:00:00+00:00",
+                        "seconds": 0
+                    },
+                    {
+                        "run": 2,
+                        "state": "running",
+                        "phase": null,
+                        "message": "Claude Code is working in coding-agent-agent-1 on web-1, for up to 20 min",
+                        "pr": null,
+                        "prState": null,
+                        "startedAt": "2026-12-03T10:00:00+00:00",
+                        "seconds": 0
+                    }
+                ],
+                "waiting": 0
+            }
+        ],
+        "boxes": [
+            {
+                "id": 1,
+                "name": "web-1",
+                "online": true,
+                "slots": 2,
+                "running": 2,
+                "containers": [
+                    {
+                        "key": "docker:agent1",
+                        "name": "coding-agent-agent-1",
+                        "agent": true
+                    },
+                    {
+                        "key": "docker:aaa",
+                        "name": "shop",
+                        "agent": false
+                    }
+                ]
+            }
+        ],
+        "aiKeys": {
+            "providers": [
+                {
+                    "provider": "anthropic",
+                    "label": "Anthropic",
+                    "defaultModel": "claude-sonnet-5-5",
+                    "connected": false,
+                    "hint": null,
+                    "model": null,
+                    "baseUrl": null,
+                    "by": null,
+                    "connectedAt": null,
+                    "accountId": null,
+                    "fallbacks": []
+                },
+                {
+                    "provider": "openai",
+                    "label": "OpenAI",
+                    "defaultModel": "gpt-5",
+                    "connected": false,
+                    "hint": null,
+                    "model": null,
+                    "baseUrl": null,
+                    "by": null,
+                    "connectedAt": null,
+                    "accountId": null,
+                    "fallbacks": []
+                },
+                {
+                    "provider": "custom",
+                    "label": "OpenAI-compatible",
+                    "defaultModel": "",
+                    "connected": false,
+                    "hint": null,
+                    "model": null,
+                    "baseUrl": null,
+                    "by": null,
+                    "connectedAt": null,
+                    "accountId": null,
+                    "fallbacks": []
+                },
+                {
+                    "provider": "openrouter",
+                    "label": "OpenRouter",
+                    "defaultModel": "openrouter/auto",
+                    "connected": false,
+                    "hint": null,
+                    "model": null,
+                    "baseUrl": null,
+                    "by": null,
+                    "connectedAt": null,
+                    "accountId": null,
+                    "fallbacks": []
+                },
+                {
+                    "provider": "ollama",
+                    "label": "Ollama",
+                    "defaultModel": "",
+                    "connected": false,
+                    "hint": null,
+                    "model": null,
+                    "baseUrl": null,
+                    "by": null,
+                    "connectedAt": null,
+                    "accountId": null,
+                    "fallbacks": []
+                }
+            ],
+            "agentUses": "ServerOS",
+            "canManage": true
+        },
+        "hosting": null,
+        "context": null,
+        "planAllows": true,
+        "twoFactor": true
+    },
+    "url": "/acme/agents",
+    "version": "332030102bc24e060e7678f5bd43d9ba",
+    "sharedProps": [
+        "errors",
+        "name",
+        "celebrate",
+        "appUrl",
+        "dashboardUrl",
+        "siteOrigin",
+        "openSource",
+        "statusUrl",
+        "brand",
+        "docsUrl",
+        "feedbackUrl",
+        "auth",
+        "workspaces",
+        "extensions",
+        "upgrade",
+        "workspaceBase",
+        "workspaceAccess",
+        "viewingAs",
+        "workspaceTheme",
+        "setupGuide",
+        "setupStepsLeft",
+        "locale",
+        "locales",
+        "githubApp",
+        "githubAppSetup",
+        "agentsPreview",
+        "panelVersion",
+        "sidebarOpen",
+        "staff"
+    ]
+}

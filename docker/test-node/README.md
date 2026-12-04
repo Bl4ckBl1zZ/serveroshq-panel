@@ -23,21 +23,22 @@ it, and the daemon pins that same certificate when it enrols
 ## What you need
 
 - macOS with [Herd](https://herd.laravel.com) and [Docker Desktop](https://www.docker.com/products/docker-desktop/).
-- The panel running locally at `https://serveros.test` (see
-  [CONTRIBUTING.md](../../.github/CONTRIBUTING.md)), secured: `herd secure serveros`.
+- The panel running locally (`npm run dev`, see
+  [CONTRIBUTING.md](../../.github/CONTRIBUTING.md)) and served by Herd at
+  `https://serveros.test`: `herd proxy serveros http://127.0.0.1:3000 --secure`.
 
 This is for macOS with Herd only. On Linux, use [docker/dev](../dev/README.md).
 
-## The short way: Artisan
+## The short way: the panel's console
 
 Two local-only commands wrap the scripts below:
 
 ```bash
-php artisan dev:daemon   # build.sh (skipped if already built; --rebuild forces it), setup.sh, start-gateway.sh
-php artisan dev:node     # a fresh serveros-test-node, like up.sh
+npm run artisan -- dev:daemon   # build.sh (skipped if already built; --rebuild forces it), setup.sh, start-gateway.sh
+npm run artisan -- dev:node     # a fresh serveros-test-node, like up.sh
 ```
 
-Then connect it as in [Connect it](#connect-it), using `php artisan dev:node
+Then connect it as in [Connect it](#connect-it), using `npm run artisan -- dev:node
 shell` for the shell. The other actions:
 
 - `dev:node up <name>` starts another node, `serveros-<name>`. Only the first

@@ -1,0 +1,206 @@
+/**
+ * App\Support\Projects\ProjectLinks (app/Support/Projects/ProjectLinks.php): an app connected
+ * to a project's database, cache, storage or websockets. Connecting deploys the app again with
+ * the settings the resource's template gives (over Docker's bridge on one machine, over the
+ * project network across two); disconnecting takes them out again.
+ */
+import { app } from '@/server/laravel/container';
+import { report } from '@/server/log';
+import type { DaemonJob } from '@/server/models/DaemonJob';
+import { DeploySource } from '@/server/models/DeploySource';
+import type { Machine } from '@/server/models/Machine';
+import type { Project } from '@/server/models/Project';
+import { ProjectLink } from '@/server/models/ProjectLink';
+import type { ProjectMachine } from '@/server/models/ProjectMachine';
+import { ProjectNode } from '@/server/models/ProjectNode';
+import type { User } from '@/server/models/User';
+import { Deploys } from '@/server/mcp/tools/Deploy/Deploys';
+import { DaemonFacts } from '@/server/support/DaemonFacts';
+import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { looseEquals, mbSubstr } from '@/server/support/Integrations/php';
+import { Connections } from './Connections';
+import { Placement } from './Placement';
+
+const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** (array) of a decoded JSON value. */
+function asMap(value: unknown): Record<string, unknown> {
+    return isRecord(value) || Array.isArray(value) ? { ...(value as Record<string, unknown>) } : {};
+}
+
+export function jobSpec(job: DaemonJob | null | undefined): Record<string, unknown> | null {
+    if (job === null || job === undefined) return null;
+    const command = isRecord(job.command) ? job.command : {};
+    return isRecord(command.job) ? command.job : null;
+}
+
+export class ProjectLinks {
+    static readonly KEY = 'App\\Support\\Projects\\ProjectLinks';
+
+    constructor(
+        private readonly queueOverride: DaemonJobQueue | null = null,
+        private readonly connectionsOverride: Connections | null = null,
+    ) {}
+
+    static make(): ProjectLinks {
+        return app.make<ProjectLinks>(ProjectLinks.KEY, () => new ProjectLinks());
+    }
+
+    private get queue(): DaemonJobQueue {
+        return this.queueOverride ?? DaemonJobQueue.make();
+    }
+
+    private get connections(): Connections {
+        return this.connectionsOverride ?? Connections.make();
+    }
+
+    async connect(link: ProjectLink, user: User): Promise<void> {
+        const appNode = await link.related<ProjectNode>('app');
+        const resource = await link.related<ProjectNode>('resource');
+        const project = await link.related<Project>('project');
+        const appMachine = await appNode.related<Machine>('machine');
+        const resourceMachine = await resource.related<Machine>('machine');
+        if (appMachine.workspace_id !== project.workspace_id || resourceMachine.workspace_id !== project.workspace_id) {
+            await link.forceFill({ state: 'failed', error: 'One of its machines moved to another workspace.' }).save();
+
+            return;
+        }
+
+        if ((await this.lastDeploy(appNode)) === null) {
+            await link.forceFill({ state: 'pending', error: null }).save();
+
+            return;
+        }
+
+        const resourceDeploy = await this.lastDeploy(resource);
+        const template = resource.template ?? (resourceDeploy !== null ? this.connections.templateOf(resourceDeploy) : null);
+        if (resourceDeploy === null || template === null) {
+            await link.forceFill({ state: 'pending', error: null }).save();
+
+            return;
+        }
+
+        const host = await this.host(project, appNode, resource, template);
+        if (host === null) {
+            await link.forceFill({ state: 'pending', error: null }).save();
+
+            return;
+        }
+
+        const set = this.connections.env(template, asMap(jobSpec(resourceDeploy)), host);
+        await this.write(link, appNode, set, [], user, Object.keys(set));
+    }
+
+    async disconnect(link: ProjectLink, user: User): Promise<void> {
+        const names = Array.isArray(link.env) ? link.env.map(String) : isRecord(link.env) ? Object.values(link.env).map(String) : [];
+        if (link.state === 'applied' && names.length > 0) {
+            try {
+                await this.write(link, await link.related<ProjectNode>('app'), {}, names, user, []);
+            } catch (e) {
+                if (!(e instanceof RuntimeException)) throw e;
+                report(e);
+            }
+        }
+    }
+
+    async retry(project: Project, user: User): Promise<void> {
+        for (const link of await project.links().where('state', '!=', 'applied').get()) {
+            await this.connect(link as ProjectLink, user);
+        }
+    }
+
+    async deployFinished(job: DaemonJob): Promise<void> {
+        const user = job.kind === 'deploy' && job.state === 'succeeded' && typeof job.service === 'string' ? await job.related<User | null>('user') : null;
+        if (user === null) return;
+
+        const nodes = await ProjectNode.query().where('machine_id', job.machine_id).where('name', job.service).get();
+        for (const node of nodes) {
+            const column = node.isApp() ? 'app_node_id' : 'resource_node_id';
+            for (const link of await ProjectLink.query().where(column, node.id).where('state', '!=', 'applied').get()) {
+                await this.connect(link, user);
+            }
+        }
+    }
+
+    async port(resource: ProjectNode): Promise<number | null> {
+        const spec = jobSpec(await Placement.latestDeploy(await resource.related<Machine>('machine'), resource.name));
+        const env = isRecord(spec?.env) ? spec.env : {};
+        const port = spec?.port ?? env.PORT ?? null;
+
+        return isNumeric(port) ? Math.trunc(Number(port)) : null;
+    }
+
+    private async lastDeploy(node: ProjectNode): Promise<DaemonJob | null> {
+        return Deploys.lastDeploy(await node.related<Machine>('machine'), node.name);
+    }
+
+    private async host(project: Project, appNode: ProjectNode, resource: ProjectNode, template: string): Promise<string | null> {
+        if (appNode.machine_id === resource.machine_id && (Connections.TEMPLATES[template]?.bridge ?? false)) {
+            const machine = await resource.related<Machine>('machine');
+            return DaemonFacts.dockerBridge((machine.facts ?? {}) as never);
+        }
+
+        const provider = (await project.members().where('machine_id', resource.machine_id).first()) as ProjectMachine | null;
+        if (provider === null || provider.state !== 'up') return null;
+        const { ProjectNetwork } = await import('./ProjectNetwork');
+        if (!(await ProjectNetwork.isUp(project, await appNode.related<Machine>('machine')))) return null;
+
+        return provider.setRelation('project', project).address();
+    }
+
+    private async write(link: ProjectLink, appNode: ProjectNode, set: Record<string, string>, remove: string[], user: User, remember: string[]): Promise<void> {
+        const machine = await appNode.related<Machine>('machine');
+        const project = await link.related<Project>('project');
+        if (machine.workspace_id !== project.workspace_id) return;
+
+        const last = await Placement.latestDeploy(machine, appNode.name);
+        if (last === null || !last.isRetryable()) {
+            await link.forceFill({ state: 'failed', error: `${appNode.name} has no deploy to change yet. Deploy it, then connect it again.` }).save();
+
+            return;
+        }
+
+        const spec = { ...(jobSpec(last) ?? {}) };
+        const repo = String(spec.repo ?? '');
+        if (Deploys.fromUpload(repo) && !((await DeploySource.fromRepoUrl(repo))?.usable() ?? false)) {
+            await link.forceFill({ state: 'failed', error: `The code uploaded for ${appNode.name}’s live version has been cleared. Upload it again, then connect it again.` }).save();
+
+            return;
+        }
+
+        const env = asMap(spec.env);
+        const next: Record<string, unknown> = { ...env, ...set };
+        for (const name of remove) delete next[name];
+        if (looseEquals(next, env)) {
+            await link.forceFill({ state: 'applied', error: null, env: remember.length > 0 ? remember : link.env }).save();
+
+            return;
+        }
+
+        const reason = await this.queue.unavailable(machine, 'deploy');
+        if (reason !== null) {
+            await link.forceFill({ state: 'pending', error: reason }).save();
+
+            return;
+        }
+
+        spec.env = next;
+        try {
+            await this.queue.deploy(machine, user, spec);
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+            await link.forceFill({ state: 'failed', error: mbSubstr(e.message, 0, 500) }).save();
+
+            return;
+        }
+        await link.forceFill({ state: 'applied', error: null, env: remember }).save();
+    }
+}
+
+/** PHP's is_numeric. */
+export function isNumeric(value: unknown): boolean {
+    if (typeof value === 'number') return Number.isFinite(value);
+    if (typeof value !== 'string') return false;
+    return /^\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*$/.test(value);
+}

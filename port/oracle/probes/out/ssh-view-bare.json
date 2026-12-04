@@ -1,0 +1,135 @@
+{
+    "canApprove": true,
+    "login": "serveros",
+    "logins": [
+        "serveros"
+    ],
+    "address": null,
+    "hostname": "web-1",
+    "port": null,
+    "ssh": null,
+    "signIns": null,
+    "people": [
+        {
+            "id": 2,
+            "state": "requested",
+            "name": "Jordan Lee",
+            "email": "jordan@northstudio.dev",
+            "avatar": null,
+            "external": true,
+            "role": null,
+            "mine": false,
+            "login": "serveros",
+            "keyType": "ED25519",
+            "fingerprint": "SHA256:VeLpNV/SxMNZHKMk84vTfBNuN52oogR9Bjc6lnyjnJ4",
+            "comment": "sam@laptop",
+            "note": "deploys",
+            "error": null,
+            "requestedAt": "2026-12-03T09:55:00+00:00",
+            "addedAt": null,
+            "expiresAt": "2027-01-02T10:00:00+00:00"
+        },
+        {
+            "id": 1,
+            "state": "active",
+            "name": "Maya Patel",
+            "email": "maya@acme.dev",
+            "avatar": null,
+            "external": false,
+            "role": "Member",
+            "mine": false,
+            "login": "serveros",
+            "keyType": "ED25519",
+            "fingerprint": "SHA256:/0yqGWgTMB6OHeRdsuaadhD9R0nY0bhZ6qo/LJkfJXU",
+            "comment": "maya@laptop",
+            "note": null,
+            "error": null,
+            "requestedAt": null,
+            "addedAt": "2026-12-03T09:00:00+00:00",
+            "expiresAt": null
+        }
+    ],
+    "history": [
+        {
+            "id": 4,
+            "kind": "request",
+            "reason": null,
+            "at": "2026-12-03T10:00:00+00:00",
+            "person": {
+                "name": "Gone Person",
+                "avatar": null,
+                "external": true
+            },
+            "login": null,
+            "by": "Olive Owner",
+            "fingerprint": null,
+            "error": "nope",
+            "count": 2
+        },
+        {
+            "id": 3,
+            "kind": "end",
+            "reason": "expired",
+            "at": "2026-12-03T10:00:00+00:00",
+            "person": {
+                "name": "Jordan Lee",
+                "avatar": null,
+                "external": true
+            },
+            "login": "serveros",
+            "by": null,
+            "fingerprint": null,
+            "error": null,
+            "count": null
+        },
+        {
+            "id": 2,
+            "kind": "give",
+            "reason": null,
+            "at": "2026-12-03T10:00:00+00:00",
+            "person": {
+                "name": "Maya Patel",
+                "avatar": null,
+                "external": false
+            },
+            "login": "serveros",
+            "by": "Olive Owner",
+            "fingerprint": "SHA256:/0yqGWgTMB6OHeRdsuaadhD9R0nY0bhZ6qo/LJkfJXU",
+            "error": null,
+            "count": null
+        }
+    ],
+    "lastChange": {
+        "at": "2026-12-03T10:00:00+00:00",
+        "by": "Olive Owner"
+    },
+    "members": [
+        {
+            "id": 3,
+            "name": "Ada Admin",
+            "email": "ada@acme.dev",
+            "avatar": null,
+            "role": "Admin"
+        },
+        {
+            "id": 2,
+            "name": "Maya Patel",
+            "email": "maya@acme.dev",
+            "avatar": null,
+            "role": "Member"
+        },
+        {
+            "id": 1,
+            "name": "Olive Owner",
+            "email": "olive@acme.dev",
+            "avatar": null,
+            "role": "Owner"
+        }
+    ],
+    "expiryDays": [
+        1,
+        7,
+        30,
+        90
+    ]
+}

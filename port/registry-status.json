@@ -1,0 +1,7352 @@
+{
+ "routes": [
+  {
+   "method": "GET|HEAD",
+   "uri": "admin/pulse",
+   "name": "pulse",
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}",
+   "name": "workspace.home",
+   "action": "App\\Http\\Controllers\\WorkspaceHomeController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/issues/dismiss",
+   "name": "workspace.issues.dismiss",
+   "action": "App\\Http\\Controllers\\WorkspaceHomeController@dismiss",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/switch",
+   "name": "workspace.switch",
+   "action": "App\\Http\\Controllers\\WorkspaceSwitchController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/panel-version",
+   "name": "workspace.panel-version",
+   "action": "App\\Http\\Controllers\\PanelVersionController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/onboarding/dismiss",
+   "name": "workspace.onboarding.dismiss",
+   "action": "App\\Http\\Controllers\\WorkspaceOnboardingController@dismiss",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/onboarding/dismiss",
+   "name": "workspace.onboarding.resume",
+   "action": "App\\Http\\Controllers\\WorkspaceOnboardingController@resume",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/welcome",
+   "name": "workspace.welcome.show",
+   "action": "App\\Http\\Controllers\\WorkspaceWelcomeController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/welcome/about",
+   "name": "workspace.welcome.about",
+   "action": "App\\Http\\Controllers\\WorkspaceWelcomeController@about",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/welcome/control",
+   "name": "workspace.welcome.control",
+   "action": "App\\Http\\Controllers\\WorkspaceWelcomeController@control",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/welcome/plan",
+   "name": "workspace.welcome.plan",
+   "action": "App\\Http\\Controllers\\WorkspaceWelcomeController@plan",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/welcome/card",
+   "name": "workspace.welcome.card",
+   "action": "App\\Http\\Controllers\\WorkspaceWelcomeController@card",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/welcome/finish",
+   "name": "workspace.welcome.finish",
+   "action": "App\\Http\\Controllers\\WorkspaceWelcomeController@finish",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/pins/{pinned:slug}",
+   "name": "workspace.pins.store",
+   "action": "App\\Http\\Controllers\\WorkspacePinController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/pins/{pinned:slug}",
+   "name": "workspace.pins.destroy",
+   "action": "App\\Http\\Controllers\\WorkspacePinController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/saved-views",
+   "name": "workspace.saved-views.store",
+   "action": "App\\Http\\Controllers\\SavedViewController@store",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/saved-views/{savedView}",
+   "name": "workspace.saved-views.update",
+   "action": "App\\Http\\Controllers\\SavedViewController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/saved-views/{savedView}/duplicate",
+   "name": "workspace.saved-views.duplicate",
+   "action": "App\\Http\\Controllers\\SavedViewController@duplicate",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/saved-views/{savedView}",
+   "name": "workspace.saved-views.destroy",
+   "action": "App\\Http\\Controllers\\SavedViewController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/setup",
+   "name": "workspace.setup",
+   "action": "App\\Http\\Controllers\\SetupGuideController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/code",
+   "name": "workspace.code.index",
+   "action": "App\\Http\\Controllers\\WorkspaceCodeController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/code/setup",
+   "name": "workspace.code.setup",
+   "action": "App\\Http\\Controllers\\WorkspaceCodeController@setup",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/code/changes",
+   "name": "workspace.code.changes",
+   "action": "App\\Http\\Controllers\\WorkspaceCodeController@changes",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/code/download",
+   "name": "workspace.code.download",
+   "action": "App\\Http\\Controllers\\WorkspaceCodeController@download",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/code/repository",
+   "name": "workspace.code.repository",
+   "action": "App\\Http\\Controllers\\WorkspaceCodeController@repository",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/code/pull-request",
+   "name": "workspace.code.pull-request",
+   "action": "App\\Http\\Controllers\\WorkspaceCodeController@pullRequest",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/help",
+   "name": "workspace.help",
+   "action": "App\\Http\\Controllers\\HelpController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines",
+   "name": "workspace.machines.index",
+   "action": "App\\Http\\Controllers\\MachineController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/tags",
+   "name": "workspace.tags.store",
+   "action": "App\\Http\\Controllers\\TagController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/tags/assign",
+   "name": "workspace.tags.assign",
+   "action": "App\\Http\\Controllers\\TagController@assign",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/tags/{tag}",
+   "name": "workspace.tags.update",
+   "action": "App\\Http\\Controllers\\TagController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/tags/{tag}/merge",
+   "name": "workspace.tags.merge",
+   "action": "App\\Http\\Controllers\\TagController@merge",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/tags/{tag}",
+   "name": "workspace.tags.destroy",
+   "action": "App\\Http\\Controllers\\TagController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/service-groups",
+   "name": "workspace.service-groups.store",
+   "action": "App\\Http\\Controllers\\ServiceGroupController@store",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}",
+   "name": "workspace.service-groups.update",
+   "action": "App\\Http\\Controllers\\ServiceGroupController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}",
+   "name": "workspace.service-groups.destroy",
+   "action": "App\\Http\\Controllers\\ServiceGroupController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}/icon",
+   "name": "workspace.service-groups.icon.update",
+   "action": "App\\Http\\Controllers\\ServiceGroupController@updateIcon",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}/icon",
+   "name": "workspace.service-groups.icon.destroy",
+   "action": "App\\Http\\Controllers\\ServiceGroupController@destroyIcon",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}",
+   "name": "workspace.machines.show",
+   "action": "App\\Http\\Controllers\\MachineController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/{tab}",
+   "name": null,
+   "action": "App\\Http\\Controllers\\MachineController@show",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}",
+   "name": "workspace.machines.destroy",
+   "action": "App\\Http\\Controllers\\MachineController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/readme",
+   "name": "workspace.machines.readme.write",
+   "action": "App\\Http\\Controllers\\MachineReadmeController@write",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/readme/github",
+   "name": "workspace.machines.readme.github",
+   "action": "App\\Http\\Controllers\\MachineReadmeController@commit",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/settings",
+   "name": "workspace.machines.settings",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/settings/{tab}",
+   "name": null,
+   "action": "App\\Http\\Controllers\\MachineSettingsController@show",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/machines/{machine}",
+   "name": "workspace.machines.update",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@update",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/status-page",
+   "name": "workspace.machines.status-page.update",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@updateStatusPage",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/status-page/{kind}",
+   "name": "workspace.machines.status-page.image.update",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@updateStatusImage",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/status-page/{kind}",
+   "name": "workspace.machines.status-page.image.destroy",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@destroyStatusImage",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/policy",
+   "name": "workspace.machines.policy.update",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@updatePolicy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/daemon-update",
+   "name": "workspace.machines.daemon-update",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@installUpdate",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/log-skip",
+   "name": "workspace.machines.log-skip.update",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@updateLogSkip",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/metadata",
+   "name": "workspace.machines.metadata.bulk",
+   "action": "App\\Http\\Controllers\\MachineMetadataController@bulk",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/collected-data",
+   "name": "workspace.machines.collected-data.bulk",
+   "action": "App\\Http\\Controllers\\MachineDataController@bulk",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/collected-data",
+   "name": "workspace.machines.collected-data.clear",
+   "action": "App\\Http\\Controllers\\MachineDataController@clear",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/collected-data/skipped-services",
+   "name": "workspace.machines.collected-data.skipped",
+   "action": "App\\Http\\Controllers\\MachineDataController@clearSkipped",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/icon",
+   "name": "workspace.machines.icon.update",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@updateIcon",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/icon",
+   "name": "workspace.machines.icon.destroy",
+   "action": "App\\Http\\Controllers\\MachineSettingsController@destroyIcon",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/backups",
+   "name": "workspace.backups.index",
+   "action": "App\\Http\\Controllers\\BackupController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/backups/{tab}",
+   "name": null,
+   "action": "App\\Http\\Controllers\\BackupController@index",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/backups",
+   "name": "workspace.machines.backups.update",
+   "action": "App\\Http\\Controllers\\BackupController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/backups/run",
+   "name": "workspace.machines.backups.run",
+   "action": "App\\Http\\Controllers\\BackupController@run",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/backups/{backup}/restore",
+   "name": "workspace.backups.restore",
+   "action": "App\\Http\\Controllers\\BackupController@restore",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/backup-destinations",
+   "name": "workspace.backup-destinations.store",
+   "action": "App\\Http\\Controllers\\BackupDestinationController@store",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/backup-destinations/{destination}",
+   "name": "workspace.backup-destinations.update",
+   "action": "App\\Http\\Controllers\\BackupDestinationController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/backup-destinations/{destination}/retry",
+   "name": "workspace.backup-destinations.retry",
+   "action": "App\\Http\\Controllers\\BackupDestinationController@retry",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/backup-destinations/{destination}",
+   "name": "workspace.backup-destinations.destroy",
+   "action": "App\\Http\\Controllers\\BackupDestinationController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/services",
+   "name": "workspace.services.index",
+   "action": "App\\Http\\Controllers\\ServiceController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/projects",
+   "name": "workspace.projects.index",
+   "action": "App\\Http\\Controllers\\ProjectController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/projects",
+   "name": "workspace.projects.store",
+   "action": "App\\Http\\Controllers\\ProjectController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/imports",
+   "name": "workspace.imports.store",
+   "action": "App\\Http\\Controllers\\ImportController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/imports/{import}",
+   "name": "workspace.imports.show",
+   "action": "App\\Http\\Controllers\\ImportController@show",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/imports/{import}",
+   "name": "workspace.imports.update",
+   "action": "App\\Http\\Controllers\\ImportController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/imports/{import}/read",
+   "name": "workspace.imports.read",
+   "action": "App\\Http\\Controllers\\ImportController@read",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/imports/{import}",
+   "name": "workspace.imports.destroy",
+   "action": "App\\Http\\Controllers\\ImportController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/projects/{project}",
+   "name": "workspace.projects.show",
+   "action": "App\\Http\\Controllers\\ProjectController@show",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/projects/{project}",
+   "name": "workspace.projects.update",
+   "action": "App\\Http\\Controllers\\ProjectController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/projects/{project}",
+   "name": "workspace.projects.destroy",
+   "action": "App\\Http\\Controllers\\ProjectController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/projects/{project}/nodes",
+   "name": "workspace.projects.nodes.store",
+   "action": "App\\Http\\Controllers\\ProjectController@addNode",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/projects/{project}/nodes/{node}",
+   "name": "workspace.projects.nodes.destroy",
+   "action": "App\\Http\\Controllers\\ProjectController@removeNode",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/projects/{project}/links",
+   "name": "workspace.projects.links.store",
+   "action": "App\\Http\\Controllers\\ProjectController@link",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/projects/{project}/links/{link}",
+   "name": "workspace.projects.links.destroy",
+   "action": "App\\Http\\Controllers\\ProjectController@unlink",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/projects/{project}/resources",
+   "name": "workspace.projects.resources.store",
+   "action": "App\\Http\\Controllers\\ProjectController@addResource",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/projects/{project}/environments",
+   "name": "workspace.projects.environments.store",
+   "action": "App\\Http\\Controllers\\ProjectController@storeEnvironment",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/projects/{project}/environments/{environment}",
+   "name": "workspace.projects.environments.update",
+   "action": "App\\Http\\Controllers\\ProjectController@updateEnvironment",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/projects/{project}/environments/{environment}",
+   "name": "workspace.projects.environments.destroy",
+   "action": "App\\Http\\Controllers\\ProjectController@destroyEnvironment",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/projects/{project}/environments/{environment}/refresh",
+   "name": "workspace.projects.environments.refresh",
+   "action": "App\\Http\\Controllers\\ProjectController@refreshEnvironment",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/projects/{project}/previews",
+   "name": "workspace.projects.previews",
+   "action": "App\\Http\\Controllers\\ProjectController@updatePreviews",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/projects/{project}/promote",
+   "name": "workspace.projects.promote",
+   "action": "App\\Http\\Controllers\\ProjectController@promote",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/projects/{project}/nodes/{node}/settings",
+   "name": "workspace.projects.nodes.settings",
+   "action": "App\\Http\\Controllers\\ProjectController@updateSettings",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/logs",
+   "name": "workspace.logs.index",
+   "action": "App\\Http\\Controllers\\LogController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/activity",
+   "name": "workspace.activity.index",
+   "action": "App\\Http\\Controllers\\ActivityController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/activity/export",
+   "name": "workspace.activity.export",
+   "action": "App\\Http\\Controllers\\ActivityController@export",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations",
+   "name": "workspace.integrations",
+   "action": "App\\Http\\Controllers\\IntegrationController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/discord/install",
+   "name": "workspace.integrations.discord.install",
+   "action": "App\\Http\\Controllers\\DiscordConnectionController@install",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/integrations/{integration}/discord",
+   "name": "workspace.integrations.discord.channels",
+   "action": "App\\Http\\Controllers\\DiscordConnectionController@channels",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/discord/test",
+   "name": "workspace.integrations.discord.test",
+   "action": "App\\Http\\Controllers\\DiscordConnectionController@test",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/oauth/{provider}",
+   "name": "workspace.integrations.oauth",
+   "action": "App\\Http\\Controllers\\IntegrationOAuthController@redirect",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/integrations/{integration}/channels",
+   "name": "workspace.integrations.channels.update",
+   "action": "App\\Http\\Controllers\\ChatChannelsController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/channels/test",
+   "name": "workspace.integrations.channels.test",
+   "action": "App\\Http\\Controllers\\ChatChannelsController@test",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/{integration}/slack/link/{token}",
+   "name": "workspace.integrations.slack.link",
+   "action": "App\\Http\\Controllers\\SlackLinkController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/slack/link/{token}",
+   "name": "workspace.integrations.slack.link.store",
+   "action": "App\\Http\\Controllers\\SlackLinkController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/connect/{provider}",
+   "name": "workspace.integrations.connect",
+   "action": "App\\Http\\Controllers\\IntegrationAccountController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/{integration}",
+   "name": "workspace.integrations.show",
+   "action": "App\\Http\\Controllers\\IntegrationAccountController@show",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/integrations/{integration}",
+   "name": "workspace.integrations.update",
+   "action": "App\\Http\\Controllers\\IntegrationAccountController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/integrations/{integration}",
+   "name": "workspace.integrations.destroy",
+   "action": "App\\Http\\Controllers\\IntegrationAccountController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/check",
+   "name": "workspace.integrations.check",
+   "action": "App\\Http\\Controllers\\IntegrationAccountController@check",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/docker-hub/registry",
+   "name": "workspace.integrations.docker-hub.registry",
+   "action": "App\\Http\\Controllers\\DockerHubController@useForPulls",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/{integration}/server-options",
+   "name": "workspace.integrations.servers.options",
+   "action": "App\\Http\\Controllers\\CloudServerController@options",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/integrations/{integration}/regions",
+   "name": "workspace.integrations.servers.regions",
+   "action": "App\\Http\\Controllers\\CloudServerController@regions",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/servers",
+   "name": "workspace.integrations.servers.store",
+   "action": "App\\Http\\Controllers\\CloudServerController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/{integration}/operations/{operation}",
+   "name": "workspace.integrations.operations.show",
+   "action": "App\\Http\\Controllers\\CloudServerController@operation",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/integrations/{integration}/routing",
+   "name": "workspace.integrations.routing.update",
+   "action": "App\\Http\\Controllers\\IntegrationRoutingController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/{integration}/options",
+   "name": "workspace.integrations.options",
+   "action": "App\\Http\\Controllers\\IntegrationRoutingController@options",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/test-event",
+   "name": "workspace.integrations.test",
+   "action": "App\\Http\\Controllers\\IntegrationRoutingController@test",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/events/{event}/retry",
+   "name": "workspace.integrations.events.retry",
+   "action": "App\\Http\\Controllers\\IntegrationRoutingController@retry",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/tailnet/machines",
+   "name": "workspace.integrations.tailnet.join",
+   "action": "App\\Http\\Controllers\\TailnetController@join",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/integrations/{integration}/tailnet",
+   "name": "workspace.integrations.tailnet.update",
+   "action": "App\\Http\\Controllers\\TailnetController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/integrations/{integration}/n8n/workflows",
+   "name": "workspace.integrations.n8n.workflows",
+   "action": "App\\Http\\Controllers\\N8nController@workflows",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/n8n/workflows/{workflow}/activate",
+   "name": "workspace.integrations.n8n.activate",
+   "action": "App\\Http\\Controllers\\N8nController@activate",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/n8n/starter",
+   "name": "workspace.integrations.n8n.starter",
+   "action": "App\\Http\\Controllers\\N8nController@starter",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/integrations/{integration}/grafana/push",
+   "name": "workspace.integrations.grafana.push",
+   "action": "App\\Http\\Controllers\\GrafanaController@push",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/integrations/{integration}/grafana/push",
+   "name": "workspace.integrations.grafana.push.destroy",
+   "action": "App\\Http\\Controllers\\GrafanaController@stopPush",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/grafana/dashboard",
+   "name": "workspace.integrations.grafana.dashboard",
+   "action": "App\\Http\\Controllers\\GrafanaController@dashboard",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/grafana/tokens",
+   "name": "workspace.integrations.grafana.tokens.store",
+   "action": "App\\Http\\Controllers\\GrafanaController@storeToken",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/integrations/{integration}/grafana/tokens/{token}",
+   "name": "workspace.integrations.grafana.tokens.destroy",
+   "action": "App\\Http\\Controllers\\GrafanaController@destroyToken",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/storage",
+   "name": "workspace.integrations.storage.store",
+   "action": "App\\Http\\Controllers\\BackupStorageController@store",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/integrations/{integration}/storage/{bucket}",
+   "name": "workspace.integrations.storage.update",
+   "action": "App\\Http\\Controllers\\BackupStorageController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/storage/{bucket}/retry",
+   "name": "workspace.integrations.storage.retry",
+   "action": "App\\Http\\Controllers\\BackupStorageController@retry",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/integrations/{integration}/storage/{bucket}/keys",
+   "name": "workspace.integrations.storage.keys",
+   "action": "App\\Http\\Controllers\\BackupStorageController@keys",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/server/reboot",
+   "name": "workspace.machines.server.reboot",
+   "action": "App\\Http\\Controllers\\MachineServerController@reboot",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/server/power-cycle",
+   "name": "workspace.machines.server.power-cycle",
+   "action": "App\\Http\\Controllers\\MachineServerController@powerCycle",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/server/types",
+   "name": "workspace.machines.server.types",
+   "action": "App\\Http\\Controllers\\MachineServerController@types",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/server/resize",
+   "name": "workspace.machines.server.resize",
+   "action": "App\\Http\\Controllers\\MachineServerController@resize",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/server/snapshots",
+   "name": "workspace.machines.server.snapshots",
+   "action": "App\\Http\\Controllers\\MachineServerController@snapshots",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/server/snapshots",
+   "name": "workspace.machines.server.snapshots.store",
+   "action": "App\\Http\\Controllers\\MachineServerController@snapshot",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/server/snapshots/{snapshot}",
+   "name": "workspace.machines.server.snapshots.destroy",
+   "action": "App\\Http\\Controllers\\MachineServerController@deleteSnapshot",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/server",
+   "name": "workspace.machines.server.destroy",
+   "action": "App\\Http\\Controllers\\MachineServerController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/search",
+   "name": "workspace.search",
+   "action": "App\\Http\\Controllers\\SearchController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/maintenance",
+   "name": "workspace.machines.maintenance.start",
+   "action": "App\\Http\\Controllers\\MaintenanceController@start",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/maintenance",
+   "name": "workspace.machines.maintenance.end",
+   "action": "App\\Http\\Controllers\\MaintenanceController@end",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/maintenance/scheduled",
+   "name": "workspace.machines.maintenance.schedule",
+   "action": "App\\Http\\Controllers\\MaintenanceController@schedule",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/maintenance/scheduled/{window}",
+   "name": "workspace.machines.maintenance.cancel",
+   "action": "App\\Http\\Controllers\\MaintenanceController@cancel",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/maintenance/quiet-time",
+   "name": "workspace.machines.maintenance.suggest",
+   "action": "App\\Http\\Controllers\\MaintenanceController@suggest",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/monitors/{monitor}/mute",
+   "name": "workspace.monitors.mute",
+   "action": "App\\Http\\Controllers\\MaintenanceController@mute",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/monitors/{monitor}/mute",
+   "name": "workspace.monitors.unmute",
+   "action": "App\\Http\\Controllers\\MaintenanceController@unmute",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/fixes",
+   "name": "workspace.fixes.index",
+   "action": "App\\Http\\Controllers\\FixController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/fixes",
+   "name": "workspace.fixes.store",
+   "action": "App\\Http\\Controllers\\FixController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/fixes/{fix}/approve",
+   "name": "workspace.fixes.approve",
+   "action": "App\\Http\\Controllers\\FixController@approve",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/fixes/{fix}/decline",
+   "name": "workspace.fixes.decline",
+   "action": "App\\Http\\Controllers\\FixController@decline",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/agents",
+   "name": "workspace.agents.index",
+   "action": "App\\Http\\Controllers\\AgentTaskController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/agents",
+   "name": "workspace.agents.store",
+   "action": "App\\Http\\Controllers\\AgentTaskController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/agents/machines/{machine}/templates",
+   "name": "workspace.agents.templates",
+   "action": "App\\Http\\Controllers\\AgentTaskController@templates",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/agents/{task}",
+   "name": "workspace.agents.show",
+   "action": "App\\Http\\Controllers\\AgentTaskController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/agents/{task}/runs",
+   "name": "workspace.agents.runs.store",
+   "action": "App\\Http\\Controllers\\AgentTaskController@more",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/agents/{task}/runs/{run}/changes",
+   "name": "workspace.agents.runs.changes",
+   "action": "App\\Http\\Controllers\\AgentTaskController@changes",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/agents/{task}/runs/{run}/merge",
+   "name": "workspace.agents.runs.merge",
+   "action": "App\\Http\\Controllers\\AgentTaskController@merge",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/agents/{task}/runs/{run}/deploy",
+   "name": "workspace.agents.runs.deploy",
+   "action": "App\\Http\\Controllers\\AgentTaskController@deploy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/agents/{task}/runs/{run}/preview",
+   "name": "workspace.agents.runs.preview",
+   "action": "App\\Http\\Controllers\\AgentTaskController@preview",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/agents/{task}/stop",
+   "name": "workspace.agents.stop",
+   "action": "App\\Http\\Controllers\\AgentTaskController@stop",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/agents/{task}",
+   "name": "workspace.agents.destroy",
+   "action": "App\\Http\\Controllers\\AgentTaskController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/workflows",
+   "name": "workspace.workflows.index",
+   "action": "App\\Http\\Controllers\\WorkflowController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/workflows",
+   "name": "workspace.workflows.store",
+   "action": "App\\Http\\Controllers\\WorkflowController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/workflows/{workflow}",
+   "name": "workspace.workflows.show",
+   "action": "App\\Http\\Controllers\\WorkflowController@show",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/workflows/{workflow}",
+   "name": "workspace.workflows.update",
+   "action": "App\\Http\\Controllers\\WorkflowController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/workflows/{workflow}",
+   "name": "workspace.workflows.destroy",
+   "action": "App\\Http\\Controllers\\WorkflowController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/workflows/{workflow}/run",
+   "name": "workspace.workflows.run",
+   "action": "App\\Http\\Controllers\\WorkflowController@run",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/workflows/{workflow}/runs/{run}/rollback/{node}",
+   "name": "workspace.workflows.rollback",
+   "action": "App\\Http\\Controllers\\WorkflowController@rollback",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/workflows/{workflow}/runs/{run}/cancel",
+   "name": "workspace.workflows.cancel",
+   "action": "App\\Http\\Controllers\\WorkflowController@cancel",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/workflows/{workflow}/webhook",
+   "name": "workspace.workflows.webhook",
+   "action": "App\\Http\\Controllers\\WorkflowController@rotateWebhook",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/monitors",
+   "name": "workspace.monitors.index",
+   "action": "App\\Http\\Controllers\\MonitorController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/monitors",
+   "name": "workspace.monitors.store",
+   "action": "App\\Http\\Controllers\\MonitorController@store",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/monitor-alerts",
+   "name": "workspace.monitors.alerts.update",
+   "action": "App\\Http\\Controllers\\MonitorController@updateAlerts",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/monitor-alerts/test",
+   "name": "workspace.monitors.alerts.test",
+   "action": "App\\Http\\Controllers\\MonitorController@testAlert",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/monitors/{monitor}",
+   "name": "workspace.monitors.show",
+   "action": "App\\Http\\Controllers\\MonitorController@show",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/monitors/{monitor}",
+   "name": "workspace.monitors.update",
+   "action": "App\\Http\\Controllers\\MonitorController@update",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/monitors/{monitor}/pause",
+   "name": "workspace.monitors.pause",
+   "action": "App\\Http\\Controllers\\MonitorController@pause",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/monitors/{monitor}/check",
+   "name": "workspace.monitors.check",
+   "action": "App\\Http\\Controllers\\MonitorController@check",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/monitors/{monitor}",
+   "name": "workspace.monitors.destroy",
+   "action": "App\\Http\\Controllers\\MonitorController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/logs/feed",
+   "name": "workspace.logs.feed",
+   "action": "App\\Http\\Controllers\\LogController@feed",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/logs/deletion",
+   "name": "workspace.logs.deletion",
+   "action": "App\\Http\\Controllers\\LogController@deletion",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/logs",
+   "name": "workspace.logs.destroy",
+   "action": "App\\Http\\Controllers\\LogController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/services/detect",
+   "name": "workspace.services.detect",
+   "action": "App\\Http\\Controllers\\ServiceDetectController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/github/repositories",
+   "name": "workspace.github.repositories",
+   "action": "App\\Http\\Controllers\\GitHubRepositoryController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/gitlab/repositories",
+   "name": "workspace.gitlab.repositories",
+   "action": "App\\Http\\Controllers\\GitLabRepositoryController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/gitlab/branches",
+   "name": "workspace.gitlab.branches",
+   "action": "App\\Http\\Controllers\\GitLabRepositoryController@branches",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/docker-hub/repositories",
+   "name": "workspace.docker-hub.repositories",
+   "action": "App\\Http\\Controllers\\DockerHubController@repositories",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/docker-hub/tags",
+   "name": "workspace.docker-hub.tags",
+   "action": "App\\Http\\Controllers\\DockerHubController@tags",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/github/repositories/{owner}/{repo}/branches",
+   "name": "workspace.github.branches",
+   "action": "App\\Http\\Controllers\\GitHubRepositoryController@branches",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/sources",
+   "name": "workspace.sources.start",
+   "action": "App\\Http\\Controllers\\DeploySourceController@start",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/sources/{token}/chunk",
+   "name": "workspace.sources.chunk",
+   "action": "App\\Http\\Controllers\\DeploySourceController@chunk",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/sources/{token}/finish",
+   "name": "workspace.sources.finish",
+   "action": "App\\Http\\Controllers\\DeploySourceController@finish",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/versions",
+   "name": "workspace.apps.versions.store",
+   "action": "App\\Http\\Controllers\\AppVersionController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/domain",
+   "name": "workspace.apps.domain",
+   "action": "App\\Http\\Controllers\\AppVersionController@domain",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/rollback",
+   "name": "workspace.apps.rollback",
+   "action": "App\\Http\\Controllers\\AppVersionController@rollback",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/settings",
+   "name": "workspace.apps.settings",
+   "action": "App\\Http\\Controllers\\AppVersionController@settings",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/docker-hub",
+   "name": "workspace.apps.docker-hub",
+   "action": "App\\Http\\Controllers\\DockerHubController@settings",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/docker-hub/update",
+   "name": "workspace.apps.docker-hub.update",
+   "action": "App\\Http\\Controllers\\DockerHubController@update",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/sentry",
+   "name": "workspace.apps.sentry",
+   "action": "App\\Http\\Controllers\\AppSentryController@update",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/site",
+   "name": "workspace.apps.site",
+   "action": "App\\Http\\Controllers\\AppSiteController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/traffic",
+   "name": "workspace.apps.traffic",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@report",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/traffic/sites",
+   "name": "workspace.machines.traffic.sites",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@sites",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/sites/{site}/traffic",
+   "name": "workspace.machines.sites.traffic",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@site",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/sites/{site}/timing/{job}",
+   "name": "workspace.machines.sites.timing.show",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@timingJob",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/sites/{site}/logging/{job}",
+   "name": "workspace.machines.sites.logging.show",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@loggingJob",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/traffic/files/{job}",
+   "name": "workspace.machines.traffic.files.show",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@fileJob",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/limits",
+   "name": "workspace.apps.limits",
+   "action": "App\\Http\\Controllers\\AppVersionController@limits",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/scaling",
+   "name": "workspace.apps.scaling.update",
+   "action": "App\\Http\\Controllers\\AppScalingController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/scaling",
+   "name": "workspace.apps.scaling.show",
+   "action": "App\\Http\\Controllers\\AppScalingController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/variables",
+   "name": "workspace.apps.variables",
+   "action": "App\\Http\\Controllers\\AppVersionController@variables",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/variables",
+   "name": "workspace.apps.variables.update",
+   "action": "App\\Http\\Controllers\\AppVersionController@updateVariables",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/build",
+   "name": "workspace.apps.build",
+   "action": "App\\Http\\Controllers\\AppDeployController@build",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/env",
+   "name": "workspace.apps.env",
+   "action": "App\\Http\\Controllers\\AppDeployController@env",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/redeploy",
+   "name": "workspace.apps.redeploy",
+   "action": "App\\Http\\Controllers\\AppDeployController@redeploy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/deploys",
+   "name": "workspace.apps.deploys",
+   "action": "App\\Http\\Controllers\\AppDeployController@history",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/jobs/{job}",
+   "name": "workspace.apps.job",
+   "action": "App\\Http\\Controllers\\AppDeployController@job",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/hook",
+   "name": "workspace.apps.hook.store",
+   "action": "App\\Http\\Controllers\\AppDeployController@storeHook",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/hook",
+   "name": "workspace.apps.hook.destroy",
+   "action": "App\\Http\\Controllers\\AppDeployController@destroyHook",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/schedules",
+   "name": "workspace.apps.schedules",
+   "action": "App\\Http\\Controllers\\AppDeployController@schedules",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/deploy",
+   "name": "workspace.machines.deploy",
+   "action": "App\\Http\\Controllers\\MachineDeployController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/deploy/taken",
+   "name": "workspace.machines.deploy.taken",
+   "action": "App\\Http\\Controllers\\MachineDeployController@taken",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/deploy/image",
+   "name": "workspace.machines.deploy.image",
+   "action": "App\\Http\\Controllers\\DockerHubController@deploy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/deploy/key",
+   "name": "workspace.machines.deploy.key",
+   "action": "App\\Http\\Controllers\\DeployKeyController@key",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/deploy/resolve",
+   "name": "workspace.machines.deploy.resolve",
+   "action": "App\\Http\\Controllers\\DeployKeyController@resolve",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/deploy/inspect",
+   "name": "workspace.machines.deploy.inspect",
+   "action": "App\\Http\\Controllers\\DeployKeyController@inspect",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/deploy/jobs/{job}",
+   "name": "workspace.machines.deploy.job",
+   "action": "App\\Http\\Controllers\\DeployKeyController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/domain-check",
+   "name": "workspace.machines.domain-check",
+   "action": "App\\Http\\Controllers\\DomainCheckController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/domain-dns",
+   "name": "workspace.machines.domain-dns",
+   "action": "App\\Http\\Controllers\\CloudflareDomainController@point",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/dns",
+   "name": "workspace.apps.dns",
+   "action": "App\\Http\\Controllers\\CloudflareDomainController@proxied",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/purge",
+   "name": "workspace.apps.purge",
+   "action": "App\\Http\\Controllers\\CloudflareDomainController@purge",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/apps/{service}/purge",
+   "name": "workspace.apps.purge.setting",
+   "action": "App\\Http\\Controllers\\CloudflareDomainController@purgeSetting",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/console/unlock",
+   "name": "workspace.console.unlock",
+   "action": "App\\Http\\Controllers\\ConsoleLockController@unlock",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/console/lock",
+   "name": "workspace.console.lock",
+   "action": "App\\Http\\Controllers\\ConsoleLockController@lock",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/files",
+   "name": "workspace.machines.files.store",
+   "action": "App\\Http\\Controllers\\MachineFileController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/files/{job}",
+   "name": "workspace.machines.files.show",
+   "action": "App\\Http\\Controllers\\MachineFileController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/assistant",
+   "name": "workspace.assistant",
+   "action": "App\\Http\\Controllers\\AssistantController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/assistant/decide",
+   "name": "workspace.assistant.decide",
+   "action": "App\\Http\\Controllers\\AssistantController@decide",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/assistant/models",
+   "name": "workspace.assistant.models",
+   "action": "App\\Http\\Controllers\\AssistantController@models",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/hidden-services",
+   "name": "workspace.machines.services.hide",
+   "action": "App\\Http\\Controllers\\MachineServiceController@hide",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/logs",
+   "name": "workspace.machines.services.logs",
+   "action": "App\\Http\\Controllers\\MachineServiceController@muteLogs",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}",
+   "name": "workspace.machines.services.show",
+   "action": "App\\Http\\Controllers\\MachineServiceController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/{tab}",
+   "name": null,
+   "action": "App\\Http\\Controllers\\MachineServiceController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/database",
+   "name": "workspace.machines.services.database",
+   "action": "App\\Http\\Controllers\\MachineServiceController@database",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/database/{job}",
+   "name": "workspace.machines.services.database.result",
+   "action": "App\\Http\\Controllers\\MachineServiceController@databaseResult",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/icon",
+   "name": "workspace.machines.services.icon.update",
+   "action": "App\\Http\\Controllers\\MachineServiceController@updateIcon",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/icon",
+   "name": "workspace.machines.services.icon.destroy",
+   "action": "App\\Http\\Controllers\\MachineServiceController@destroyIcon",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/label",
+   "name": "workspace.machines.services.rename",
+   "action": "App\\Http\\Controllers\\MachineServiceController@rename",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/actions",
+   "name": "workspace.machines.services.action",
+   "action": "App\\Http\\Controllers\\MachineServiceController@action",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/clone",
+   "name": "workspace.machines.services.clone",
+   "action": "App\\Http\\Controllers\\MachineServiceController@clone",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/services/{service}/log-lines",
+   "name": "workspace.machines.services.log-lines",
+   "action": "App\\Http\\Controllers\\MachineServiceController@logLines",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/scan",
+   "name": "workspace.machines.scan.store",
+   "action": "App\\Http\\Controllers\\MachineScanController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/refresh",
+   "name": "workspace.machines.refresh",
+   "action": "App\\Http\\Controllers\\MachineScanController@discover",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/disk-usage",
+   "name": "workspace.machines.disk-usage.store",
+   "action": "App\\Http\\Controllers\\MachineDiskUsageController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/disk-usage/{job}",
+   "name": "workspace.machines.disk-usage.show",
+   "action": "App\\Http\\Controllers\\MachineDiskUsageController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/updates/check",
+   "name": "workspace.machines.updates.check",
+   "action": "App\\Http\\Controllers\\MachineUpdatesController@check",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/updates",
+   "name": "workspace.machines.updates.install",
+   "action": "App\\Http\\Controllers\\MachineUpdatesController@install",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/updates",
+   "name": "workspace.machines.updates.snapshot",
+   "action": "App\\Http\\Controllers\\MachineUpdatesController@snapshot",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/updates/{job}",
+   "name": "workspace.machines.updates.show",
+   "action": "App\\Http\\Controllers\\MachineUpdatesController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/docker",
+   "name": "workspace.machines.docker.store",
+   "action": "App\\Http\\Controllers\\MachineDockerController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/docker/prune",
+   "name": "workspace.machines.docker.prune",
+   "action": "App\\Http\\Controllers\\MachineDockerController@prune",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/docker/install",
+   "name": "workspace.machines.docker.install",
+   "action": "App\\Http\\Controllers\\MachineDockerController@install",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/docker/{job}",
+   "name": "workspace.machines.docker.show",
+   "action": "App\\Http\\Controllers\\MachineDockerController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/container-images/update",
+   "name": "workspace.container-images.update",
+   "action": "App\\Http\\Controllers\\ContainerImageController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/container-images/check",
+   "name": "workspace.container-images.check",
+   "action": "App\\Http\\Controllers\\ContainerImageController@check",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/container-images/{image}/vulnerabilities",
+   "name": "workspace.container-images.vulnerabilities",
+   "action": "App\\Http\\Controllers\\ContainerImageController@vulnerabilities",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/updates",
+   "name": "workspace.updates.index",
+   "action": "App\\Http\\Controllers\\UpdatesController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/updates/check",
+   "name": "workspace.updates.check",
+   "action": "App\\Http\\Controllers\\UpdatesController@check",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/updates/holds",
+   "name": "workspace.updates.holds",
+   "action": "App\\Http\\Controllers\\UpdatesController@hold",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/updates/rollouts",
+   "name": "workspace.updates.rollouts.store",
+   "action": "App\\Http\\Controllers\\UpdatesController@storeRollout",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/updates/rollouts/{rollout}",
+   "name": "workspace.updates.rollouts.show",
+   "action": "App\\Http\\Controllers\\UpdatesController@showRollout",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/updates/rollouts/{rollout}",
+   "name": "workspace.updates.rollouts.cancel",
+   "action": "App\\Http\\Controllers\\UpdatesController@cancelRollout",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/firewall",
+   "name": "workspace.machines.firewall.store",
+   "action": "App\\Http\\Controllers\\MachineFirewallController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/firewall/{job}",
+   "name": "workspace.machines.firewall.show",
+   "action": "App\\Http\\Controllers\\MachineFirewallController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/access",
+   "name": "workspace.machines.access.store",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/access",
+   "name": "workspace.machines.access.destroy-all",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@destroyAll",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/access/request",
+   "name": "workspace.machines.access.request",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@request",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/access/{access}",
+   "name": "workspace.machines.access.show",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/access/{access}/approve",
+   "name": "workspace.machines.access.approve",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@approve",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/access/{access}/decline",
+   "name": "workspace.machines.access.decline",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@decline",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/access/{access}/retry",
+   "name": "workspace.machines.access.retry",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@retry",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/access/{access}",
+   "name": "workspace.machines.access.destroy",
+   "action": "App\\Http\\Controllers\\MachineSshAccessController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/tunnel",
+   "name": "workspace.machines.tunnel.store",
+   "action": "App\\Http\\Controllers\\MachineTunnelController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/tunnel",
+   "name": "workspace.machines.tunnel.destroy",
+   "action": "App\\Http\\Controllers\\MachineTunnelController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/tunnel/{job}",
+   "name": "workspace.machines.tunnel.show",
+   "action": "App\\Http\\Controllers\\MachineTunnelController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/tailnet",
+   "name": "workspace.machines.tailnet.show",
+   "action": "App\\Http\\Controllers\\TailnetController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/tailnet",
+   "name": "workspace.machines.tailnet.store",
+   "action": "App\\Http\\Controllers\\TailnetController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/tailnet/commands",
+   "name": "workspace.machines.tailnet.commands",
+   "action": "App\\Http\\Controllers\\TailnetController@commands",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/tailnet",
+   "name": "workspace.machines.tailnet.destroy",
+   "action": "App\\Http\\Controllers\\TailnetController@destroy",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/machines/{machine}/traffic",
+   "name": "workspace.machines.traffic.update",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/traffic/{job}",
+   "name": "workspace.machines.traffic.show",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/sites/{site}/timing",
+   "name": "workspace.machines.sites.timing",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@timing",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/sites/{site}/logging",
+   "name": "workspace.machines.sites.logging",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@logging",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/traffic/files",
+   "name": "workspace.machines.traffic.files.store",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@addFile",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/machines/{machine}/traffic/files/{site}",
+   "name": "workspace.machines.traffic.files.destroy",
+   "action": "App\\Http\\Controllers\\MachineTrafficController@removeFile",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/reboot",
+   "name": "workspace.machines.reboot",
+   "action": "App\\Http\\Controllers\\MachineUpdatesController@reboot",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/scan",
+   "name": "workspace.machines.scan.show",
+   "action": "App\\Http\\Controllers\\MachineScanController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/{machine}/jobs/{job}",
+   "name": "workspace.machines.jobs.show",
+   "action": "App\\Http\\Controllers\\DaemonJobController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/jobs/{job}/retry",
+   "name": "workspace.machines.jobs.retry",
+   "action": "App\\Http\\Controllers\\DaemonJobController@retry",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/{machine}/jobs/{job}/abandon",
+   "name": "workspace.machines.jobs.abandon",
+   "action": "App\\Http\\Controllers\\DaemonJobController@abandon",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/connect/options",
+   "name": "workspace.machines.connect.options",
+   "action": "App\\Http\\Controllers\\DaemonConnectController@options",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/machines/connect",
+   "name": "workspace.machines.connect",
+   "action": "App\\Http\\Controllers\\DaemonConnectController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/machines/connect/{enrolment}/status",
+   "name": "workspace.machines.connect.status",
+   "action": "App\\Http\\Controllers\\DaemonConnectController@status",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings",
+   "name": "workspace.settings",
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/general",
+   "name": "workspace.settings.general",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@general",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/github/connect",
+   "name": "workspace.github.connect",
+   "action": "App\\Http\\Controllers\\GitHubConnectionController@connect",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/github/app",
+   "name": "workspace.github.app",
+   "action": "App\\Http\\Controllers\\GitHubAppSetupController@show",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/github/app",
+   "name": "workspace.github.app.store",
+   "action": "App\\Http\\Controllers\\GitHubAppSetupController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/github/app",
+   "name": "workspace.github.app.destroy",
+   "action": "App\\Http\\Controllers\\GitHubAppSetupController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/panel-update",
+   "name": "workspace.panel-update.show",
+   "action": "App\\Http\\Controllers\\PanelUpdateController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/panel-update",
+   "name": "workspace.panel-update.store",
+   "action": "App\\Http\\Controllers\\PanelUpdateController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/panel-update/check",
+   "name": "workspace.panel-update.check",
+   "action": "App\\Http\\Controllers\\PanelUpdateController@check",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/mail/test",
+   "name": "workspace.mail.test",
+   "action": "App\\Http\\Controllers\\MailDiagnosticsController@test",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/panel-backups",
+   "name": "workspace.panel-backups.update",
+   "action": "App\\Http\\Controllers\\PanelBackupController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/support-bundle",
+   "name": "workspace.support-bundle",
+   "action": "App\\Http\\Controllers\\SupportBundleController",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/github/{installation}",
+   "name": "workspace.github.destroy",
+   "action": "App\\Http\\Controllers\\GitHubConnectionController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/registries",
+   "name": "workspace.registries.store",
+   "action": "App\\Http\\Controllers\\WorkspaceRegistryController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/registries/{registry}",
+   "name": "workspace.registries.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceRegistryController@destroy",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/settings/general",
+   "name": "workspace.settings.update",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/workspace",
+   "name": "workspace.settings.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/logo",
+   "name": "workspace.settings.logo.update",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@updateLogo",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/logo",
+   "name": "workspace.settings.logo.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@destroyLogo",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/profile",
+   "name": "workspace.settings.profile",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@profile",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/appearance",
+   "name": "workspace.settings.appearance",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@appearance",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/theme",
+   "name": "workspace.settings.theme",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@show",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/theme/draft",
+   "name": "workspace.settings.theme.draft",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@saveDraft",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/theme/draft",
+   "name": "workspace.settings.theme.draft.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@discardDraft",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/theme/publish",
+   "name": "workspace.settings.theme.publish",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@publish",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/theme",
+   "name": "workspace.settings.theme.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/theme/shares",
+   "name": "workspace.settings.theme.shares.store",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@storeShare",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/theme/shares/{share}",
+   "name": "workspace.settings.theme.shares.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@destroyShare",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/theme/import",
+   "name": "workspace.settings.theme.import",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@import",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/theme/images",
+   "name": "workspace.settings.theme.images.store",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@storeImage",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/theme/images/{image}",
+   "name": "workspace.settings.theme.images.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceThemeController@destroyImage",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/notifications",
+   "name": "workspace.settings.notifications",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@updateNotifications",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/chat-accounts/{chat}",
+   "name": "workspace.settings.chat-accounts.code",
+   "action": "App\\Http\\Controllers\\ChatAccountController@code",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/chat-accounts/{chat}",
+   "name": "workspace.settings.chat-accounts.destroy",
+   "action": "App\\Http\\Controllers\\ChatAccountController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/members",
+   "name": "workspace.members.index",
+   "action": "App\\Http\\Controllers\\WorkspaceMemberController@index",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "{workspace:slug}/settings/members/{member}",
+   "name": "workspace.members.update",
+   "action": "App\\Http\\Controllers\\WorkspaceMemberController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/members/{member}",
+   "name": "workspace.members.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceMemberController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/roles",
+   "name": "workspace.roles.store",
+   "action": "App\\Http\\Controllers\\WorkspaceCustomRoleController@store",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/roles/{role}",
+   "name": "workspace.roles.update",
+   "action": "App\\Http\\Controllers\\WorkspaceCustomRoleController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/roles/{role}",
+   "name": "workspace.roles.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceCustomRoleController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/domains",
+   "name": "workspace.settings.domains",
+   "action": "App\\Http\\Controllers\\WorkspaceDomainController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/domains",
+   "name": "workspace.settings.domains.store",
+   "action": "App\\Http\\Controllers\\WorkspaceDomainController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/domains/{domain}/check",
+   "name": "workspace.settings.domains.check",
+   "action": "App\\Http\\Controllers\\WorkspaceDomainController@check",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/domains/{domain}",
+   "name": "workspace.settings.domains.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceDomainController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/domains/go",
+   "name": "workspace.domains.go",
+   "action": "App\\Http\\Controllers\\WorkspaceDomainController@go",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/api",
+   "name": "workspace.settings.api",
+   "action": "App\\Http\\Controllers\\WorkspaceApiController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/api/keys",
+   "name": "workspace.settings.api.keys.store",
+   "action": "App\\Http\\Controllers\\WorkspaceApiController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/api/keys/{key}",
+   "name": "workspace.settings.api.keys.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceApiController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/mcp",
+   "name": "workspace.settings.mcp",
+   "action": "App\\Http\\Controllers\\WorkspaceMcpController@show",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/ai/models",
+   "name": "workspace.settings.ai.models",
+   "action": "App\\Http\\Controllers\\WorkspaceAiController@models",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/ai/{provider}",
+   "name": "workspace.settings.ai.update",
+   "action": "App\\Http\\Controllers\\WorkspaceAiController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/ai/{provider}",
+   "name": "workspace.settings.ai.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceAiController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/ai/{provider}/test",
+   "name": "workspace.settings.ai.test",
+   "action": "App\\Http\\Controllers\\WorkspaceAiController@test",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/mcp/keys",
+   "name": "workspace.settings.mcp.keys.store",
+   "action": "App\\Http\\Controllers\\WorkspaceMcpController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/mcp/connections/{token}",
+   "name": "workspace.settings.mcp.connections.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceMcpController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/tags",
+   "name": "workspace.settings.tags",
+   "action": "App\\Http\\Controllers\\TagController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/machine-policies",
+   "name": "workspace.settings.machine-policies",
+   "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/machine-policies",
+   "name": "workspace.settings.machine-policies.store",
+   "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/machine-policies/order",
+   "name": "workspace.settings.machine-policies.reorder",
+   "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@reorder",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/machine-policies/{policy}",
+   "name": "workspace.settings.machine-policies.update",
+   "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/machine-policies/{policy}/default",
+   "name": "workspace.settings.machine-policies.default",
+   "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@makeDefault",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/machine-policies/{policy}/install-updates",
+   "name": "workspace.settings.machine-policies.install-updates",
+   "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@installUpdates",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/machine-policies/{policy}",
+   "name": "workspace.settings.machine-policies.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceMachinePolicyController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/status-page",
+   "name": "workspace.settings.status-page",
+   "action": "App\\Http\\Controllers\\WorkspaceStatusPageController@show",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/status-page",
+   "name": "workspace.settings.status-page.update",
+   "action": "App\\Http\\Controllers\\WorkspaceStatusPageController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/status-page/{kind}",
+   "name": "workspace.settings.status-page.image.update",
+   "action": "App\\Http\\Controllers\\WorkspaceStatusPageController@updateImage",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/status-page/{kind}",
+   "name": "workspace.settings.status-page.image.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceStatusPageController@destroyImage",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/log-storage",
+   "name": "workspace.settings.log-storage",
+   "action": "App\\Http\\Controllers\\WorkspaceLogStoreController@show",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/log-storage",
+   "name": "workspace.settings.log-storage.update",
+   "action": "App\\Http\\Controllers\\WorkspaceLogStoreController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/log-storage/test",
+   "name": "workspace.settings.log-storage.test",
+   "action": "App\\Http\\Controllers\\WorkspaceLogStoreController@test",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/log-storage/enable",
+   "name": "workspace.settings.log-storage.enable",
+   "action": "App\\Http\\Controllers\\WorkspaceLogStoreController@enable",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/log-storage/disable",
+   "name": "workspace.settings.log-storage.disable",
+   "action": "App\\Http\\Controllers\\WorkspaceLogStoreController@disable",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/log-storage",
+   "name": "workspace.settings.log-storage.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceLogStoreController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/status-incidents",
+   "name": "workspace.status-incidents.store",
+   "action": "App\\Http\\Controllers\\StatusIncidentController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/status-incidents/{incident}/updates",
+   "name": "workspace.status-incidents.update",
+   "action": "App\\Http\\Controllers\\StatusIncidentController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/status-incidents/{incident}",
+   "name": "workspace.status-incidents.destroy",
+   "action": "App\\Http\\Controllers\\StatusIncidentController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/security",
+   "name": "workspace.settings.security",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@security",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/two-factor",
+   "name": "workspace.settings.two-factor",
+   "action": "App\\Http\\Controllers\\WorkspaceSettingsController@updateTwoFactor",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/email-domains",
+   "name": "workspace.settings.email-domains.store",
+   "action": "App\\Http\\Controllers\\WorkspaceEmailDomainController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/email-domains/{emailDomain}/check",
+   "name": "workspace.settings.email-domains.check",
+   "action": "App\\Http\\Controllers\\WorkspaceEmailDomainController@check",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/email-domains/{emailDomain}",
+   "name": "workspace.settings.email-domains.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceEmailDomainController@destroy",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/domain-join",
+   "name": "workspace.settings.domain-join",
+   "action": "App\\Http\\Controllers\\WorkspaceGoogleSignInController@updateJoin",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "{workspace:slug}/settings/require-google",
+   "name": "workspace.settings.require-google",
+   "action": "App\\Http\\Controllers\\WorkspaceGoogleSignInController@updateRequire",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/sign-in/google",
+   "name": "workspace.google-sign-in",
+   "action": "App\\Http\\Controllers\\WorkspaceGoogleSignInController@signInAgain",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/join-requests/{joinRequest}/approve",
+   "name": "workspace.join-requests.approve",
+   "action": "App\\Http\\Controllers\\WorkspaceJoinRequestController@approve",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/join-requests/{joinRequest}/deny",
+   "name": "workspace.join-requests.deny",
+   "action": "App\\Http\\Controllers\\WorkspaceJoinRequestController@deny",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/settings/invitations",
+   "name": "workspace.invitations.store",
+   "action": "App\\Http\\Controllers\\WorkspaceInvitationController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/settings/invitations/{invitation}",
+   "name": "workspace.invitations.destroy",
+   "action": "App\\Http\\Controllers\\WorkspaceInvitationController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/settings/license",
+   "name": "workspace.settings.license",
+   "action": "App\\Http\\Controllers\\CommunityLicenseController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "{workspace:slug}/mcp",
+   "name": "mcp",
+   "action": "App\\Http\\Controllers\\Mcp\\McpController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "{workspace:slug}/mcp",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Mcp\\McpController@stream",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "{workspace:slug}/mcp",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Mcp\\McpController@close",
+   "ported": true
+  },
+  {
+   "method": "OPTIONS",
+   "uri": "{workspace:slug}/mcp",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": ".well-known/oauth-protected-resource/{workspace:slug}/mcp",
+   "name": "mcp.resource-metadata",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthMetadataController@resource",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "mcp",
+   "name": "mcp.legacy",
+   "action": "App\\Http\\Controllers\\Mcp\\McpController@legacy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "mcp",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Mcp\\McpController@stream",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "mcp",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Mcp\\McpController@close",
+   "ported": true
+  },
+  {
+   "method": "OPTIONS",
+   "uri": "mcp",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": ".well-known/oauth-protected-resource/mcp",
+   "name": "mcp.legacy.resource-metadata",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthMetadataController@resource",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": ".well-known/oauth-protected-resource",
+   "name": "mcp.legacy.resource-root",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthMetadataController@resource",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "mcp",
+   "name": "install.mcp",
+   "action": "App\\Http\\Controllers\\Mcp\\InstallMcpController",
+   "ported": true
+  },
+  {
+   "method": "GET|DELETE|HEAD",
+   "uri": "mcp",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Mcp\\InstallMcpController@stream",
+   "ported": true
+  },
+  {
+   "method": "OPTIONS",
+   "uri": "mcp",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "login",
+   "name": "login",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\AuthenticatedSessionController@create",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "login",
+   "name": "login.store",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\AuthenticatedSessionController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "logout",
+   "name": "logout",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\AuthenticatedSessionController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "forgot-password",
+   "name": "password.request",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\PasswordResetLinkController@create",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "reset-password/{token}",
+   "name": "password.reset",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\NewPasswordController@create",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "forgot-password",
+   "name": "password.email",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\PasswordResetLinkController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "reset-password",
+   "name": "password.update",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\NewPasswordController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "register",
+   "name": "register",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\RegisteredUserController@create",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "register",
+   "name": "register.store",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\RegisteredUserController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "email/verify",
+   "name": "verification.notice",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\EmailVerificationPromptController@__invoke",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "email/verify/{id}/{hash}",
+   "name": "verification.verify",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\VerifyEmailController@__invoke",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "email/verification-notification",
+   "name": "verification.send",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\EmailVerificationNotificationController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "user/confirm-password",
+   "name": "password.confirm",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\ConfirmablePasswordController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "user/confirmed-password-status",
+   "name": "password.confirmation",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\ConfirmedPasswordStatusController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "user/confirm-password",
+   "name": "password.confirm.store",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\ConfirmablePasswordController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "two-factor-challenge",
+   "name": "two-factor.login",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\TwoFactorAuthenticatedSessionController@create",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "two-factor-challenge",
+   "name": "two-factor.login.store",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\TwoFactorAuthenticatedSessionController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "user/two-factor-authentication",
+   "name": "two-factor.enable",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\TwoFactorAuthenticationController@store",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "user/confirmed-two-factor-authentication",
+   "name": "two-factor.confirm",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\ConfirmedTwoFactorAuthenticationController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "user/two-factor-authentication",
+   "name": "two-factor.disable",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\TwoFactorAuthenticationController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "user/two-factor-qr-code",
+   "name": "two-factor.qr-code",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\TwoFactorQrCodeController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "user/two-factor-secret-key",
+   "name": "two-factor.secret-key",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\TwoFactorSecretKeyController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "user/two-factor-recovery-codes",
+   "name": "two-factor.recovery-codes",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\RecoveryCodeController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "user/two-factor-recovery-codes",
+   "name": "two-factor.regenerate-recovery-codes",
+   "action": "Laravel\\Fortify\\Http\\Controllers\\RecoveryCodeController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "passkeys/login/options",
+   "name": "passkey.login-options",
+   "action": "Laravel\\Passkeys\\Http\\Controllers\\PasskeyLoginController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "passkeys/login",
+   "name": "passkey.login",
+   "action": "Laravel\\Passkeys\\Http\\Controllers\\PasskeyLoginController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "passkeys/confirm/options",
+   "name": "passkey.confirm-options",
+   "action": "Laravel\\Passkeys\\Http\\Controllers\\PasskeyConfirmationController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "passkeys/confirm",
+   "name": "passkey.confirm",
+   "action": "Laravel\\Passkeys\\Http\\Controllers\\PasskeyConfirmationController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "user/passkeys/options",
+   "name": "passkey.registration-options",
+   "action": "Laravel\\Passkeys\\Http\\Controllers\\PasskeyRegistrationController@index",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "user/passkeys",
+   "name": "passkey.store",
+   "action": "Laravel\\Passkeys\\Http\\Controllers\\PasskeyRegistrationController@store",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "user/passkeys/{passkey}",
+   "name": "passkey.destroy",
+   "action": "Laravel\\Passkeys\\Http\\Controllers\\PasskeyRegistrationController@destroy",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/daemon/enrol",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Api\\DaemonEnrolController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/daemon/releases/latest",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Api\\DaemonReleaseController@latest",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/daemon/releases",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Api\\DaemonReleaseController@store",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "api/daemon/releases/{version}/{file}",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Api\\DaemonReleaseController@upload",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/gateway/hello",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Api\\DaemonGatewayController@hello",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/gateway/machines/{uid}/ingest",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Api\\DaemonGatewayController@ingest",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/gateway/machines/{uid}/closed",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Api\\DaemonGatewayController@closed",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/internal/tls-check",
+   "name": "domains.tls-check",
+   "action": "App\\Http\\Controllers\\WorkspaceDomainController@tlsCheck",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/github/webhook",
+   "name": "github.webhook",
+   "action": "App\\Http\\Controllers\\GitHubWebhookController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/gitlab/webhook/{hook}",
+   "name": "gitlab.webhook",
+   "action": "App\\Http\\Controllers\\GitLabWebhookController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/telegram/{hook}",
+   "name": "telegram.webhook",
+   "action": "App\\Http\\Controllers\\TelegramWebhookController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/discord/interactions",
+   "name": "discord.interactions",
+   "action": "App\\Http\\Controllers\\DiscordInteractionController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/slack/interactivity",
+   "name": "slack.interactivity",
+   "action": "App\\Http\\Controllers\\Api\\SlackController@interactivity",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/slack/commands",
+   "name": "slack.commands",
+   "action": "App\\Http\\Controllers\\Api\\SlackController@commands",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/docker-hub/webhook/{token}",
+   "name": "docker-hub.webhook",
+   "action": "App\\Http\\Controllers\\DockerHubWebhookController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/hooks/workflows/{token}",
+   "name": "workflows.hook",
+   "action": "App\\Http\\Controllers\\WorkflowController@hook",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/hooks/deploy/{token}",
+   "name": "deploy-hooks.receive",
+   "action": "App\\Http\\Controllers\\Api\\DeployHookController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/n8n/callback/{run}/{node}/{token}",
+   "name": "n8n.callback",
+   "action": "App\\Http\\Controllers\\N8nCallbackController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/metrics",
+   "name": "metrics",
+   "action": "App\\Http\\Controllers\\MetricsController",
+   "ported": true
+  },
+  {
+   "method": "GET|POST|HEAD",
+   "uri": "api/deploy-sources/{token}.git/{path}",
+   "name": "deploy-sources.git",
+   "action": "App\\Http\\Controllers\\Api\\GitSourceController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/openapi.json",
+   "name": "api.v1.openapi",
+   "action": "App\\Http\\Controllers\\Api\\V1\\ApiController@openapi",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1",
+   "name": "api.v1.index",
+   "action": "App\\Http\\Controllers\\Api\\V1\\ApiController@index",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/tools",
+   "name": "api.v1.tools",
+   "action": "App\\Http\\Controllers\\Api\\V1\\ApiController@tools",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/tools/{name}",
+   "name": "api.v1.tool",
+   "action": "App\\Http\\Controllers\\Api\\V1\\ApiController@tool",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/workspace",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/workspace",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/search",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/issues",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/issues/dismiss",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/activity",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/me/notifications",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/me/notifications",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/theme",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "api/v1/theme/draft",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/theme/publish",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/connections/{enrolment}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machines/{machine}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "api/v1/machines/{machine}/icon",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}/icon",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/maintenance",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}/maintenance",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/rescan",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/clear-data",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/updates/check",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/updates",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/updates/install",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/packages",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/reboot",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/package-updates",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/vulnerabilities",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/vulnerabilities",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/package-rollouts",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/package-rollouts",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/package-rollouts/{rollout}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/disk-usage",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/firewall",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/firewall/ports",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}/firewall/ports/{port}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/tags",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/tags",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/tags/{tag}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/tags/{tag}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/tags/{tag}/merge",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/tags/assign",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/tags/unassign",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/imports/dokploy",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/imports",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/imports/{import}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machine-groups",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machine-groups",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machine-groups/{group}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machine-groups/{group}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machine-policies",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machine-policies",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machine-policies/{policy}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/services",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/services",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/hide",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/unhide",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/services/{service}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machines/{machine}/services/{service}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}/services/{service}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/start",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/stop",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/restart",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/reload",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/adopt",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/repair",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/clone",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/services/{service}/logs",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/services/{service}/commands",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "api/v1/machines/{machine}/services/{service}/icon",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}/services/{service}/icon",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/service-groups",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/service-groups",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machines/{machine}/service-groups/{group}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}/service-groups/{group}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "api/v1/machines/{machine}/service-groups/{group}/icon",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/machines/{machine}/service-groups/{group}/icon",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/jobs",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/jobs/{job}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/jobs/{job}/retry",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/jobs/{job}/cancel",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/templates",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/repositories/detect",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/repositories/services",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/deploys",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/deploys/template",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/deploys/git",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/domains/check",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/apps/{app}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/apps/{app}/traffic",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/traffic",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/sites/{site}/traffic",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/sites/{site}/logging",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/connections/{service}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/apps/{app}/deploy",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/apps/{app}/redeploy",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/apps/{app}/rollback",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "api/v1/machines/{machine}/apps/{app}/domain",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machines/{machine}/apps/{app}/settings",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machines/{machine}/apps/{app}/site",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/projects",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/projects",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/projects/{project}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/projects/{project}/parts",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/projects/{project}/resources",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/projects/{project}/connections",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/monitors",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/monitors",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/monitors/{monitor}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/monitors/{monitor}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/monitors/{monitor}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/monitors/{monitor}/check",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/monitors/{monitor}/pause",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/monitors/{monitor}/resume",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/monitors/{monitor}/mute",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/monitors/{monitor}/mute",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/alerts/settings",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/alerts/settings",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/alerts/test",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/status-pages",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/status-pages/preview",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/status-pages/fleet",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/status-pages/fleet",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/status-pages/incidents",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/status-pages/incidents",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/status-pages/incidents/{incident}/updates",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/machines/{machine}/status-page",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machines/{machine}/status-page",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "api/v1/machines/{machine}/status-page/layout",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/workflows",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/workflows",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/workflows/reference",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/workflows/templates",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/workflows/{workflow}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/workflows/{workflow}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/workflows/{workflow}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/workflows/{workflow}/runs",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/workflow-runs",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/workflow-runs/{run}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/workflow-runs/{run}/cancel",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/agents/machines",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/agents/tasks",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/agents/tasks",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/agents/tasks/{task}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/agents/tasks/{task}/agents",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/agents/tasks/{task}/stop",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/agents/tasks/{task}/agents/{agent}/merge",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/backups",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/backups/destinations",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/backups/{backup}/restore",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/machines/{machine}/backups",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/machines/{machine}/backup-settings",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/logs",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/logs/stats",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/members",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "api/v1/members/{member}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/members/{member}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "api/v1/roles",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "api/v1/invitations",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "api/v1/invitations/{invitation}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "up",
+   "name": null,
+   "action": "Illuminate\\Foundation\\Http\\HealthCheck",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "auth/{provider}/redirect",
+   "name": "oauth.redirect",
+   "action": "App\\Http\\Controllers\\Auth\\SocialLoginController@redirect",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "auth/{provider}/credential",
+   "name": "oauth.credential",
+   "action": "App\\Http\\Controllers\\Auth\\SocialLoginController@credential",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "auth/{provider}/callback",
+   "name": "oauth.callback",
+   "action": "App\\Http\\Controllers\\Auth\\SocialLoginController@callback",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "_domain/handoff/{token}",
+   "name": "domains.handoff",
+   "action": "App\\Http\\Controllers\\WorkspaceDomainController@handoff",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "/",
+   "name": "home",
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "install.sh",
+   "name": "daemon.install-script",
+   "action": "App\\Http\\Controllers\\DaemonInstallScriptController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "robots.txt",
+   "name": "robots",
+   "action": "App\\Http\\Controllers\\RobotsTxtController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "locale",
+   "name": "locale.update",
+   "action": "App\\Http\\Controllers\\LocaleController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}",
+   "name": "status.show",
+   "action": "App\\Http\\Controllers\\PublicStatusController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}/badge.svg",
+   "name": "status.badge",
+   "action": "App\\Http\\Controllers\\PublicStatusController@badge",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}/embed",
+   "name": "status.embed",
+   "action": "App\\Http\\Controllers\\PublicStatusController@embed",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}/og.png",
+   "name": "status.og",
+   "action": "App\\Http\\Controllers\\PublicStatusController@og",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}/status.json",
+   "name": "status.json",
+   "action": "App\\Http\\Controllers\\PublicStatusController@json",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}/feed.atom",
+   "name": "status.feed",
+   "action": "App\\Http\\Controllers\\StatusSubscriptionController@feed",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "status/{slug}/subscribe",
+   "name": "status.subscribe",
+   "action": "App\\Http\\Controllers\\StatusSubscriptionController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}/subscribe/{token}",
+   "name": "status.subscribe.confirm",
+   "action": "App\\Http\\Controllers\\StatusSubscriptionController@confirm",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "status/{slug}/unsubscribe/{token}",
+   "name": "status.unsubscribe",
+   "action": "App\\Http\\Controllers\\StatusSubscriptionController@unsubscribeShow",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "status/{slug}/unsubscribe/{token}",
+   "name": "status.unsubscribe.store",
+   "action": "App\\Http\\Controllers\\StatusSubscriptionController@unsubscribe",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "unsubscribe",
+   "name": "unsubscribe",
+   "action": "App\\Http\\Controllers\\UnsubscribeController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "unsubscribe",
+   "name": "unsubscribe.store",
+   "action": "App\\Http\\Controllers\\UnsubscribeController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "github/setup",
+   "name": "github.setup",
+   "action": "App\\Http\\Controllers\\GitHubConnectionController@setup",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "discord/callback",
+   "name": "discord.callback",
+   "action": "App\\Http\\Controllers\\DiscordConnectionController@callback",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "integrations/oauth/{provider}/callback",
+   "name": "integrations.oauth.callback",
+   "action": "App\\Http\\Controllers\\IntegrationOAuthController@callback",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "github/app/created",
+   "name": "github.app.created",
+   "action": "App\\Http\\Controllers\\GitHubAppSetupController@created",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "oauth/authorize",
+   "name": "mcp.oauth.authorize",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthAuthorizeController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "oauth/authorize",
+   "name": "mcp.oauth.approve",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthAuthorizeController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "start/agents",
+   "name": "start.agents",
+   "action": "App\\Http\\Controllers\\StartWithAgentsController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "workspaces/availability",
+   "name": "workspaces.availability",
+   "action": "App\\Http\\Controllers\\WorkspaceAvailabilityController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "dashboard",
+   "name": "dashboard",
+   "action": "App\\Http\\Controllers\\DashboardRedirectController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "workspaces",
+   "name": "workspaces.index",
+   "action": "App\\Http\\Controllers\\WorkspaceIndexController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "workspaces",
+   "name": "workspaces.store",
+   "action": "App\\Http\\Controllers\\WorkspaceController@store",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "workspaces/movable-machines",
+   "name": "workspaces.movable-machines",
+   "action": "App\\Http\\Controllers\\WorkspaceController@movable",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "join-requests",
+   "name": "join-requests.show",
+   "action": "App\\Http\\Controllers\\WorkspaceJoinRequestController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "admin/return",
+   "name": "impersonation.stop",
+   "action": "App\\Http\\Controllers\\ImpersonationController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "themes/{token}",
+   "name": "themes.show",
+   "action": "App\\Http\\Controllers\\ThemeShareController@show",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "themes/{token}/add",
+   "name": "themes.add",
+   "action": "App\\Http\\Controllers\\ThemeShareController@add",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "themes/{token}/import",
+   "name": "themes.import",
+   "action": "App\\Http\\Controllers\\ThemeShareController@import",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "invitations/{token}",
+   "name": "invitations.show",
+   "action": "App\\Http\\Controllers\\InvitationController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "invitations/{token}/accept",
+   "name": "invitations.accept",
+   "action": "App\\Http\\Controllers\\InvitationController@accept",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY",
+   "uri": "settings",
+   "name": null,
+   "action": "Illuminate\\Routing\\RedirectController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "settings/profile",
+   "name": "profile.edit",
+   "action": "App\\Http\\Controllers\\Settings\\ProfileController@edit",
+   "ported": true
+  },
+  {
+   "method": "PATCH",
+   "uri": "settings/profile",
+   "name": "profile.update",
+   "action": "App\\Http\\Controllers\\Settings\\ProfileController@update",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "settings/profile/avatar",
+   "name": "profile.avatar.update",
+   "action": "App\\Http\\Controllers\\Settings\\AvatarController@update",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "settings/profile/avatar",
+   "name": "profile.avatar.destroy",
+   "action": "App\\Http\\Controllers\\Settings\\AvatarController@destroy",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "settings/profile",
+   "name": "profile.destroy",
+   "action": "App\\Http\\Controllers\\Settings\\ProfileController@destroy",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "settings/security",
+   "name": "security.edit",
+   "action": "App\\Http\\Controllers\\Settings\\SecurityController@edit",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "settings/connections/{provider}",
+   "name": "social.connect",
+   "action": "App\\Http\\Controllers\\Auth\\SocialLoginController@connect",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "settings/connections/{provider}",
+   "name": "social.disconnect",
+   "action": "App\\Http\\Controllers\\Auth\\SocialLoginController@disconnect",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "settings/sessions",
+   "name": "sessions.destroy-others",
+   "action": "App\\Http\\Controllers\\Settings\\SessionController@destroyOthers",
+   "ported": true
+  },
+  {
+   "method": "DELETE",
+   "uri": "settings/sessions/{key}",
+   "name": "sessions.destroy",
+   "action": "App\\Http\\Controllers\\Settings\\SessionController@destroy",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "settings/password",
+   "name": "user-password.update",
+   "action": "App\\Http\\Controllers\\Settings\\SecurityController@update",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "settings/appearance",
+   "name": "appearance.edit",
+   "action": "Inertia\\Controller",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "settings/appearance/navigation",
+   "name": "nav-layout.update",
+   "action": "App\\Http\\Controllers\\Settings\\NavLayoutController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "settings/mcp-terms",
+   "name": "mcp-terms.accept",
+   "action": "App\\Http\\Controllers\\Settings\\McpTermsController",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": ".well-known/passkey-endpoints",
+   "name": "well-known.passkeys",
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": ".well-known/mcp/server-card.json",
+   "name": "mcp.server-card",
+   "action": "App\\Http\\Controllers\\Mcp\\ServerCardController@workspace",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": ".well-known/oauth-authorization-server",
+   "name": "mcp.oauth.metadata",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthMetadataController@server",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": ".well-known/openid-configuration",
+   "name": null,
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthMetadataController@server",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "oauth/register",
+   "name": "mcp.oauth.register",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthRegistrationController",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "oauth/token",
+   "name": "mcp.oauth.token",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthTokenController@token",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "oauth/revoke",
+   "name": "mcp.oauth.revoke",
+   "action": "App\\Http\\Controllers\\Mcp\\OAuthTokenController@revoke",
+   "ported": true
+  },
+  {
+   "method": "OPTIONS",
+   "uri": "oauth/{endpoint}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "OPTIONS",
+   "uri": ".well-known/{document}",
+   "name": null,
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "install",
+   "name": "install.show",
+   "action": "App\\Http\\Controllers\\InstallController@show",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/code",
+   "name": "install.code",
+   "action": "App\\Http\\Controllers\\InstallController@code",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/check",
+   "name": "install.check",
+   "action": "App\\Http\\Controllers\\InstallController@check",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/database/test",
+   "name": "install.database.test",
+   "action": "App\\Http\\Controllers\\InstallController@testDatabase",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/database",
+   "name": "install.database",
+   "action": "App\\Http\\Controllers\\InstallController@saveDatabase",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/database/migrate",
+   "name": "install.database.migrate",
+   "action": "App\\Http\\Controllers\\InstallController@migrate",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/address/check",
+   "name": "install.address.check",
+   "action": "App\\Http\\Controllers\\InstallController@checkAddress",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/address",
+   "name": "install.address",
+   "action": "App\\Http\\Controllers\\InstallController@saveAddress",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/mail/test",
+   "name": "install.mail.test",
+   "action": "App\\Http\\Controllers\\InstallController@testMail",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/mail",
+   "name": "install.mail",
+   "action": "App\\Http\\Controllers\\InstallController@saveMail",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/mail/skip",
+   "name": "install.mail.skip",
+   "action": "App\\Http\\Controllers\\InstallController@skipMail",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/owner",
+   "name": "install.owner",
+   "action": "App\\Http\\Controllers\\InstallController@saveOwner",
+   "ported": true
+  },
+  {
+   "method": "POST",
+   "uri": "install/finish",
+   "name": "install.finish",
+   "action": "App\\Http\\Controllers\\InstallController@finish",
+   "ported": true
+  },
+  {
+   "method": "GET|HEAD",
+   "uri": "storage/{path}",
+   "name": "storage.local",
+   "action": "Closure",
+   "ported": true
+  },
+  {
+   "method": "PUT",
+   "uri": "storage/{path}",
+   "name": "storage.local.upload",
+   "action": "Closure",
+   "ported": true
+  }
+ ],
+ "middleware": [
+  {
+   "name": "App\\Http\\Middleware\\AccountGuard",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\AdminOnMainDomain",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\AuthenticateApiKey",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\BindCustomDomainSession",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\EnsureInstalling",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\HandleAppearance",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\HandleInertiaRequests",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\HandleInstallerRequests",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\McpCors",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\RecordWorkspaceVisit",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\RedirectLegacyWorkspaceHost",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\RequirePasswordIfSet",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\ResolveCustomDomain",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\ResolveWorkspacePath",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\RestoreCustomDomain",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\RunPackageWebMiddleware",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\SecurityHeaders",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\SendToCustomDomain",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\SendToInstaller",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\SetLocale",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\StaffTwoFactor",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\ThrottlePerRoute",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\TrackViewAs",
+   "ported": true
+  },
+  {
+   "name": "App\\Http\\Middleware\\TrustCloudflare",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Auth\\Middleware\\Authenticate",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Auth\\Middleware\\Authorize",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Auth\\Middleware\\RequirePassword",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Foundation\\Http\\Middleware\\InvokeDeferredCallbacks",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Http\\Middleware\\HandleCors",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Http\\Middleware\\TrustProxies",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Http\\Middleware\\ValidatePathEncoding",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Http\\Middleware\\ValidatePostSize",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Routing\\Middleware\\ValidateSignature",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\Session\\Middleware\\StartSession",
+   "ported": true
+  },
+  {
+   "name": "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+   "ported": true
+  },
+  {
+   "name": "Inertia\\Middleware\\EnsureDeferredCallbacksRun",
+   "ported": true
+  },
+  {
+   "name": "Inertia\\Middleware\\EnsureGetOnRedirect",
+   "ported": true
+  },
+  {
+   "name": "Laravel\\Pulse\\Http\\Middleware\\Authorize",
+   "ported": true
+  },
+  {
+   "name": "Laravel\\Sentinel\\Http\\Middleware\\SentinelMiddleware",
+   "ported": true
+  },
+  {
+   "name": "Livewire\\Features\\SupportDisablingBackButtonCache\\DisableBackButtonCacheMiddleware",
+   "ported": true
+  }
+ ],
+ "pages": [
+  {
+   "component": "Dashboard",
+   "ported": true
+  },
+  {
+   "component": "auth/AcceptInvitation",
+   "ported": true
+  },
+  {
+   "component": "auth/ConfirmPassword",
+   "ported": true
+  },
+  {
+   "component": "auth/ForgotPassword",
+   "ported": true
+  },
+  {
+   "component": "auth/GoogleSignInRequired",
+   "ported": true
+  },
+  {
+   "component": "auth/JoinRequested",
+   "ported": true
+  },
+  {
+   "component": "auth/Login",
+   "ported": true
+  },
+  {
+   "component": "auth/OAuthAuthorize",
+   "ported": true
+  },
+  {
+   "component": "auth/Register",
+   "ported": true
+  },
+  {
+   "component": "auth/ResetPassword",
+   "ported": true
+  },
+  {
+   "component": "auth/TwoFactorChallenge",
+   "ported": true
+  },
+  {
+   "component": "auth/VerifyEmail",
+   "ported": true
+  },
+  {
+   "component": "errors/Error",
+   "ported": true
+  },
+  {
+   "component": "install/Install",
+   "ported": true
+  },
+  {
+   "component": "settings/Appearance",
+   "ported": true
+  },
+  {
+   "component": "settings/Profile",
+   "ported": true
+  },
+  {
+   "component": "settings/Security",
+   "ported": true
+  },
+  {
+   "component": "status/Embed",
+   "ported": true
+  },
+  {
+   "component": "status/Show",
+   "ported": true
+  },
+  {
+   "component": "themes/Show",
+   "ported": true
+  },
+  {
+   "component": "welcome/Welcome",
+   "ported": true
+  },
+  {
+   "component": "workspace/Activity",
+   "ported": true
+  },
+  {
+   "component": "workspace/AgentTaskShow",
+   "ported": true
+  },
+  {
+   "component": "workspace/Agents",
+   "ported": true
+  },
+  {
+   "component": "workspace/Backups",
+   "ported": true
+  },
+  {
+   "component": "workspace/Fixes",
+   "ported": true
+  },
+  {
+   "component": "workspace/Help",
+   "ported": true
+  },
+  {
+   "component": "workspace/Home",
+   "ported": true
+  },
+  {
+   "component": "workspace/ImportShow",
+   "ported": true
+  },
+  {
+   "component": "workspace/IntegrationShow",
+   "ported": true
+  },
+  {
+   "component": "workspace/Integrations",
+   "ported": true
+  },
+  {
+   "component": "workspace/Logs",
+   "ported": true
+  },
+  {
+   "component": "workspace/MachineSettings",
+   "ported": true
+  },
+  {
+   "component": "workspace/MachineShow",
+   "ported": true
+  },
+  {
+   "component": "workspace/Machines",
+   "ported": true
+  },
+  {
+   "component": "workspace/MonitorShow",
+   "ported": true
+  },
+  {
+   "component": "workspace/Monitors",
+   "ported": true
+  },
+  {
+   "component": "workspace/ProjectShow",
+   "ported": true
+  },
+  {
+   "component": "workspace/Projects",
+   "ported": true
+  },
+  {
+   "component": "workspace/ServiceShow",
+   "ported": true
+  },
+  {
+   "component": "workspace/Services",
+   "ported": true
+  },
+  {
+   "component": "workspace/SetupGuide",
+   "ported": true
+  },
+  {
+   "component": "workspace/SlackLink",
+   "ported": true
+  },
+  {
+   "component": "workspace/SshAccessApproval",
+   "ported": true
+  },
+  {
+   "component": "workspace/Updates",
+   "ported": true
+  },
+  {
+   "component": "workspace/WorkflowEditor",
+   "ported": true
+  },
+  {
+   "component": "workspace/Workflows",
+   "ported": true
+  },
+  {
+   "component": "workspace/code/ReviewChanges",
+   "ported": true
+  },
+  {
+   "component": "workspace/code/SetUpCode",
+   "ported": true
+  },
+  {
+   "component": "workspace/code/WorkspaceCode",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Api",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Appearance",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/CommunityLicense",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Domains",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/General",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/GitHubApp",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/LogStorage",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/MachinePolicies",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Mcp",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Members",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Profile",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Security",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/StatusPage",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Tags",
+   "ported": true
+  },
+  {
+   "component": "workspace/settings/Theme",
+   "ported": true
+  },
+  {
+   "component": "workspaces/Index",
+   "ported": true
+  }
+ ],
+ "models": [
+  {
+   "class": "App\\Models\\AccountEvent",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Activity",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AdminAction",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AgentFix",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AgentQueued",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AgentTask",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AppDeployHook",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AppInstall",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AppRemote",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\AppScalingEvent",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Backup",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\BackupDestination",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ChatIdentity",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ChatPost",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ContainerImage",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ContainerRegistry",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\DaemonEnrolment",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\DaemonJob",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\DaemonRelease",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\DeploySource",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\DockerHubApp",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\GitHubAppSetting",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\GitHubInstallation",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\GitLabProjectHook",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ImageVulnerability",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ImpersonationSession",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ImpersonationView",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Import",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Integration",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\IntegrationApp",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\IntegrationBucket",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\IntegrationDnsRecord",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\IntegrationEvent",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\IntegrationIncident",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\IntegrationOperation",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\IntegrationServer",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\LogEntry",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Machine",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MachinePackageUpdate",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MachinePolicy",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MachineReadme",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MachineSample",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MachineSshAccess",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MachineVulnerability",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MailFailure",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MaintenanceWindow",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\McpCallPack",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\McpOAuthClient",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\McpOAuthCode",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\McpToken",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\McpToolCall",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Membership",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Monitor",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MonitorCheck",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\MonitorIncident",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\PackageRollout",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\PackageRolloutMachine",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\PanelUpdate",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Project",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ProjectEnvironment",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ProjectLink",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ProjectMachine",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ProjectNode",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\SavedView",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ServiceGroup",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ServiceSample",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\SlackMessage",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\SocialAccount",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\StatusIncident",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\StatusIncidentUpdate",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\StatusPage",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\StatusSubscriber",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Tag",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\TailscaleChange",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\TailscaleDevice",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\TelegramBot",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\ThemeShare",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\TrafficRollup",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\User",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\UserNote",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Vulnerability",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Workflow",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkflowRun",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\Workspace",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceAiKey",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceAiModel",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceAiUsage",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceCustomRole",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceDomain",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceEmailDomain",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceInvitation",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceJoinRequest",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceLogStore",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Models\\WorkspaceStatusPage",
+   "status": "ported"
+  }
+ ],
+ "jobs": [
+  {
+   "class": "App\\Jobs\\AdvanceIntegrationOperation",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\AdvanceTailnetChange",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\ApplyMachinePolicy",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\CheckMachineUpdates",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\ClearMachineData",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\DeleteLogLines",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\DeliverIntegrationEvent",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\DiagnoseFix",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\HandleSlackRequest",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\OpenAgentPullRequest",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\PointCloudflareDomains",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\PushGrafanaMetrics",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\ReadImport",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\RedeployImageApp",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\RunN8nWorkflow",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\SendNtfy",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\SyncGitLabHooks",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Jobs\\WriteMachineReadme",
+   "status": "ported"
+  }
+ ],
+ "commands": [
+  {
+   "name": "admin:grant",
+   "class": "App\\Console\\Commands\\GrantAdmin",
+   "status": "ported"
+  },
+  {
+   "name": "agents:dispatch",
+   "class": "App\\Console\\Commands\\DispatchAgents",
+   "status": "ported"
+  },
+  {
+   "name": "apps:autoscale",
+   "class": "App\\Console\\Commands\\AutoscaleApps",
+   "status": "ported"
+  },
+  {
+   "name": "apps:backfill-installs",
+   "class": "App\\Console\\Commands\\BackfillAppInstalls",
+   "status": "ported"
+  },
+  {
+   "name": "apps:run-schedules",
+   "class": "App\\Console\\Commands\\RunAppSchedules",
+   "status": "ported"
+  },
+  {
+   "name": "backups:run-due",
+   "class": "App\\Console\\Commands\\RunDueBackups",
+   "status": "ported"
+  },
+  {
+   "name": "daemon:ca",
+   "class": "App\\Console\\Commands\\DaemonCa",
+   "status": "ported"
+  },
+  {
+   "name": "daemon:push-update",
+   "class": "App\\Console\\Commands\\PushDaemonUpdate",
+   "status": "ported"
+  },
+  {
+   "name": "daemon:release",
+   "class": "App\\Console\\Commands\\RegisterDaemonRelease",
+   "status": "ported"
+  },
+  {
+   "name": "daemon:sync-releases",
+   "class": "App\\Console\\Commands\\SyncDaemonReleases",
+   "status": "ported"
+  },
+  {
+   "name": "deploy-sources:prune",
+   "class": "App\\Console\\Commands\\PruneDeploySources",
+   "status": "ported"
+  },
+  {
+   "name": "deploys:release-waiting",
+   "class": "App\\Console\\Commands\\ReleaseWaitingDeploys",
+   "status": "ported"
+  },
+  {
+   "name": "domains:check",
+   "class": "App\\Console\\Commands\\CheckDomains",
+   "status": "ported"
+  },
+  {
+   "name": "email-domains:recheck",
+   "class": "App\\Console\\Commands\\RecheckEmailDomains",
+   "status": "ported"
+  },
+  {
+   "name": "images:check",
+   "class": "App\\Console\\Commands\\CheckImages",
+   "status": "ported"
+  },
+  {
+   "name": "imports:tidy",
+   "class": "App\\Console\\Commands\\TidyImports",
+   "status": "ported"
+  },
+  {
+   "name": "inspire",
+   "class": "closure (routes/console.php)",
+   "status": "n/a"
+  },
+  {
+   "name": "install:code",
+   "class": "App\\Console\\Commands\\ShowInstallCode",
+   "status": "ported"
+  },
+  {
+   "name": "install:ping",
+   "class": "App\\Console\\Commands\\SendInstallPing",
+   "status": "ported"
+  },
+  {
+   "name": "integrations:incidents",
+   "class": "App\\Console\\Commands\\SweepIntegrationIncidents",
+   "status": "ported"
+  },
+  {
+   "name": "integrations:metrics",
+   "class": "App\\Console\\Commands\\PushIntegrationMetrics",
+   "status": "ported"
+  },
+  {
+   "name": "logs:backfill-counts",
+   "class": "App\\Console\\Commands\\BackfillLogCounts",
+   "status": "ported"
+  },
+  {
+   "name": "logs:flush-buffers",
+   "class": "App\\Console\\Commands\\FlushLogBuffers",
+   "status": "ported"
+  },
+  {
+   "name": "logs:prune",
+   "class": "App\\Console\\Commands\\PruneLogs",
+   "status": "ported"
+  },
+  {
+   "name": "logs:relevel",
+   "class": "App\\Console\\Commands\\RelevelLogs",
+   "status": "ported"
+  },
+  {
+   "name": "machines:watch",
+   "class": "App\\Console\\Commands\\WatchMachines",
+   "status": "ported"
+  },
+  {
+   "name": "maintenance:tick",
+   "class": "App\\Console\\Commands\\MaintenanceTick",
+   "status": "ported"
+  },
+  {
+   "name": "monitors:run",
+   "class": "App\\Console\\Commands\\RunMonitors",
+   "status": "ported"
+  },
+  {
+   "name": "panel:backup-schedule",
+   "class": "App\\Console\\Commands\\PanelBackupSchedule",
+   "status": "ported"
+  },
+  {
+   "name": "panel:check-health",
+   "class": "App\\Console\\Commands\\CheckPanelHealth",
+   "status": "ported"
+  },
+  {
+   "name": "panel:check-updates",
+   "class": "App\\Console\\Commands\\CheckPanelUpdates",
+   "status": "ported"
+  },
+  {
+   "name": "panel:update-claim",
+   "class": "App\\Console\\Commands\\ClaimPanelUpdate",
+   "status": "ported"
+  },
+  {
+   "name": "panel:update-finished",
+   "class": "App\\Console\\Commands\\FinishPanelUpdate",
+   "status": "ported"
+  },
+  {
+   "name": "plans:end-grace",
+   "class": "App\\Console\\Commands\\EndPlanGrace",
+   "status": "ported"
+  },
+  {
+   "name": "plans:expire-manual",
+   "class": "App\\Console\\Commands\\ExpireManualPlans",
+   "status": "ported"
+  },
+  {
+   "name": "projects:tick",
+   "class": "App\\Console\\Commands\\ProjectsTick",
+   "status": "ported"
+  },
+  {
+   "name": "security:cves",
+   "class": "App\\Console\\Commands\\WatchVulnerabilities",
+   "status": "ported"
+  },
+  {
+   "name": "ssh-access:end",
+   "class": "App\\Console\\Commands\\EndSshAccess",
+   "status": "ported"
+  },
+  {
+   "name": "summaries:send",
+   "class": "App\\Console\\Commands\\SendWeeklySummaries",
+   "status": "ported"
+  },
+  {
+   "name": "traffic:roll-up",
+   "class": "App\\Console\\Commands\\RollUpTraffic",
+   "status": "ported"
+  },
+  {
+   "name": "updates:check-due",
+   "class": "App\\Console\\Commands\\CheckDueUpdates",
+   "status": "ported"
+  },
+  {
+   "name": "updates:tick",
+   "class": "App\\Console\\Commands\\TickRollouts",
+   "status": "ported"
+  },
+  {
+   "name": "view-as:close-stale",
+   "class": "App\\Console\\Commands\\CloseStaleViewAs",
+   "status": "ported"
+  },
+  {
+   "name": "workflows:tick",
+   "class": "App\\Console\\Commands\\TickWorkflows",
+   "status": "ported"
+  },
+  {
+   "name": "workspaces:reserved-slugs",
+   "class": "App\\Console\\Commands\\CheckReservedSlugs",
+   "status": "ported"
+  },
+  {
+   "name": "dev:agents",
+   "class": "App\\Console\\Dev\\DevAgents",
+   "status": "ported"
+  },
+  {
+   "name": "dev:daemon",
+   "class": "App\\Console\\Dev\\DevDaemon",
+   "status": "ported"
+  },
+  {
+   "name": "dev:node",
+   "class": "App\\Console\\Dev\\DevNode",
+   "status": "ported"
+  }
+ ],
+ "schedule": {
+  "cloud": [
+   {
+    "command": null,
+    "description": "scheduler-heartbeat",
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan backups:run-due",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan projects:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan logs:prune",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan traffic:roll-up",
+    "description": null,
+    "expression": "*/10 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan logs:flush-buffers",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan view-as:close-stale",
+    "description": null,
+    "expression": "*/5 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan imports:tidy",
+    "description": null,
+    "expression": "*/5 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan monitors:run",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan monitors:run --prune",
+    "description": null,
+    "expression": "17 3 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan model:prune --model='App\\Models\\ChatPost'",
+    "description": null,
+    "expression": "29 3 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan machines:watch",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan integrations:incidents",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan integrations:metrics",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan maintenance:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan updates:check-due",
+    "description": null,
+    "expression": "23 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan updates:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan images:check",
+    "description": null,
+    "expression": "*/15 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan security:cves",
+    "description": null,
+    "expression": "*/15 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan domains:check",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan email-domains:recheck",
+    "description": null,
+    "expression": "19 4 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan workflows:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan agents:dispatch",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan workflows:tick --prune",
+    "description": null,
+    "expression": "23 3 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan summaries:send",
+    "description": null,
+    "expression": "41 7 * * 1",
+    "ported": true
+   },
+   {
+    "command": "artisan plans:expire-manual",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan plans:end-grace",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan deploy-sources:prune",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan deploys:release-waiting",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan apps:run-schedules",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan apps:autoscale",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan ssh-access:end",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   }
+  ],
+  "self-hosted": [
+   {
+    "command": null,
+    "description": "scheduler-heartbeat",
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan backups:run-due",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan projects:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan logs:prune",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan traffic:roll-up",
+    "description": null,
+    "expression": "*/10 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan logs:flush-buffers",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan view-as:close-stale",
+    "description": null,
+    "expression": "*/5 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan imports:tidy",
+    "description": null,
+    "expression": "*/5 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan monitors:run",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan monitors:run --prune",
+    "description": null,
+    "expression": "17 3 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan model:prune --model='App\\Models\\ChatPost'",
+    "description": null,
+    "expression": "29 3 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan machines:watch",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan integrations:incidents",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan integrations:metrics",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan maintenance:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan updates:check-due",
+    "description": null,
+    "expression": "23 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan updates:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan images:check",
+    "description": null,
+    "expression": "*/15 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan security:cves",
+    "description": null,
+    "expression": "*/15 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan domains:check",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan email-domains:recheck",
+    "description": null,
+    "expression": "19 4 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan workflows:tick",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan agents:dispatch",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan workflows:tick --prune",
+    "description": null,
+    "expression": "23 3 * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan summaries:send",
+    "description": null,
+    "expression": "41 7 * * 1",
+    "ported": true
+   },
+   {
+    "command": "artisan plans:expire-manual",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan plans:end-grace",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan deploy-sources:prune",
+    "description": null,
+    "expression": "0 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan deploys:release-waiting",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan apps:run-schedules",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan apps:autoscale",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan ssh-access:end",
+    "description": null,
+    "expression": "* * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan daemon:sync-releases",
+    "description": null,
+    "expression": "29 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan panel:check-updates",
+    "description": null,
+    "expression": "41 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan panel:check-health",
+    "description": null,
+    "expression": "47 * * * *",
+    "ported": true
+   },
+   {
+    "command": "artisan install:ping",
+    "description": null,
+    "expression": "28 22 * * *",
+    "ported": true
+   }
+  ]
+ },
+ "mcp_tools": [
+  {
+   "name": "get_workspace",
+   "class": "App\\Mcp\\Tools\\Workspace\\GetWorkspace",
+   "status": "ported"
+  },
+  {
+   "name": "search",
+   "class": "App\\Mcp\\Tools\\Workspace\\Search",
+   "status": "ported"
+  },
+  {
+   "name": "list_issues",
+   "class": "App\\Mcp\\Tools\\Workspace\\ListIssues",
+   "status": "ported"
+  },
+  {
+   "name": "dismiss_issues",
+   "class": "App\\Mcp\\Tools\\Workspace\\DismissIssues",
+   "status": "ported"
+  },
+  {
+   "name": "get_activity",
+   "class": "App\\Mcp\\Tools\\Workspace\\GetActivity",
+   "status": "ported"
+  },
+  {
+   "name": "get_dashboard_theme",
+   "class": "App\\Mcp\\Tools\\Theme\\GetDashboardTheme",
+   "status": "ported"
+  },
+  {
+   "name": "update_dashboard_theme",
+   "class": "App\\Mcp\\Tools\\Theme\\UpdateDashboardTheme",
+   "status": "ported"
+  },
+  {
+   "name": "publish_dashboard_theme",
+   "class": "App\\Mcp\\Tools\\Theme\\PublishDashboardTheme",
+   "status": "ported"
+  },
+  {
+   "name": "list_machines",
+   "class": "App\\Mcp\\Tools\\Machine\\ListMachines",
+   "status": "ported"
+  },
+  {
+   "name": "get_machine",
+   "class": "App\\Mcp\\Tools\\Machine\\GetMachine",
+   "status": "ported"
+  },
+  {
+   "name": "update_machine",
+   "class": "App\\Mcp\\Tools\\Machine\\UpdateMachine",
+   "status": "ported"
+  },
+  {
+   "name": "set_machine_icon",
+   "class": "App\\Mcp\\Tools\\Machine\\SetMachineIcon",
+   "status": "ported"
+  },
+  {
+   "name": "remove_machine_icon",
+   "class": "App\\Mcp\\Tools\\Machine\\RemoveMachineIcon",
+   "status": "ported"
+  },
+  {
+   "name": "list_machine_groups",
+   "class": "App\\Mcp\\Tools\\Machine\\ListMachineGroups",
+   "status": "ported"
+  },
+  {
+   "name": "create_machine_group",
+   "class": "App\\Mcp\\Tools\\Machine\\CreateMachineGroup",
+   "status": "ported"
+  },
+  {
+   "name": "update_machine_group",
+   "class": "App\\Mcp\\Tools\\Machine\\UpdateMachineGroup",
+   "status": "ported"
+  },
+  {
+   "name": "delete_machine_group",
+   "class": "App\\Mcp\\Tools\\Machine\\DeleteMachineGroup",
+   "status": "ported"
+  },
+  {
+   "name": "list_machine_policies",
+   "class": "App\\Mcp\\Tools\\Machine\\ListMachinePolicies",
+   "status": "ported"
+  },
+  {
+   "name": "create_machine_policy",
+   "class": "App\\Mcp\\Tools\\Machine\\CreateMachinePolicy",
+   "status": "ported"
+  },
+  {
+   "name": "update_machine_policy",
+   "class": "App\\Mcp\\Tools\\Machine\\UpdateMachinePolicy",
+   "status": "ported"
+  },
+  {
+   "name": "start_maintenance",
+   "class": "App\\Mcp\\Tools\\Machine\\StartMaintenance",
+   "status": "ported"
+  },
+  {
+   "name": "end_maintenance",
+   "class": "App\\Mcp\\Tools\\Machine\\EndMaintenance",
+   "status": "ported"
+  },
+  {
+   "name": "rescan_machine",
+   "class": "App\\Mcp\\Tools\\Machine\\RescanMachine",
+   "status": "ported"
+  },
+  {
+   "name": "check_updates",
+   "class": "App\\Mcp\\Tools\\Machine\\CheckUpdates",
+   "status": "ported"
+  },
+  {
+   "name": "get_updates_result",
+   "class": "App\\Mcp\\Tools\\Machine\\GetUpdatesResult",
+   "status": "ported"
+  },
+  {
+   "name": "install_updates",
+   "class": "App\\Mcp\\Tools\\Machine\\InstallUpdates",
+   "status": "ported"
+  },
+  {
+   "name": "install_packages",
+   "class": "App\\Mcp\\Tools\\Machine\\InstallPackages",
+   "status": "ported"
+  },
+  {
+   "name": "list_package_updates",
+   "class": "App\\Mcp\\Tools\\Machine\\ListPackageUpdates",
+   "status": "ported"
+  },
+  {
+   "name": "list_vulnerabilities",
+   "class": "App\\Mcp\\Tools\\Machine\\ListVulnerabilities",
+   "status": "ported"
+  },
+  {
+   "name": "create_package_rollout",
+   "class": "App\\Mcp\\Tools\\Machine\\CreatePackageRollout",
+   "status": "ported"
+  },
+  {
+   "name": "get_package_rollout",
+   "class": "App\\Mcp\\Tools\\Machine\\GetPackageRollout",
+   "status": "ported"
+  },
+  {
+   "name": "reboot_machine",
+   "class": "App\\Mcp\\Tools\\Machine\\RebootMachine",
+   "status": "ported"
+  },
+  {
+   "name": "get_disk_usage",
+   "class": "App\\Mcp\\Tools\\Machine\\GetDiskUsage",
+   "status": "ported"
+  },
+  {
+   "name": "get_firewall",
+   "class": "App\\Mcp\\Tools\\Machine\\GetFirewall",
+   "status": "ported"
+  },
+  {
+   "name": "open_port",
+   "class": "App\\Mcp\\Tools\\Machine\\OpenPort",
+   "status": "ported"
+  },
+  {
+   "name": "close_port",
+   "class": "App\\Mcp\\Tools\\Machine\\ClosePort",
+   "status": "ported"
+  },
+  {
+   "name": "add_machine",
+   "class": "App\\Mcp\\Tools\\Machine\\AddMachine",
+   "status": "ported"
+  },
+  {
+   "name": "get_machine_connection_status",
+   "class": "App\\Mcp\\Tools\\Machine\\GetMachineConnectionStatus",
+   "status": "ported"
+  },
+  {
+   "name": "clear_machine_data",
+   "class": "App\\Mcp\\Tools\\Machine\\ClearMachineData",
+   "status": "ported"
+  },
+  {
+   "name": "remove_machine",
+   "class": "App\\Mcp\\Tools\\Machine\\RemoveMachine",
+   "status": "ported"
+  },
+  {
+   "name": "list_tags",
+   "class": "App\\Mcp\\Tools\\Tag\\ListTags",
+   "status": "ported"
+  },
+  {
+   "name": "create_tag",
+   "class": "App\\Mcp\\Tools\\Tag\\CreateTag",
+   "status": "ported"
+  },
+  {
+   "name": "update_tag",
+   "class": "App\\Mcp\\Tools\\Tag\\UpdateTag",
+   "status": "ported"
+  },
+  {
+   "name": "delete_tag",
+   "class": "App\\Mcp\\Tools\\Tag\\DeleteTag",
+   "status": "ported"
+  },
+  {
+   "name": "merge_tags",
+   "class": "App\\Mcp\\Tools\\Tag\\MergeTags",
+   "status": "ported"
+  },
+  {
+   "name": "tag_resources",
+   "class": "App\\Mcp\\Tools\\Tag\\TagResources",
+   "status": "ported"
+  },
+  {
+   "name": "untag_resources",
+   "class": "App\\Mcp\\Tools\\Tag\\UntagResources",
+   "status": "ported"
+  },
+  {
+   "name": "list_services",
+   "class": "App\\Mcp\\Tools\\Service\\ListServices",
+   "status": "ported"
+  },
+  {
+   "name": "get_service",
+   "class": "App\\Mcp\\Tools\\Service\\GetService",
+   "status": "ported"
+  },
+  {
+   "name": "start_service",
+   "class": "App\\Mcp\\Tools\\Service\\StartService",
+   "status": "ported"
+  },
+  {
+   "name": "restart_service",
+   "class": "App\\Mcp\\Tools\\Service\\RestartService",
+   "status": "ported"
+  },
+  {
+   "name": "reload_service",
+   "class": "App\\Mcp\\Tools\\Service\\ReloadService",
+   "status": "ported"
+  },
+  {
+   "name": "stop_service",
+   "class": "App\\Mcp\\Tools\\Service\\StopService",
+   "status": "ported"
+  },
+  {
+   "name": "adopt_service",
+   "class": "App\\Mcp\\Tools\\Service\\AdoptService",
+   "status": "ported"
+  },
+  {
+   "name": "remove_service",
+   "class": "App\\Mcp\\Tools\\Service\\RemoveService",
+   "status": "ported"
+  },
+  {
+   "name": "repair_service",
+   "class": "App\\Mcp\\Tools\\Service\\RepairService",
+   "status": "ported"
+  },
+  {
+   "name": "clone_service",
+   "class": "App\\Mcp\\Tools\\Service\\CloneService",
+   "status": "ported"
+  },
+  {
+   "name": "get_service_logs",
+   "class": "App\\Mcp\\Tools\\Service\\GetServiceLogs",
+   "status": "ported"
+  },
+  {
+   "name": "run_command",
+   "class": "App\\Mcp\\Tools\\Service\\RunCommand",
+   "status": "ported"
+  },
+  {
+   "name": "rename_service",
+   "class": "App\\Mcp\\Tools\\Service\\RenameService",
+   "status": "ported"
+  },
+  {
+   "name": "hide_service",
+   "class": "App\\Mcp\\Tools\\Service\\HideService",
+   "status": "ported"
+  },
+  {
+   "name": "unhide_service",
+   "class": "App\\Mcp\\Tools\\Service\\UnhideService",
+   "status": "ported"
+  },
+  {
+   "name": "set_service_icon",
+   "class": "App\\Mcp\\Tools\\Service\\SetServiceIcon",
+   "status": "ported"
+  },
+  {
+   "name": "remove_service_icon",
+   "class": "App\\Mcp\\Tools\\Service\\RemoveServiceIcon",
+   "status": "ported"
+  },
+  {
+   "name": "list_service_groups",
+   "class": "App\\Mcp\\Tools\\Service\\ListServiceGroups",
+   "status": "ported"
+  },
+  {
+   "name": "create_service_group",
+   "class": "App\\Mcp\\Tools\\Service\\CreateServiceGroup",
+   "status": "ported"
+  },
+  {
+   "name": "update_service_group",
+   "class": "App\\Mcp\\Tools\\Service\\UpdateServiceGroup",
+   "status": "ported"
+  },
+  {
+   "name": "delete_service_group",
+   "class": "App\\Mcp\\Tools\\Service\\DeleteServiceGroup",
+   "status": "ported"
+  },
+  {
+   "name": "set_service_group_icon",
+   "class": "App\\Mcp\\Tools\\Service\\SetServiceGroupIcon",
+   "status": "ported"
+  },
+  {
+   "name": "remove_service_group_icon",
+   "class": "App\\Mcp\\Tools\\Service\\RemoveServiceGroupIcon",
+   "status": "ported"
+  },
+  {
+   "name": "get_job",
+   "class": "App\\Mcp\\Tools\\Service\\GetJob",
+   "status": "ported"
+  },
+  {
+   "name": "list_jobs",
+   "class": "App\\Mcp\\Tools\\Service\\ListJobs",
+   "status": "ported"
+  },
+  {
+   "name": "retry_job",
+   "class": "App\\Mcp\\Tools\\Service\\RetryJob",
+   "status": "ported"
+  },
+  {
+   "name": "cancel_job",
+   "class": "App\\Mcp\\Tools\\Service\\CancelJob",
+   "status": "ported"
+  },
+  {
+   "name": "detect_services",
+   "class": "App\\Mcp\\Tools\\Service\\DetectServices",
+   "status": "ported"
+  },
+  {
+   "name": "list_templates",
+   "class": "App\\Mcp\\Tools\\Deploy\\ListTemplates",
+   "status": "ported"
+  },
+  {
+   "name": "detect_repository",
+   "class": "App\\Mcp\\Tools\\Deploy\\DetectRepository",
+   "status": "ported"
+  },
+  {
+   "name": "deploy_template",
+   "class": "App\\Mcp\\Tools\\Deploy\\DeployTemplate",
+   "status": "ported"
+  },
+  {
+   "name": "deploy_from_git",
+   "class": "App\\Mcp\\Tools\\Deploy\\DeployFromGit",
+   "status": "ported"
+  },
+  {
+   "name": "list_deploys",
+   "class": "App\\Mcp\\Tools\\Deploy\\ListDeploys",
+   "status": "ported"
+  },
+  {
+   "name": "get_app",
+   "class": "App\\Mcp\\Tools\\Deploy\\GetApp",
+   "status": "ported"
+  },
+  {
+   "name": "get_connection",
+   "class": "App\\Mcp\\Tools\\Deploy\\GetConnection",
+   "status": "ported"
+  },
+  {
+   "name": "change_site_logging",
+   "class": "App\\Mcp\\Tools\\Deploy\\ChangeSiteLogging",
+   "status": "ported"
+  },
+  {
+   "name": "get_site_traffic",
+   "class": "App\\Mcp\\Tools\\Deploy\\GetSiteTraffic",
+   "status": "ported"
+  },
+  {
+   "name": "list_site_traffic",
+   "class": "App\\Mcp\\Tools\\Deploy\\ListSiteTraffic",
+   "status": "ported"
+  },
+  {
+   "name": "deploy_new_version",
+   "class": "App\\Mcp\\Tools\\Deploy\\DeployNewVersion",
+   "status": "ported"
+  },
+  {
+   "name": "redeploy_app",
+   "class": "App\\Mcp\\Tools\\Deploy\\RedeployApp",
+   "status": "ported"
+  },
+  {
+   "name": "rollback_app",
+   "class": "App\\Mcp\\Tools\\Deploy\\RollbackApp",
+   "status": "ported"
+  },
+  {
+   "name": "set_app_domain",
+   "class": "App\\Mcp\\Tools\\Deploy\\SetAppDomain",
+   "status": "ported"
+  },
+  {
+   "name": "update_app_settings",
+   "class": "App\\Mcp\\Tools\\Deploy\\UpdateAppSettings",
+   "status": "ported"
+  },
+  {
+   "name": "update_site_settings",
+   "class": "App\\Mcp\\Tools\\Deploy\\UpdateSiteSettings",
+   "status": "ported"
+  },
+  {
+   "name": "check_domain",
+   "class": "App\\Mcp\\Tools\\Deploy\\CheckDomain",
+   "status": "ported"
+  },
+  {
+   "name": "list_projects",
+   "class": "App\\Mcp\\Tools\\Project\\ListProjects",
+   "status": "ported"
+  },
+  {
+   "name": "get_project",
+   "class": "App\\Mcp\\Tools\\Project\\GetProject",
+   "status": "ported"
+  },
+  {
+   "name": "create_project",
+   "class": "App\\Mcp\\Tools\\Project\\CreateProject",
+   "status": "ported"
+  },
+  {
+   "name": "add_to_project",
+   "class": "App\\Mcp\\Tools\\Project\\AddToProject",
+   "status": "ported"
+  },
+  {
+   "name": "add_project_resource",
+   "class": "App\\Mcp\\Tools\\Project\\AddProjectResource",
+   "status": "ported"
+  },
+  {
+   "name": "connect_project_app",
+   "class": "App\\Mcp\\Tools\\Project\\ConnectProjectApp",
+   "status": "ported"
+  },
+  {
+   "name": "import_from_dokploy",
+   "class": "App\\Mcp\\Tools\\Import\\ImportFromDokploy",
+   "status": "ported"
+  },
+  {
+   "name": "get_import",
+   "class": "App\\Mcp\\Tools\\Import\\GetImport",
+   "status": "ported"
+  },
+  {
+   "name": "list_monitors",
+   "class": "App\\Mcp\\Tools\\Monitor\\ListMonitors",
+   "status": "ported"
+  },
+  {
+   "name": "get_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\GetMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "create_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\CreateMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "update_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\UpdateMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "check_monitor_now",
+   "class": "App\\Mcp\\Tools\\Monitor\\CheckMonitorNow",
+   "status": "ported"
+  },
+  {
+   "name": "pause_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\PauseMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "resume_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\ResumeMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "mute_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\MuteMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "unmute_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\UnmuteMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "delete_monitor",
+   "class": "App\\Mcp\\Tools\\Monitor\\DeleteMonitor",
+   "status": "ported"
+  },
+  {
+   "name": "get_alert_settings",
+   "class": "App\\Mcp\\Tools\\Monitor\\GetAlertSettings",
+   "status": "ported"
+  },
+  {
+   "name": "update_alert_settings",
+   "class": "App\\Mcp\\Tools\\Monitor\\UpdateAlertSettings",
+   "status": "ported"
+  },
+  {
+   "name": "send_test_alert",
+   "class": "App\\Mcp\\Tools\\Monitor\\SendTestAlert",
+   "status": "ported"
+  },
+  {
+   "name": "list_status_pages",
+   "class": "App\\Mcp\\Tools\\StatusPage\\ListStatusPages",
+   "status": "ported"
+  },
+  {
+   "name": "get_status_page",
+   "class": "App\\Mcp\\Tools\\StatusPage\\GetStatusPage",
+   "status": "ported"
+  },
+  {
+   "name": "update_status_page",
+   "class": "App\\Mcp\\Tools\\StatusPage\\UpdateStatusPage",
+   "status": "ported"
+  },
+  {
+   "name": "arrange_status_page",
+   "class": "App\\Mcp\\Tools\\StatusPage\\ArrangeStatusPage",
+   "status": "ported"
+  },
+  {
+   "name": "preview_status_page",
+   "class": "App\\Mcp\\Tools\\StatusPage\\PreviewStatusPage",
+   "status": "ported"
+  },
+  {
+   "name": "get_fleet_status_page",
+   "class": "App\\Mcp\\Tools\\StatusPage\\GetFleetStatusPage",
+   "status": "ported"
+  },
+  {
+   "name": "update_fleet_status_page",
+   "class": "App\\Mcp\\Tools\\StatusPage\\UpdateFleetStatusPage",
+   "status": "ported"
+  },
+  {
+   "name": "list_status_incidents",
+   "class": "App\\Mcp\\Tools\\StatusPage\\ListStatusIncidents",
+   "status": "ported"
+  },
+  {
+   "name": "post_status_incident",
+   "class": "App\\Mcp\\Tools\\StatusPage\\PostStatusIncident",
+   "status": "ported"
+  },
+  {
+   "name": "update_status_incident",
+   "class": "App\\Mcp\\Tools\\StatusPage\\UpdateStatusIncident",
+   "status": "ported"
+  },
+  {
+   "name": "list_workflows",
+   "class": "App\\Mcp\\Tools\\Workflow\\ListWorkflows",
+   "status": "ported"
+  },
+  {
+   "name": "get_workflow",
+   "class": "App\\Mcp\\Tools\\Workflow\\GetWorkflow",
+   "status": "ported"
+  },
+  {
+   "name": "get_workflow_reference",
+   "class": "App\\Mcp\\Tools\\Workflow\\GetWorkflowReference",
+   "status": "ported"
+  },
+  {
+   "name": "list_workflow_templates",
+   "class": "App\\Mcp\\Tools\\Workflow\\ListWorkflowTemplates",
+   "status": "ported"
+  },
+  {
+   "name": "create_workflow",
+   "class": "App\\Mcp\\Tools\\Workflow\\CreateWorkflow",
+   "status": "ported"
+  },
+  {
+   "name": "update_workflow",
+   "class": "App\\Mcp\\Tools\\Workflow\\UpdateWorkflow",
+   "status": "ported"
+  },
+  {
+   "name": "run_workflow",
+   "class": "App\\Mcp\\Tools\\Workflow\\RunWorkflow",
+   "status": "ported"
+  },
+  {
+   "name": "list_workflow_runs",
+   "class": "App\\Mcp\\Tools\\Workflow\\ListWorkflowRuns",
+   "status": "ported"
+  },
+  {
+   "name": "get_workflow_run",
+   "class": "App\\Mcp\\Tools\\Workflow\\GetWorkflowRun",
+   "status": "ported"
+  },
+  {
+   "name": "cancel_workflow_run",
+   "class": "App\\Mcp\\Tools\\Workflow\\CancelWorkflowRun",
+   "status": "ported"
+  },
+  {
+   "name": "delete_workflow",
+   "class": "App\\Mcp\\Tools\\Workflow\\DeleteWorkflow",
+   "status": "ported"
+  },
+  {
+   "name": "list_agent_machines",
+   "class": "App\\Mcp\\Tools\\Agent\\ListAgentMachines",
+   "status": "ported"
+  },
+  {
+   "name": "list_agent_tasks",
+   "class": "App\\Mcp\\Tools\\Agent\\ListAgentTasks",
+   "status": "ported"
+  },
+  {
+   "name": "get_agent_task",
+   "class": "App\\Mcp\\Tools\\Agent\\GetAgentTask",
+   "status": "ported"
+  },
+  {
+   "name": "start_agents",
+   "class": "App\\Mcp\\Tools\\Agent\\StartAgents",
+   "status": "ported"
+  },
+  {
+   "name": "add_agents",
+   "class": "App\\Mcp\\Tools\\Agent\\AddAgents",
+   "status": "ported"
+  },
+  {
+   "name": "stop_agent_task",
+   "class": "App\\Mcp\\Tools\\Agent\\StopAgentTask",
+   "status": "ported"
+  },
+  {
+   "name": "merge_agent_pull_request",
+   "class": "App\\Mcp\\Tools\\Agent\\MergeAgentPullRequest",
+   "status": "ported"
+  },
+  {
+   "name": "list_backups",
+   "class": "App\\Mcp\\Tools\\Backup\\ListBackups",
+   "status": "ported"
+  },
+  {
+   "name": "list_backup_destinations",
+   "class": "App\\Mcp\\Tools\\Backup\\ListBackupDestinations",
+   "status": "ported"
+  },
+  {
+   "name": "run_backup",
+   "class": "App\\Mcp\\Tools\\Backup\\RunBackup",
+   "status": "ported"
+  },
+  {
+   "name": "restore_backup",
+   "class": "App\\Mcp\\Tools\\Backup\\RestoreBackup",
+   "status": "ported"
+  },
+  {
+   "name": "update_backup_settings",
+   "class": "App\\Mcp\\Tools\\Backup\\UpdateBackupSettings",
+   "status": "ported"
+  },
+  {
+   "name": "search_logs",
+   "class": "App\\Mcp\\Tools\\Log\\SearchLogs",
+   "status": "ported"
+  },
+  {
+   "name": "get_log_stats",
+   "class": "App\\Mcp\\Tools\\Log\\GetLogStats",
+   "status": "ported"
+  },
+  {
+   "name": "list_members",
+   "class": "App\\Mcp\\Tools\\Team\\ListMembers",
+   "status": "ported"
+  },
+  {
+   "name": "list_roles",
+   "class": "App\\Mcp\\Tools\\Team\\ListRoles",
+   "status": "ported"
+  },
+  {
+   "name": "invite_member",
+   "class": "App\\Mcp\\Tools\\Team\\InviteMember",
+   "status": "ported"
+  },
+  {
+   "name": "cancel_invitation",
+   "class": "App\\Mcp\\Tools\\Team\\CancelInvitation",
+   "status": "ported"
+  },
+  {
+   "name": "change_member_role",
+   "class": "App\\Mcp\\Tools\\Team\\ChangeMemberRole",
+   "status": "ported"
+  },
+  {
+   "name": "remove_member",
+   "class": "App\\Mcp\\Tools\\Team\\RemoveMember",
+   "status": "ported"
+  },
+  {
+   "name": "update_workspace",
+   "class": "App\\Mcp\\Tools\\Team\\UpdateWorkspace",
+   "status": "ported"
+  },
+  {
+   "name": "get_my_notifications",
+   "class": "App\\Mcp\\Tools\\Team\\GetMyNotifications",
+   "status": "ported"
+  },
+  {
+   "name": "update_my_notifications",
+   "class": "App\\Mcp\\Tools\\Team\\UpdateMyNotifications",
+   "status": "ported"
+  }
+ ],
+ "listeners": [
+  {
+   "class": "App\\Listeners\\PointDomainsAtCloudflare",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Listeners\\RecordAccountEvents",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Listeners\\SignOutOtherSessions",
+   "status": "ported"
+  }
+ ],
+ "mailables": [
+  {
+   "class": "App\\Mail\\StatusPageUpdate",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Mail\\StatusSubscribeConfirm",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Mail\\TestEmail",
+   "status": "ported"
+  }
+ ],
+ "notifications": [
+  {
+   "class": "App\\Notifications\\AccountCreatedForYou",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\EmailChanged",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\MonitorAlert",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\SshAccessNotice",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\VulnerabilityMail",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\WeeklySummaryMail",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\WorkflowMessage",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\WorkspaceInvitationSent",
+   "status": "ported"
+  },
+  {
+   "class": "App\\Notifications\\WorkspaceJoinRequested",
+   "status": "ported"
+  }
+ ]
+}

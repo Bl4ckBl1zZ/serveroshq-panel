@@ -1,0 +1,882 @@
+{
+    "now": 1796292037,
+    "pulse_entries": [
+        {
+            "id": 1,
+            "timestamp": 1796292007,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "value": 1500
+        },
+        {
+            "id": 2,
+            "timestamp": 1796292027,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "value": 2500
+        },
+        {
+            "id": 3,
+            "timestamp": 1796284837,
+            "type": "slow_request",
+            "key": "[\"POST\",\"serveros.test\\/login\",\"App\\\\Http\\\\Controllers\\\\X@store\"]",
+            "key_hash": "25212750b33931ac543591f30de64773",
+            "value": 1200
+        },
+        {
+            "id": 4,
+            "timestamp": 1796032837,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/old\",\"Closure\"]",
+            "key_hash": "dd0ab892be16e3589d3337d11ba75bf0",
+            "value": 3000
+        },
+        {
+            "id": 5,
+            "timestamp": 1796292037,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "value": null
+        },
+        {
+            "id": 6,
+            "timestamp": 1796292036,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "value": null
+        },
+        {
+            "id": 7,
+            "timestamp": 1796292035,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "value": null
+        },
+        {
+            "id": 8,
+            "timestamp": 1796288037,
+            "type": "user_request",
+            "key": "2",
+            "key_hash": "c81e728d9d4c2f636f067f89cc14862c",
+            "value": null
+        },
+        {
+            "id": 9,
+            "timestamp": 1796292037,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "value": null
+        },
+        {
+            "id": 10,
+            "timestamp": 1796291937,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "value": null
+        },
+        {
+            "id": 11,
+            "timestamp": 1796292037,
+            "type": "cache_miss",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "value": null
+        },
+        {
+            "id": 12,
+            "timestamp": 1796288037,
+            "type": "cache_miss",
+            "key": "k2",
+            "key_hash": "61620957a1443c946a143cf99a7d24fa",
+            "value": null
+        },
+        {
+            "id": 13,
+            "timestamp": 1796292037,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "value": 5
+        },
+        {
+            "id": 14,
+            "timestamp": 1796292037,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "value": 3
+        },
+        {
+            "id": 15,
+            "timestamp": 1796292037,
+            "type": "plain",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "value": 9
+        }
+    ],
+    "pulse_aggregates": [
+        {
+            "id": 1,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 2,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 3,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 4,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 5,
+            "bucket": 1796284800,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"POST\",\"serveros.test\\/login\",\"App\\\\Http\\\\Controllers\\\\X@store\"]",
+            "key_hash": "25212750b33931ac543591f30de64773",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 6,
+            "bucket": 1796284800,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"POST\",\"serveros.test\\/login\",\"App\\\\Http\\\\Controllers\\\\X@store\"]",
+            "key_hash": "25212750b33931ac543591f30de64773",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 7,
+            "bucket": 1796276160,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"POST\",\"serveros.test\\/login\",\"App\\\\Http\\\\Controllers\\\\X@store\"]",
+            "key_hash": "25212750b33931ac543591f30de64773",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 8,
+            "bucket": 1796024160,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/old\",\"Closure\"]",
+            "key_hash": "dd0ab892be16e3589d3337d11ba75bf0",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 9,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 10,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 11,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 12,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "user_request",
+            "key": "1",
+            "key_hash": "c4ca4238a0b923820dcc509a6f75849b",
+            "aggregate": "count",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 13,
+            "bucket": 1796287680,
+            "period": 360,
+            "type": "user_request",
+            "key": "2",
+            "key_hash": "c81e728d9d4c2f636f067f89cc14862c",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 14,
+            "bucket": 1796287680,
+            "period": 1440,
+            "type": "user_request",
+            "key": "2",
+            "key_hash": "c81e728d9d4c2f636f067f89cc14862c",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 15,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "user_request",
+            "key": "2",
+            "key_hash": "c81e728d9d4c2f636f067f89cc14862c",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 16,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 17,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 18,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 19,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 2,
+            "count": null
+        },
+        {
+            "id": 20,
+            "bucket": 1796291880,
+            "period": 60,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 21,
+            "bucket": 1796291640,
+            "period": 360,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 22,
+            "bucket": 1796290560,
+            "period": 1440,
+            "type": "cache_hit",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 23,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "cache_miss",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 24,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "cache_miss",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 25,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "cache_miss",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 26,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "cache_miss",
+            "key": "k1",
+            "key_hash": "b637b17af08aced8850c18cccde915da",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 27,
+            "bucket": 1796287680,
+            "period": 360,
+            "type": "cache_miss",
+            "key": "k2",
+            "key_hash": "61620957a1443c946a143cf99a7d24fa",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 28,
+            "bucket": 1796287680,
+            "period": 1440,
+            "type": "cache_miss",
+            "key": "k2",
+            "key_hash": "61620957a1443c946a143cf99a7d24fa",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 29,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "cache_miss",
+            "key": "k2",
+            "key_hash": "61620957a1443c946a143cf99a7d24fa",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 30,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "processed",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 31,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "processed",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 32,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "processed",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 33,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "processed",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 34,
+            "bucket": 1796291940,
+            "period": 60,
+            "type": "queued",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 35,
+            "bucket": 1796291640,
+            "period": 360,
+            "type": "queued",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 36,
+            "bucket": 1796290560,
+            "period": 1440,
+            "type": "queued",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 37,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "queued",
+            "key": "database:default",
+            "key_hash": "9d323a3d194ffe26a734fff52af2446d",
+            "aggregate": "count",
+            "value": 1,
+            "count": null
+        },
+        {
+            "id": 38,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "min",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 39,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "min",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 40,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "min",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 41,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "min",
+            "value": 3,
+            "count": null
+        },
+        {
+            "id": 42,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "max",
+            "value": 2500,
+            "count": null
+        },
+        {
+            "id": 43,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "max",
+            "value": 2500,
+            "count": null
+        },
+        {
+            "id": 44,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "max",
+            "value": 2500,
+            "count": null
+        },
+        {
+            "id": 45,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/\\u00fcber\\/x\",\"Closure\"]",
+            "key_hash": "d511c2a80f8cafa72ca7b95a68efe2d5",
+            "aggregate": "max",
+            "value": 2500,
+            "count": null
+        },
+        {
+            "id": 46,
+            "bucket": 1796284800,
+            "period": 360,
+            "type": "slow_request",
+            "key": "[\"POST\",\"serveros.test\\/login\",\"App\\\\Http\\\\Controllers\\\\X@store\"]",
+            "key_hash": "25212750b33931ac543591f30de64773",
+            "aggregate": "max",
+            "value": 1200,
+            "count": null
+        },
+        {
+            "id": 47,
+            "bucket": 1796284800,
+            "period": 1440,
+            "type": "slow_request",
+            "key": "[\"POST\",\"serveros.test\\/login\",\"App\\\\Http\\\\Controllers\\\\X@store\"]",
+            "key_hash": "25212750b33931ac543591f30de64773",
+            "aggregate": "max",
+            "value": 1200,
+            "count": null
+        },
+        {
+            "id": 48,
+            "bucket": 1796276160,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"POST\",\"serveros.test\\/login\",\"App\\\\Http\\\\Controllers\\\\X@store\"]",
+            "key_hash": "25212750b33931ac543591f30de64773",
+            "aggregate": "max",
+            "value": 1200,
+            "count": null
+        },
+        {
+            "id": 49,
+            "bucket": 1796024160,
+            "period": 10080,
+            "type": "slow_request",
+            "key": "[\"GET\",\"\\/old\",\"Closure\"]",
+            "key_hash": "dd0ab892be16e3589d3337d11ba75bf0",
+            "aggregate": "max",
+            "value": 3000,
+            "count": null
+        },
+        {
+            "id": 50,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "max",
+            "value": 5,
+            "count": null
+        },
+        {
+            "id": 51,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "max",
+            "value": 5,
+            "count": null
+        },
+        {
+            "id": 52,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "max",
+            "value": 5,
+            "count": null
+        },
+        {
+            "id": 53,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "max",
+            "value": 5,
+            "count": null
+        },
+        {
+            "id": 54,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "sum",
+            "value": 8,
+            "count": null
+        },
+        {
+            "id": 55,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "sum",
+            "value": 8,
+            "count": null
+        },
+        {
+            "id": 56,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "sum",
+            "value": 8,
+            "count": null
+        },
+        {
+            "id": 57,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "x",
+            "key": "k",
+            "key_hash": "8ce4b16b22b58894aa86c421e8759df3",
+            "aggregate": "sum",
+            "value": 8,
+            "count": null
+        },
+        {
+            "id": 58,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "cpu",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 60.5,
+            "count": 2
+        },
+        {
+            "id": 59,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "cpu",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 60.5,
+            "count": 2
+        },
+        {
+            "id": 60,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "cpu",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 60.5,
+            "count": 2
+        },
+        {
+            "id": 61,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "cpu",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 47,
+            "count": 3
+        },
+        {
+            "id": 62,
+            "bucket": 1796292000,
+            "period": 60,
+            "type": "memory",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 2048,
+            "count": 1
+        },
+        {
+            "id": 63,
+            "bucket": 1796292000,
+            "period": 360,
+            "type": "memory",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 2048,
+            "count": 1
+        },
+        {
+            "id": 64,
+            "bucket": 1796292000,
+            "period": 1440,
+            "type": "memory",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 2048,
+            "count": 1
+        },
+        {
+            "id": 65,
+            "bucket": 1796286240,
+            "period": 10080,
+            "type": "memory",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 2048,
+            "count": 1
+        },
+        {
+            "id": 66,
+            "bucket": 1796287680,
+            "period": 360,
+            "type": "cpu",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 20,
+            "count": 1
+        },
+        {
+            "id": 67,
+            "bucket": 1796287680,
+            "period": 1440,
+            "type": "cpu",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "aggregate": "avg",
+            "value": 20,
+            "count": 1
+        }
+    ],
+    "pulse_values": [
+        {
+            "id": 1,
+            "timestamp": 1796291937,
+            "type": "system",
+            "key": "srv-2",
+            "key_hash": "00c3b303f1c5790c1339fc87c9bcd2b8",
+            "value": "{\"name\":\"two\"}"
+        },
+        {
+            "id": 2,
+            "timestamp": 1796292037,
+            "type": "system",
+            "key": "srv-1",
+            "key_hash": "d0292c231b39b0feac4166b3983fcdf1",
+            "value": "{\"name\":\"srv 1\",\"cpu\":50}"
+        }
+    ]
+}

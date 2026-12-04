@@ -1,0 +1,167 @@
+[
+    {
+        "method": "GET",
+        "uri": "/test/forbidden",
+        "kind": "json",
+        "status": 403,
+        "json": {
+            "message": ""
+        }
+    },
+    {
+        "method": "GET",
+        "uri": "/test/forbidden",
+        "kind": "html",
+        "status": 403,
+        "json": null
+    },
+    {
+        "method": "GET",
+        "uri": "/test/teapot",
+        "kind": "json",
+        "status": 429,
+        "json": {
+            "message": ""
+        }
+    },
+    {
+        "method": "GET",
+        "uri": "/test/boom",
+        "kind": "json",
+        "status": 500,
+        "json": {
+            "message": "Server Error"
+        }
+    },
+    {
+        "method": "GET",
+        "uri": "/test/boom",
+        "kind": "inertia",
+        "status": 409,
+        "json": null
+    },
+    {
+        "method": "GET",
+        "uri": "/no-such-page-here",
+        "kind": "json",
+        "status": 404,
+        "json": {
+            "message": "The route no-such-page-here could not be found."
+        }
+    },
+    {
+        "method": "GET",
+        "uri": "/no-such-page-here",
+        "kind": "inertia",
+        "status": 404,
+        "json": {
+            "component": "errors/Error",
+            "props": {
+                "errors": [],
+                "name": "ServerOS",
+                "celebrate": false,
+                "appUrl": "https://serveros.test",
+                "dashboardUrl": "https://cloud.serveros.test",
+                "siteOrigin": "https://serveros.test",
+                "openSource": true,
+                "statusUrl": null,
+                "brand": {
+                    "company": null,
+                    "terms": null,
+                    "privacy": null,
+                    "source": "https://github.com/serveroshq/panel"
+                },
+                "docsUrl": "https://docs.serveros.com",
+                "feedbackUrl": null,
+                "auth": {
+                    "user": null
+                },
+                "workspaces": [],
+                "extensions": null,
+                "upgrade": null,
+                "workspaceBase": null,
+                "workspaceAccess": null,
+                "viewingAs": null,
+                "workspaceTheme": null,
+                "setupGuide": null,
+                "setupStepsLeft": null,
+                "locale": "en",
+                "locales": {
+                    "en": "English",
+                    "es": "Español",
+                    "de": "Deutsch",
+                    "hi": "हिन्दी",
+                    "zh-CN": "简体中文"
+                },
+                "githubApp": false,
+                "githubAppSetup": false,
+                "agentsPreview": false,
+                "panelVersion": null,
+                "sidebarOpen": true,
+                "staff": {
+                    "admin": false,
+                    "sales": false
+                },
+                "status": 404,
+                "home": {
+                    "href": "https://serveros.test/",
+                    "label": "Go to the homepage"
+                },
+                "site": "https://serveros.test/",
+                "support": "hello@example.com"
+            },
+            "url": "/no-such-page-here",
+            "version": "332030102bc24e060e7678f5bd43d9ba",
+            "sharedProps": [
+                "errors",
+                "name",
+                "celebrate",
+                "appUrl",
+                "dashboardUrl",
+                "siteOrigin",
+                "openSource",
+                "statusUrl",
+                "brand",
+                "docsUrl",
+                "feedbackUrl",
+                "auth",
+                "workspaces",
+                "extensions",
+                "upgrade",
+                "workspaceBase",
+                "workspaceAccess",
+                "viewingAs",
+                "workspaceTheme",
+                "setupGuide",
+                "setupStepsLeft",
+                "locale",
+                "locales",
+                "githubApp",
+                "githubAppSetup",
+                "agentsPreview",
+                "panelVersion",
+                "sidebarOpen",
+                "staff"
+            ]
+        }
+    },
+    {
+        "method": "GET",
+        "uri": "/api/v1/no-such-thing",
+        "kind": "html",
+        "status": 404,
+        "json": {
+            "error": {
+                "type": "not_found",
+                "message": "There’s no GET /api/v1/no-such-thing route. GET /api/v1/openapi.json lists them all."
+            }
+        }
+    },
+    {
+        "method": "POST",
+        "uri": "/locale",
+        "kind": "inertia",
+        "status": 302,
+        "json": null
+    }
+]

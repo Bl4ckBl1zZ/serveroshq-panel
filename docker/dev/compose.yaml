@@ -1,9 +1,9 @@
 # Local development for the ServerOS panel, for Linux hosts.
 # Start it with docker/dev/dev.sh (see docker/dev/README.md).
 #
-# Host networking: the panel and Vite listen on your machine's own
-# localhost, so http://serveros.localhost:8000 and every workspace's
-# http://{name}.serveros.localhost:8000 work in the browser with no
+# Host networking: the panel listens on your machine's own localhost, so
+# http://serveros.localhost:3000 and every workspace's
+# http://serveros.localhost:3000/{name} work in the browser with no
 # /etc/hosts entries or port mapping.
 name: serveros-dev
 
@@ -17,28 +17,20 @@ x-app: &app
     network_mode: host
     volumes:
         - ../..:/app
-        - composer-cache:/home/dev/.composer
         - npm-cache:/home/dev/.npm
 
 services:
     panel:
         <<: *app
-        command: php artisan serve --host=127.0.0.1 --port=8000 --no-reload
+        # next dev and the server build in watch mode; the worker runs on its own below.
+        command: npm run dev -- --hostname 127.0.0.1 --port 3000
         environment:
-            PHP_CLI_SERVER_WORKERS: 4
+            DEV_WORKER: '0'
 
-    vite:
+    worker:
         <<: *app
-        command: npm run dev
-
-    queue:
-        <<: *app
-        command: php artisan queue:listen --tries=1 --timeout=0
-
-    scheduler:
-        <<: *app
-        command: php artisan schedule:work
+        # The queue worker and the scheduler, started again when the code changes.
+        command: npx tsx watch worker/index.ts
 
 volumes:
-    composer-cache:
     npm-cache:

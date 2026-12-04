@@ -1,0 +1,192 @@
+{
+    "global": [
+        "Inertia\\Middleware\\EnsureDeferredCallbacksRun",
+        "App\\Http\\Middleware\\TrustCloudflare",
+        "App\\Http\\Middleware\\SendToInstaller",
+        "App\\Http\\Middleware\\RedirectLegacyWorkspaceHost",
+        "App\\Http\\Middleware\\ResolveCustomDomain",
+        "App\\Http\\Middleware\\ResolveWorkspacePath",
+        "Illuminate\\Http\\Middleware\\ValidatePathEncoding",
+        "Illuminate\\Foundation\\Http\\Middleware\\InvokeDeferredCallbacks",
+        "Illuminate\\Http\\Middleware\\TrustProxies",
+        "Illuminate\\Http\\Middleware\\HandleCors",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+        "Illuminate\\Http\\Middleware\\ValidatePostSize",
+        "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+        "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+        "Inertia\\Middleware\\EnsureGetOnRedirect",
+        "Livewire\\Features\\SupportDisablingBackButtonCache\\DisableBackButtonCacheMiddleware"
+    ],
+    "groups": {
+        "pulse": [
+            "Laravel\\Sentinel\\Http\\Middleware\\SentinelMiddleware:pulse",
+            "web",
+            "auth",
+            "verified",
+            "App\\Http\\Middleware\\StaffTwoFactor",
+            "Laravel\\Pulse\\Http\\Middleware\\Authorize"
+        ],
+        "web": [
+            "App\\Http\\Middleware\\SecurityHeaders",
+            "App\\Http\\Middleware\\RestoreCustomDomain",
+            "App\\Http\\Middleware\\AdminOnMainDomain",
+            "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+            "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+            "Illuminate\\Session\\Middleware\\StartSession",
+            "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+            "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+            "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+            "App\\Http\\Middleware\\BindCustomDomainSession",
+            "App\\Http\\Middleware\\SetLocale",
+            "App\\Http\\Middleware\\HandleAppearance",
+            "App\\Http\\Middleware\\HandleInertiaRequests",
+            "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+            "App\\Http\\Middleware\\AccountGuard",
+            "App\\Http\\Middleware\\RunPackageWebMiddleware",
+            "App\\Http\\Middleware\\TrackViewAs",
+            "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+            "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+        ],
+        "api": [
+            "Illuminate\\Routing\\Middleware\\SubstituteBindings"
+        ]
+    },
+    "aliases": {
+        "inertia.encrypt": "Inertia\\EncryptHistoryMiddleware",
+        "auth": "Illuminate\\Auth\\Middleware\\Authenticate",
+        "auth.basic": "Illuminate\\Auth\\Middleware\\AuthenticateWithBasicAuth",
+        "auth.session": "Illuminate\\Session\\Middleware\\AuthenticateSession",
+        "cache.headers": "Illuminate\\Http\\Middleware\\SetCacheHeaders",
+        "can": "Illuminate\\Auth\\Middleware\\Authorize",
+        "guest": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated",
+        "password.confirm": "Illuminate\\Auth\\Middleware\\RequirePassword",
+        "precognitive": "Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests",
+        "signed": "Illuminate\\Routing\\Middleware\\ValidateSignature",
+        "throttle": "App\\Http\\Middleware\\ThrottlePerRoute",
+        "verified": "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified"
+    },
+    "priority": [
+        "Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Contracts\\Auth\\Middleware\\AuthenticatesRequests",
+        "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+        "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+        "Illuminate\\Contracts\\Session\\Middleware\\AuthenticatesSessions",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "Illuminate\\Auth\\Middleware\\Authorize"
+    ],
+    "app_middleware_classes": [
+        {
+            "class": "App\\Http\\Middleware\\AccountGuard",
+            "file": "app/Http/Middleware/AccountGuard.php:13"
+        },
+        {
+            "class": "App\\Http\\Middleware\\AdminOnMainDomain",
+            "file": "app/Http/Middleware/AdminOnMainDomain.php:9"
+        },
+        {
+            "class": "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+            "file": "app/Http/Middleware/AllowWorkspacePasskeys.php:10"
+        },
+        {
+            "class": "App\\Http\\Middleware\\AuthenticateApiKey",
+            "file": "app/Http/Middleware/AuthenticateApiKey.php:16"
+        },
+        {
+            "class": "App\\Http\\Middleware\\BindCustomDomainSession",
+            "file": "app/Http/Middleware/BindCustomDomainSession.php:16"
+        },
+        {
+            "class": "App\\Http\\Middleware\\EnsureInstalling",
+            "file": "app/Http/Middleware/EnsureInstalling.php:11"
+        },
+        {
+            "class": "App\\Http\\Middleware\\HandleAppearance",
+            "file": "app/Http/Middleware/HandleAppearance.php:10"
+        },
+        {
+            "class": "App\\Http\\Middleware\\HandleInertiaRequests",
+            "file": "app/Http/Middleware/HandleInertiaRequests.php:22"
+        },
+        {
+            "class": "App\\Http\\Middleware\\HandleInstallerRequests",
+            "file": "app/Http/Middleware/HandleInstallerRequests.php:8"
+        },
+        {
+            "class": "App\\Http\\Middleware\\McpCors",
+            "file": "app/Http/Middleware/McpCors.php:10"
+        },
+        {
+            "class": "App\\Http\\Middleware\\RecordWorkspaceVisit",
+            "file": "app/Http/Middleware/RecordWorkspaceVisit.php:12"
+        },
+        {
+            "class": "App\\Http\\Middleware\\RedirectLegacyWorkspaceHost",
+            "file": "app/Http/Middleware/RedirectLegacyWorkspaceHost.php:14"
+        },
+        {
+            "class": "App\\Http\\Middleware\\RequirePasswordIfSet",
+            "file": "app/Http/Middleware/RequirePasswordIfSet.php:10"
+        },
+        {
+            "class": "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+            "file": "app/Http/Middleware/RequireWorkspaceGoogleSignIn.php:13"
+        },
+        {
+            "class": "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+            "file": "app/Http/Middleware/RequireWorkspaceTwoFactor.php:11"
+        },
+        {
+            "class": "App\\Http\\Middleware\\ResolveCustomDomain",
+            "file": "app/Http/Middleware/ResolveCustomDomain.php:12"
+        },
+        {
+            "class": "App\\Http\\Middleware\\ResolveWorkspacePath",
+            "file": "app/Http/Middleware/ResolveWorkspacePath.php:16"
+        },
+        {
+            "class": "App\\Http\\Middleware\\RestoreCustomDomain",
+            "file": "app/Http/Middleware/RestoreCustomDomain.php:9"
+        },
+        {
+            "class": "App\\Http\\Middleware\\RunPackageWebMiddleware",
+            "file": "app/Http/Middleware/RunPackageWebMiddleware.php:11"
+        },
+        {
+            "class": "App\\Http\\Middleware\\SecurityHeaders",
+            "file": "app/Http/Middleware/SecurityHeaders.php:9"
+        },
+        {
+            "class": "App\\Http\\Middleware\\SendToCustomDomain",
+            "file": "app/Http/Middleware/SendToCustomDomain.php:12"
+        },
+        {
+            "class": "App\\Http\\Middleware\\SendToInstaller",
+            "file": "app/Http/Middleware/SendToInstaller.php:12"
+        },
+        {
+            "class": "App\\Http\\Middleware\\SetLocale",
+            "file": "app/Http/Middleware/SetLocale.php:11"
+        },
+        {
+            "class": "App\\Http\\Middleware\\StaffTwoFactor",
+            "file": "app/Http/Middleware/StaffTwoFactor.php:11"
+        },
+        {
+            "class": "App\\Http\\Middleware\\ThrottlePerRoute",
+            "file": "app/Http/Middleware/ThrottlePerRoute.php:7"
+        },
+        {
+            "class": "App\\Http\\Middleware\\TrackViewAs",
+            "file": "app/Http/Middleware/TrackViewAs.php:21"
+        },
+        {
+            "class": "App\\Http\\Middleware\\TrustCloudflare",
+            "file": "app/Http/Middleware/TrustCloudflare.php:10"
+        }
+    ]
+}

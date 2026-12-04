@@ -1,0 +1,66 @@
+{
+    "errors": [],
+    "candidates": [],
+    "repos": [
+        "acme/shop"
+    ],
+    "promotion": [
+        {
+            "app": "shop",
+            "machine": "web-1",
+            "from": "aaaaaaa",
+            "to": "bbbbbbb",
+            "repo": false,
+            "missing": [
+                "NEW"
+            ],
+            "ready": true,
+            "reason": null
+        }
+    ],
+    "settings": {
+        "names": [
+            {
+                "name": "APP_ENV",
+                "from": null,
+                "build": false
+            },
+            {
+                "name": "DATABASE_URL",
+                "from": "shop-db",
+                "build": false
+            },
+            {
+                "name": "DB_CONNECTION",
+                "from": "shop-db",
+                "build": false
+            },
+            {
+                "name": "DB_DATABASE",
+                "from": "shop-db",
+                "build": false
+            },
+            {
+                "name": "DB_HOST",
+                "from": "shop-db",
+                "build": false
+            },
+            {
+                "name": "DB_PASSWORD",
+                "from": "shop-db",
+                "build": false
+            },
+            {
+                "name": "DB_PORT",
+                "from": "shop-db",
+                "build": false
+            },
+            {
+                "name": "DB_USERNAME",
+                "from": "shop-db",
+                "build": false
+            }
+        ],
+        "deployed": true
+    }
+}

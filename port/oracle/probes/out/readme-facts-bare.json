@@ -1,0 +1,73 @@
+{
+    "facts": {
+        "machine": {
+            "id": 1,
+            "name": "bare-1",
+            "provider": "Linode",
+            "plan": null,
+            "region": null,
+            "city": null,
+            "country": null,
+            "os": null,
+            "cpus": null,
+            "memory": null,
+            "environment": "production",
+            "bootedAt": null,
+            "upDays": null,
+            "proxy": null,
+            "tunnel": false
+        },
+        "sites": [],
+        "services": [
+            {
+                "id": "systemd:redis-server.service",
+                "key": "systemd:redis-server.service",
+                "name": "redis-server",
+                "kind": "cache",
+                "how": "system",
+                "ports": [
+                    6379
+                ],
+                "status": "running",
+                "logo": "redis-server",
+                "iconUrl": null,
+                "image": null,
+                "app": null,
+                "framework": null,
+                "repo": null,
+                "branch": null,
+                "deploysOnPush": false,
+                "domains": [],
+                "project": null,
+                "roots": []
+            }
+        ],
+        "wiring": {
+            "entry": null,
+            "apps": [],
+            "deps": []
+        },
+        "open": null,
+        "data": [
+            {
+                "id": "systemd:redis-server.service",
+                "what": "redis-server",
+                "where": "–",
+                "size": null,
+                "tone": "none",
+                "backup": "Not backed up, it’s a cache"
+            }
+        ],
+        "risks": [],
+        "good": []
+    },
+    "hash": "79055e3dfc1ae2da4542d92998bf84fd3d86ae487214a982ab23e546c41a8f25",
+    "panel": {
+        "intro": "This is bare-1.",
+        "wiring": "Nothing on bare-1 takes web traffic that ServerOS can see.",
+        "services": {
+            "systemd:redis-server.service": "A cache."
+        }
+    },
+    "markdown": "# bare-1\n\n_Written by ServerOS from what’s running now._\n\nThis is bare-1.\n\n## How it’s wired\n\n\nNothing on bare-1 takes web traffic that ServerOS can see.\n\n## What runs here\n\n| Service | What it does | Runs as | Ports |\n| --- | --- | --- | --- |\n| redis-server | A cache. | System | `:6379` |\n\n## Where data lives\n\n| What | Where | Size | Backup |\n| --- | --- | --- | --- |\n| redis-server | `–` | – | Not backed up, it’s a cache |\n\n## What’s risky\n\nNothing that ServerOS can see.\n\n## Looks good\n\nNothing to show yet.\n"
+}

@@ -1,0 +1,434 @@
+[
+  {
+    "name": "admin:grant",
+    "class": "App\\Console\\Commands\\GrantAdmin",
+    "file": "app/Console/Commands/GrantAdmin.php:8",
+    "synopsis": "admin:grant [--revoke] [--] <email>",
+    "description": "Let someone open the ServerOS admin pages (or stop them)",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "agents:dispatch",
+    "class": "App\\Console\\Commands\\DispatchAgents",
+    "file": "app/Console/Commands/DispatchAgents.php:8",
+    "synopsis": "agents:dispatch",
+    "description": "Start agents waiting for room on their machine, or for a quiet hour",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "apps:autoscale",
+    "class": "App\\Console\\Commands\\AutoscaleApps",
+    "file": "app/Console/Commands/AutoscaleApps.php:8",
+    "synopsis": "apps:autoscale",
+    "description": "Scale apps with auto-scaling on up or down to the copies their CPU needs, within their limits",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "apps:backfill-installs",
+    "class": "App\\Console\\Commands\\BackfillAppInstalls",
+    "file": "app/Console/Commands/BackfillAppInstalls.php:10",
+    "synopsis": "apps:backfill-installs [--dry-run]",
+    "description": "Record which app older installer deploys were, for the admin Stats",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "apps:run-schedules",
+    "class": "App\\Console\\Commands\\RunAppSchedules",
+    "file": "app/Console/Commands/RunAppSchedules.php:8",
+    "synopsis": "apps:run-schedules",
+    "description": "Run the scheduled commands of apps that are due this minute, in their live containers",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "backups:run-due",
+    "class": "App\\Console\\Commands\\RunDueBackups",
+    "file": "app/Console/Commands/RunDueBackups.php:10",
+    "synopsis": "backups:run-due",
+    "description": "Back up machines whose daily or weekly backup is due",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "daemon:ca",
+    "class": "App\\Console\\Commands\\DaemonCa",
+    "file": "app/Console/Commands/DaemonCa.php:8",
+    "synopsis": "daemon:ca [--host [HOST]] [--out [OUT]] [--] <action>",
+    "description": "Create the daemon CA or issue a gateway TLS certificate",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "daemon:push-update",
+    "class": "App\\Console\\Commands\\PushDaemonUpdate",
+    "file": "app/Console/Commands/PushDaemonUpdate.php:8",
+    "synopsis": "daemon:push-update [--arch [ARCH]]",
+    "description": "Offer the newest stable daemon release to every connected machine that runs an older one, now",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "daemon:release",
+    "class": "App\\Console\\Commands\\RegisterDaemonRelease",
+    "file": "app/Console/Commands/RegisterDaemonRelease.php:8",
+    "synopsis": "daemon:release [--channel [CHANNEL]] [--] <manifests>...",
+    "description": "Register a signed daemon release so machines update to it",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "daemon:sync-releases",
+    "class": "App\\Console\\Commands\\SyncDaemonReleases",
+    "file": "app/Console/Commands/SyncDaemonReleases.php:12",
+    "synopsis": "daemon:sync-releases",
+    "description": "Copy the daemon releases serveros.com offers, so a self-hosted panel's machines update too",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "deploy-sources:prune",
+    "class": "App\\Console\\Commands\\PruneDeploySources",
+    "file": "app/Console/Commands/PruneDeploySources.php:10",
+    "synopsis": "deploy-sources:prune",
+    "description": "Delete uploaded projects past their expiry, and uploads that stopped",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "deploys:release-waiting",
+    "class": "App\\Console\\Commands\\ReleaseWaitingDeploys",
+    "file": "app/Console/Commands/ReleaseWaitingDeploys.php:9",
+    "synopsis": "deploys:release-waiting",
+    "description": "Send push deploys that waited for an earlier deploy, once it has finished or gone quiet",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "domains:check",
+    "class": "App\\Console\\Commands\\CheckDomains",
+    "file": "app/Console/Commands/CheckDomains.php:10",
+    "synopsis": "domains:check",
+    "description": "Check workspace domains waiting on DNS and certificates, and that active ones still point here",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "email-domains:recheck",
+    "class": "App\\Console\\Commands\\RecheckEmailDomains",
+    "file": "app/Console/Commands/RecheckEmailDomains.php:9",
+    "synopsis": "email-domains:recheck",
+    "description": "Check each verified domain still has its TXT record; unverify those that lost it",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "images:check",
+    "class": "App\\Console\\Commands\\CheckImages",
+    "file": "app/Console/Commands/CheckImages.php:17",
+    "synopsis": "images:check [--machine [MACHINE]]",
+    "description": "Check containers for newer images and known vulnerabilities in their images",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "imports:tidy",
+    "class": "App\\Console\\Commands\\TidyImports",
+    "file": "app/Console/Commands/TidyImports.php:10",
+    "synopsis": "imports:tidy",
+    "description": "Fail imports whose read stopped without saying so (dropping what they were read with), and delete imports older than a week",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "inspire",
+    "class": "closure (routes/console.php)",
+    "file": "routes/console.php",
+    "synopsis": "inspire",
+    "description": "Display an inspiring quote",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "install:code",
+    "class": "App\\Console\\Commands\\ShowInstallCode",
+    "file": "app/Console/Commands/ShowInstallCode.php:11",
+    "synopsis": "install:code [--new] [--plain] [--banner]",
+    "description": "Show the setup code that opens a self-hosted install’s web installer",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "install:ping",
+    "class": "App\\Console\\Commands\\SendInstallPing",
+    "file": "app/Console/Commands/SendInstallPing.php:9",
+    "synopsis": "install:ping [--show]",
+    "description": "Send the anonymous install ping now, or show what it sends",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "integrations:incidents",
+    "class": "App\\Console\\Commands\\SweepIntegrationIncidents",
+    "file": "app/Console/Commands/SweepIntegrationIncidents.php:8",
+    "synopsis": "integrations:incidents",
+    "description": "Open, update and close PagerDuty alerts and Linear issues, and send what failed again",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "integrations:metrics",
+    "class": "App\\Console\\Commands\\PushIntegrationMetrics",
+    "file": "app/Console/Commands/PushIntegrationMetrics.php:9",
+    "synopsis": "integrations:metrics",
+    "description": "Send each workspace’s machine, service and monitor metrics to the Grafana Cloud (OTLP) endpoints it set up",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "logs:backfill-counts",
+    "class": "App\\Console\\Commands\\BackfillLogCounts",
+    "file": "app/Console/Commands/BackfillLogCounts.php:10",
+    "synopsis": "logs:backfill-counts",
+    "description": "Count the stored log lines per minute for the Logs chart",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "logs:flush-buffers",
+    "class": "App\\Console\\Commands\\FlushLogBuffers",
+    "file": "app/Console/Commands/FlushLogBuffers.php:12",
+    "synopsis": "logs:flush-buffers",
+    "description": "Write log lines buffered for unreachable workspace log stores to those stores",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "logs:prune",
+    "class": "App\\Console\\Commands\\PruneLogs",
+    "file": "app/Console/Commands/PruneLogs.php:27",
+    "synopsis": "logs:prune",
+    "description": "Delete service log lines older than each workspace's plan keeps them, activity past the plan's 90 to 365 days, account events past a year (failed sign-ins past 90 days), staff actions and View as history past two years, machine usage history older than 30 days, service usage readings past a day (thinned to one a minute after an hour), site traffic minutes past two days and hours past 90 days, and spent MCP access",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "logs:relevel",
+    "class": "App\\Console\\Commands\\RelevelLogs",
+    "file": "app/Console/Commands/RelevelLogs.php:12",
+    "synopsis": "logs:relevel",
+    "description": "Read the level again on journald lines stored as info, now that priority 6 no longer outranks the line",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "machines:watch",
+    "class": "App\\Console\\Commands\\WatchMachines",
+    "file": "app/Console/Commands/WatchMachines.php:8",
+    "synopsis": "machines:watch",
+    "description": "Alert when a server stops reporting or its disk nearly fills",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "maintenance:tick",
+    "class": "App\\Console\\Commands\\MaintenanceTick",
+    "file": "app/Console/Commands/MaintenanceTick.php:8",
+    "synopsis": "maintenance:tick",
+    "description": "Start planned maintenance on time, move its work along, and finish it",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "monitors:run",
+    "class": "App\\Console\\Commands\\RunMonitors",
+    "file": "app/Console/Commands/RunMonitors.php:9",
+    "synopsis": "monitors:run [--prune]",
+    "description": "Check every uptime monitor that is due",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "panel:backup-schedule",
+    "class": "App\\Console\\Commands\\PanelBackupSchedule",
+    "file": "app/Console/Commands/PanelBackupSchedule.php:8",
+    "synopsis": "panel:backup-schedule",
+    "description": "Tell the server when to back the install up and how many backups to keep, as chosen in the panel",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "panel:check-health",
+    "class": "App\\Console\\Commands\\CheckPanelHealth",
+    "file": "app/Console/Commands/CheckPanelHealth.php:13",
+    "synopsis": "panel:check-health",
+    "description": "Check the panel’s HTTPS certificate and Cloudflare Tunnel",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "panel:check-updates",
+    "class": "App\\Console\\Commands\\CheckPanelUpdates",
+    "file": "app/Console/Commands/CheckPanelUpdates.php:8",
+    "synopsis": "panel:check-updates",
+    "description": "Check for a newer ServerOS release",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "panel:update-claim",
+    "class": "App\\Console\\Commands\\ClaimPanelUpdate",
+    "file": "app/Console/Commands/ClaimPanelUpdate.php:8",
+    "synopsis": "panel:update-claim",
+    "description": "Hand the server the update someone asked for in the panel, if there is one",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "panel:update-finished",
+    "class": "App\\Console\\Commands\\FinishPanelUpdate",
+    "file": "app/Console/Commands/FinishPanelUpdate.php:9",
+    "synopsis": "panel:update-finished [--failed [FAILED]] [--] <update>",
+    "description": "Record how an update from the panel went, then update the daemon on its workspace’s machines",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "plans:end-grace",
+    "class": "App\\Console\\Commands\\EndPlanGrace",
+    "file": "app/Console/Commands/EndPlanGrace.php:9",
+    "synopsis": "plans:end-grace",
+    "description": "End plans whose renewal payment still hasn’t gone through once their grace period is over",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "plans:expire-manual",
+    "class": "App\\Console\\Commands\\ExpireManualPlans",
+    "file": "app/Console/Commands/ExpireManualPlans.php:9",
+    "synopsis": "plans:expire-manual",
+    "description": "End plans set by hand from /admin once their end date has passed",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "projects:tick",
+    "class": "App\\Console\\Commands\\ProjectsTick",
+    "file": "app/Console/Commands/ProjectsTick.php:15",
+    "synopsis": "projects:tick",
+    "description": "Start waiting data copies and refresh environments on their schedule",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "security:cves",
+    "class": "App\\Console\\Commands\\WatchVulnerabilities",
+    "file": "app/Console/Commands/WatchVulnerabilities.php:29",
+    "synopsis": "security:cves [--machine [MACHINE]] [--no-send]",
+    "description": "Check connected machines for known vulnerabilities (CVEs) and tell the workspaces affected",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "ssh-access:end",
+    "class": "App\\Console\\Commands\\EndSshAccess",
+    "file": "app/Console/Commands/EndSshAccess.php:8",
+    "synopsis": "ssh-access:end",
+    "description": "Take SSH keys off machines when their access has expired or their person has left the workspace",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "summaries:send",
+    "class": "App\\Console\\Commands\\SendWeeklySummaries",
+    "file": "app/Console/Commands/SendWeeklySummaries.php:12",
+    "synopsis": "summaries:send",
+    "description": "Email each workspace’s week to the people who want it",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "traffic:roll-up",
+    "class": "App\\Console\\Commands\\RollUpTraffic",
+    "file": "app/Console/Commands/RollUpTraffic.php:8",
+    "synopsis": "traffic:roll-up",
+    "description": "Count the sites' traffic minutes that came in since the last run into their hours, so the 7 and 30 day views stay current",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "updates:check-due",
+    "class": "App\\Console\\Commands\\CheckDueUpdates",
+    "file": "app/Console/Commands/CheckDueUpdates.php:10",
+    "synopsis": "updates:check-due [--limit [LIMIT]]",
+    "description": "Ask online machines what OS updates are waiting, once a day each",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "updates:tick",
+    "class": "App\\Console\\Commands\\TickRollouts",
+    "file": "app/Console/Commands/TickRollouts.php:8",
+    "synopsis": "updates:tick",
+    "description": "Start OS update rollouts on time and move them along, batch by batch",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "view-as:close-stale",
+    "class": "App\\Console\\Commands\\CloseStaleViewAs",
+    "file": "app/Console/Commands/CloseStaleViewAs.php:8",
+    "synopsis": "view-as:close-stale",
+    "description": "End \"View as\" sessions that went quiet for longer than a sign-in lasts, as of when they were last used",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "workflows:tick",
+    "class": "App\\Console\\Commands\\TickWorkflows",
+    "file": "app/Console/Commands/TickWorkflows.php:11",
+    "synopsis": "workflows:tick [--prune]",
+    "description": "Start scheduled workflows and move running ones on",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "workspaces:reserved-slugs",
+    "class": "App\\Console\\Commands\\CheckReservedSlugs",
+    "file": "app/Console/Commands/CheckReservedSlugs.php:10",
+    "synopsis": "workspaces:reserved-slugs",
+    "description": "List workspaces whose slug is a reserved word, so their dashboard address would clash with a panel page",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "dev:agents",
+    "class": "App\\Console\\Dev\\DevAgents",
+    "file": "app/Console/Dev/DevAgents.php:24",
+    "synopsis": "dev:agents [--clear] [--] [<workspace>]",
+    "description": "Add or remove demo agent tasks on a local workspace",
+    "hidden": false,
+    "dev_only": true
+  },
+  {
+    "name": "dev:daemon",
+    "class": "App\\Console\\Dev\\DevDaemon",
+    "file": "app/Console/Dev/DevDaemon.php:9",
+    "synopsis": "dev:daemon [--rebuild]",
+    "description": "Build the local daemon release, configure the panel and start the gateway in Docker",
+    "hidden": false,
+    "dev_only": true
+  },
+  {
+    "name": "dev:node",
+    "class": "App\\Console\\Dev\\DevNode",
+    "file": "app/Console/Dev/DevNode.php:14",
+    "synopsis": "dev:node [--connect] [--workspace [WORKSPACE]] [--] [<action> [<name>]]",
+    "description": "Start, open, list or remove fresh local test servers",
+    "hidden": false,
+    "dev_only": true
+  }
+]

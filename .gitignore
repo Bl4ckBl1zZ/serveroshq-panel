@@ -4,32 +4,30 @@
 .env
 .env.*
 !.env.example
-/vendor/
 /node_modules/
 
-# The panel's own (from its development repository).
-/.phpunit.cache
-/bootstrap/ssr
-/node_modules
-/public/build
+# Builds
+/.next/
+/.next-*/
+/.server/
+next-env.d.ts
+*.tsbuildinfo
+/coverage
+/.vitest-results.json
+.vitest/
+/e2e/.results/
+/playwright-report/
+/test-results/
+
+# Written by the panel at runtime
 /public/releases/daemon
-/public/fonts-manifest.dev.json
-/public/hot
 /public/storage
 /storage/*.key
 /storage/pail
-/resources/js/actions
-/resources/js/routes
-/resources/js/wayfinder
-/vendor
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-Homestead.json
-Homestead.yaml
 npm-debug.log
 yarn-error.log
+
+# Local tools
 /auth.json
 /.fleet
 /.idea
@@ -50,4 +48,3 @@ yarn-error.log
 /opencode.json
 /opencode.jsonc
 /docker/test-node/herd-ca.pem
-.vitest/

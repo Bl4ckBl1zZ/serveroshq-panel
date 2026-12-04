@@ -1,0 +1,73 @@
+/**
+ * App\Models\Import (app/Models/Import.php), table `imports`.
+ *
+ * Another platform's setup, read in to move into ServerOS: for now Dokploy,
+ * through its API or a project it exported. What was read is kept
+ * encrypted, since it holds the apps' env and database passwords, and only
+ * a preview of it is ever shown.
+ */
+import type { Carbon } from '@/server/laravel/carbon';
+import { Model } from '@/server/orm/Model';
+import type { BelongsTo } from '@/server/orm/relations';
+import { Machine } from './Machine';
+import { User } from './User';
+import { Workspace } from './Workspace';
+
+export interface ImportAttributes {
+    id: number;
+    workspace_id: number;
+    /** who started it */
+    user_id: number | null;
+    /** the machine the services move to */
+    machine_id: number | null;
+    /** dokploy */
+    platform: string;
+    /** api or file */
+    source: string;
+    /** the address it was read from, or the file's name */
+    label: string;
+    /** reading, ready or failed */
+    status: string;
+    error: string | null;
+    /** the form field to fix (url, api_key, file, passphrase) */
+    error_field: string | null;
+    /** the platform's version, when it said */
+    version: string | null;
+    /** what reading it needs: kept for an API, dropped once a file is read */
+    credentials: { url?: string; key?: string; bundle?: string; passphrase?: string } | null;
+    snapshot: Record<string, unknown> | null;
+    read_at: Carbon | null;
+    created_at: Carbon | null;
+    updated_at: Carbon | null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging, @typescript-eslint/no-empty-object-type
+export interface Import extends ImportAttributes {}
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+export class Import extends Model {
+    static override table = 'imports';
+    static override phpClass = 'App\\Models\\Import';
+    static override guarded = ['id'];
+    static override hidden = ['credentials', 'snapshot'];
+    static override casts = {
+        credentials: 'encrypted:array',
+        snapshot: 'encrypted:array',
+        read_at: 'datetime',
+    } as const;
+
+    static readonly READING = 'reading';
+    static readonly READY = 'ready';
+    static readonly FAILED = 'failed';
+
+    workspace(): BelongsTo<Workspace> {
+        return this.belongsTo(Workspace, 'workspace_id', 'id');
+    }
+
+    user(): BelongsTo<User> {
+        return this.belongsTo(User, 'user_id', 'id');
+    }
+
+    machine(): BelongsTo<Machine> {
+        return this.belongsTo(Machine, 'machine_id', 'id');
+    }
+}

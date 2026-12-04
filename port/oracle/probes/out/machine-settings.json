@@ -1,0 +1,577 @@
+{
+    "component": "workspace/MachineSettings",
+    "props": {
+        "errors": {},
+        "name": "ServerOS",
+        "celebrate": false,
+        "appUrl": "https://serveros.test",
+        "dashboardUrl": "https://cloud.serveros.test",
+        "siteOrigin": "https://cloud.serveros.test",
+        "openSource": true,
+        "statusUrl": null,
+        "brand": {
+            "company": null,
+            "terms": null,
+            "privacy": null,
+            "source": "https://github.com/serveroshq/panel"
+        },
+        "docsUrl": "https://docs.serveros.com",
+        "feedbackUrl": null,
+        "auth": {
+            "user": {
+                "id": 1,
+                "name": "Olive Owner",
+                "email": "olive@acme.dev",
+                "email_verified_at": "2026-12-03T10:00:00.000000Z",
+                "created_at": "2026-12-03T10:00:00.000000Z",
+                "updated_at": "2026-12-03T10:00:00.000000Z",
+                "two_factor_confirmed_at": null,
+                "mcp_terms_accepted_at": null,
+                "is_admin": false,
+                "suspended_at": null,
+                "suspended_reason": null,
+                "early_access_at": null,
+                "locale": null,
+                "password_set_at": "2026-12-03T10:00:00.000000Z",
+                "signup_source": null,
+                "trial_used_at": null,
+                "nav_layout": null,
+                "integrations_promo_seen_at": null,
+                "avatar": null
+            }
+        },
+        "workspaces": [
+            {
+                "id": 1,
+                "name": "Acme",
+                "slug": "acme",
+                "host": "cloud.serveros.test",
+                "url": "https://cloud.serveros.test/acme",
+                "switchUrl": "https://cloud.serveros.test/acme/switch",
+                "logoUrl": null,
+                "pinnedAt": null
+            }
+        ],
+        "extensions": {
+            "nav": [],
+            "settings": []
+        },
+        "upgrade": null,
+        "workspaceBase": "/acme",
+        "workspaceAccess": {
+            "role": "owner",
+            "permissions": [
+                "manage-billing",
+                "manage-settings",
+                "manage-members",
+                "manage-machines"
+            ]
+        },
+        "viewingAs": null,
+        "workspaceTheme": {
+            "css": null,
+            "draft": false,
+            "published": false,
+            "off": false,
+            "settingsUrl": "https://cloud.serveros.test/acme/settings/theme"
+        },
+        "setupGuide": {
+            "percent": 33,
+            "groups": [
+                {
+                    "key": "connect",
+                    "title": "Connect your servers",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "machine",
+                            "title": "Connect a machine",
+                            "body": "Bring a VPS from any provider. What’s already running stays put.",
+                            "href": "https://cloud.serveros.test/acme/machines",
+                            "done": true
+                        },
+                        {
+                            "key": "service",
+                            "title": "Adopt or deploy a service",
+                            "body": "Pick up the apps already on it, or ship a new one.",
+                            "href": "https://cloud.serveros.test/acme/services",
+                            "done": false
+                        }
+                    ]
+                },
+                {
+                    "key": "safe",
+                    "title": "Keep it running",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "monitor",
+                            "title": "Add a monitor",
+                            "body": "Hear about it when a site or port stops answering.",
+                            "href": "https://cloud.serveros.test/acme/monitors",
+                            "done": false
+                        },
+                        {
+                            "key": "backups",
+                            "title": "Back up a machine",
+                            "body": "So a bad deploy is one click to undo.",
+                            "href": "https://cloud.serveros.test/acme/backups",
+                            "done": true
+                        }
+                    ]
+                },
+                {
+                    "key": "team",
+                    "title": "Bring your team",
+                    "locked": null,
+                    "steps": [
+                        {
+                            "key": "members",
+                            "title": "Invite a teammate",
+                            "body": "Share the workspace, with a role each.",
+                            "href": "https://cloud.serveros.test/acme/settings/members",
+                            "done": false
+                        },
+                        {
+                            "key": "security",
+                            "title": "Turn on two-factor",
+                            "body": "Or add a passkey and sign in with it.",
+                            "href": "https://cloud.serveros.test/acme/settings/security",
+                            "done": false
+                        }
+                    ]
+                }
+            ]
+        },
+        "setupStepsLeft": 4,
+        "locale": "en",
+        "locales": {
+            "en": "English",
+            "es": "Español",
+            "de": "Deutsch",
+            "hi": "हिन्दी",
+            "zh-CN": "简体中文"
+        },
+        "githubApp": false,
+        "githubAppSetup": false,
+        "agentsPreview": false,
+        "panelVersion": "dev",
+        "sidebarOpen": true,
+        "staff": {
+            "admin": false,
+            "sales": false
+        },
+        "workspace": {
+            "id": 1,
+            "name": "Acme",
+            "slug": "acme",
+            "host": "cloud.serveros.test",
+            "url": "https://cloud.serveros.test/acme",
+            "logoUrl": null,
+            "billing": {
+                "plan": "pro",
+                "planLabel": "Pro",
+                "interval": null,
+                "subscriptionStatus": null,
+                "graceUntil": null,
+                "hasBillingPortal": false,
+                "onTrial": true,
+                "trialEndsAt": "2026-12-17T10:00:00+00:00",
+                "trialDaysLeft": 14,
+                "machineCount": 1,
+                "machineLimit": 10,
+                "canAddMachine": true,
+                "contract": null
+            }
+        },
+        "machine": {
+            "id": 1,
+            "name": "web-1",
+            "ip": "203.0.113.20",
+            "environment": "production",
+            "provider": "Hetzner",
+            "providerManual": false,
+            "region": "fsn1",
+            "regionManual": false,
+            "tier": null,
+            "tags": [],
+            "services": 6,
+            "memory": "13.0 GiB",
+            "memoryMb": 13281,
+            "cpu": 43,
+            "lastBackup": "25m ago",
+            "lastBackupAt": "2026-12-03T09:35:00+00:00",
+            "uid": "bfdf11ac-c104-44ff-8cca-46ef42b660f1",
+            "iconUrl": null,
+            "connection": "online",
+            "daemonVersion": "v0.2.0",
+            "lastSeen": "0s ago",
+            "inventory": {
+                "scanned_at": 1764700000,
+                "complete": true,
+                "services": [
+                    {
+                        "key": "systemd:nginx.service",
+                        "name": "nginx",
+                        "kind": "proxy",
+                        "manager": "systemd",
+                        "status": "running",
+                        "ports": [
+                            80,
+                            443
+                        ],
+                        "confidence": 95,
+                        "label": null,
+                        "found": null,
+                        "icon": null,
+                        "hidden": false
+                    },
+                    {
+                        "key": "docker:aaa",
+                        "name": "/shop",
+                        "kind": "app",
+                        "manager": "docker",
+                        "status": "running",
+                        "ports": [
+                            3000
+                        ],
+                        "confidence": 99,
+                        "details": {
+                            "image": "ghcr.io/acme/shop:1"
+                        },
+                        "label": null,
+                        "found": null,
+                        "icon": null,
+                        "hidden": false
+                    },
+                    {
+                        "key": "docker:bbb",
+                        "name": "postgres",
+                        "kind": "database",
+                        "manager": "docker",
+                        "status": "exited",
+                        "ports": [
+                            5432
+                        ],
+                        "confidence": 95,
+                        "details": {
+                            "image": "postgres:17"
+                        },
+                        "label": null,
+                        "found": null,
+                        "icon": null,
+                        "hidden": false
+                    }
+                ]
+            },
+            "facts": {
+                "os": "Ubuntu",
+                "os_version": "24.04",
+                "hosting": {
+                    "provider": "Hetzner",
+                    "region": "fsn1",
+                    "instance_type": "CX32"
+                },
+                "interfaces": [
+                    {
+                        "name": "eth0",
+                        "addresses": [
+                            "203.0.113.20/24"
+                        ]
+                    },
+                    {
+                        "name": "ens10",
+                        "addresses": [
+                            "10.0.0.2/32"
+                        ]
+                    }
+                ]
+            },
+            "disks": [],
+            "diskPercent": null,
+            "maintenance": null,
+            "setup": null,
+            "setupFindings": null
+        },
+        "canManage": true,
+        "deployEnabled": false,
+        "detected": {
+            "provider": "Hetzner",
+            "region": "fsn1",
+            "tier": "CX32"
+        },
+        "providers": [
+            "Hetzner"
+        ],
+        "tags": [],
+        "updatesWaiting": 3,
+        "policy": {
+            "current": {
+                "id": 1,
+                "name": "Default",
+                "isDefault": true,
+                "discovery": true,
+                "logs": true,
+                "log_ip_masking": "off",
+                "security_watch": true,
+                "error_reports": true,
+                "status_page_new": false,
+                "updates": "automatic",
+                "pinned_version": null,
+                "appliesTo": [],
+                "position": 0
+            },
+            "from": "default",
+            "rule": null,
+            "choice": null,
+            "options": [
+                {
+                    "id": 1,
+                    "name": "Default",
+                    "isDefault": true
+                }
+            ],
+            "pending": false,
+            "supported": true,
+            "since": "v0.1.1-pre.24",
+            "daemon": {
+                "version": "v0.2.0",
+                "available": null,
+                "notesUrl": null,
+                "compareUrl": null,
+                "pinned": null,
+                "online": true
+            }
+        },
+        "tunnel": null,
+        "traffic": {
+            "enabled": false,
+            "blocked": null,
+            "proxy": null,
+            "sites": null,
+            "existing": 0,
+            "changing": null,
+            "error": null
+        },
+        "cloudServer": null,
+        "tailnet": null,
+        "logSkip": {
+            "available": true,
+            "since": "v0.1.1-pre.22",
+            "rules": {
+                "services": [
+                    "nginx"
+                ],
+                "patterns": [
+                    {
+                        "service": null,
+                        "pattern": "password=\\S+"
+                    }
+                ]
+            }
+        },
+        "statusPage": {
+            "exists": false,
+            "enabled": false,
+            "public": true,
+            "slug": "web-1",
+            "title": null,
+            "pageTitle": null,
+            "iconUrl": null,
+            "faviconUrl": null,
+            "description": null,
+            "includeNew": false,
+            "showUptime": true,
+            "notice": null,
+            "noticeKind": "info",
+            "url": "https://serveros.test/status/web-1",
+            "badgeUrl": "https://serveros.test/status/web-1/badge.svg",
+            "jsonUrl": "https://serveros.test/status/web-1/status.json",
+            "subscribers": 0,
+            "services": [
+                {
+                    "key": "systemd:nginx.service",
+                    "name": "nginx",
+                    "kind": "proxy",
+                    "image": null,
+                    "status": "running",
+                    "shown": false,
+                    "quiet": false,
+                    "label": null,
+                    "suggested": "Nginx"
+                },
+                {
+                    "key": "docker:aaa",
+                    "name": "/shop",
+                    "kind": "app",
+                    "image": "ghcr.io/acme/shop:1",
+                    "status": "running",
+                    "shown": false,
+                    "quiet": false,
+                    "label": null,
+                    "suggested": "/shop"
+                },
+                {
+                    "key": "docker:bbb",
+                    "name": "postgres",
+                    "kind": "database",
+                    "image": "postgres:17",
+                    "status": "exited",
+                    "shown": false,
+                    "quiet": false,
+                    "label": null,
+                    "suggested": "Postgres"
+                }
+            ],
+            "monitors": [],
+            "preview": {
+                "title": "web-1",
+                "description": null,
+                "notice": null,
+                "overall": {
+                    "status": "operational",
+                    "label": "All systems operational"
+                },
+                "server": "operational",
+                "sections": [],
+                "uptimePercent": null,
+                "days": [
+                    "2026-09-05",
+                    "2026-09-06",
+                    "2026-09-07",
+                    "2026-09-08",
+                    "2026-09-09",
+                    "2026-09-10",
+                    "2026-09-11",
+                    "2026-09-12",
+                    "2026-09-13",
+                    "2026-09-14",
+                    "2026-09-15",
+                    "2026-09-16",
+                    "2026-09-17",
+                    "2026-09-18",
+                    "2026-09-19",
+                    "2026-09-20",
+                    "2026-09-21",
+                    "2026-09-22",
+                    "2026-09-23",
+                    "2026-09-24",
+                    "2026-09-25",
+                    "2026-09-26",
+                    "2026-09-27",
+                    "2026-09-28",
+                    "2026-09-29",
+                    "2026-09-30",
+                    "2026-10-01",
+                    "2026-10-02",
+                    "2026-10-03",
+                    "2026-10-04",
+                    "2026-10-05",
+                    "2026-10-06",
+                    "2026-10-07",
+                    "2026-10-08",
+                    "2026-10-09",
+                    "2026-10-10",
+                    "2026-10-11",
+                    "2026-10-12",
+                    "2026-10-13",
+                    "2026-10-14",
+                    "2026-10-15",
+                    "2026-10-16",
+                    "2026-10-17",
+                    "2026-10-18",
+                    "2026-10-19",
+                    "2026-10-20",
+                    "2026-10-21",
+                    "2026-10-22",
+                    "2026-10-23",
+                    "2026-10-24",
+                    "2026-10-25",
+                    "2026-10-26",
+                    "2026-10-27",
+                    "2026-10-28",
+                    "2026-10-29",
+                    "2026-10-30",
+                    "2026-10-31",
+                    "2026-11-01",
+                    "2026-11-02",
+                    "2026-11-03",
+                    "2026-11-04",
+                    "2026-11-05",
+                    "2026-11-06",
+                    "2026-11-07",
+                    "2026-11-08",
+                    "2026-11-09",
+                    "2026-11-10",
+                    "2026-11-11",
+                    "2026-11-12",
+                    "2026-11-13",
+                    "2026-11-14",
+                    "2026-11-15",
+                    "2026-11-16",
+                    "2026-11-17",
+                    "2026-11-18",
+                    "2026-11-19",
+                    "2026-11-20",
+                    "2026-11-21",
+                    "2026-11-22",
+                    "2026-11-23",
+                    "2026-11-24",
+                    "2026-11-25",
+                    "2026-11-26",
+                    "2026-11-27",
+                    "2026-11-28",
+                    "2026-11-29",
+                    "2026-11-30",
+                    "2026-12-01",
+                    "2026-12-02",
+                    "2026-12-03"
+                ],
+                "updatedAt": "2026-12-03T10:00:00+00:00",
+                "checkedAt": "2026-12-03T10:00:00+00:00",
+                "incidents": null,
+                "upcoming": [],
+                "notices": []
+            }
+        },
+        "planAllows": true,
+        "environments": [
+            "production",
+            "staging",
+            "development"
+        ]
+    },
+    "url": "/acme/machines/1/settings",
+    "version": "332030102bc24e060e7678f5bd43d9ba",
+    "sharedProps": [
+        "errors",
+        "name",
+        "celebrate",
+        "appUrl",
+        "dashboardUrl",
+        "siteOrigin",
+        "openSource",
+        "statusUrl",
+        "brand",
+        "docsUrl",
+        "feedbackUrl",
+        "auth",
+        "workspaces",
+        "extensions",
+        "upgrade",
+        "workspaceBase",
+        "workspaceAccess",
+        "viewingAs",
+        "workspaceTheme",
+        "setupGuide",
+        "setupStepsLeft",
+        "locale",
+        "locales",
+        "githubApp",
+        "githubAppSetup",
+        "agentsPreview",
+        "panelVersion",
+        "sidebarOpen",
+        "staff"
+    ]
+}

@@ -1,0 +1,155 @@
+{
+  "tampered_signature": {
+    "status": 500,
+    "json": {
+      "message": "Invalid signature.",
+      "exception": "Webauthn\\Exception\\AuthenticatorResponseVerificationException"
+    },
+    "session_options_left": false,
+    "authenticated": false
+  },
+  "wrong_origin": {
+    "status": 500,
+    "json": {
+      "message": "Invalid origin. Not in the list of allowed origins.",
+      "exception": "Webauthn\\Exception\\AuthenticatorResponseVerificationException"
+    },
+    "session_options_left": false,
+    "authenticated": false
+  },
+  "other_user_handle": {
+    "status": 500,
+    "json": {
+      "message": "Invalid user handle",
+      "exception": "Webauthn\\Exception\\InvalidUserHandleException"
+    },
+    "session_options_left": false,
+    "authenticated": false
+  },
+  "missing_user_handle": {
+    "status": 200,
+    "json": {
+      "redirect": "https://serveros.test/dashboard"
+    },
+    "session_options_left": false,
+    "authenticated": true
+  },
+  "after_missing_user_handle": {
+    "publicKeyCredentialId": "kx6t9WA4KJO6wQKbNj6lGVBd6Wk",
+    "type": "public-key",
+    "transports": [],
+    "attestationType": "none",
+    "trustPath": [],
+    "aaguid": "00000000-0000-0000-0000-000000000000",
+    "credentialPublicKey": "pQECAyYgASFYIBzmoJisJzXUjm4D3ex0N6a_eSgDvH4dZ343ieYCugJiIlggtGjlqlpgZMnDRElMrbXlUUd0H3K2lMwNdgXGma3Od18",
+    "userHandle": "wizLmQApOR2ZcW8zF8O_HKxNc-Yd7j3yvkTFgcDgW1c",
+    "counter": 4,
+    "backupEligible": true,
+    "backupStatus": true
+  },
+  "counter_not_advanced": {
+    "status": 500,
+    "json": {
+      "message": "Invalid counter.",
+      "exception": "Webauthn\\Exception\\CounterException"
+    },
+    "session_options_left": false,
+    "authenticated": false
+  },
+  "attestation_to_login": {
+    "status": 422,
+    "json": {
+      "message": "Unable to verify passkey. Please try again.",
+      "errors": {
+        "credential": [
+          "Unable to verify passkey. Please try again."
+        ]
+      }
+    }
+  },
+  "login_html_two_factor_user": {
+    "status": 302,
+    "location": "https://serveros.test/dashboard",
+    "authenticated": true,
+    "session_login_id": null,
+    "has_remember_cookie": false
+  },
+  "login_options_when_signed_in": {
+    "status": 302,
+    "location": "https://serveros.test/dashboard"
+  },
+  "confirm_other_users_passkey": {
+    "status": 422,
+    "json": {
+      "message": "Passkey not recognized. It may have been removed from your account.",
+      "errors": {
+        "credential": [
+          "Passkey not recognized. It may have been removed from your account."
+        ]
+      }
+    }
+  },
+  "confirm_html": {
+    "status": 302,
+    "location": "https://serveros.test",
+    "confirmed_at_set": true
+  },
+  "register_duplicate": {
+    "status": 422,
+    "json": {
+      "message": "Unable to register this passkey.",
+      "errors": {
+        "credential": [
+          "Unable to register this passkey."
+        ]
+      }
+    }
+  },
+  "register_with_assertion": {
+    "status": 422,
+    "json": {
+      "message": "Unable to register passkey. Please try again.",
+      "errors": {
+        "credential": [
+          "Unable to register passkey. Please try again."
+        ]
+      }
+    }
+  },
+  "register_wrong_challenge": {
+    "status": 500,
+    "json": {
+      "message": "Invalid challenge.",
+      "exception": "Webauthn\\Exception\\AuthenticatorResponseVerificationException"
+    }
+  },
+  "register_packed": {
+    "status": 422,
+    "json": {
+      "message": "Invalid credential format.",
+      "errors": {
+        "credential": [
+          "Invalid credential format."
+        ]
+      }
+    },
+    "session_options_left": true
+  },
+  "register_html": {
+    "status": 302,
+    "location": "https://serveros.test/user/passkeys/options",
+    "status_flash": "passkey-registered"
+  },
+  "destroy_other": {
+    "status": 403,
+    "json": {
+      "message": "",
+      "exception": "Symfony\\Component\\HttpKernel\\Exception\\HttpException"
+    }
+  },
+  "destroy_html": {
+    "status": 302,
+    "location": "https://serveros.test/user/passkeys/options",
+    "status_flash": "passkey-deleted"
+  }
+}

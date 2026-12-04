@@ -1,0 +1,442 @@
+{
+    "app_key": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+    "previous_key": "base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "serialize": [
+        {
+            "label": "string",
+            "serialized": "s:5:\"hello\";",
+            "json": "\"hello\"",
+            "is_float": false
+        },
+        {
+            "label": "empty string",
+            "serialized": "s:0:\"\";",
+            "json": "\"\"",
+            "is_float": false
+        },
+        {
+            "label": "multibyte string",
+            "serialized": "s:19:\"Grüße 日本 😀\";",
+            "json": "\"Grüße 日本 😀\"",
+            "is_float": false
+        },
+        {
+            "label": "quotes and semicolons",
+            "serialized": "s:8:\"a\"b;c:d}\";",
+            "json": "\"a\\\"b;c:d}\"",
+            "is_float": false
+        },
+        {
+            "label": "int",
+            "serialized": "i:42;",
+            "json": "42",
+            "is_float": false
+        },
+        {
+            "label": "zero",
+            "serialized": "i:0;",
+            "json": "0",
+            "is_float": false
+        },
+        {
+            "label": "negative int",
+            "serialized": "i:-17;",
+            "json": "-17",
+            "is_float": false
+        },
+        {
+            "label": "big int",
+            "serialized": "i:9007199254740991;",
+            "json": "9007199254740991",
+            "is_float": false
+        },
+        {
+            "label": "float 0.1",
+            "serialized": "d:0.1;",
+            "json": "0.1",
+            "is_float": true
+        },
+        {
+            "label": "float 1.0",
+            "serialized": "d:1;",
+            "json": "1.0",
+            "is_float": true
+        },
+        {
+            "label": "float 1e25",
+            "serialized": "d:1.0E+25;",
+            "json": "1.0e+25",
+            "is_float": true
+        },
+        {
+            "label": "float -0.5",
+            "serialized": "d:-0.5;",
+            "json": "-0.5",
+            "is_float": true
+        },
+        {
+            "label": "float 0.00001",
+            "serialized": "d:1.0E-5;",
+            "json": "1.0e-5",
+            "is_float": true
+        },
+        {
+            "label": "float 1.5e-7",
+            "serialized": "d:1.5E-7;",
+            "json": "1.5e-7",
+            "is_float": true
+        },
+        {
+            "label": "float 123456789012345.67",
+            "serialized": "d:123456789012345.67;",
+            "json": "123456789012345.67",
+            "is_float": true
+        },
+        {
+            "label": "float 1e15",
+            "serialized": "d:1000000000000000;",
+            "json": "1000000000000000.0",
+            "is_float": true
+        },
+        {
+            "label": "float 1.0E+20",
+            "serialized": "d:1.0E+20;",
+            "json": "1.0e+20",
+            "is_float": true
+        },
+        {
+            "label": "float 3.14159",
+            "serialized": "d:3.14159;",
+            "json": "3.14159",
+            "is_float": true
+        },
+        {
+            "label": "true",
+            "serialized": "b:1;",
+            "json": "true",
+            "is_float": false
+        },
+        {
+            "label": "false",
+            "serialized": "b:0;",
+            "json": "false",
+            "is_float": false
+        },
+        {
+            "label": "null",
+            "serialized": "N;",
+            "json": "null",
+            "is_float": false
+        },
+        {
+            "label": "empty array",
+            "serialized": "a:0:{}",
+            "json": "[]",
+            "is_float": false
+        },
+        {
+            "label": "list",
+            "serialized": "a:3:{i:0;s:1:\"a\";i:1;s:1:\"b\";i:2;s:1:\"c\";}",
+            "json": "[\"a\",\"b\",\"c\"]",
+            "is_float": false
+        },
+        {
+            "label": "assoc",
+            "serialized": "a:3:{s:4:\"name\";s:3:\"web\";s:4:\"port\";i:8080;s:3:\"tls\";b:1;}",
+            "json": "{\"name\":\"web\",\"port\":8080,\"tls\":true}",
+            "is_float": false
+        },
+        {
+            "label": "nested",
+            "serialized": "a:2:{s:8:\"machines\";a:2:{i:0;a:2:{s:2:\"id\";i:1;s:4:\"tags\";a:2:{i:0;s:1:\"a\";i:1;s:1:\"b\";}}i:1;a:2:{s:2:\"id\";i:2;s:4:\"tags\";a:0:{}}}s:4:\"meta\";a:1:{s:1:\"n\";N;}}",
+            "json": "{\"machines\":[{\"id\":1,\"tags\":[\"a\",\"b\"]},{\"id\":2,\"tags\":[]}],\"meta\":{\"n\":null}}",
+            "is_float": false
+        },
+        {
+            "label": "numeric string keys",
+            "serialized": "a:3:{i:1;s:3:\"one\";i:2;s:3:\"two\";s:1:\"x\";s:2:\"ex\";}",
+            "json": "{\"1\":\"one\",\"2\":\"two\",\"x\":\"ex\"}",
+            "is_float": false
+        },
+        {
+            "label": "list not from zero",
+            "serialized": "a:2:{i:1;s:1:\"a\";i:2;s:1:\"b\";}",
+            "json": "{\"1\":\"a\",\"2\":\"b\"}",
+            "is_float": false
+        },
+        {
+            "label": "out of order int keys",
+            "serialized": "a:3:{i:5;s:1:\"a\";s:1:\"b\";i:1;i:3;s:1:\"c\";}",
+            "json": "{\"5\":\"a\",\"b\":1,\"3\":\"c\"}",
+            "is_float": false
+        },
+        {
+            "label": "string key 01",
+            "serialized": "a:2:{s:2:\"01\";s:1:\"x\";i:-1;s:1:\"y\";}",
+            "json": "{\"01\":\"x\",\"-1\":\"y\"}",
+            "is_float": false
+        },
+        {
+            "label": "recovery codes json",
+            "serialized": "s:29:\"[\"abcde-fghij\",\"klmno-pqrst\"]\";",
+            "json": "\"[\\\"abcde-fghij\\\",\\\"klmno-pqrst\\\"]\"",
+            "is_float": false
+        }
+    ],
+    "encrypted": [
+        {
+            "label": "fortify two_factor_secret: encrypt($secret) (serialized)",
+            "payload": "eyJpdiI6Inljc1NFRURzcVlOL0Z0d0E0a1p6MVE9PSIsInZhbHVlIjoiMHZpV2hxbkFKd09xY0RCeXhSN2RMUWhnMVE2L0dzWU56bEk5TlBpNzBYY2lqdUgxQ2lINlM1N0NkZWFFd2paUCIsIm1hYyI6IjUxM2Q1OTJmYTU2YjYwNmU0MTMwY2Q3MzlhNmQ0NzllY2RlYzY0ZDA3ZGZiZjY3MmNiZDkzNjk1NjYyNjI5NGEiLCJ0YWciOiIifQ==",
+            "unserialize": true,
+            "expected": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+        },
+        {
+            "label": "fortify two_factor_recovery_codes: encrypt(json_encode($codes)) (serialized)",
+            "payload": "eyJpdiI6IkI2dXc4Z0FRbVlPWSt6ZkRZY24ySVE9PSIsInZhbHVlIjoiNWU5Q0ladzJSbFg2OWhsODJ0MEVrODNObDZxNnpVLzZpcGg4THkxbG9Wbk9JMncrVGhjQjNYNS9XNDZ0cGdUdk40NXhxeHJZVHhkdzUwOUk2clZhTHRNdURFSlFzMCt5TUdQWWhxRUEweVdDMW50Z1Q5S0RtelRoQkFjS0pUK3giLCJtYWMiOiJmMTczODdlMjZlNTVhZjdhZjNhZjc2N2M2OWI2YWY1Zjk4YzgwYzQwNmFmZTZkNDMyMWIxN2I1ZWRiYzNhZDk1IiwidGFnIjoiIn0=",
+            "unserialize": true,
+            "expected": "[\"Xb3kd9Lm2Q-aZ81pVr4Tc\",\"Mn7yU2wqPs-Lk09dFh5Jb\",\"Qe4rT6yU8i-Op1aS3dF5g\"]"
+        },
+        {
+            "label": "encryptString (encrypted cast)",
+            "payload": "eyJpdiI6ImRrLzd1cFo3OU5lT05TMDZscFRpVWc9PSIsInZhbHVlIjoiV0dqaXpwdXNEdk52T2NQNi84emhmZz09IiwibWFjIjoiOGE5Y2M4Y2MxOTU0NTdlMjE1NTYwYzIxMDU2MGExM2ZhNThlY2UxNjI3NDdlZWQ2MTM2NzVjYWVhOTlmMGZjNSIsInRhZyI6IiJ9",
+            "unserialize": false,
+            "expected": "hook-token-123"
+        },
+        {
+            "label": "encrypted:array cast: encrypt(json_encode($array), false)",
+            "payload": "eyJpdiI6Im5nUUF6eHU2RmtNWWdNZ0dsOGlmdUE9PSIsInZhbHVlIjoiMEw1L3pnR1pLQnR4aTNOWjVuNzg5UWloSmNrWmZ0QzQvL1VmdTlvSEZMbz0iLCJtYWMiOiJiYTcxMDJkNTdhNDRiYTVjYjU3ZjdmMTExNDNkZmIwY2JkYTJjYTE0MWI3MGU3NDcxMWQ2ZjEwOTFmZGU2YzdmIiwidGFnIjoiIn0=",
+            "unserialize": false,
+            "expected": "{\"token\":\"abc\",\"zone\":7}"
+        },
+        {
+            "label": "encrypt(array) serialized",
+            "payload": "eyJpdiI6Inc3d2MxK3V3VFR4bmlsL3hqVnE3ZXc9PSIsInZhbHVlIjoiNndHRVdGakpFRlRVTXdhZHU1eXF4VnpIZDN1MnN0d1dtNDY0Q01INEgvZmp2cUt2OHg2azE4bW1aZkhjbUVHc0MzUklJNEI4dDBjRUtGdkVmeGNsbWc9PSIsIm1hYyI6ImE5MTM2YmM0NzRmOGViMjA4YTMxZGRlZmU4ZThmYmE4MzU4NmNhNDEyZTY4OGU5NWVjYjc1ZDEzMDFlMmYwNDYiLCJ0YWciOiIifQ==",
+            "unserialize": true,
+            "expected": {
+                "a": 1,
+                "b": [
+                    true,
+                    null,
+                    "x"
+                ]
+            }
+        },
+        {
+            "label": "encrypt(int) serialized",
+            "payload": "eyJpdiI6IlRBRTZGVzAwN0FRSEtRNG9KVWQxU2c9PSIsInZhbHVlIjoiTGdBWjk3dVRScnBkVW5NMzR0cTBuQT09IiwibWFjIjoiY2IzMTMyNTdlNGExOTMyM2Q4NWI3ZDA0Mjk2MDhhM2E1ZTljMzYzNTU4YTg0YWRlODhlMzdkNmNjM2FlOGFlYyIsInRhZyI6IiJ9",
+            "unserialize": true,
+            "expected": 123
+        },
+        {
+            "label": "multibyte encryptString",
+            "payload": "eyJpdiI6IlRDRzZTTGdIZm1DUUszODJLbFhDa0E9PSIsInZhbHVlIjoicW5CVGhJbjNLeDJ4T3pMV3ZlS0tlRnNUYUlBS2pCUDRLWWErQVh4YW94WT0iLCJtYWMiOiI2MmUwMjY2MmVlNGI1OWEzMDE3OTNmYTFlZTUwM2ZmODIyZWUwOWExZWUzYjg1ZWVkMDdhODBkN2M2MjE1OGQ0IiwidGFnIjoiIn0=",
+            "unserialize": false,
+            "expected": "Grüße 日本 😀"
+        },
+        {
+            "label": "empty encryptString",
+            "payload": "eyJpdiI6ImpaNzZKMUg0cXZmVCtJT21NbWIxV2c9PSIsInZhbHVlIjoiQUZkQlBMT05RQm5zeWEyNXZwOXkyZz09IiwibWFjIjoiMzQ3MjhkYzVhMDUzMDE1NjM0YTdjMGJjMDViYjM2MjQxZTQ1YjlkZTBhZmEwM2M3ZTE0MjVkMDBkZTQxNjkyOCIsInRhZyI6IiJ9",
+            "unserialize": false,
+            "expected": ""
+        },
+        {
+            "label": "long encryptString (several blocks)",
+            "payload": "eyJpdiI6IjRwclFGYWQvL0MyZTdJM2lZMGpYWGc9PSIsInZhbHVlIjoiNU5FbGJUYWFDWlpodGlLUmNDdnVXVjYwNGVBeEdQU2FkaVZEYkpJdGhrcjVMT0pWTXZJN2RwVkRYNDM5TXJueVo2dUVtM3hLUjg4VmEzakZ2VXNJcEtCTjlHR3oxZzlSaFFPVHFFUGxwNUhZZ3Bpbjc1c2hNeXV2THpYMisybXM5UVU0aHNuQ0lYbVEyd3F1OWNsRjg1MFU1YlpPcC9JVHA2d1lSODNiRGhTSFJyS0dpVTlTck1VNEZsRDVjS2w0bjU4YkNBRS91Y0NJTXlDbXJ2enZvc1lWNjdnS05xNFl0Qy8vU2xXU2Mxa2hrbkI3RStqc0FOK05QcWVlUitEaE0xZnQ4cVY4S0szNmpvckN1aWFqRUluVGJGVkJXVmNTMlZyK05WMEthM2FCb2NKeEREaDEwYWl3VU0yZVdIVVRGODl6bW1ocWwrQjJmc0prUFR0azdLV3JqdDJ3YTBVRGxpbGJSQXpHZklJVnRsMHFoZHFUVko4WTRYOElrL1RsM1AyM2ZZa08xWW5Pd0hVZEpxbTdna0FyV0FiUjlPZXEvZXFjUjl6eCt2YkZhQThSeDBCRmVYSW9DMVFPdDZDSiIsIm1hYyI6ImQ5MTIzNzRhOGZjYzUwZTMwMmUzNmVkZjM2NmMxZjg2NWFhNThlNzYxYzg1NmYyZTUxNGNkOWY1NGI3ODRjNGUiLCJ0YWciOiIifQ==",
+            "unserialize": false,
+            "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef!"
+        },
+        {
+            "label": "made with the previous key (APP_PREVIOUS_KEYS)",
+            "payload": "eyJpdiI6IjhyUGRPZUxKL3FLUkZSZXIxNmptcFE9PSIsInZhbHVlIjoic2hqdkJRMTBBWEpnWGVrU2dLYjNlUT09IiwibWFjIjoiZThhMWMxNWI5MWNhNTQzNzc3ZDQ5MGFkOTE5MTRkM2M5NmM1NzliYzM2NWMwYTkxZDcxYjE3MmRjYjc5MmFjOSIsInRhZyI6IiJ9",
+            "unserialize": false,
+            "expected": "rotated"
+        },
+        {
+            "label": "made with the previous key, serialized",
+            "payload": "eyJpdiI6ImtkVFlhR2RwU1pDNTZBczJXUmx1Wmc9PSIsInZhbHVlIjoibm1lM2xjeG1HOU5RYWs2MXRmekhzQks1SHgrNE9sNXpEbUxRejJKKy85Ync1Q0F3d2tsM2VrUERqbWFkQ1BVSiIsIm1hYyI6IjcxNDUyOWFlODcxNjQxOTMxMmMzMzYyYjRlZTk1ODhjYTdkMjZkMjc4MTIzYWRkNDQ0N2FhNDUyYzU4YTAyMTAiLCJ0YWciOiIifQ==",
+            "unserialize": true,
+            "expected": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+        }
+    ],
+    "payload_keys": [
+        "iv",
+        "value",
+        "mac",
+        "tag"
+    ],
+    "payload_tag": "",
+    "bcrypt": [
+        {
+            "password": "password",
+            "hash": "$2y$04$SqbxkXRfF8ErHo0qExtd.O3LZIYh6t69d/gmWGlxTc8Lt5C/nJyFO",
+            "cost": 4
+        },
+        {
+            "password": "password",
+            "hash": "$2y$10$H7Wte8WwE5HNMlqfwvL7HOzoSaTShRCM44TczC5E4C2V8hNxbMqg2",
+            "cost": 10
+        },
+        {
+            "password": "password",
+            "hash": "$2y$12$CTE08s7OTb0f/7ymwqzQtOoUjD1oSJTMqgjtLrdbWWiA3HrVv6dlC",
+            "cost": 12
+        },
+        {
+            "password": "Grüße 日本 😀 long password",
+            "hash": "$2y$04$cIZYZ7xyxdRfkZIz.Pmgoe9ZXPclF272MBCTW6kY5RWs/.WWLTIa.",
+            "cost": 4
+        }
+    ],
+    "password_get_info": [
+        {
+            "label": "$2y$",
+            "hash": "$2y$04$9auhPBwVzl5jkDDO9w23XuPEHzrPiJFEoXopAGbLoXc1yxGkp8Rvq",
+            "algoName": "bcrypt",
+            "verify_x": true,
+            "needs_rehash_cost4": false
+        },
+        {
+            "label": "$2a$",
+            "hash": "$2a$04$9auhPBwVzl5jkDDO9w23XuPEHzrPiJFEoXopAGbLoXc1yxGkp8Rvq",
+            "algoName": "unknown",
+            "verify_x": true,
+            "needs_rehash_cost4": true
+        },
+        {
+            "label": "$2b$",
+            "hash": "$2b$04$9auhPBwVzl5jkDDO9w23XuPEHzrPiJFEoXopAGbLoXc1yxGkp8Rvq",
+            "algoName": "unknown",
+            "verify_x": true,
+            "needs_rehash_cost4": true
+        },
+        {
+            "label": "argon2id",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$NDNtR2Y1TFp3ckVFdG44WA$3dOJQ/cU+ekIKXYwR5yA9ApmSwR83uDWs958gwQoXaA",
+            "algoName": "argon2id",
+            "verify_x": true,
+            "needs_rehash_cost4": true
+        },
+        {
+            "label": "plain",
+            "hash": "not-a-hash",
+            "algoName": "unknown",
+            "verify_x": false,
+            "needs_rehash_cost4": true
+        },
+        {
+            "label": "md5",
+            "hash": "9dd4e461268c8034f5c8564e155c67a6",
+            "algoName": "unknown",
+            "verify_x": false,
+            "needs_rehash_cost4": true
+        }
+    ],
+    "hash_hmac": [
+        {
+            "algo": "sha256",
+            "data": "hello",
+            "key_b64": "YmFzZTY0OnhlbVVRRUp0MnJrM2ZKVUU5QmJJS0xZeGFPd3FOWDlMWlZjM29MV0tXTzA9",
+            "hex": "4f67d2b4106925f4a6ad994cf69bf3864cac6ce95323105d9ff102524bd8b4ed",
+            "binary_b64": "T2fStBBpJfSmrZlM9pvzhkysbOlTIxBdn/ECUkvYtO0="
+        },
+        {
+            "algo": "sha256",
+            "data": "session-id-abc",
+            "key_b64": "YmFzZTY0OnhlbVVRRUp0MnJrM2ZKVUU5QmJJS0xZeGFPd3FOWDlMWlZjM29MV0tXTzA9",
+            "hex": "e9cdf3656a777d1db9a9a43b7dc58ba16d16e0f6b206995912250212347cb007",
+            "binary_b64": "6c3zZWp3fR25qaQ7fcWLoW0W4PayBplZEiUCEjR8sAc="
+        },
+        {
+            "algo": "sha1",
+            "data": "serveros-sessionv2",
+            "key_b64": "xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+            "hex": "dfeb30031dcf00327a2b51da2417b7c9c3329401",
+            "binary_b64": "3+swAx3PADJ6K1HaJBe3ycMylAE="
+        },
+        {
+            "algo": "sha256",
+            "data": "",
+            "key_b64": "aw==",
+            "hex": "8bb990c40a7d61cb97597a942125025be50ac8beb74436e3735b98893a7f6620",
+            "binary_b64": "i7mQxAp9YcuXWXqUISUCW+UKyL63RDbjc1uYiTp/ZiA="
+        },
+        {
+            "algo": "md5",
+            "data": "Grüße",
+            "key_b64": "a2V5",
+            "hex": "1b1293a3211df78d4b9f71f7281dadb7",
+            "binary_b64": "GxKToyEd941Ln3H3KB2ttw=="
+        },
+        {
+            "algo": "sha512",
+            "data": "data",
+            "key_b64": "a2V5",
+            "hex": "3c5953a18f7303ec653ba170ae334fafa08e3846f2efe317b87efce82376253cb52a8c31ddcde5a3a2eee183c2b34cb91f85e64ddbc325f7692b199473579c58",
+            "binary_b64": "PFlToY9zA+xlO6FwrjNPr6COOEby7+MXuH786CN2JTy1Kowx3c3lo6Lu4YPCs0y5H4XmTdvDJfdpKxmUc1ecWA=="
+        }
+    ],
+    "hash": [
+        {
+            "algo": "sha256",
+            "data": "sos_abc",
+            "hex": "57ead0f9d2ba3839353cd24a8092c4487e6105cd2c0cd656d79a8e9f5df625ac"
+        },
+        {
+            "algo": "sha1",
+            "data": "abc",
+            "hex": "a9993e364706816aba3e25717850c26c9cd0d89d"
+        },
+        {
+            "algo": "md5",
+            "data": "Grüße",
+            "hex": "49c5f675b49037b6044b803ac9d1a6d7"
+        },
+        {
+            "algo": "sha512",
+            "data": "",
+            "hex": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+        },
+        {
+            "algo": "sha256",
+            "data": "",
+            "hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+    ],
+    "cookie_value_prefix": [
+        {
+            "name": "serveros-session",
+            "prefix": "dfeb30031dcf00327a2b51da2417b7c9c3329401|"
+        },
+        {
+            "name": "XSRF-TOKEN",
+            "prefix": "8059e869a93464ab225cb2c5542b466f01da1202|"
+        },
+        {
+            "name": "remember_web_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+            "prefix": "189a32b2e4aeb781d8dadcb114bd9b64a537dfa4|"
+        }
+    ],
+    "passkey_user_handle": [
+        {
+            "id": 1,
+            "secret": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+            "handle_b64": "wizLmQApOR2ZcW8zF8O/HKxNc+Yd7j3yvkTFgcDgW1c="
+        },
+        {
+            "id": 42,
+            "secret": "base64:xemUQEJt2rk3fJUE9BbIKLYxaOwqNX9LZVc3oLWKWO0=",
+            "handle_b64": "edBOGLPeT1SpLYFcYNSpEi6US2BNBJgvte9Air3CxCA="
+        },
+        {
+            "id": 42,
+            "secret": "pinned-secret",
+            "handle_b64": "5ifmzXikhHHod/g9JNBD2FogKyhJdkmmNOEOe8aOf9o="
+        }
+    ],
+    "session_id_display": [
+        {
+            "id": "Zx8sJk2mQ0pL4vN6bT1cR9yW3eU5iO7aD2fG8hK0",
+            "shown": "c20634bd7f27e7ff84a8a0bf8f567e45"
+        }
+    ]
+}

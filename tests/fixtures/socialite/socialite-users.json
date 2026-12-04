@@ -1,0 +1,107 @@
+{
+    "requests": [
+        {
+            "method": "POST",
+            "url": "https://github.com/login/oauth/access_token",
+            "body": "grant_type=authorization_code&client_id=id&client_secret=sec+ret%7E&code=the+code&redirect_uri=https%3A%2F%2Fserveros.test%2Fauth%2Fgithub%2Fcallback",
+            "accept": "application/json",
+            "authorization": "",
+            "content_type": "application/x-www-form-urlencoded"
+        },
+        {
+            "method": "GET",
+            "url": "https://api.github.com/user",
+            "body": "",
+            "accept": "application/vnd.github.v3+json",
+            "authorization": "token gh-token",
+            "content_type": ""
+        },
+        {
+            "method": "GET",
+            "url": "https://api.github.com/user/emails",
+            "body": "",
+            "accept": "application/vnd.github.v3+json",
+            "authorization": "token gh-token",
+            "content_type": ""
+        },
+        {
+            "method": "POST",
+            "url": "https://www.googleapis.com/oauth2/v4/token",
+            "body": "grant_type=authorization_code&client_id=id&client_secret=sec+ret%7E&code=the+code&redirect_uri=https%3A%2F%2Fserveros.test%2Fauth%2Fgoogle%2Fcallback",
+            "accept": "application/json",
+            "authorization": "",
+            "content_type": "application/x-www-form-urlencoded"
+        },
+        {
+            "method": "GET",
+            "url": "https://www.googleapis.com/oauth2/v3/userinfo?prettyPrint=false",
+            "body": "",
+            "accept": "application/json",
+            "authorization": "Bearer g-token",
+            "content_type": ""
+        }
+    ],
+    "github": {
+        "id": 42,
+        "nickname": "ada",
+        "name": "Ada",
+        "email": "ada@example.com",
+        "avatar": "https://avatars.githubusercontent.com/u/42",
+        "raw": {
+            "id": 42,
+            "node_id": "N42",
+            "login": "ada",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "avatar_url": "https://avatars.githubusercontent.com/u/42"
+        },
+        "attributes": {
+            "id": 42,
+            "nodeId": "N42",
+            "nickname": "ada",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "avatar": "https://avatars.githubusercontent.com/u/42"
+        },
+        "token": "gh-token",
+        "refreshToken": null,
+        "expiresIn": null,
+        "approvedScopes": [
+            "user:email"
+        ]
+    },
+    "google": {
+        "id": "777",
+        "nickname": null,
+        "name": "Ada L",
+        "email": "ada@gmail.com",
+        "avatar": "https://lh3.googleusercontent.com/a/x=s96-c",
+        "raw": {
+            "sub": "777",
+            "name": "Ada L",
+            "email": "ada@gmail.com",
+            "email_verified": true,
+            "picture": "https://lh3.googleusercontent.com/a/x=s96-c",
+            "hd": "gmail.com",
+            "id": "777",
+            "verified_email": true,
+            "link": null
+        },
+        "attributes": {
+            "id": "777",
+            "nickname": null,
+            "name": "Ada L",
+            "email": "ada@gmail.com",
+            "avatar": "https://lh3.googleusercontent.com/a/x=s96-c",
+            "avatar_original": "https://lh3.googleusercontent.com/a/x=s96-c"
+        },
+        "token": "g-token",
+        "refreshToken": "g-refresh",
+        "expiresIn": 3599,
+        "approvedScopes": [
+            "openid",
+            "email",
+            "profile"
+        ]
+    }
+}

@@ -46,7 +46,7 @@ if ! git merge-base --is-ancestor "$previous" "$sha"; then
 fi
 
 # Only what a running panel is made of counts as something to release.
-panel=(. ':(exclude).github' ':(exclude)tests' ':(exclude)docs' ':(exclude,glob)**/*.md')
+panel=(. ':(exclude).github' ':(exclude)tests' ':(exclude)e2e' ':(exclude)port' ':(exclude)docs' ':(exclude,glob)**/*.md')
 if [ -z "$version" ] && git diff --quiet "$previous" "$sha" -- "${panel[@]}"; then
     skip "Nothing a panel would run has changed since $previous."
 fi

@@ -1,0 +1,15 @@
+{
+    "plain": [
+        302,
+        "https://cloud.serveros.test/acme/domains/go?to=%2Fprobe%3Fx%3D1"
+    ],
+    "json": 200,
+    "inertia": [
+        409,
+        "https://cloud.serveros.test/acme/domains/go?to=%2Fprobe%3Fx%3D1"
+    ],
+    "sessionCookieDomain": {
+        "dashboard": ".serveros.test",
+        "custom": null
+    }
+}

@@ -1,0 +1,62 @@
+{
+    "url": "/probe",
+    "workspaces": [
+        {
+            "id": 1,
+            "name": "Acme",
+            "slug": "acme",
+            "host": "ops.acme.test",
+            "url": "https://ops.acme.test",
+            "switchUrl": "https://ops.acme.test/switch",
+            "logoUrl": null,
+            "pinnedAt": null
+        },
+        {
+            "id": 2,
+            "name": "Beta",
+            "slug": "beta",
+            "host": "cloud.serveros.test",
+            "url": "https://cloud.serveros.test/beta",
+            "switchUrl": "https://cloud.serveros.test/beta/switch",
+            "logoUrl": null,
+            "pinnedAt": null
+        }
+    ],
+    "workspaceBase": "",
+    "setupGuideHrefs": [
+        "https://ops.acme.test/machines",
+        "https://ops.acme.test/services",
+        "https://ops.acme.test/monitors",
+        "https://ops.acme.test/backups",
+        "https://ops.acme.test/settings/members",
+        "https://ops.acme.test/settings/security"
+    ],
+    "themeSettingsUrl": "https://ops.acme.test/settings/theme",
+    "sendToCustomDomain": [
+        302,
+        "https://serveros.test/login"
+    ],
+    "routes": {
+        "home": "https://ops.acme.test",
+        "machines": "https://ops.acme.test/machines",
+        "machinesQuery": "https://ops.acme.test/machines?tab=all",
+        "machinesRelative": "/machines",
+        "homeRelative": "/",
+        "beta": "https://cloud.serveros.test/beta/machines",
+        "mcp": "https://cloud.serveros.test/acme/mcp",
+        "go": "https://cloud.serveros.test/acme/domains/go?to=%2Fmachines"
+    },
+    "resolve": {
+        "ops": {
+            "workspace": 1,
+            "slug": "acme",
+            "purpose": "dashboard",
+            "page": null,
+            "path": null
+        },
+        "dashboard": null,
+        "unknown": null
+    },
+    "host": "ops.acme.test",
+    "wsUrl": "https://ops.acme.test/machines"
+}
