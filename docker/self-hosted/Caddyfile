@@ -41,8 +41,17 @@ https:// {
 	redir https://{host}{uri} permanent
 }
 
+# Behind a Cloudflare Tunnel the visitor reached Cloudflare over HTTPS, but the
+# request gets here over plain HTTP, so Caddy would tell the panel the scheme
+# is http and every redirect it builds (route(), back(), the installer's steps)
+# would send the browser to http://. cloudflared's own X-Forwarded-Proto isn't
+# trusted (Caddy drops it from an untrusted sender), so say https here: this
+# listener only serves the panel when SERVEROS_TUNNEL=cloudflare.
 (http-serve) {
-	import panel
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{$NEXT_PORT:3000} {
+		header_up X-Forwarded-Proto https
+	}
 }
 
 http:// {
