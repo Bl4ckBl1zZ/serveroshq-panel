@@ -1,7 +1,8 @@
 /**
  * Railway, through its public GraphQL API with an account token (every workspace) or a
  * workspace token (one workspace). Its account page lists every project and service the
- * token can see (RailwayInventory). See docs/integrations.md.
+ * token can see (RailwayInventory), and makes new ones there (RailwayCreate). See
+ * docs/integrations.md.
  */
 import { Gate } from '@/server/auth/gate';
 import { transChoice } from '@/server/laravel/translator';
@@ -16,6 +17,7 @@ import { IntegrationFailed } from '../IntegrationFailed';
 import { mbStrimwidth } from '../php';
 import { Provider, type ProviderContract } from '../Provider';
 import { RailwayClient } from './RailwayClient';
+import { RailwayCreate } from './RailwayCreate';
 import { RailwayImport } from './RailwayImport';
 import { type Inventory, RailwayInventory } from './RailwayInventory';
 import { RailwayTokenContext } from './RailwayQueries';
@@ -52,7 +54,7 @@ export class RailwayProvider extends Provider implements HasAccountPage {
     }
 
     capabilities(): Capability[] {
-        return [Capability.ImportServices, Capability.ServiceUsage, Capability.ManageServices];
+        return [Capability.ImportServices, Capability.ServiceUsage, Capability.ManageServices, Capability.CreateServices];
     }
 
     async verify(credentials: Record<string, string>): Promise<ConnectedAccount> {
@@ -109,6 +111,10 @@ export class RailwayProvider extends Provider implements HasAccountPage {
         await RailwayInventory.make().forget(integration);
     }
 
+    /**
+     * The `account` prop: the inventory, what's imported, and for people who can change things,
+     * where a new service can go (`create`, from the same inventory, so no more requests).
+     */
     async accountPage(integration: Integration): Promise<Row> {
         let inventory: Inventory | null = null;
         let error: string | null = null;
@@ -118,13 +124,15 @@ export class RailwayProvider extends Provider implements HasAccountPage {
             if (!(e instanceof IntegrationFailed)) throw e;
             error = e.message;
         }
+        const canImport = await Gate.allows(this.ability(), await integration.related<Workspace>('workspace'));
 
         return {
             kind: 'railway',
             inventory,
             error,
             imported: await RailwayImport.make().imported(integration),
-            canImport: await Gate.allows(this.ability(), await integration.related<Workspace>('workspace')),
+            canImport,
+            create: canImport && inventory !== null && this.can(Capability.CreateServices) ? RailwayCreate.optionsFrom(inventory) : null,
         };
     }
 

@@ -39,6 +39,17 @@
  *
  *   railway.log('dep-1', 'deploy', ['Listening on :8080']);
  *   railway.deployments.get('dep-1')!.restarts   // 1 after a restart
+ *
+ * For making services it answers projectCreate (a project with a `production` environment,
+ * ids `prj-new-1`, `env-new-1`, ...), serviceCreate (`svc-new-1`, ...; with an environment and
+ * a source it has a QUEUED deployment there; a repository in `hiddenRepos`, like
+ * `owner/missing`, is refused in Railway's words), template (postgres, redis, mysql, mongo,
+ * one service each) and templateDeployV2, whose services only show after finishTemplates(),
+ * serviceDomainCreate (`{service}-{environment}.up.railway.app`) and serviceDelete, which a
+ * token that's only a member of the workspace (member()) gets "Not Authorized" for.
+ *
+ *   railway.member(FakeRailway.TOKEN, ['ws-acme']);
+ *   railway.finishTemplates();   // ['svc-new-1']
  */
 import { type FakeResponse, FailedConnection, Http, type Request } from '@/server/httpClient';
 
@@ -142,6 +153,22 @@ export interface FakeRailwayCall {
     token: string | null;
 }
 
+export interface FakeRailwayTemplate {
+    id: string;
+    code: string;
+    name: string;
+    serializedConfig: Json;
+}
+
+/** A template deployed into an environment whose services aren't made yet. */
+export interface FakeRailwayTemplateDeploy {
+    templateId: string;
+    projectId: string;
+    environmentId: string;
+    serializedConfig: Json;
+    workflowId: string;
+}
+
 interface Failure {
     status: number;
     body: Json;
@@ -203,6 +230,18 @@ export class FakeRailway {
     /** Usage comes without its environment even when grouped by it (Railway's behaviour there is unverified). */
     usageWithoutEnvironments = false;
 
+    /** token → the workspaces it's only a member of there: it can't delete services in them. */
+    members = new Map<string, string[]>();
+
+    /** By code. */
+    templates = new Map<string, FakeRailwayTemplate>();
+
+    /** Templates deployed whose services finishTemplates() hasn't made yet. */
+    deploying: FakeRailwayTemplateDeploy[] = [];
+
+    /** GitHub repositories Railway's GitHub app can't see. */
+    hiddenRepos = new Set<string>(['owner/missing']);
+
     calls: FakeRailwayCall[] = [];
 
     /** The most requests that were waiting for an answer at once. */
@@ -218,6 +257,9 @@ export class FakeRailway {
     private nextDeployment = 1;
 
     private nextTrace = 1000;
+
+    /** By prefix: the last number given to what projectCreate, serviceCreate, templateDeployV2 and serviceDomainCreate make. */
+    private made = new Map<string, number>();
 
     static install(strict = true): FakeRailway {
         const fake = new FakeRailway().seed();
@@ -413,6 +455,32 @@ export class FakeRailway {
         return this;
     }
 
+    /** The workspaces where the token's role is Member: it can make services there but not delete them. */
+    member(token: string, workspaceIds: string[]): this {
+        this.members.set(token, workspaceIds);
+
+        return this;
+    }
+
+    /**
+     * Makes the services of every template deployed so far, as Railway's workflow does a
+     * moment after templateDeployV2 answers: each with the config's name and image, and a
+     * DEPLOYING deployment. Returns their ids.
+     */
+    finishTemplates(): string[] {
+        const made: string[] = [];
+        for (const deploy of this.deploying.splice(0)) {
+            for (const config of Object.values((deploy.serializedConfig?.services ?? {}) as Record<string, Json>)) {
+                const id = this.nextId('svc-new');
+                this.service(id, deploy.projectId, String(config?.name ?? 'service')).instance(id, deploy.environmentId, { source: { image: config?.source?.image ?? null, repo: null } });
+                this.deploy(id, deploy.environmentId, 'DEPLOYING', { meta: {} });
+                made.push(id);
+            }
+        }
+
+        return made;
+    }
+
     /** More projects in a workspace (`Project 01` …), each with a production environment and one service. */
     manyProjects(count: number, workspaceId = 'ws-acme'): this {
         for (let i = 1; i <= count; i++) {
@@ -474,8 +542,36 @@ export class FakeRailway {
         this.deploy('svc-bot', 'env-lab-prod', 'FAILED');
 
         this.seedUsage();
+        this.seedTemplates();
 
         return this;
+    }
+
+    /** Railway's database templates, one service each, shaped like the real ones (fewer variables). */
+    private seedTemplates(): void {
+        const template = (code: string, name: string, service: string, image: string, mountPath: string): void => {
+            this.templates.set(code, {
+                id: `tpl-${code}`,
+                code,
+                name,
+                serializedConfig: {
+                    services: {
+                        [`tpl-${code}-service`]: {
+                            icon: `https://devicons.railway.app/i/${code}.svg`,
+                            name: service,
+                            source: { image },
+                            variables: { RAILWAY_PRIVATE_HOST: { isOptional: false, description: 'Railway Private Domain Name.', defaultValue: '${{RAILWAY_PRIVATE_DOMAIN}}' } },
+                            networking: { tcpProxies: {}, serviceDomains: {} },
+                            volumeMounts: { [`tpl-${code}-volume`]: { mountPath } },
+                        },
+                    },
+                },
+            });
+        };
+        template('postgres', 'PostgreSQL', 'Postgres', 'ghcr.io/railwayapp-templates/postgres-ssl:18', '/var/lib/postgresql/data');
+        template('redis', 'Redis', 'Redis', 'redis:8.2', '/data');
+        template('mysql', 'MySQL', 'MySQL', 'mysql:8', '/var/lib/mysql');
+        template('mongo', 'MongoDB', 'MongoDB', 'ghcr.io/railwayapp-templates/mongo-ha/mongo:8.0', '/data/db');
     }
 
     /**
@@ -660,6 +756,40 @@ export class FakeRailway {
                 instance.replicas = Number(v.numReplicas);
 
                 return { serviceInstanceUpdate: true };
+            }
+            case 'RailwayProjectCreate':
+                return { projectCreate: this.projectCreate(document, objectIn(v.input), token) };
+            case 'RailwayServiceCreate':
+                return { serviceCreate: this.serviceCreate(objectIn(v.input), token) };
+            case 'RailwayTemplate': {
+                const template = this.templates.get(String(v.code ?? ''));
+                if (template === undefined) throw new Missing('Template not found', ['template']);
+
+                return { template: { id: template.id, code: template.code, name: template.name, serializedConfig: structuredClone(template.serializedConfig) } };
+            }
+            case 'RailwayTemplateDeploy':
+                return { templateDeployV2: this.templateDeploy(objectIn(v.input), token) };
+            case 'RailwayServiceDomainCreate': {
+                const input = objectIn(v.input);
+                const instance = this.reachableInstance(String(input.serviceId ?? ''), String(input.environmentId ?? ''), token, 'serviceDomainCreate');
+                const slug = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                const domain = `${slug(this.services.get(instance.serviceId)!.name)}-${slug(this.environments.get(instance.environmentId)!.name)}.up.railway.app`;
+                instance.serviceDomains.push(domain);
+
+                return { serviceDomainCreate: { id: this.nextId('dom'), domain, targetPort: typeof input.targetPort === 'number' ? input.targetPort : null } };
+            }
+            case 'RailwayServiceDelete': {
+                const service = this.services.get(String(v.id ?? ''));
+                if (service === undefined) throw new Missing('Service not found', ['serviceDelete']);
+                const workspaceId = this.projects.get(service.projectId)!.workspaceId;
+                if (!this.reach(token).includes(workspaceId) || (this.members.get(token) ?? []).includes(workspaceId)) throw new Refused(['serviceDelete']);
+                const environmentId = typeof v.environmentId === 'string' ? v.environmentId : null;
+                for (const [key, instance] of this.instances) {
+                    if (instance.serviceId === service.id && (environmentId === null || instance.environmentId === environmentId)) this.instances.delete(key);
+                }
+                if (environmentId === null) this.services.delete(service.id);
+
+                return { serviceDelete: true };
             }
             default:
                 throw new Invalid(`Unknown operation "${operation}".`);
@@ -904,6 +1034,75 @@ export class FakeRailway {
         return instance;
     }
 
+    /** A project with one environment (`production` unless named), in a workspace the token reaches. */
+    private projectCreate(document: string, input: Json, token: string): Json {
+        const workspaceId = String(input.workspaceId ?? '');
+        this.reachable(workspaceId, token, 'projectCreate');
+        const projectId = this.nextId('prj-new');
+        const environmentId = this.nextId('env-new');
+        const name = typeof input.name === 'string' && input.name !== '' ? input.name : 'project';
+        this.project(projectId, name, workspaceId).environment(environmentId, projectId, typeof input.defaultEnvironmentName === 'string' ? input.defaultEnvironmentName : 'production');
+
+        return {
+            id: projectId,
+            name,
+            workspaceId,
+            baseEnvironmentId: environmentId,
+            environments: connection(this.environmentsOf(projectId), first(document, 'environments', {}, 10), null, (environment) => ({ id: environment.id, name: environment.name })),
+        };
+    }
+
+    /** A service in a project; with an environment and a source, a QUEUED deployment there. */
+    private serviceCreate(input: Json, token: string): Json {
+        const project = this.projects.get(String(input.projectId ?? ''));
+        if (project === undefined) throw new Missing('Project not found', ['serviceCreate']);
+        if (!this.reach(token).includes(project.workspaceId)) throw new Refused(['serviceCreate']);
+        const environmentId = typeof input.environmentId === 'string' ? input.environmentId : null;
+        const environment = environmentId === null ? null : this.environments.get(environmentId);
+        if (environment === undefined || (environment !== null && environment.projectId !== project.id)) throw new Missing('Environment not found', ['serviceCreate']);
+        if (environment?.restricted) throw new Refused(['serviceCreate']);
+        const source = objectIn(input.source);
+        const repo = typeof source.repo === 'string' ? source.repo : null;
+        const image = typeof source.image === 'string' ? source.image : null;
+        if (repo !== null && this.hiddenRepos.has(repo)) {
+            throw new Missing(`Failed to fetch GitHub repo ${repo}. Make sure the Railway GitHub app is installed and has access to it`, ['serviceCreate']);
+        }
+
+        const id = this.nextId('svc-new');
+        const name = typeof input.name === 'string' && input.name !== '' ? input.name : id;
+        this.service(id, project.id, name);
+        for (const target of environment === null ? this.environmentsOf(project.id) : [environment]) {
+            this.instance(id, target.id, { source: image === null && repo === null ? null : { image, repo } });
+            if (environment !== null && (image !== null || repo !== null)) {
+                this.deploy(id, target.id, 'QUEUED', { meta: repo !== null ? { branch: typeof input.branch === 'string' ? input.branch : 'main' } : { image } });
+            }
+        }
+
+        return { id, name, projectId: project.id };
+    }
+
+    /** Keeps the deploy until finishTemplates(): its services aren't in the answer, as at Railway. */
+    private templateDeploy(input: Json, token: string): Json {
+        const template = [...this.templates.values()].find((candidate) => candidate.id === input.templateId);
+        if (template === undefined) throw new Missing('Template not found', ['templateDeployV2']);
+        if (input.serializedConfig === null || typeof input.serializedConfig !== 'object') throw new Invalid('Variable "$input" got invalid value: serializedConfig is required.');
+        const environment = this.environments.get(String(input.environmentId ?? ''));
+        const project = environment === undefined ? undefined : this.projects.get(environment.projectId);
+        if (environment === undefined || project === undefined || project.id !== input.projectId) throw new Missing('Environment not found', ['templateDeployV2']);
+        if (!this.reach(token).includes(project.workspaceId) || environment.restricted) throw new Refused(['templateDeployV2']);
+        const workflowId = this.nextId('wf');
+        this.deploying.push({ templateId: template.id, projectId: project.id, environmentId: environment.id, serializedConfig: structuredClone(input.serializedConfig), workflowId });
+
+        return { projectId: project.id, workflowId };
+    }
+
+    private nextId(prefix: string): string {
+        const n = (this.made.get(prefix) ?? 0) + 1;
+        this.made.set(prefix, n);
+
+        return `${prefix}-${n}`;
+    }
+
     /** A workspace Railway doesn't have is "Workspace not found"; one the token can't reach "Not Authorized". */
     private reachable(workspaceId: string, token: string, field: string): void {
         if (!this.workspaces.has(workspaceId)) throw new Missing('Workspace not found', [field]);
@@ -982,6 +1181,11 @@ function listIn(document: string, argument: string): string[] {
     const list = new RegExp('\\b' + argument + ':\\s*\\[([^\\]]*)\\]').exec(document)?.[1];
 
     return list === undefined ? [] : list.split(/[\s,]+/).filter((value) => value !== '');
+}
+
+/** An input object from the variables, or an empty one. */
+function objectIn(value: unknown): Json {
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
 /** The first field the document reads, for the path of a refusal. */

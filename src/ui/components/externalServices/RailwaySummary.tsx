@@ -63,7 +63,12 @@ function CostTray({ cost, mounted }: { cost: RailwayCost | null; mounted: boolea
     );
 }
 
-export default function RailwaySummary({ overview }: { overview: RailwayOverview | undefined }) {
+/** Whether one of the domains is Railway's own (`*.up.railway.app`), which a service has at most one of. */
+export function hasRailwayDomain(domains: readonly string[]): boolean {
+    return domains.some((domain) => /\.up\.railway\.app$/i.test(domain));
+}
+
+export default function RailwaySummary({ overview, domainAction }: { overview: RailwayOverview | undefined; domainAction?: ReactNode }) {
     // Times are in the viewer's time zone, which only the browser knows.
     const mounted = useMounted();
 
@@ -153,10 +158,10 @@ export default function RailwaySummary({ overview }: { overview: RailwayOverview
                     ))}
                 </dl>
 
-                {domains.length ? (
+                {domains.length || domainAction ? (
                     <div className="flex min-w-0 flex-col gap-[3px]">
                         <span className={labelClass}>{trans('Domains')}</span>
-                        <span className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
                             {domains.map((domain) => (
                                 <a
                                     key={domain}
@@ -168,6 +173,7 @@ export default function RailwaySummary({ overview }: { overview: RailwayOverview
                                     {domain}
                                 </a>
                             ))}
+                            {domainAction}
                         </span>
                     </div>
                 ) : null}

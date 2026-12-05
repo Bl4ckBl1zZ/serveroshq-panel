@@ -38,10 +38,14 @@ import type {
     RailwayRange,
 } from "@/ui/components/externalServices/railway";
 import RailwayConfirmDialog from "@/ui/components/externalServices/RailwayConfirmDialog";
+import RailwayDeleteDialog from "@/ui/components/externalServices/RailwayDeleteDialog";
 import RailwayDeploymentsTray from "@/ui/components/externalServices/RailwayDeploymentsTray";
+import RailwayDomainButton from "@/ui/components/externalServices/RailwayDomainButton";
 import RailwayHeaderActions from "@/ui/components/externalServices/RailwayHeaderActions";
 import RailwayResizeDialog from "@/ui/components/externalServices/RailwayResizeDialog";
-import RailwaySummary from "@/ui/components/externalServices/RailwaySummary";
+import RailwaySummary, {
+    hasRailwayDomain,
+} from "@/ui/components/externalServices/RailwaySummary";
 import RailwayUsage from "@/ui/components/externalServices/RailwayUsage";
 import { useRailwayActions } from "@/ui/components/externalServices/useRailwayActions";
 import FilledIcon from "@/ui/components/icons/FilledIcon";
@@ -347,6 +351,7 @@ export default function ExternalServiceShow({
     const [stopping, setStopping] = useState(false);
     const [stopError, setStopError] = useState<string | null>(null);
     const [resizing, setResizing] = useState(false);
+    const [deletingAtRailway, setDeletingAtRailway] = useState(false);
     const [loadingHistory, setLoadingHistory] = useState(false);
 
     // What the timers read: the state of the latest render.
@@ -535,6 +540,21 @@ export default function ExternalServiceShow({
                                             className="ds-modal min-w-48 font-ui"
                                             align="end"
                                         >
+                                            {railway && writable ? (
+                                                <DropdownMenuItem
+                                                    variant="destructive"
+                                                    className="text-status-down!"
+                                                    onSelect={() =>
+                                                        setDeletingAtRailway(
+                                                            true,
+                                                        )
+                                                    }
+                                                >
+                                                    {trans(
+                                                        "Delete at Railway…",
+                                                    )}
+                                                </DropdownMenuItem>
+                                            ) : null}
                                             <DropdownMenuItem
                                                 variant="destructive"
                                                 className="text-status-down!"
@@ -654,7 +674,22 @@ export default function ExternalServiceShow({
                                 />
                             </div>
                         ) : null}
-                        <RailwaySummary overview={railway ?? undefined} />
+                        <RailwaySummary
+                            overview={railway ?? undefined}
+                            domainAction={
+                                railway &&
+                                writable &&
+                                !hasRailwayDomain(
+                                    railway.details?.domains ?? [],
+                                ) ? (
+                                    <RailwayDomainButton
+                                        workspaceSlug={workspace.slug}
+                                        serviceId={service.id}
+                                        disabled={busy !== null}
+                                    />
+                                ) : undefined
+                            }
+                        />
                         <RailwayUsage
                             history={railwayHistory}
                             range={range}
@@ -834,6 +869,15 @@ export default function ExternalServiceShow({
                         writable={writable}
                         busy={busy}
                         onResize={railwayActions.resize}
+                    />
+                    <RailwayDeleteDialog
+                        open={deletingAtRailway}
+                        onOpenChange={setDeletingAtRailway}
+                        workspaceSlug={workspace.slug}
+                        serviceId={service.id}
+                        name={service.name}
+                        environment={railway.environment.name}
+                        project={railway.project.name}
                     />
                 </>
             ) : null}

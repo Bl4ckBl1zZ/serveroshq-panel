@@ -69,6 +69,7 @@ export class Capability {
     static readonly ImportServices = Capability.of('import_services', 'Import its services', 'Lists every project and service it can see, and imports the ones you pick so they show with your other services.');
     static readonly ServiceUsage = Capability.of('service_usage', 'Usage and cost', 'Keeps each imported service’s status, CPU, memory, storage and network up to date, and what it has cost this billing period.');
     static readonly ManageServices = Capability.of('manage_services', 'Restart, redeploy and resize', 'Restarts, redeploys, rolls back and stops an imported service, and changes its CPU, memory and replicas.');
+    static readonly CreateServices = Capability.of('create_services', 'Make and delete services', 'Makes a service from an image, a GitHub repository or a database template in a project you pick, imports it, and deletes services at Railway.');
 
     static cases(): Capability[] {
         return [...Capability.byValue.values()];

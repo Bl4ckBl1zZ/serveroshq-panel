@@ -10,9 +10,10 @@ import { createPayload, Queue } from '@/server/queue';
 import { resolvePhpClass } from '@/server/queue/serialize';
 
 describe('the registry', () => {
-    it('lists all 20 jobs, and the ported ones load by PHP class', async () => {
-        expect(jobManifest).toHaveLength(20);
+    it('lists all 21 jobs, and the ported ones load by PHP class', async () => {
+        expect(jobManifest).toHaveLength(21);
         expect(await isJobPorted('App\\Jobs\\SyncRailwayServices')).toBe(true);
+        expect(await isJobPorted('App\\Jobs\\ImportRailwayTemplate')).toBe(true);
         expect(await isJobPorted('App\\Jobs\\SendNtfy')).toBe(true);
         expect(await isJobPorted('App\\Jobs\\ReadImport')).toBe(true);
         expect(await isJobPorted('App\\Jobs\\NotAJob')).toBe(false);

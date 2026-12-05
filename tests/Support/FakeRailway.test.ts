@@ -10,15 +10,21 @@ import {
     RailwayEnvironmentDetail,
     RailwayEstimatedUsage,
     RailwayLimits,
+    RailwayProjectCreate,
     RailwayProjectDetail,
     RailwayProjects,
     RailwayRedeployService,
     RailwayRestartDeployment,
     RailwayRollbackDeployment,
+    RailwayServiceCreate,
+    RailwayServiceDelete,
+    RailwayServiceDomainCreate,
     RailwayServiceMetrics,
     RailwaySetLimits,
     RailwaySetReplicas,
     RailwayStopDeployment,
+    RailwayTemplate,
+    RailwayTemplateDeploy,
     RailwayTokenContext,
     RailwayUsage,
 } from '@/server/support/Integrations/Railway/RailwayQueries';
@@ -313,6 +319,78 @@ describe('FakeRailway', () => {
         expect((await gql(RailwayRestartDeployment, { id: 'dep-1' })).status()).toBe(500);
         expect((await gql(RailwayStopDeployment, { id: 'dep-1' })).json('errors.0.message')).toBe('Not Authorized');
         expect(railway.deployments.get('dep-1')).toMatchObject({ restarts: 0, stopped: false });
+    });
+
+    test('makes projects and services; a service with an environment and a source has a queued deployment there', async () => {
+        const railway = FakeRailway.install();
+
+        const project = (await gql(RailwayProjectCreate, { input: { name: 'Mail', workspaceId: 'ws-acme' } })).json('data.projectCreate');
+        expect(project).toEqual({
+            id: 'prj-new-1',
+            name: 'Mail',
+            workspaceId: 'ws-acme',
+            baseEnvironmentId: 'env-new-1',
+            environments: { edges: [{ node: { id: 'env-new-1', name: 'production' }, cursor: 'cursor:0' }], pageInfo: { hasNextPage: false, endCursor: 'cursor:0' } },
+        });
+        expect((await gql(RailwayProjectCreate, { input: { name: 'X', workspaceId: 'ws-side' } })).json('errors.0.message')).toBe('Not Authorized');
+        expect((await gql(RailwayProjectCreate, { input: { name: 'X', workspaceId: 'ws-nope' } })).json('errors.0.message')).toBe('Workspace not found');
+
+        const image = { projectId: 'prj-new-1', environmentId: 'env-new-1', name: 'mailer', source: { image: 'nginx:1.27' } };
+        expect((await gql(RailwayServiceCreate, { input: image })).json('data.serviceCreate')).toEqual({ id: 'svc-new-1', name: 'mailer', projectId: 'prj-new-1' });
+        expect(railway.instances.get('env-new-1:svc-new-1')).toMatchObject({ source: { image: 'nginx:1.27', repo: null } });
+        expect(railway.deploymentsOf('svc-new-1', 'env-new-1')).toMatchObject([{ status: 'QUEUED', meta: { image: 'nginx:1.27' } }]);
+
+        await gql(RailwayServiceCreate, { input: { projectId: 'prj-shop', environmentId: 'env-shop-prod', name: 'mailer', source: { repo: 'acme/mailer' }, branch: 'next' } });
+        expect(railway.deploymentsOf('svc-new-2', 'env-shop-prod')[0].meta).toEqual({ branch: 'next' });
+
+        const hidden = await gql(RailwayServiceCreate, { input: { projectId: 'prj-shop', environmentId: 'env-shop-prod', name: 'bot', source: { repo: 'owner/missing' } } });
+        expect(hidden.json('errors.0.message')).toBe('Failed to fetch GitHub repo owner/missing. Make sure the Railway GitHub app is installed and has access to it');
+        expect((await gql(RailwayServiceCreate, { input: { ...image, environmentId: 'env-shop-prod' } })).json('errors.0.message')).toBe('Environment not found');
+        expect((await gql(RailwayServiceCreate, { input: { ...image, projectId: 'prj-lab', environmentId: 'env-lab-prod' } })).json('errors.0.message')).toBe('Not Authorized');
+        expect(railway.services.has('svc-new-3')).toBe(false);
+    });
+
+    test('deploys a template, whose services only show after finishTemplates()', async () => {
+        const railway = FakeRailway.install();
+
+        const template = (await gql(RailwayTemplate, { code: 'postgres' })).json('data.template');
+        expect(template).toMatchObject({ id: 'tpl-postgres', code: 'postgres', name: 'PostgreSQL' });
+        expect(template.serializedConfig.services['tpl-postgres-service']).toMatchObject({ name: 'Postgres', source: { image: 'ghcr.io/railwayapp-templates/postgres-ssl:18' } });
+        expect((await gql(RailwayTemplate, { code: 'sqlite' })).json('errors.0.message')).toBe('Template not found');
+
+        template.serializedConfig.services['tpl-postgres-service'].name = 'db';
+        const deploy = await gql(RailwayTemplateDeploy, { input: { templateId: 'tpl-postgres', serializedConfig: template.serializedConfig, projectId: 'prj-shop', environmentId: 'env-shop-prod' } });
+        expect(deploy.json('data.templateDeployV2')).toEqual({ projectId: 'prj-shop', workflowId: 'wf-1' });
+        // Nothing made yet: the seeded ten instances.
+        expect(railway.instances.size).toBe(10);
+
+        expect(railway.finishTemplates()).toEqual(['svc-new-1']);
+        expect(railway.services.get('svc-new-1')).toMatchObject({ name: 'db', projectId: 'prj-shop' });
+        expect(railway.deploymentsOf('svc-new-1', 'env-shop-prod')[0].status).toBe('DEPLOYING');
+        expect(railway.finishTemplates()).toEqual([]);
+
+        const input = { templateId: 'tpl-postgres', serializedConfig: template.serializedConfig, projectId: 'prj-blog', environmentId: 'env-blog-staging' };
+        expect((await gql(RailwayTemplateDeploy, { input })).json('errors.0.message')).toBe('Not Authorized');
+        expect((await gql(RailwayTemplateDeploy, { input: { ...input, templateId: 'tpl-nope' } })).json('errors.0.message')).toBe('Template not found');
+    });
+
+    test('adds a Railway domain, and deletes a service in one environment, or not for a member’s token', async () => {
+        const railway = FakeRailway.install();
+
+        const domain = await gql(RailwayServiceDomainCreate, { input: { serviceId: 'svc-api', environmentId: 'env-shop-prod' } });
+        expect(domain.json('data.serviceDomainCreate')).toEqual({ id: 'dom-1', domain: 'api-production.up.railway.app', targetPort: null });
+        expect(railway.instances.get('env-shop-prod:svc-api')!.serviceDomains).toEqual(['api-production.up.railway.app']);
+
+        railway.member(FakeRailway.TOKEN, ['ws-acme']);
+        expect((await gql(RailwayServiceDelete, { id: 'svc-web', environmentId: 'env-shop-prod' })).json('errors.0')).toMatchObject({ message: 'Not Authorized', path: ['serviceDelete'] });
+        expect(railway.instances.has('env-shop-prod:svc-web')).toBe(true);
+
+        expect((await gql(RailwayServiceDelete, { id: 'svc-web', environmentId: 'env-shop-prod' }, FakeRailway.ACCOUNT_TOKEN)).json('data')).toEqual({ serviceDelete: true });
+        expect([railway.instances.has('env-shop-prod:svc-web'), railway.instances.has('env-shop-pr:svc-web'), railway.services.has('svc-web')]).toEqual([false, true, true]);
+
+        await gql(RailwayServiceDelete, { id: 'svc-web' }, FakeRailway.ACCOUNT_TOKEN);
+        expect([railway.instances.has('env-shop-pr:svc-web'), railway.services.has('svc-web')]).toEqual([false, false]);
+        expect((await gql(RailwayServiceDelete, { id: 'svc-web' }, FakeRailway.ACCOUNT_TOKEN)).json('errors.0.message')).toBe('Service not found');
     });
 
     test('requests sent together arrive together, so tests can see how many ran at once', async () => {

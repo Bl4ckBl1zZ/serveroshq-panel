@@ -63,6 +63,35 @@ export type RailwayImported = {
     href: string;
 };
 
+/** Where a new service can go (RailwayCreate.optionsFrom() on the server). */
+export type RailwayCreateOptions = {
+    workspaces: RailwayWorkspace[];
+    /** Only the environments the token can open, pull request environments last. */
+    projects: { id: string; name: string; workspaceId: string; environments: { id: string; name: string }[] }[];
+    /** The databases, by Railway's template code: postgres, redis, mysql, mongo. */
+    templates: { code: string; name: string }[];
+};
+
+export type RailwaySourceKind = 'image' | 'repo' | 'template';
+
+/**
+ * POST workspace.integrations.railway.services.store. `project_id` and `environment_id` for a
+ * project the token sees, or `new_project` (and `workspace_id` when there are several). Errors
+ * come back under each field, or `railway` for Railway's own words.
+ */
+export type RailwayNewServiceBody = {
+    project_id: string | null;
+    environment_id: string | null;
+    new_project: string | null;
+    workspace_id: string | null;
+    name: string;
+    source: RailwaySourceKind;
+    image: string | null;
+    repo: string | null;
+    branch: string | null;
+    template: string | null;
+};
+
 export type RailwayAccount = {
     kind: 'railway';
     inventory: RailwayInventory | null;
@@ -70,6 +99,8 @@ export type RailwayAccount = {
     /** By railwayKey(). */
     imported: Record<string, RailwayImported>;
     canImport: boolean;
+    /** Null for people who can't change things, or when Railway couldn't be read. */
+    create?: RailwayCreateOptions | null;
 };
 
 /** How a service in an environment is keyed, as RailwayImport.key() on the server. */

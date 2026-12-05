@@ -2,11 +2,15 @@
 import { defineRoute } from '@/ui/lib/wayfinder';
 
 export const action = defineRoute("workspace.external-services.railway.action");
+export const destroy = defineRoute("workspace.external-services.railway.destroy");
+export const domain = defineRoute("workspace.external-services.railway.domain");
 export const logs = defineRoute("workspace.external-services.railway.logs");
 export const resources = defineRoute("workspace.external-services.railway.resources");
 
 const railway = {
     action: action,
+    destroy: destroy,
+    domain: domain,
     logs: logs,
     resources: resources,
 };

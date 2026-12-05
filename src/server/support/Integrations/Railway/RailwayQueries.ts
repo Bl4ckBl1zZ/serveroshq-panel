@@ -11,7 +11,8 @@
  *
  * The sync of imported services (RailwaySync) adds RailwayServiceMetrics, RailwayUsage,
  * RailwayEstimatedUsage and RailwayBilling. Managing an imported service (RailwayActions)
- * adds RailwayDeployments, the logs, the limits and the mutations at the end.
+ * adds RailwayDeployments, the logs, the limits and the mutations after them. Making,
+ * giving a domain to and deleting services (RailwayCreate) adds the last ones.
  */
 
 const SERVICE_INSTANCE = `
@@ -331,6 +332,69 @@ export const RailwaySetLimits = `mutation RailwaySetLimits($input: ServiceInstan
 /** Sets how many replicas the service runs in the environment. */
 export const RailwaySetReplicas = `mutation RailwaySetReplicas($serviceId: String!, $environmentId: String!, $numReplicas: Int!) {
     serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: { numReplicas: $numReplicas })
+}`;
+
+/** Makes a project in a workspace, with its first environment (`baseEnvironmentId`). */
+export const RailwayProjectCreate = `mutation RailwayProjectCreate($input: ProjectCreateInput!) {
+    projectCreate(input: $input) {
+        id
+        name
+        workspaceId
+        baseEnvironmentId
+        environments(first: 10) {
+            edges {
+                node {
+                    id
+                    name
+                }
+            }
+        }
+    }
+}`;
+
+/**
+ * Makes a service in a project. With an environment and a source (an image, or a GitHub
+ * repository Railway's GitHub app can see), Railway deploys it there. Without a branch,
+ * Railway picks the repository's own.
+ */
+export const RailwayServiceCreate = `mutation RailwayServiceCreate($input: ServiceCreateInput!) {
+    serviceCreate(input: $input) {
+        id
+        name
+        projectId
+    }
+}`;
+
+/** A template by its code (postgres, redis, mysql, mongo), with the config templateDeployV2 takes back. */
+export const RailwayTemplate = `query RailwayTemplate($code: String!) {
+    template(code: $code) {
+        id
+        code
+        name
+        serializedConfig
+    }
+}`;
+
+/** Deploys a template into an environment. A workflow makes its services, so they show shortly after, not in the answer. */
+export const RailwayTemplateDeploy = `mutation RailwayTemplateDeploy($input: TemplateDeployV2Input!) {
+    templateDeployV2(input: $input) {
+        projectId
+        workflowId
+    }
+}`;
+
+/** Gives a service a domain of Railway's own (`….up.railway.app`) in an environment. */
+export const RailwayServiceDomainCreate = `mutation RailwayServiceDomainCreate($input: ServiceDomainCreateInput!) {
+    serviceDomainCreate(input: $input) {
+        id
+        domain
+        targetPort
+    }
+}`;
+
+/** Deletes a service from one environment (from every one without `environmentId`). Only a workspace admin's token may. */
+export const RailwayServiceDelete = `mutation RailwayServiceDelete($id: String!, $environmentId: String) {
+    serviceDelete(id: $id, environmentId: $environmentId)
 }`;
 
 /** The operation's name, like RailwayProjects, or null when the document has none. */

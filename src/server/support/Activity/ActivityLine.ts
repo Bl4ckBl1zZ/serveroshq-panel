@@ -498,6 +498,10 @@ export const ActivityLine = {
                 else set('changed', t('at :provider to :to', { provider: 'Railway', to: size }));
                 break;
             }
+            case 'external_service.railway_domain': set('added a Railway domain to', has('domain') ? t('(:name)', { name: s('domain') }) : null); break;
+            case 'external_service.railway_delete':
+                set('deleted', has('environment') ? t('from :environment at :provider', { environment: s('environment'), provider: 'Railway' }) : t('at :provider', { provider: 'Railway' }), 'warn');
+                break;
             case 'billing.receipts': set('changed where billing receipts go'); break;
             case 'cloud.order': set('ordered the Cloud server', has('size') ? t('(:size)', { size: s('size') }) : null); break;
             case 'cloud.delete': set('deleted the Cloud server', null, 'warn'); break;
@@ -685,6 +689,9 @@ export const ActivityLine = {
             case 'integration.rename': set('renamed an account to', wasName()); break;
             case 'integration.tailscale_tags': set('changed the tags for new machines on', s('tags') !== '' ? t('to :tags', { tags: s('tags') }) : t('to none')); break;
             case 'integration.railway_import': set(t(i('count') === 1 ? 'imported :count service from' : 'imported :count services from', { count: i('count') }), provider(), 'good'); break;
+            case 'integration.railway_create':
+                set('made', has('account') ? t('at :provider (:account)', { provider: s('provider', 'Railway'), account: s('account') }) : t('at :provider', { provider: s('provider', 'Railway') }), 'good');
+                break;
             case 'integration.check':
                 if (b('ok')) set('checked', 'and it works again', 'good');
                 else set('checked', 'and it was turned down', 'bad');
@@ -882,6 +889,8 @@ export const ActivityLine = {
             out.detail = raw('cause');
         } else if (a.action === 'integration.railway_import') {
             out.detail = raw('names');
+        } else if (a.action === 'integration.railway_create') {
+            out.detail = raw('from');
         } else if (a.action === 'machine.ssh_access.end') {
             out.detail = t(was('reason', 'left') ? 'They left the workspace.' : 'Their access expired.');
         }

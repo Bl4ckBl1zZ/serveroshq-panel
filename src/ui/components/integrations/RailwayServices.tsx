@@ -1,4 +1,5 @@
-/** A Railway account's services, grouped by project and environment, to pick and import into Services. */
+/** A Railway account's services, grouped by project and environment, to pick and import into Services, or to make a new one. */
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashCheckbox from '@/ui/components/dash/DashCheckbox';
@@ -7,6 +8,7 @@ import StatusBadge from '@/ui/components/dash/StatusBadge';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { RailwayAccount, RailwayService } from '@/ui/components/integrations/railway';
 import { railwayKey, railwaySource, railwayStatus } from '@/ui/components/integrations/railway';
+import RailwayNewServiceDialog from '@/ui/components/integrations/RailwayNewServiceDialog';
 import { trans } from '@/ui/lib/i18n';
 import { Link, router, usePage } from '@/ui/lib/inertia';
 import { timeAgo } from '@/ui/lib/timeAgo';
@@ -29,10 +31,12 @@ export default function RailwayServices({ account, integrationId, disabled = fal
     const [sending, setSending] = useState(false);
     const [importError, setImportError] = useState<string | null>(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [making, setMaking] = useState(false);
 
     const inventory = account?.inventory ?? null;
     const imported = account?.imported ?? {};
     const canImport = account?.canImport ?? false;
+    const createOptions = canImport && !disabled ? (account?.create ?? null) : null;
     const projects = inventory?.projects ?? [];
     const severalWorkspaces = (inventory?.workspaces.length ?? 0) > 1;
     const listed = projects.flatMap((project) => project.environments.flatMap((environment) => (environment.canAccess ? environment.services : [])));
@@ -142,6 +146,7 @@ export default function RailwayServices({ account, integrationId, disabled = fal
                 account ? (
                     <>
                         <DashButton size="sm" icon="history" aria-label={trans('Refresh')} title={trans('Refresh')} loading={refreshing} onClick={refresh} />
+                        {createOptions ? <DashButton size="sm" icon={Plus} label={trans('New service')} onClick={() => setMaking(true)} /> : null}
                         {canImport && inventory ? (
                             <>
                                 <DashButton
@@ -231,6 +236,7 @@ export default function RailwayServices({ account, integrationId, disabled = fal
                     ) : null}
                 </>
             )}
+            {createOptions ? <RailwayNewServiceDialog integrationId={integrationId} options={createOptions} open={making} onOpenChange={setMaking} /> : null}
         </DashTray>
     );
 }
