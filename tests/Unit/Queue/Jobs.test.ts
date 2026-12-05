@@ -10,8 +10,8 @@ import { createPayload, Queue } from '@/server/queue';
 import { resolvePhpClass } from '@/server/queue/serialize';
 
 describe('the registry', () => {
-    it('lists all 18 jobs, and the ported ones load by PHP class', async () => {
-        expect(jobManifest).toHaveLength(18);
+    it('lists all 19 jobs, and the ported ones load by PHP class', async () => {
+        expect(jobManifest).toHaveLength(19);
         expect(await isJobPorted('App\\Jobs\\SendNtfy')).toBe(true);
         expect(await isJobPorted('App\\Jobs\\ReadImport')).toBe(true);
         expect(await isJobPorted('App\\Jobs\\NotAJob')).toBe(false);

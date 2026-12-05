@@ -10,6 +10,7 @@
  * The daemon does the work in a `scale` job. Every decision, and every time the autoscaler
  * held steady and why, is kept in app_scaling_events for the page's log.
  */
+import { transaction } from '@/server/db';
 import { LockTimeoutException, type Lock } from '@/server/laravel/cache';
 import { Cache } from '@/server/laravel/cache';
 import { now } from '@/server/laravel/clock';
@@ -54,6 +55,8 @@ export interface ScalingPlan {
     /** By machine id, in PHP's array order. */
     nodes: Map<number, number>;
     total: number;
+    /** Machines the autoscaler waits on before starting copies there again (plan(..., auto)). */
+    waiting: string[];
 }
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -161,21 +164,47 @@ export class AppScaling {
         return typeof stopped === 'string' && stopped === ((await AppNodes.liveJob(machine, app))?.id ?? null);
     }
 
-    /** Notes the app as stopped by hand (at its live release), or started again. */
+    /**
+     * Notes the app as stopped by hand (at its live release), or started again. Only the
+     * autoscaler reads it, so nothing is noted while the scaling gate is unset or the app
+     * isn't scaled; a note left from before is still cleared when it starts.
+     */
     static async markStopped(machine: Machine, app: string, stopped: boolean): Promise<void> {
-        const settings: Bag = structuredClone(machine.app_settings ?? {}) as Bag;
-        const release = stopped ? ((await AppNodes.liveJob(machine, app))?.id ?? null) : null;
-        const current = isRecord(settings[app]) ? (settings[app] as Bag) : null;
-        if ((current?.stopped ?? null) === release) return;
-        if (release === null) {
-            if (current !== null) {
-                delete current.stopped;
-                settings[app] = asPhpArray(current);
-            }
-        } else {
-            settings[app] = { ...current, stopped: release };
+        const current = machine.app_settings?.[app] as unknown;
+        const noted = isRecord(current) && current.stopped !== undefined && current.stopped !== null;
+        const scaled = !blank(config('daemon.scaling_since')) && (await AppScaling.setting(machine, app)).mode !== 'off';
+        if (!noted && (!stopped || !scaled)) return;
+        const release = stopped && scaled ? ((await AppNodes.liveJob(machine, app))?.id ?? null) : null;
+        await AppScaling.changeSettings(machine, app, (settings) => {
+            const mode = isRecord(settings.scaling) ? settings.scaling.mode : null;
+            if (release !== null && (mode === 'manual' || mode === 'auto')) return { ...settings, stopped: release };
+            const { stopped: _gone, ...rest } = settings;
+
+            return rest;
+        });
+    }
+
+    /**
+     * Changes one app's settings (machines.app_settings[<app>]), read again under a lock on
+     * the machine's row and written back with only that app's entry changed, so a save made
+     * since `machine` was read is kept. `machine` is given what was written.
+     */
+    static async changeSettings(machine: Machine, app: string, change: (settings: Bag) => Bag): Promise<void> {
+        const written = await transaction(async () => {
+            const row = await Machine.query().whereKey(machine.id).lockForUpdate().select('id', 'app_settings').first();
+            if (row === null) return null;
+            const settings: Bag = structuredClone(isRecord(row.app_settings) ? row.app_settings : {}) as Bag;
+            const before: Bag = isRecord(settings[app]) ? (settings[app] as Bag) : {};
+            const after = change(structuredClone(before));
+            if (JSON.stringify(after) === JSON.stringify(before)) return settings;
+            settings[app] = asPhpArray(after);
+            await row.forceFill({ app_settings: settings }).save();
+
+            return settings;
+        });
+        if (written !== null) {
+            machine.forceFill({ app_settings: written }).syncOriginalAttribute('app_settings');
         }
-        await machine.forceFill({ app_settings: settings }).save();
     }
 
     /** A change being made, here or on another machine. */
@@ -303,8 +332,12 @@ export class AppScaling {
      * Where `to` copies go: the app's own machine and each other machine it may use. More
      * copies go where there's the most memory left (its own machine first on a tie); fewer
      * come off other machines first, the one running most, then its own (never below 1).
+     *
+     * For the autoscaler (`auto`), a machine whose copies failed gets none while they wait to
+     * be started again, or once they were started too often (Autoscaler.waiting()): those
+     * machines are listed in `waiting`.
      */
-    static async plan(machine: Machine, app: string, to: number): Promise<ScalingPlan> {
+    static async plan(machine: Machine, app: string, to: number, auto = false): Promise<ScalingPlan> {
         const setting = await AppScaling.setting(machine, app);
         const keys = await AppScaling.containers(machine, app);
         const per = AppScaling.perCopyMb(machine, app, keys);
@@ -313,17 +346,29 @@ export class AppScaling {
         // Memory not reported counts as none.
         const room = new Map<string | number, number>([['here', AppScaling.fits(machine, app, keys) ?? 0]]);
         const usable = new Map((await AppNodes.candidates(machine, app)).map((node) => [node.id, node]));
+        // Copies on a machine that was lost may still run there, but they're replaced or
+        // stopped before any start: their memory is free.
+        const held = new Map<number, number>();
+        const backingOff = new Set<number>();
         for (const row of await AppNodes.rows(machine, app)) {
             nodes.set(row.node_machine_id, ['failed', 'lost'].includes(row.state) ? 0 : Math.trunc(row.replicas));
+            held.set(row.node_machine_id, row.state === 'lost' ? Math.trunc(row.replicas) * per : 0);
+            if (auto && (await Autoscaler.waiting(machine, app, row))) backingOff.add(row.node_machine_id);
         }
+        const waiting: string[] = [];
         const picked = setting.nodes.map((id) => usable.get(id)).filter((node): node is Machine => node !== undefined);
         const clashes = await AppNodes.clashing(picked, app, machine);
         for (const id of setting.nodes) {
             const node = usable.get(id);
             if (node === undefined || !node.isReporting() || !DaemonJobQueue.canRunElsewhere(node) || (clashes.get(id) ?? null) !== null) continue;
             if (!nodes.has(id)) nodes.set(id, 0);
+            if (backingOff.has(id)) {
+                room.set(id, 0);
+                waiting.push(node.name);
+                continue;
+            }
             const spare = AppScaling.spareMb(node);
-            room.set(id, spare === null ? 0 : Math.max(0, Math.floor(spare / per)));
+            room.set(id, spare === null ? 0 : Math.max(0, Math.floor((spare + (held.get(id) ?? 0)) / per)));
         }
         // Machines no longer chosen (or gone) give their copies up.
         for (const id of nodes.keys()) {
@@ -359,7 +404,7 @@ export class AppScaling {
             else nodes.set(best as number, (nodes.get(best as number) ?? 0) + 1);
         }
 
-        return { here, nodes, total: here + sum() };
+        return { here, nodes, total: here + sum(), waiting };
     }
 
     /** The app's containers on the machine now: its live release's own and its copies, by service key. */
@@ -410,14 +455,16 @@ export class AppScaling {
             await AppNodes.make().forget(machine, appName, user);
         }
         await AppScalingEvent.query().where('machine_id', machine.id).where('service', appName).delete();
-        const settings: Bag = structuredClone(machine.app_settings ?? {}) as Bag;
-        const current = isRecord(settings[appName]) ? (settings[appName] as Bag) : null;
-        if (current === null || current.scaling === undefined || current.scaling === null) return false;
-        delete current.scaling;
-        settings[appName] = asPhpArray(current);
-        await machine.forceFill({ app_settings: settings }).save();
+        let scaled = false;
+        // A note that it was stopped by hand goes too.
+        await AppScaling.changeSettings(machine, appName, (settings) => {
+            scaled = settings.scaling !== undefined && settings.scaling !== null;
+            const { scaling: _scaling, stopped: _stopped, ...rest } = settings;
 
-        return true;
+            return rest;
+        });
+
+        return scaled;
     }
 
     /**
@@ -429,13 +476,11 @@ export class AppScaling {
         if (user !== null && (await AppNodes.rows(machine, appName)).length > 0) {
             await AppNodes.make().forget(machine, appName, user, false);
         }
-        const settings: Bag = structuredClone(machine.app_settings ?? {}) as Bag;
-        const current = isRecord(settings[appName]) ? (settings[appName] as Bag) : null;
-        if (current !== null) {
-            delete current.scaling;
-            settings[appName] = asPhpArray(current);
-        }
-        await machine.forceFill({ app_settings: settings }).save();
+        await AppScaling.changeSettings(machine, appName, (settings) => {
+            const { scaling: _scaling, stopped: _stopped, ...rest } = settings;
+
+            return rest;
+        });
         const total = await AppScaling.running(machine, appName);
         await AppScaling.record(machine, appName, 'refused', total, total, ScalingReason.of('Scaling was turned off: :machine no longer runs any container of :app. Deploy it again to scale it.', { machine: machine.name, app: appName }));
     }
@@ -526,7 +571,7 @@ export class AppScaling {
         // first; where others go at the same time (they move to other machines), those go
         // once the new ones serve.
         let why = typeof reason === 'string' ? ScalingReason.of(reason) : reason;
-        const plan = await AppScaling.plan(machine, appName, to);
+        const plan = await AppScaling.plan(machine, appName, to, auto);
         const nodes = AppNodes.make();
         const rows = new Map((await AppNodes.rows(machine, appName)).map((row) => [row.node_machine_id, row]));
         const have = (id: number): number => {
@@ -542,6 +587,7 @@ export class AppScaling {
         const where: ScalingReason[] = [];
         const failed: { machine: string; error: string }[] = [];
         let later = 0;
+        const retried: number[] = [];
         if (plan.here !== runningHere) {
             first = await this.queue.queue(machine, user, 'scale', {
                 type: 'scale',
@@ -578,6 +624,9 @@ export class AppScaling {
             if (job !== null) {
                 first ??= job;
                 where.push(ScalingReason.of(':count on :machine.', { count, machine: node.name }));
+                // Copies that failed there, started again: it counts as a start there, as
+                // Autoscaler.nodeRepair()'s do.
+                if (auto && rows.get(id)?.state === 'failed') retried.push(id);
             }
         }
         if (first === null && failed.length > 0 && later === 0) {
@@ -586,6 +635,7 @@ export class AppScaling {
         for (const part of where) why = why.andThen(part);
         for (const f of failed) why = why.andThen('Not changed on :machine: :error', f);
         if (plan.total !== to) why = why.andThen('Only :count fit in the machines’ memory.', { count: plan.total });
+        if (retried.length > 0) metrics = { ...(metrics ?? {}), retried };
         await AppScaling.record(machine, appName, action, from, plan.total, why, metrics, first, auto ? null : user);
 
         return first;

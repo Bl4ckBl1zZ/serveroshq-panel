@@ -7,9 +7,11 @@ import { createSqliteDbFromHandle, type Database } from '@/server/db';
 import { compileSchema, compileTable } from '@/server/db/migrations/blueprint';
 import { baselineTables, LARAVEL_MIGRATIONS, LATEST_LARAVEL_MIGRATION } from '@/server/db/migrations/baseline.tables';
 import { BASELINE_MIGRATION } from '@/server/db/migrations';
+import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_index_app_remotes_job_id';
 import { dropAllTables, laravelInstallState, listTables, migrateFresh, migrateToLatest, MigrationError, migrationStatus } from '@/server/db/migrator';
 
 const repo = path.resolve(__dirname, '..', '..', '..');
+const JOB_ID_INDEX = '2027_01_02_000100_index_app_remotes_job_id';
 const schemaSql = fs.readFileSync(path.join(repo, 'port/manifest/schema.sql'), 'utf8');
 const laravelTables = [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS "(\w+)"/gm)].map((m) => m[1]);
 
@@ -32,7 +34,7 @@ describe('baseline migration on sqlite', () => {
         const { db } = memoryDb();
         const results = await migrateToLatest(db);
 
-        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success'], [JOB_ID_INDEX, 'Success']]);
         expect(laravelTables).toHaveLength(113);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
@@ -57,7 +59,10 @@ describe('baseline migration on sqlite', () => {
         const { db } = memoryDb();
         await migrateToLatest(db);
         expect(await migrateToLatest(db)).toEqual([]);
-        expect(await migrationStatus(db)).toEqual([{ name: BASELINE_MIGRATION, ran: true, executedAt: expect.any(Date) }]);
+        expect(await migrationStatus(db)).toEqual([
+            { name: BASELINE_MIGRATION, ran: true, executedAt: expect.any(Date) },
+            { name: JOB_ID_INDEX, ran: true, executedAt: expect.any(Date) },
+        ]);
     });
 
     it('enforces foreign keys and their delete actions', async () => {
@@ -99,6 +104,25 @@ describe('baseline migration on sqlite', () => {
     });
 });
 
+describe('after the baseline', () => {
+    const jobIdIndexes = async (db: Database) =>
+        (await sql<{ name: string }>`select name from sqlite_master where type = 'index' and tbl_name = 'app_remotes' and name = 'app_remotes_job_id_index'`.execute(db)).rows;
+
+    it('indexes app_remotes.job_id, and leaves an index a Laravel install already made', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await jobIdIndexes(db)).toHaveLength(1);
+
+        // An install that ran upstream's PHP migration has the index already: the migration does nothing.
+        await indexAppRemotesJobId.up(db);
+        expect(await jobIdIndexes(db)).toHaveLength(1);
+        await indexAppRemotesJobId.down!(db);
+        expect(await jobIdIndexes(db)).toHaveLength(0);
+        await indexAppRemotesJobId.up(db);
+        expect(await jobIdIndexes(db)).toHaveLength(1);
+    });
+});
+
 describe('existing Laravel installs', () => {
     async function laravelInstall(handle: BetterSqlite3.Database, latest: string): Promise<void> {
         handle.exec(`
@@ -118,7 +142,7 @@ describe('existing Laravel installs', () => {
 
         const results = await migrateToLatest(db);
 
-        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success'], [JOB_ID_INDEX, 'Success']]);
         expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toEqual(['migrations', 'users']);
         expect(handle.prepare('select migration, batch from migrations order by id').all()).toEqual([
             { migration: '0001_01_01_000000_create_users_table', batch: 1 },

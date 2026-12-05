@@ -81,7 +81,8 @@ describe('migrate command', () => {
             process.env = saved;
             fs.rmSync(dir, { recursive: true, force: true });
         }
-        expect(lines.filter((l) => l.startsWith('Migrated'))).toHaveLength(2);
+        // The baseline and the job_id index, twice.
+        expect(lines.filter((l) => l.startsWith('Migrated'))).toHaveLength(4);
         expect(lines).toContain('Nothing to migrate.');
     });
 });
