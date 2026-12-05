@@ -409,28 +409,34 @@ async function railwayFor(workspace: Workspace): Promise<HomeRailway | null> {
 
     const imported = new Set(rows.map((row) => row.integrationId));
     const accounts = await Integration.query().where('workspace_id', workspace.id).where('provider', 'railway').orderBy('id').get();
-    const totals: Record<'current' | 'usage' | 'estimate', number | null> = { current: null, usage: null, estimate: null };
-    // Whether every Railway workspace with costs read has its bill too.
-    let billed = true;
-    let period: HomeRailway['cost']['period'] = null;
     let syncedAt: string | null = null;
+    // Each Railway workspace once: two accounts can see the same one (an account token and a
+    // workspace token), and its newest read counts. Kept as JSON: each value is read as saved.
+    const costs = new Map<string, Record<string, unknown>>();
     for (const account of accounts) {
         if (!imported.has(account.id)) continue;
         const settings = RailwaySync.settingsOf(account);
         if (settings.syncedAt !== null && Number.isFinite(Date.parse(settings.syncedAt)) && (syncedAt === null || Date.parse(settings.syncedAt) > Date.parse(syncedAt))) {
             syncedAt = settings.syncedAt;
         }
-        for (const cost of Object.values(settings.costs)) {
-            // Kept as JSON: read each value as it was saved.
+        for (const [id, cost] of Object.entries(settings.costs)) {
             const read: Record<string, unknown> = { ...(cost ?? {}) };
-            const amounts = { current: dollars(read.current), usage: dollars(read.usage), estimate: dollars(read.estimate) };
-            if (amounts.current === null && (amounts.usage !== null || amounts.estimate !== null)) billed = false;
-            for (const key of ['current', 'usage', 'estimate'] as const) {
-                const amount = amounts[key];
-                if (amount !== null) totals[key] = RailwayPrices.round((totals[key] ?? 0) + amount);
-            }
-            period ??= periodOf(read.period);
+            const had = costs.get(id);
+            if (had === undefined || (Date.parse(String(read.at ?? '')) || 0) > (Date.parse(String(had.at ?? '')) || 0)) costs.set(id, read);
         }
+    }
+    const totals: Record<'current' | 'usage' | 'estimate', number | null> = { current: null, usage: null, estimate: null };
+    // Whether every Railway workspace with costs read has its bill too.
+    let billed = true;
+    let period: HomeRailway['cost']['period'] = null;
+    for (const read of costs.values()) {
+        const amounts = { current: dollars(read.current), usage: dollars(read.usage), estimate: dollars(read.estimate) };
+        if (amounts.current === null && (amounts.usage !== null || amounts.estimate !== null)) billed = false;
+        for (const key of ['current', 'usage', 'estimate'] as const) {
+            const amount = amounts[key];
+            if (amount !== null) totals[key] = RailwayPrices.round((totals[key] ?? 0) + amount);
+        }
+        period ??= periodOf(read.period);
     }
     if (!billed) totals.current = null;
 

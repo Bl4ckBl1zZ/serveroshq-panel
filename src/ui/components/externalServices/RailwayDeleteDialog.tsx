@@ -1,10 +1,11 @@
 /**
- * Deletes a service imported from Railway at Railway, in its environment, after its name is
- * typed (DELETE workspace.external-services.railway.destroy). It goes from Services too, and
- * the page moves to the Services list.
+ * Deletes a service imported from Railway at Railway after its name is typed (DELETE
+ * workspace.external-services.railway.destroy). It goes from Services too, and the page moves
+ * to the Services list. The server refuses a service that also runs in another environment, in
+ * Railway's words under `railway`.
  *
  *   <RailwayDeleteDialog open={deleting} onOpenChange={setDeleting} workspaceSlug={workspace.slug}
- *       serviceId={service.id} name={service.name} environment={railway.environment.name} project={railway.project.name} />
+ *       serviceId={service.id} name={service.name} project={railway.project.name} />
  */
 import DashButton from '@/ui/components/dash/DashButton';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
@@ -22,12 +23,11 @@ export type RailwayDeleteDialogProps = {
     serviceId: number;
     /** The external service's name, which has to be typed. */
     name: string;
-    /** The Railway environment and project it's deleted from. */
-    environment: string;
+    /** The Railway project it's deleted from. */
     project: string;
 };
 
-export default function RailwayDeleteDialog({ open, onOpenChange, workspaceSlug, serviceId, name, environment, project }: RailwayDeleteDialogProps) {
+export default function RailwayDeleteDialog({ open, onOpenChange, workspaceSlug, serviceId, name, project }: RailwayDeleteDialogProps) {
     const form = useForm({ confirm: '' });
 
     useWatch(open, (shown) => {
@@ -54,10 +54,7 @@ export default function RailwayDeleteDialog({ open, onOpenChange, workspaceSlug,
                 <DialogHeader>
                     <DialogTitle>{trans('Delete :name at Railway', { name })}</DialogTitle>
                     <DialogDescription>
-                        {trans('Railway deletes it from :environment in :project, with its deployments and domains. A volume attached to it follows Railway’s rules. Other environments keep their copy. It’s removed from Services too.', {
-                            environment,
-                            project,
-                        })}
+                        {trans('Railway deletes the service from :project, with its deployments and domains. A volume attached to it follows Railway’s rules. It’s removed from Services too.', { project })}
                     </DialogDescription>
                 </DialogHeader>
                 <form
@@ -90,7 +87,7 @@ export default function RailwayDeleteDialog({ open, onOpenChange, workspaceSlug,
                     ) : null}
                     <div className="flex justify-end gap-2">
                         <DashButton label={trans('Cancel')} onClick={() => onOpenChange(false)} />
-                        <DashButton type="submit" variant="danger" label={trans('Delete at Railway')} loading={form.processing} disabled={!ready} />
+                        <DashButton type="submit" variant="danger" label={trans('Delete at Railway')} loading={form.processing} disabled={!ready || form.processing} />
                     </div>
                 </form>
             </DialogContent>

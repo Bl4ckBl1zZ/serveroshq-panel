@@ -61,9 +61,11 @@ export default function RailwayServices({ account, integrationId, disabled = fal
         setPicked(allChosen ? [] : importable);
     }
 
+    // Reads Railway again (the server keeps a read for two minutes), unless it did in the last 30 seconds.
     function refresh(): void {
         router.reload({
             only: ['account'],
+            headers: { 'X-ServerOS-Refresh': 'account' },
             onStart: () => setRefreshing(true),
             onFinish: () => setRefreshing(false),
         });

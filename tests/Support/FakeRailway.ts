@@ -875,6 +875,11 @@ export class FakeRailway {
                           canRedeploy: deployment.canRedeploy,
                           canRollback: deployment.canRollback,
                       },
+            // The one running now: the newest with a container, which a newer failed or cancelled deploy doesn't replace.
+            activeDeployments: this.deploymentsOf(instance.serviceId, instance.environmentId)
+                .filter((active) => ['SUCCESS', 'SLEEPING', 'CRASHED'].includes(active.status))
+                .slice(0, 1)
+                .map((active) => ({ id: active.id, status: active.status, createdAt: active.createdAt, deploymentStopped: active.stopped })),
             domains: {
                 serviceDomains: instance.serviceDomains.map((domain) => ({ domain })),
                 customDomains: instance.customDomains.map((domain) => ({ domain })),

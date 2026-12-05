@@ -32,6 +32,7 @@ import {
     RAILWAY_HISTORY_EVERY,
     railwayHistoryRefreshes,
     railwayPollEvery,
+    railwayPollProps,
 } from "@/ui/components/externalServices/railway";
 import type {
     RailwayPageProps,
@@ -325,6 +326,7 @@ export default function ExternalServiceShow({
     machines,
     railway,
     railwayDeployments,
+    railwayLimits,
     railwayHistory,
     railwayRange,
 }: Props) {
@@ -355,14 +357,16 @@ export default function ExternalServiceShow({
     const [loadingHistory, setLoadingHistory] = useState(false);
 
     // What the timers read: the state of the latest render.
-    const latest = useRef({ busy, loadingHistory });
+    const pollProps = railwayPollProps(railway, railwayDeployments);
+    const latest = useRef({ busy, loadingHistory, pollProps });
     useEffect(() => {
-        latest.current = { busy, loadingHistory };
+        latest.current = { busy, loadingHistory, pollProps };
     });
 
-    // Railway's state and deployments (and the status in the title, which follows them), read
-    // again every 10 seconds while something deploys and every minute otherwise; on coming back
-    // to the tab when a read is due.
+    // What the last sync saw (and the status in the title, which follows it), read again every
+    // 10 seconds while something deploys and every minute otherwise, with the deployments only
+    // while something deploys: the rest costs Railway requests. On coming back to the tab when
+    // a read is due.
     const pollEvery = railwayPollEvery(railway, railwayDeployments);
     useEffect(() => {
         if (!imported) return;
@@ -374,9 +378,7 @@ export default function ExternalServiceShow({
             )
                 return;
             readAt = Date.now();
-            router.reload({
-                only: ["service", "railway", "railwayDeployments"],
-            });
+            router.reload({ only: latest.current.pollProps });
         }
         function onVisible(): void {
             if (Date.now() - readAt >= pollEvery) read();
@@ -390,8 +392,8 @@ export default function ExternalServiceShow({
         };
     }, [imported, pollEvery]);
 
-    // The history is only sent when asked for: once the page is up, then every minute for the
-    // short ranges while the tab is visible.
+    // The history is only sent when asked for: once the page is up, then every five minutes for
+    // the short ranges while the tab is visible.
     useEffect(() => {
         if (!imported || railwayHistory) return;
         router.reload({
@@ -676,6 +678,7 @@ export default function ExternalServiceShow({
                         ) : null}
                         <RailwaySummary
                             overview={railway ?? undefined}
+                            limits={railwayLimits ?? undefined}
                             domainAction={
                                 railway &&
                                 writable &&
@@ -694,7 +697,7 @@ export default function ExternalServiceShow({
                             history={railwayHistory}
                             range={range}
                             loading={loadingHistory}
-                            limits={railway?.limits ?? null}
+                            limits={railwayLimits?.limits ?? null}
                             volumes={railway?.details?.volumes ?? []}
                             onRange={loadHistory}
                         />
@@ -866,6 +869,7 @@ export default function ExternalServiceShow({
                         onOpenChange={setResizing}
                         name={service.name}
                         overview={railway}
+                        limits={railwayLimits ?? undefined}
                         writable={writable}
                         busy={busy}
                         onResize={railwayActions.resize}
@@ -876,7 +880,6 @@ export default function ExternalServiceShow({
                         workspaceSlug={workspace.slug}
                         serviceId={service.id}
                         name={service.name}
-                        environment={railway.environment.name}
                         project={railway.project.name}
                     />
                 </>

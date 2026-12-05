@@ -10,6 +10,7 @@ import { RailwayMetrics } from '@/server/support/Integrations/Railway/RailwayMet
 import { externalRowStatus, externalStatus } from '@/ui/components/externalServices/externalServices';
 import {
     RAILWAY_BOUNDS,
+    RAILWAY_HISTORY_EVERY,
     RAILWAY_POLL_DEPLOYING,
     RAILWAY_POLL_IDLE,
     RAILWAY_RANGES,
@@ -24,6 +25,7 @@ import {
     railwayNetworkTitle,
     railwayNumber,
     railwayPollEvery,
+    railwayPollProps,
     railwayRangeLabel,
     railwayResizeBody,
     railwaySizeLabel,
@@ -63,10 +65,14 @@ describe('reading Railway again', () => {
         expect(railwayPollEvery({ details: null }, null)).toBe(RAILWAY_POLL_IDLE);
         expect(RAILWAY_POLL_DEPLOYING).toBe(10_000);
         expect(RAILWAY_POLL_IDLE).toBe(60_000);
+        // Only what costs no Railway request, and the deployments while something deploys.
+        expect(railwayPollProps(up, { list: [deployment('up')] })).toEqual(['service', 'railway']);
+        expect(railwayPollProps({ details: { status: 'pending' } }, null)).toEqual(['service', 'railway', 'railwayDeployments']);
     });
 
-    it('charts the short ranges again every minute, and leaves the long ones', () => {
+    it('charts the short ranges again every five minutes, and leaves the long ones', () => {
         expect(RAILWAY_RANGES.filter(railwayHistoryRefreshes)).toEqual(['1h', '6h']);
+        expect(RAILWAY_HISTORY_EVERY).toBe(300_000);
     });
 
     it('offers the server’s ranges, each named, and says what a network point adds up at each one’s sample rate', () => {

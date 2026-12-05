@@ -10,15 +10,19 @@
  *
  * A database comes from Railway's template deploy, which makes its services in a workflow, so
  * they show up after the answer. The services already in the environment are read first, and
- * ImportRailwayTemplate reads the environment again a minute later and imports the ones that
- * weren't there, trying again a few times while they're still coming.
+ * ImportRailwayTemplate reads the environment again a minute later and imports the new ones
+ * named as the template names them (not one a teammate made meanwhile), trying again a few
+ * times while they're still coming.
+ *
+ * Railway's docs don't say whether serviceDelete with an environment keeps the service's other
+ * environments, so delete() only deletes a service it can see in no other environment.
  *
  *   await RailwayCreate.make().create(integration, workspace, user, { project: { id: 'prj-1' }, environmentId: 'env-1', name: 'web', source: { kind: 'image', image: 'nginx:1.27' } });
  *   await RailwayCreate.make().domain(row);   // 'web-production-1a2b.up.railway.app'
  *   await RailwayCreate.make().delete(row);
  */
 import { ImportRailwayTemplate } from '@/server/jobs/ImportRailwayTemplate';
-import { SyncRailwayServices } from '@/server/jobs/SyncRailwayServices';
+import { RefreshRailwayService } from '@/server/jobs/RefreshRailwayService';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
 import { __ } from '@/server/laravel/translator';
@@ -26,7 +30,7 @@ import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
 import type { ExternalService } from '@/server/models/ExternalService';
 import { Integration } from '@/server/models/Integration';
-import type { RailwayService } from '@/server/models/RailwayService';
+import { RailwayService } from '@/server/models/RailwayService';
 import { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { ExternalServices } from '@/server/support/ExternalServices/ExternalServices';
@@ -37,6 +41,7 @@ import { RailwayClient } from './RailwayClient';
 import { RailwayImport } from './RailwayImport';
 import { type Inventory, type InventoryEnvironment, type InventoryProject, RailwayInventory } from './RailwayInventory';
 import { RailwayProjectCreate, RailwayServiceCreate, RailwayServiceDelete, RailwayServiceDomainCreate, RailwayTemplate, RailwayTemplateDeploy } from './RailwayQueries';
+import { RailwayToken } from './RailwayToken';
 
 export type RailwaySource = { kind: 'image'; image: string } | { kind: 'repo'; repo: string; branch: string | null } | { kind: 'template'; code: string };
 
@@ -76,6 +81,8 @@ export interface RailwayTemplateWatch {
     before: string[];
     /** How many services the template makes. */
     expected: number;
+    /** The names the template gives its services, as deployed: only new services with these are imported. */
+    names: string[];
 }
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 _-]*$/;
@@ -105,7 +112,7 @@ export class RailwayCreate {
     /** How many times they're looked for. */
     static readonly TEMPLATE_TRIES = 5;
 
-    /** Seconds before the account is synced after a service was made, so its first deploy shows. */
+    /** Seconds before a service made is read again (RefreshRailwayService), so its first deploy shows. */
     static readonly SYNC_AFTER = 60;
 
     static make(): RailwayCreate {
@@ -173,7 +180,7 @@ export class RailwayCreate {
             project = { id: place.project.id, name: place.project.name, made: false };
             environment = { id: place.environment.id, name: place.environment.name };
         } else {
-            const made = asRow((await mutate(client, RailwayProjectCreate, { input: { name: place.newName, workspaceId: place.workspaceId } })).projectCreate);
+            const made = asRow((await mutate(integration, client, RailwayProjectCreate, { input: { name: place.newName, workspaceId: place.workspaceId } })).projectCreate);
             const environments = rows(asRow(made.environments).edges).flatMap((edge) => (isRow(edge.node) ? [edge.node] : []));
             const base = environments.find((node) => node.id === made.baseEnvironmentId) ?? environments[0] ?? null;
             project = { id: text(made.id), name: text(made.name) || place.newName, made: true };
@@ -197,11 +204,13 @@ export class RailwayCreate {
 
         if (template !== null) {
             await afterProject(async () => {
-                const before = project.made ? [] : await this.servicesIn(client, place.project!, environment.id);
-                await mutate(client, RailwayTemplateDeploy, {
-                    input: { templateId: template.id, serializedConfig: named(template.config, name), projectId: project.id, environmentId: environment.id },
+                const before = project.made ? [] : await this.servicesIn(integration, place.project!, environment.id);
+                const config = named(template.config, name);
+                await mutate(integration, client, RailwayTemplateDeploy, {
+                    input: { templateId: template.id, serializedConfig: config, projectId: project.id, environmentId: environment.id },
                 });
-                await ImportRailwayTemplate.dispatch(integration.id, user?.id ?? null, project.id, environment.id, before, Math.max(1, Object.keys(asRow(template.config.services)).length)).delay(
+                const names = Object.values(asRow(config.services)).flatMap((service) => (isRow(service) && text(service.name) !== '' ? [text(service.name)] : []));
+                await ImportRailwayTemplate.dispatch(integration.id, user?.id ?? null, project.id, environment.id, before, Math.max(1, Object.keys(asRow(config.services)).length), names).delay(
                     now().addSeconds(RailwayCreate.TEMPLATE_AFTER),
                 );
             });
@@ -219,7 +228,7 @@ export class RailwayCreate {
         }
         const made = await afterProject(async () => {
             try {
-                return asRow((await mutate(client, RailwayServiceCreate, { input: asked })).serviceCreate);
+                return asRow((await mutate(integration, client, RailwayServiceCreate, { input: asked })).serviceCreate);
             } catch (e) {
                 if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.NOT_FOUND && source.kind === 'repo') {
                     throw new IntegrationFailed(__('Railway can’t see :repo. Check the name, and that Railway’s GitHub app has access to it.', { repo: source.repo }), e.reason, e.status);
@@ -233,34 +242,41 @@ export class RailwayCreate {
         let importError: string | null = null;
         try {
             await inventories.forget(integration);
-            service = (await RailwayImport.make().import(integration, workspace, [{ environmentId: environment.id, serviceId }], user))[0] ?? null;
-            if (service !== null) await deploying(service);
+            // Only this project is read for the import, not every project the token sees.
+            const where = { id: project.id, name: project.name, workspace: place.project?.workspace ?? { id: place.workspaceId ?? '', name: '' } };
+            const read = (await inventories.detail(integration, where, [environment.id])) ?? { ...where, url: RailwayInventory.projectUrl(project.id), environments: [], more: false };
+            service = (await RailwayImport.make().import(integration, workspace, [{ environmentId: environment.id, serviceId }], user, read))[0] ?? null;
         } catch (e) {
             if (e instanceof IntegrationFailed) importError = e.message;
             else if (e instanceof ValidationException) importError = Object.values(e.errors).flat()[0] ?? '';
             else throw e;
         }
-        // One sync per account at a time: when one is waiting already, it catches up instead.
-        await SyncRailwayServices.dispatch(integration.id).delay(now().addSeconds(RailwayCreate.SYNC_AFTER));
+        const row = service === null ? null : await service.related<RailwayService | null>('railway');
+        if (row !== null) {
+            await deploying(row);
+            await RefreshRailwayService.dispatch(row.id).delay(now().addSeconds(RailwayCreate.SYNC_AFTER));
+        }
 
         return { name, project, environment, service, waiting: false, importError };
     }
 
     /**
      * Imports the services a template made: the ones in the environment that weren't there
-     * before it was deployed. `waiting` is true while fewer than it makes have shown up.
+     * before it was deployed and are named as the template names them, so a service a
+     * teammate made meanwhile stays out. `waiting` is true while fewer than it makes have
+     * shown up.
      *
      * @throws IntegrationFailed
      * @throws ValidationException
      */
     async watchTemplate(integration: Integration, watch: RailwayTemplateWatch): Promise<{ imported: ExternalService[]; waiting: boolean }> {
-        const client = new RailwayClient(integration.credential('token'));
-        const project = await RailwayInventory.make().detail(client, { id: watch.projectId, name: '', workspace: { id: '', name: '' } }, [watch.environmentId]);
+        const project = await RailwayInventory.make().detail(integration, { id: watch.projectId, name: '', workspace: { id: '', name: '' } }, [watch.environmentId]);
         const environment = project?.environments.find((candidate) => candidate.id === watch.environmentId && candidate.canAccess) ?? null;
         if (environment === null) return { imported: [], waiting: false };
 
         const before = new Set(watch.before);
-        const appeared = environment.services.filter((service) => !before.has(service.serviceId));
+        const names = new Set(watch.names.map((name) => name.trim().toLowerCase()));
+        const appeared = environment.services.filter((service) => !before.has(service.serviceId) && (names.size === 0 || names.has(service.name.trim().toLowerCase())));
         if (appeared.length === 0) return { imported: [], waiting: true };
 
         const workspace = await integration.related<Workspace>('workspace');
@@ -271,7 +287,10 @@ export class RailwayCreate {
             appeared.map((service) => ({ environmentId: environment.id, serviceId: service.serviceId })),
             user,
         );
-        for (const service of imported) await deploying(service);
+        for (const service of imported) {
+            const row = await service.related<RailwayService | null>('railway');
+            if (row !== null) await deploying(row);
+        }
         if (imported.length > 0) {
             await Activity.record(workspace, 'integration.railway_import', integration.label, null, user, {
                 provider: 'Railway',
@@ -294,57 +313,110 @@ export class RailwayCreate {
     async domain(row: RailwayService): Promise<string> {
         const integration = await RailwayActions.integrationOf(row);
         const name = await nameOf(row);
-        const details = row.details ?? {};
+        const details = (await RailwayService.query().find(row.id))?.details ?? row.details ?? {};
         const domains = Array.isArray(details.domains) ? details.domains.filter((domain): domain is string => typeof domain === 'string' && domain !== '') : [];
         const had = domains.find((domain) => RAILWAY_DOMAIN.test(domain));
         if (had !== undefined) {
             throw ValidationException.withMessages({ railway: __(':name has a Railway domain already: :domain.', { name, domain: had }) });
         }
 
-        const data = await mutate(new RailwayClient(integration.credential('token')), RailwayServiceDomainCreate, { input: { serviceId: row.service_id, environmentId: row.environment_id } });
+        const data = await mutate(integration, new RailwayClient(integration.credential('token')), RailwayServiceDomainCreate, {
+            input: { serviceId: row.service_id, environmentId: row.environment_id },
+        });
         const domain = text(asRow(data.serviceDomainCreate).domain);
         if (domain === '') throw new IntegrationFailed(__(':provider turned the request down.', { provider: 'Railway' }), IntegrationFailed.INVALID);
 
-        await row.forceFill({ details: { ...details, domains: [...domains, domain] } }).save();
+        await RailwayActions.mergeDetails(row, { domains: [...domains, domain] });
         const service = await row.related<ExternalService | null>('externalService');
         const dashboard = typeof details.dashboard === 'string' ? details.dashboard : RailwayInventory.serviceUrl(row.project_id, row.service_id, row.environment_id);
         if (service !== null && (service.url === null || service.url === undefined || service.url === '' || service.url === dashboard)) {
             await service.forceFill({ url: 'https://' + domain }).save();
         }
         await RailwayInventory.make().forget(integration);
+        await RailwayActions.refreshSoon(row);
 
         return domain;
     }
 
     /**
-     * Deletes the service at Railway in the row's environment (other environments keep it),
-     * then removes it from Services with its links. A service Railway doesn't have any more
-     * is removed too. Only a workspace admin's token may delete at Railway.
+     * Deletes the service at Railway, then removes it from Services with its links. Railway's
+     * docs don't promise that serviceDelete keeps the service's other environments, so its
+     * project is read fresh first, and a service that also runs in another environment, or in a
+     * project with an environment the token can't see, is refused and nothing changes: that's
+     * deleted in Railway, where the environment is picked. A service Railway doesn't have any
+     * more is removed from Services. Only a workspace admin's token may delete at Railway.
      *
      * @throws ValidationException
      * @throws IntegrationFailed
      */
-    async delete(row: RailwayService, scope: 'environment' = 'environment'): Promise<void> {
+    async delete(row: RailwayService): Promise<void> {
         const integration = await RailwayActions.integrationOf(row);
         const name = await nameOf(row);
-        try {
-            await new RailwayClient(integration.credential('token')).mutate(RailwayServiceDelete, { id: row.service_id, environmentId: scope === 'environment' ? row.environment_id : null });
-        } catch (e) {
-            if (!(e instanceof IntegrationFailed)) throw e;
-            if (e.reason === IntegrationFailed.PERMISSION) {
-                throw new IntegrationFailed(
-                    __('Railway didn’t let this token delete :name. Only admins of the Railway workspace can delete services; members can’t.', { name }),
-                    IntegrationFailed.PERMISSION,
-                    e.status,
-                );
+        const inventories = RailwayInventory.make();
+        const where = { id: row.project_id, name: row.project_name, workspace: { id: row.railway_workspace_id ?? '', name: '' } };
+        const read = await inventories.readProject(integration, where, [row.environment_id]);
+        const project = read.project;
+        const own = project?.environments.find((environment) => environment.id === row.environment_id);
+        const refuse = (message: string): never => {
+            throw ValidationException.withMessages({ railway: message });
+        };
+
+        if (own !== undefined && !own.canAccess) {
+            throw await RailwayToken.refusal(
+                integration,
+                new IntegrationFailed('', IntegrationFailed.PERMISSION),
+                __('Railway says this token can’t reach that. Use an account token, or a workspace token that can see it.'),
+            );
+        }
+        if (project !== null) {
+            if (!read.whole || project.more || project.environments.some((environment) => !environment.canAccess)) {
+                refuse(__('This token can’t see every environment of :project, so :name may run in one it can’t see. Delete it in Railway, where you pick the environment.', { project: project.name || row.project_name, name }));
             }
-            if (e.reason !== IntegrationFailed.NOT_FOUND) throw e;
+            const elsewhere = project.environments.filter((environment) => environment.id !== row.environment_id && environment.services.some((service) => service.serviceId === row.service_id));
+            if (elsewhere.length > 0) {
+                refuse(__(':name also runs in :environments. Delete it in Railway, where you pick the environment.', { name, environments: elsewhere.map((environment) => environment.name).join(', ') }));
+            }
+        }
+
+        const here = own?.services.some((service) => service.serviceId === row.service_id) ?? false;
+        if (here) {
+            try {
+                await new RailwayClient(integration.credential('token')).mutate(RailwayServiceDelete, { id: row.service_id, environmentId: row.environment_id });
+            } catch (e) {
+                if (!(e instanceof IntegrationFailed)) throw e;
+                if (e.reason === IntegrationFailed.PERMISSION) {
+                    const token = await RailwayToken.turnedDown(integration);
+                    if (token !== null) throw token;
+                    if (!(await this.gone(integration, row))) {
+                        throw new IntegrationFailed(__('Railway didn’t let this token delete :name. Only admins of the Railway workspace can delete services; members can’t.', { name }), IntegrationFailed.PERMISSION, e.status);
+                    }
+                } else if (e.reason !== IntegrationFailed.NOT_FOUND) throw e;
+            }
         }
 
         await RailwayActions.make().forget(row);
-        await RailwayInventory.make().forget(integration);
+        await inventories.forget(integration);
         const service = await row.related<ExternalService | null>('externalService');
         if (service !== null) await ExternalServices.remove(service);
+    }
+
+    /**
+     * After serviceDelete answered "Not Authorized" to a token Railway still takes: whether
+     * Railway deleted the service already (it may answer that for one it doesn't have), read
+     * from its environment again.
+     */
+    private async gone(integration: Integration, row: RailwayService): Promise<boolean> {
+        let project: InventoryProject | null;
+        try {
+            project = await RailwayInventory.make().detail(integration, { id: row.project_id, name: row.project_name, workspace: { id: '', name: '' } }, [row.environment_id]);
+        } catch (e) {
+            if (e instanceof IntegrationFailed) return false;
+            throw e;
+        }
+        const environment = project?.environments.find((candidate) => candidate.id === row.environment_id);
+        if (project !== null && (environment === undefined || !environment.canAccess)) return false;
+
+        return !(environment?.services.some((service) => service.serviceId === row.service_id) ?? false);
     }
 
     /** A template by its code, with the config to deploy it. @throws IntegrationFailed */
@@ -359,8 +431,8 @@ export class RailwayCreate {
     }
 
     /** The services in an environment now, read fresh. @throws IntegrationFailed */
-    private async servicesIn(client: RailwayClient, project: InventoryProject, environmentId: string): Promise<string[]> {
-        const read = await RailwayInventory.make().detail(client, project, [environmentId]);
+    private async servicesIn(integration: Integration, project: InventoryProject, environmentId: string): Promise<string[]> {
+        const read = await RailwayInventory.make().detail(integration, project, [environmentId]);
 
         return (read?.environments.find((environment) => environment.id === environmentId)?.services ?? []).map((service) => service.serviceId);
     }
@@ -419,20 +491,20 @@ function named(config: Row, name: string): Row {
 }
 
 /** A service made a moment ago has no deployment yet, but one is on its way. */
-async function deploying(service: ExternalService): Promise<void> {
-    const railway = await service.related<RailwayService | null>('railway');
-    if (railway !== null && (railway.details?.status ?? 'unknown') === 'unknown') {
-        await railway.forceFill({ details: { ...(railway.details ?? {}), status: 'pending' } }).save();
-    }
+async function deploying(row: RailwayService): Promise<void> {
+    if ((row.details?.status ?? 'unknown') === 'unknown') await RailwayActions.mergeDetails(row, { status: 'pending' });
 }
 
-/** A mutation; Railway's "Not Authorized" there is the token's role, not what it can see. */
-async function mutate(client: RailwayClient, document: string, variables: Row): Promise<Row> {
+/**
+ * A mutation. Railway's "Not Authorized" there is the token's role, unless the token itself
+ * was turned down (RailwayToken: the account is failing then, and its words say so).
+ */
+async function mutate(integration: Integration, client: RailwayClient, document: string, variables: Row): Promise<Row> {
     try {
         return await client.mutate(document, variables);
     } catch (e) {
         if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.PERMISSION) {
-            throw new IntegrationFailed(__('Railway didn’t let this token do that. Its role in the Railway workspace may not allow it.'), IntegrationFailed.PERMISSION, e.status);
+            throw await RailwayToken.refusal(integration, e, __('Railway didn’t let this token do that. Its role in the Railway workspace may not allow it.'));
         }
         throw e;
     }

@@ -14,6 +14,9 @@ import railwayRoutes from '@/ui/routes/workspace/external-services/railway';
 /** What an action reloads: the service too, as its status in the title follows Railway's. */
 export const RAILWAY_RELOAD = ['service', 'railway', 'railwayDeployments', 'errors', 'flash'];
 
+/** ...and a resize, the limits it changed (only read again then: they cost a Railway request). */
+export const RAILWAY_RESIZE_RELOAD = [...RAILWAY_RELOAD, 'railwayLimits'];
+
 /** The request running now. */
 export type RailwayBusy = RailwayAction | 'resize' | null;
 
@@ -75,7 +78,7 @@ export function useRailwayActions(workspace: string, externalService: number) {
 
         router.put(onWorkspace(railwayRoutes.resources(args)).url, body, {
             preserveScroll: true,
-            only: RAILWAY_RELOAD,
+            only: RAILWAY_RESIZE_RELOAD,
             onStart: () => setBusy('resize'),
             onSuccess: () => options.onSuccess?.(),
             onError: (errors) => options.onError?.(errors),

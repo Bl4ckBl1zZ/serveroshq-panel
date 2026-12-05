@@ -56,7 +56,7 @@ export default function HomeRailway({ railway, className }: { railway: Railway; 
     if (cost.estimate !== null) {
         figures.push({
             key: 'estimate',
-            label: trans('Estimate for the month'),
+            label: trans('Estimate for this period'),
             value: money(cost.estimate, cost.currency),
             foot:
                 cost.period !== null && mounted

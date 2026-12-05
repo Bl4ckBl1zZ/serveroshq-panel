@@ -18,13 +18,24 @@ export type RailwayDeployment = {
     canRollback: boolean;
 };
 
+/** The deployment a service runs now, which isn't always its latest. */
+export type RailwayRunning = {
+    id: string;
+    status: string;
+    createdAt: string;
+    stopped: boolean;
+};
+
 export type RailwayService = {
     serviceId: string;
     environmentId: string;
     projectId: string;
     name: string;
+    /** From the latest deployment and the one running now. */
     status: RailwayServiceStatus;
+    /** The newest deployment made. */
     deployment: RailwayDeployment | null;
+    running: RailwayRunning | null;
     source: { image: string | null; repo: string | null } | null;
     domains: string[];
     region: string | null;

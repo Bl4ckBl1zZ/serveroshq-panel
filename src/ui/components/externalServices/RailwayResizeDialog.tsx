@@ -7,7 +7,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import { RAILWAY_BOUNDS, railwayResizeBody, railwaySizeLabel } from '@/ui/components/externalServices/railway';
-import type { RailwayOverview, RailwayResourcesBody, RailwaySizeForm, RailwaySizeNow } from '@/ui/components/externalServices/railway';
+import type { RailwayLimitsProp, RailwayOverview, RailwayResourcesBody, RailwaySizeForm, RailwaySizeNow } from '@/ui/components/externalServices/railway';
 import type { RailwayBusy, RailwayResizeOptions } from '@/ui/components/externalServices/useRailwayActions';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
@@ -19,6 +19,8 @@ type Props = {
     onOpenChange: (open: boolean) => void;
     name: string;
     overview: RailwayOverview;
+    /** The deferred `railwayLimits`, undefined while it loads. */
+    limits: RailwayLimitsProp | undefined;
     /** False while the account's token is failing. */
     writable: boolean;
     busy: RailwayBusy;
@@ -36,10 +38,10 @@ function formOf(now: RailwaySizeNow): RailwaySizeForm {
     return { vcpus: text(now.vcpus), memoryGb: text(now.memoryGb), replicas: text(now.replicas) };
 }
 
-export default function RailwayResizeDialog({ open, onOpenChange, name, overview, writable, busy, onResize }: Props) {
+export default function RailwayResizeDialog({ open, onOpenChange, name, overview, limits, writable, busy, onResize }: Props) {
     const now: RailwaySizeNow = {
-        vcpus: overview.limits?.vcpus ?? null,
-        memoryGb: overview.limits?.memoryGb ?? null,
+        vcpus: limits?.limits?.vcpus ?? null,
+        memoryGb: limits?.limits?.memoryGb ?? null,
         replicas: overview.details?.replicas ?? null,
     };
     const hasVolume = (overview.details?.volumes ?? []).length > 0;
@@ -56,7 +58,7 @@ export default function RailwayResizeDialog({ open, onOpenChange, name, overview
     // A service with a volume runs one replica, so its replicas aren't sent.
     const body = railwayResizeBody(hasVolume ? { ...form, replicas: '' } : form, now);
     const changed = Object.keys(body).length > 0;
-    const size = railwaySizeLabel(overview.limits);
+    const size = railwaySizeLabel(limits?.limits);
     const replicas = now.replicas === null ? null : now.replicas === 1 ? trans('1 replica') : trans(':count replicas', { count: String(now.replicas) });
 
     function set(key: keyof RailwaySizeForm, value: string): void {
@@ -134,7 +136,7 @@ export default function RailwayResizeDialog({ open, onOpenChange, name, overview
                             ].join(' ')}
                         </p>
 
-                        {overview.limits === null && overview.limitsError ? <p className="text-[12px]/4 text-fg-muted">{overview.limitsError}</p> : null}
+                        {limits?.limits === null && limits.error ? <p className="text-[12px]/4 text-fg-muted">{limits.error}</p> : null}
 
                         <p className="flex items-start gap-2.5 rounded-[8px] border-[0.5px] border-[rgba(245,168,51,0.22)] bg-[rgba(245,168,51,0.07)] px-3 py-2.5 text-[12px]/[18px] text-fg-secondary">
                             <FilledIcon name="info-fill" size={14} className="mt-0.5 shrink-0 text-[#f5a833]" />

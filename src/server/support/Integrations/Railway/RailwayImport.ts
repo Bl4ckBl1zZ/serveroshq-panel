@@ -4,10 +4,15 @@
  * rest) and a railway_services row that keeps Railway's ids and what Railway last said.
  *
  * Every pick is checked against the account's inventory first (read again once when one
- * isn't in the cached copy), and then they're all made in one transaction, so a refused
- * pick leaves nothing half done. A pick that's imported already is skipped, and one that
- * was imported before the account was disconnected (its external service kept, with the
- * same `resource`) is linked again instead of made twice.
+ * isn't in the cached copy), or against one project read just now when the caller has it,
+ * and then they're all made in one transaction, so a refused pick leaves nothing half done.
+ * A pick that's imported already is skipped, one another Railway account of the workspace
+ * imported (an account token and a workspace token see the same services) is refused, and
+ * one that was imported before the account was disconnected (its external service kept,
+ * with the same `resource`) is linked again instead of made twice.
+ *
+ * Names are compared without case or accents (MySQL's collation treats Café and cafe as one),
+ * and a name taken by an import running at the same moment is refused with words to try again.
  *
  *   await RailwayImport.make().import(integration, workspace, [{ environmentId, serviceId }], user);
  *   await RailwayImport.make().imported(integration);   // { 'env-1:svc-1': { externalServiceId: 4, href } }
@@ -24,6 +29,7 @@ import type { Integration } from '@/server/models/Integration';
 import { RailwayService } from '@/server/models/RailwayService';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
+import { isUniqueViolation } from '@/server/support/Auth/GoogleTeamAccess';
 import { ExternalServices } from '@/server/support/ExternalServices/ExternalServices';
 import { mbSubstr } from '../php';
 import { type Inventory, type InventoryEnvironment, type InventoryProject, type InventoryService, RailwayInventory } from './RailwayInventory';
@@ -64,6 +70,9 @@ const KINDS: [string, RegExp][] = [
 
 const length = (text: string): number => Array.from(text).length;
 
+/** A name as the unique index compares it at its loosest (MySQL's accent- and case-insensitive collation). */
+const folded = (name: string): string => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 export class RailwayImport {
     static readonly KEY = 'App\\Support\\Integrations\\Railway\\RailwayImport';
 
@@ -87,12 +96,13 @@ export class RailwayImport {
     }
 
     /**
-     * A name no other external service in the workspace has (`taken`, lower case): the
-     * service's, then with its environment, then with its project and environment, then
-     * numbered. At most 80 characters; only the service's part is cut.
+     * A name no other external service in the workspace has (`taken`, compared without case or
+     * accents): the service's, then with its environment, then with its project and
+     * environment, then numbered. At most 80 characters; only the service's part is cut.
      */
     static nameFor(service: string, environment: string, project: string, taken: ReadonlySet<string>): string {
-        const free = (name: string): boolean => !taken.has(name.toLowerCase());
+        const loose = new Set([...taken].map(folded));
+        const free = (name: string): boolean => !loose.has(folded(name));
         const name = service.trim();
         for (const label of ['', ` (${environment})`, ` (${project}, ${environment})`]) {
             const candidate = fit(name, label);
@@ -131,37 +141,79 @@ export class RailwayImport {
 
     /**
      * Imports the picks that aren't imported yet and returns their external services. Picks
-     * Railway doesn't list for this token, or in an environment it can't open, are refused
-     * with a validation error naming them, and nothing is imported.
+     * Railway doesn't list for this token, or in an environment it can't open, or that another
+     * Railway account of the workspace imported, are refused with a validation error naming
+     * them, and nothing is imported. With `read` (one project read just now) the picks are
+     * looked for there instead of in the account's inventory.
      *
      * @throws IntegrationFailed when Railway can't be read
      * @throws ValidationException
      */
-    async import(integration: Integration, workspace: Workspace, picks: RailwayPick[], user: User | null): Promise<ExternalService[]> {
+    async import(integration: Integration, workspace: Workspace, picks: RailwayPick[], user: User | null, read: InventoryProject | null = null): Promise<ExternalService[]> {
         const unique = new Map(picks.map((pick) => [RailwayImport.key(pick.environmentId, pick.serviceId), pick]));
         const imported = new Set(Object.keys(await this.imported(integration)));
         const wanted = [...unique.entries()].filter(([key]) => !imported.has(key)).map(([, pick]) => pick);
         if (wanted.length === 0) return [];
+        await this.refuseElsewhere(integration, workspace, wanted);
 
-        const inventories = RailwayInventory.make();
-        let inventory = await inventories.list(integration);
+        let inventory: Inventory = { workspaces: [], projects: read === null ? [] : [read], more: false, fetchedAt: '' };
         let found = wanted.map((pick) => find(inventory, pick));
-        if (found.some((item) => item === null)) {
-            inventory = await inventories.list(integration, true);
+        if (read === null) {
+            const inventories = RailwayInventory.make();
+            inventory = await inventories.list(integration);
             found = wanted.map((pick) => find(inventory, pick));
+            if (found.some((item) => item === null)) {
+                inventory = await inventories.list(integration, true);
+                found = wanted.map((pick) => find(inventory, pick));
+            }
         }
         const missing = wanted.filter((_, i) => found[i] === null);
         if (missing.length > 0) throw refusal(inventory, missing);
 
-        return transaction(async () => {
-            const taken = new Set(((await ExternalService.query().where('workspace_id', workspace.id).pluck('name')) as string[]).map((name) => name.toLowerCase()));
-            const made: ExternalService[] = [];
-            for (const item of found as Found[]) {
-                made.push(await this.importOne(integration, workspace, item, taken, user));
-            }
+        try {
+            return await transaction(async () => {
+                const taken = new Set((await ExternalService.query().where('workspace_id', workspace.id).pluck('name')) as string[]);
+                const made: ExternalService[] = [];
+                for (const item of found as Found[]) {
+                    made.push(await this.importOne(integration, workspace, item, taken, user));
+                }
 
-            return made;
-        });
+                return made;
+            });
+        } catch (e) {
+            // Another import took a name between reading the names and saving.
+            if (isUniqueViolation(e)) throw ValidationException.withMessages({ services: __('Another import took one of those names just now, so nothing was imported. Try again.') });
+            throw e;
+        }
+    }
+
+    /** Refuses picks another Railway account of the workspace imported already. @throws ValidationException */
+    private async refuseElsewhere(integration: Integration, workspace: Workspace, picks: RailwayPick[]): Promise<void> {
+        const keys = new Set(picks.map((pick) => RailwayImport.key(pick.environmentId, pick.serviceId)));
+        const others = (
+            await RailwayService.query()
+                .where('workspace_id', workspace.id)
+                .where('integration_id', '!=', integration.id)
+                .whereIn(
+                    'service_id',
+                    picks.map((pick) => pick.serviceId),
+                )
+                .with('integration', 'externalService')
+                .orderBy('id')
+                .get()
+        ).filter((row) => keys.has(RailwayImport.key(row.environment_id, row.service_id)));
+        if (others.length === 0) return;
+
+        const messages = [__('Nothing was imported.')];
+        for (const row of others) {
+            messages.push(
+                __(':name is imported already from :account.', {
+                    name: row.getRelation<ExternalService | null>('externalService')?.name ?? row.service_name,
+                    account: row.getRelation<Integration | null>('integration')?.label ?? 'Railway',
+                }),
+            );
+        }
+        throw ValidationException.withMessages({ services: messages.join(' ') });
     }
 
     /**
@@ -222,7 +274,7 @@ export class RailwayImport {
             external = kept;
         } else {
             const name = RailwayImport.nameFor(service.name, environment.name, project.name, taken);
-            taken.add(name.toLowerCase());
+            taken.add(name);
             external = await ExternalService.forceCreate({
                 workspace_id: workspace.id,
                 name,
@@ -250,6 +302,7 @@ export class RailwayImport {
             details: {
                 status: service.status,
                 deployment: service.deployment,
+                running: service.running,
                 source: service.source,
                 domains: service.domains,
                 region: service.region,

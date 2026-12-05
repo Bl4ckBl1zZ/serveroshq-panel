@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
+import { RefreshRailwayService } from '@/server/jobs/RefreshRailwayService';
 import { SyncRailwayServices } from '@/server/jobs/SyncRailwayServices';
 import { Activity } from '@/server/models/Activity';
 import { ExternalService } from '@/server/models/ExternalService';
@@ -14,8 +15,9 @@ import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { ActivityGroups } from '@/server/support/Activity/ActivityGroups';
 import { Capability } from '@/server/support/Integrations/Capability';
 import { RailwayActions } from '@/server/support/Integrations/Railway/RailwayActions';
+import { RailwaySync } from '@/server/support/Integrations/Railway/RailwaySync';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, testClient, travelTo, type TestResponse } from '@tests/harness';
+import { actingAs, testClient, travel, travelTo, type TestResponse } from '@tests/harness';
 import { FakeRailway } from '@tests/Support/FakeRailway';
 import { deferredOnly } from './devnet.helpers';
 
@@ -25,6 +27,8 @@ const GIB = 1024 ** 3;
 const MEMBER_REFUSED = 'Railway didn’t let this token do that. Its role in the Railway workspace may not allow it.';
 const FAILING = 'Railway stopped taking this token. Connect it again first.';
 const UNAVAILABLE = 'Railway isn’t answering properly right now. Try again in a few minutes.';
+const REFUSED = 'Railway turned the token down. Use an account or workspace token, copied in full. Project tokens don’t work here.';
+const NOT_AUTHORIZED = { errors: [{ message: 'Not Authorized' }], data: null };
 
 beforeEach(() => {
     app.instance('sleep', { usleep: () => undefined });
@@ -145,9 +149,11 @@ const mutations = (railway: FakeRailway) => railway.calls.filter((call) => !['Ra
 const sentence = async (action: string): Promise<string> => ActivityLine.sentence(await Activity.query().where('action', action).orderBy('id', 'desc').firstOrFail());
 
 describe('actions', () => {
-    test('restart restarts the running deployment, shows the service pending, records it and syncs again soon', async () => {
+    test('restart restarts the running deployment, shows the service pending, records it and reads it again soon', async () => {
         const s = await setup();
         await s.row.forceFill({ details: { ...s.row.details, status: 'up' } }).save();
+        // The account's sync is waiting, and holds its lock.
+        await SyncRailwayServices.dispatch(s.integration.id);
 
         (await act(s, { action: 'restart' })).assertSessionHasNoErrors().assertRedirect(page(s)).assertInertiaFlash('toast.message', 'Restarting web.');
 
@@ -163,10 +169,13 @@ describe('actions', () => {
         expect(ActivityGroups.of('external_service.railway_action')).toBe('services');
         expect(ActivityGroups.of('external_service.railway_resize')).toBe('services');
 
-        Queue.assertPushed(SyncRailwayServices, 1);
-        const job = Queue.pushed(SyncRailwayServices)[0] as SyncRailwayServices;
-        expect(job.integrationId).toBe(s.integration.id);
-        expect(job.delaySeconds).not.toBeNull();
+        // The row is read again on its own a little later, whatever the account's sync does.
+        Queue.assertPushed(RefreshRailwayService, 1);
+        const job = Queue.pushed(RefreshRailwayService)[0] as RefreshRailwayService;
+        expect([job.rowId, job.delaySeconds === null]).toEqual([s.row.id, false]);
+        await job.handle();
+        expect((await fresh(s.row)).details?.status).toBe('up');
+        expect(s.railway.operations().slice(2)).toEqual(['RailwayProjectDetail', 'RailwayServiceMetrics']);
     });
 
     test('each action sends its mutation and leaves Railway as it said', async () => {
@@ -200,8 +209,7 @@ describe('actions', () => {
         expect(s.railway.deployments.get('dep-1')!.stopped).toBe(true);
         expect((await fresh(s.row)).details?.status).toBe('paused');
         expect(ActivityLine.describe(await Activity.query().where('action', 'external_service.railway_action').orderBy('id', 'desc').firstOrFail(), false).tone).toBe('warn');
-        // One sync waits for the account; the actions after the first didn't queue another.
-        Queue.assertPushed(SyncRailwayServices, 1);
+        Queue.assertPushed(RefreshRailwayService, 5);
     });
 
     test('restart and stop need a running deployment, and say so', async () => {
@@ -216,7 +224,7 @@ describe('actions', () => {
 
         expect([...cron.railway.operations(), ...stopped.railway.operations()].every((operation) => operation === 'RailwayDeployments')).toBe(true);
         expect(await Activity.query().where('action', 'external_service.railway_action').count()).toBe(0);
-        Queue.assertNotPushed(SyncRailwayServices);
+        Queue.assertNotPushed(RefreshRailwayService);
     });
 
     test('a crashed deployment can be restarted', async () => {
@@ -261,6 +269,30 @@ describe('actions', () => {
 
         expect(s.railway.deployments.get('dep-1')!.restarts).toBe(1);
         expect(await Activity.query().where('action', 'external_service.railway_action').count()).toBe(1);
+
+        // Refused because Railway turned the token down: its words, and the account is failing.
+        s.railway.failNext('RailwayRestartDeployment', 200, NOT_AUTHORIZED).failNext('RailwayTokenContext', 200, NOT_AUTHORIZED);
+        (await act(s, { action: 'restart' })).assertSessionHasErrors({ railway: REFUSED });
+        expect((await Integration.query().find(s.integration.id))!.status).toBe(Integration.FAILING);
+    });
+
+    test('a change merges into the row as it is now, and a sync running meanwhile keeps it', async () => {
+        const s = await setup();
+        const stale = await fresh(s.row);
+        await (await fresh(s.row)).forceFill({ details: { ...s.row.details, domains: ['shop.example.com'] } }).save();
+
+        await RailwayActions.make().run(stale, 'restart');
+        expect((await fresh(s.row)).details).toMatchObject({ status: 'pending', domains: ['shop.example.com'] });
+
+        // Stopped while a sync reads Railway: the sync saves the metrics, not the status it read before.
+        await s.row.forceFill({ details: { ...s.row.details, status: 'up' }, metrics: null }).save();
+        const answer = s.railway.handle.bind(s.railway);
+        s.railway.handle = async (request) => {
+            if (String(request.data()?.query).includes('RailwayServiceMetrics')) await RailwayActions.make().run(await fresh(s.row), 'stop');
+            return answer(request);
+        };
+        await RailwaySync.make().sync(s.integration);
+        expect((await fresh(s.row)).toArray()).toMatchObject({ details: { status: 'paused' }, metrics: { cpu: 0.25 } });
     });
 
     test('an account Railway stopped taking is refused before Railway is asked', async () => {
@@ -272,7 +304,7 @@ describe('actions', () => {
         (await logs(s, 'dep-1', 'deploy')).assertStatus(422).assertJsonPath('error', FAILING);
 
         expect(s.railway.calls).toEqual([]);
-        Queue.assertNotPushed(SyncRailwayServices);
+        Queue.assertNotPushed(RefreshRailwayService);
     });
 });
 
@@ -293,7 +325,7 @@ describe('resources', () => {
         const activity = await Activity.query().where('action', 'external_service.railway_resize').sole();
         expect(activity.meta).toEqual({ from: { vcpus: 8, memory_gb: 8 }, to: { vcpus: 2, memory_gb: 4 } });
         expect(await ActivityLine.sentence(activity)).toBe(s.owner.name + ' changed web at Railway from 8 vCPU and 8 GB to 2 vCPU and 4 GB');
-        Queue.assertPushed(SyncRailwayServices, 1);
+        Queue.assertPushed(RefreshRailwayService, 1);
 
         // The limits read for the page are read again after a change.
         expect(await RailwayActions.make().limits(s.row)).toEqual({ vcpus: 2, memoryGb: 4, override: true });
@@ -345,9 +377,10 @@ describe('resources', () => {
     test('Railway turning down the first change changes nothing; turning down a later one says what went through', async () => {
         const s = await setup();
 
-        s.railway.failNext('RailwaySetLimits', 200, { errors: [{ message: 'Not Authorized' }], data: null });
+        s.railway.failNext('RailwaySetLimits', 200, NOT_AUTHORIZED);
         (await resize(s, { vcpus: 2, replicas: 3 })).assertSessionHasErrors({ railway: MEMBER_REFUSED });
-        expect(s.railway.operations()).toEqual(['RailwayLimits', 'RailwaySetLimits']);
+        // The token is checked: Railway still takes it, so it's the role.
+        expect(s.railway.operations()).toEqual(['RailwayLimits', 'RailwaySetLimits', 'RailwayTokenContext']);
         expect(await Activity.query().where('action', 'external_service.railway_resize').count()).toBe(0);
 
         s.railway.failNext('RailwaySetReplicas', 200, { errors: [{ message: 'Replicas cannot be used with volumes' }], data: null });
@@ -356,7 +389,7 @@ describe('resources', () => {
         });
         expect(s.railway.instances.get('env-shop-prod:svc-web')).toMatchObject({ replicas: 2, limits: { cpu: 2 } });
         // The limits read the first time are kept, and nothing is redeployed after a refusal.
-        expect(s.railway.operations().slice(2)).toEqual(['RailwaySetLimits', 'RailwaySetReplicas']);
+        expect(s.railway.operations().slice(3)).toEqual(['RailwaySetLimits', 'RailwaySetReplicas']);
         expect(await sentence('external_service.railway_resize')).toBe(s.owner.name + ' changed web at Railway from 8 vCPU to 2 vCPU');
 
         s.railway.failNext('RailwayRedeployService', 500);
@@ -477,7 +510,7 @@ describe('the service page', () => {
         expect(inertia.props.railwayRange).toBe('24h');
         expect(inertia.props).not.toHaveProperty('railway');
         expect(inertia.props).not.toHaveProperty('railwayHistory');
-        expect(inertia.deferredProps).toMatchObject({ default: expect.arrayContaining(['railway']), 'railway-deployments': ['railwayDeployments'] });
+        expect(inertia.deferredProps).toMatchObject({ default: expect.arrayContaining(['railway']), 'railway-deployments': ['railwayDeployments'], 'railway-limits': ['railwayLimits'] });
         expect(s.railway.calls).toEqual([]);
 
         const deferred = await deferredOnly(s.owner, page(s), show);
@@ -492,10 +525,9 @@ describe('the service page', () => {
             cost: s.row.cost,
             syncedAt: '2026-12-05T21:10:00+00:00',
             syncError: null,
-            limits: { vcpus: 2, memoryGb: 4, override: true },
-            limitsError: null,
             can: { manage: true },
         });
+        expect(deferred.railwayLimits).toEqual({ limits: { vcpus: 2, memoryGb: 4, override: true }, error: null });
         expect(deferred.railwayDeployments).toEqual({
             list: [
                 {
@@ -534,13 +566,34 @@ describe('the service page', () => {
         expect((await partial(s.owner, page(s) + '?range=forever', ['railwayHistory', 'railwayRange'])).railwayRange).toBe('24h');
     });
 
+    test('an open page polls without asking Railway; deployments are kept five minutes, 30 seconds while one deploys, and limits ten', async () => {
+        const s = await setup();
+        await deferredOnly(s.owner, page(s), (await actingAs(s.owner).get(page(s))).assertOk());
+        expect(s.railway.operations().sort()).toEqual(['RailwayDeployments', 'RailwayLimits']);
+
+        for (let i = 0; i < 4; i++) {
+            travel(1).minutes();
+            await partial(s.owner, page(s), ['service', 'railway']);
+        }
+        await partial(s.owner, page(s), ['railwayDeployments', 'railwayLimits']);
+        expect(s.railway.calls).toHaveLength(2);
+
+        s.railway.deploy('svc-web', 'env-shop-prod', 'BUILDING');
+        travel(2).minutes();
+        await partial(s.owner, page(s), ['railwayDeployments', 'railwayLimits']);
+        travel(31).seconds();
+        await partial(s.owner, page(s), ['railwayDeployments']);
+        expect(s.railway.operations()).toEqual(['RailwayDeployments', 'RailwayLimits', 'RailwayDeployments', 'RailwayDeployments']);
+    });
+
     test('Railway failing lands in the props’ errors, not the page', async () => {
         const s = await setup();
         await s.integration.forceFill({ status: Integration.FAILING }).save();
 
         const show = (await actingAs(s.owner).get(page(s))).assertOk();
         const deferred = await deferredOnly(s.owner, page(s), show);
-        expect(deferred.railway).toMatchObject({ limits: null, limitsError: FAILING, integration: { failing: true } });
+        expect(deferred.railway).toMatchObject({ integration: { failing: true } });
+        expect(deferred.railwayLimits).toEqual({ limits: null, error: FAILING });
         expect(deferred.railwayDeployments).toEqual({ list: [], error: FAILING });
         expect((await partial(s.owner, page(s), ['railwayHistory'])).railwayHistory).toEqual({ range: '24h', points: [], error: FAILING });
         expect(s.railway.calls).toEqual([]);

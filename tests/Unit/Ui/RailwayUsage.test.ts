@@ -11,7 +11,7 @@ const usage = { cpu: 0.25, cpuLimit: 8, memoryBytes: 512 * 1024 ** 2, memoryLimi
 
 describe('a Railway service on the Services list', () => {
     it('says where in Railway it runs and what it has cost, in place of its kind', () => {
-        expect(externalRowSubtitle({ provider: 'Railway', kind: 'app', railway: usage })).toBe(`Railway · shop / production · ${money(1.23, 'USD')} this month`);
+        expect(externalRowSubtitle({ provider: 'Railway', kind: 'app', railway: usage })).toBe(`Railway · shop / production · ${money(1.23, 'USD')} this period`);
         expect(externalRowSubtitle({ provider: null, kind: 'app', railway: { ...usage, cost: null } })).toBe('Railway · shop / production');
         expect(externalRowSubtitle({ provider: 'Cloudflare R2', kind: 'storage', railway: null })).toBe('Cloudflare R2 · Storage');
     });

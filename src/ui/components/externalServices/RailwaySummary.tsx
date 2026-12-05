@@ -8,7 +8,7 @@ import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashTray from '@/ui/components/dash/DashTray';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import { railwayDomainHref, railwaySizeLabel, railwayStatusWord, railwayVolumeUse } from '@/ui/components/externalServices/railway';
-import type { RailwayCost, RailwayOverview } from '@/ui/components/externalServices/railway';
+import type { RailwayCost, RailwayLimitsProp, RailwayOverview } from '@/ui/components/externalServices/railway';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { money } from '@/ui/components/integrations/integrations';
 import { railwaySource, railwayStatus } from '@/ui/components/integrations/railway';
@@ -68,7 +68,16 @@ export function hasRailwayDomain(domains: readonly string[]): boolean {
     return domains.some((domain) => /\.up\.railway\.app$/i.test(domain));
 }
 
-export default function RailwaySummary({ overview, domainAction }: { overview: RailwayOverview | undefined; domainAction?: ReactNode }) {
+export default function RailwaySummary({
+    overview,
+    limits,
+    domainAction,
+}: {
+    overview: RailwayOverview | undefined;
+    /** The deferred `railwayLimits`, undefined while it loads. */
+    limits: RailwayLimitsProp | undefined;
+    domainAction?: ReactNode;
+}) {
     // Times are in the viewer's time zone, which only the browser knows.
     const mounted = useMounted();
 
@@ -97,7 +106,7 @@ export default function RailwaySummary({ overview, domainAction }: { overview: R
     const status = railwayStatus({ status: details.status ?? 'unknown', deployment: details.deployment ?? null });
     const deployment = details.deployment ?? null;
     const source = railwaySource({ source: details.source ?? null });
-    const size = railwaySizeLabel(overview.limits);
+    const size = railwaySizeLabel(limits?.limits);
     const domains = details.domains ?? [];
     const volumes = details.volumes ?? [];
 
@@ -113,7 +122,7 @@ export default function RailwaySummary({ overview, domainAction }: { overview: R
         { key: 'source', label: trans('Source'), value: source ?? '–', mono: source !== null },
         { key: 'region', label: trans('Region'), value: details.region ?? '–' },
         { key: 'replicas', label: trans('Replicas'), value: details.replicas === null || details.replicas === undefined ? '–' : String(details.replicas) },
-        { key: 'size', label: trans('Size'), value: size ?? '–', title: trans('What each replica may use') },
+        { key: 'size', label: trans('Size'), value: limits === undefined ? undefined : (size ?? '–'), node: limits === undefined ? <Skeleton width="w-24" /> : undefined, title: trans('What each replica may use') },
     ];
 
     const synced = overview.syncedAt === null ? trans('not synced yet') : mounted ? trans('synced :time', { time: timeAgo(overview.syncedAt) }) : null;
@@ -201,7 +210,7 @@ export default function RailwaySummary({ overview, domainAction }: { overview: R
                 ) : null}
 
                 {overview.syncError ? <Problem text={trans('The last sync didn’t finish. :reason', { reason: overview.syncError })} /> : null}
-                {overview.limitsError ? <Problem text={trans('Railway didn’t say its size. :reason', { reason: overview.limitsError })} /> : null}
+                {limits?.error ? <Problem text={trans('Railway didn’t say its size. :reason', { reason: limits.error })} /> : null}
             </DashTray>
 
             <CostTray cost={overview.cost} mounted={mounted} />

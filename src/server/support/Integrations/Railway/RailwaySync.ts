@@ -17,7 +17,11 @@
  * have any more stays, as unknown, with a sync error; one that fails gives its services the
  * error and the rest go on. A rate limit stops the sync, keeps what the services had, and
  * says so in the settings. A token Railway turns down for everything is checked the way
- * Check again checks it, and the account is marked failing when that fails too.
+ * Check again checks it (RailwayToken), and the account is marked failing when that fails too.
+ *
+ * A row written after the sync read it (an action marking it pending, a refresh) keeps its
+ * `details`; only its metrics and cost are saved (store()). A change from the panel reads its
+ * one row again a little later (refresh(), RefreshRailwayService) instead of waiting for this.
  *
  *   await RailwaySync.make().sync(integration);
  *   RailwaySync.settingsOf(integration).costs['ws-1'].estimate   // 41.2
@@ -31,14 +35,14 @@ import type { Workspace } from '@/server/models/Workspace';
 import { isRow, type Row, row, rows } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbSubstr } from '../php';
-import { CloudServers } from '../Servers/CloudServers';
 import { RailwayClient } from './RailwayClient';
 import { RailwayCost, type RailwayPeriod, type RailwayWorkspaceUsage } from './RailwayCost';
-import { type InventoryDeployment, type InventoryProject, RailwayInventory } from './RailwayInventory';
+import { type InventoryDeployment, type InventoryProject, type InventoryRunning, RailwayInventory } from './RailwayInventory';
 import { RailwayMetrics } from './RailwayMetrics';
 import { RailwayPrices } from './RailwayPrices';
 import { RailwayServiceMetrics, RailwayTokenContext } from './RailwayQueries';
 import type { RailwayServiceStatus } from './RailwayStatus';
+import { RailwayToken } from './RailwayToken';
 
 export interface RailwayVolume {
     mountPath: string;
@@ -48,8 +52,12 @@ export interface RailwayVolume {
 
 /** `railway_services.details`. */
 export interface RailwayDetails {
+    /** From the latest deployment and the one running now (RailwayStatus.ofService()). */
     status: RailwayServiceStatus;
+    /** The newest deployment made. */
     deployment: InventoryDeployment | null;
+    /** The deployment running now, which a newer one that failed or was cancelled doesn't replace. */
+    running: InventoryRunning | null;
     source: { image: string | null; repo: string | null } | null;
     domains: string[];
     region: string | null;
@@ -148,16 +156,7 @@ export class RailwaySync {
         const workspace = await integration.related<Workspace | null>('workspace');
         if (workspace === null || !workspace.isActive()) return;
 
-        const pass: Pass = {
-            integration,
-            client: new RailwayClient(integration.credential('token')),
-            services,
-            changes: new Map(),
-            read: new Set(),
-            refused: new Set(),
-            costs: null,
-            costsAt: null,
-        };
+        const pass = RailwaySync.pass(integration, services);
         let error: string | null = null;
         try {
             await this.run(pass);
@@ -167,6 +166,58 @@ export class RailwaySync {
         }
 
         await this.save(pass, error);
+    }
+
+    /**
+     * One imported service read again a little after a change from the panel
+     * (RefreshRailwayService): its project for its environment, and that environment's newest
+     * metrics and volumes, two requests. Saved as a sync saves it (store()). A failure leaves
+     * the row for the next sync.
+     */
+    async refresh(row: RailwayService): Promise<void> {
+        const integration = await Integration.query().find(row.integration_id);
+        if (integration === null || integration.status === Integration.FAILING) return;
+        const workspace = await integration.related<Workspace | null>('workspace');
+        if (workspace === null || !workspace.isActive()) return;
+
+        const pass = RailwaySync.pass(integration, [row]);
+        try {
+            await this.details(pass);
+            await this.metrics(pass);
+        } catch (e) {
+            if (!(e instanceof IntegrationFailed)) throw e;
+        }
+        const changes = pass.changes.get(row.id);
+        if (changes !== undefined) await RailwaySync.store(row, changes);
+    }
+
+    private static pass(integration: Integration, services: RailwayService[]): Pass {
+        return {
+            integration,
+            client: new RailwayClient(integration.credential('token')),
+            services,
+            changes: new Map(),
+            read: new Set(),
+            refused: new Set(),
+            costs: null,
+            costsAt: null,
+        };
+    }
+
+    /**
+     * Saves what a read learned about a row (`loaded`, as it was when the read began). A row
+     * written since (an action marked it pending, a refresh) keeps its `details`, and only the
+     * rest is saved; a row deleted since is left alone.
+     */
+    private static async store(loaded: RailwayService, changes: Row): Promise<void> {
+        if (Object.keys(changes).length === 0) return;
+        const current = await RailwayService.query().find(loaded.id);
+        if (current === null) return;
+        const moved =
+            (current.updated_at?.getTime() ?? null) !== (loaded.updated_at?.getTime() ?? null) || JSON.stringify(current.details ?? null) !== JSON.stringify(loaded.details ?? null);
+        const { details, ...rest } = changes;
+        const kept = moved || details === undefined ? rest : { ...rest, details };
+        if (Object.keys(kept).length > 0) await current.forceFill(kept).save();
     }
 
     private async run(pass: Pass): Promise<void> {
@@ -187,17 +238,9 @@ export class RailwaySync {
         }
     }
 
-    /**
-     * Check again's check: the provider's verify, and when that fails the account is marked as
-     * Check again marks it (CloudServers.failed()). @throws IntegrationFailed what it failed with
-     */
+    /** Check again's check (RailwayToken). @throws IntegrationFailed what it failed with */
     private async check(integration: Integration): Promise<void> {
-        try {
-            await integration.integrationProvider().verify(integration.credentials ?? {});
-        } catch (e) {
-            if (e instanceof IntegrationFailed && e.reason !== IntegrationFailed.RATE_LIMITED) await CloudServers.failed(integration, e);
-            throw e;
-        }
+        await RailwayToken.check(integration);
     }
 
     /** Each project's services: their state and names. */
@@ -208,7 +251,7 @@ export class RailwaySync {
             let project: InventoryProject | null;
             try {
                 project = await RailwayInventory.make().detail(
-                    pass.client,
+                    pass.integration,
                     { id: first.project_id, name: first.project_name, workspace: { id: first.railway_workspace_id ?? '', name: '' } },
                     [...new Set(list.map((service) => service.environment_id))],
                 );
@@ -243,6 +286,7 @@ export class RailwaySync {
         const details: RailwayDetails = {
             status: found.status,
             deployment: found.deployment,
+            running: found.running,
             source: found.source,
             domains: found.domains,
             region: found.region,
@@ -376,24 +420,28 @@ export class RailwaySync {
         pass.costsAt = at;
     }
 
-    /** Saves what the steps that finished learned, unless the account is failing now, and how the sync went. */
+    /**
+     * Saves what the steps that finished learned (store()), unless the account is failing now,
+     * and how the sync went. An account disconnected meanwhile is left alone.
+     */
     private async save(pass: Pass, error: string | null): Promise<void> {
         if (pass.integration.status !== Integration.FAILING) {
             for (const service of pass.services) {
                 const changes = pass.changes.get(service.id);
-                if (changes !== undefined && Object.keys(changes).length > 0) await service.forceFill(changes).save();
+                if (changes !== undefined) await RailwaySync.store(service, changes);
             }
         }
 
-        await pass.integration.refresh();
-        const was = RailwaySync.settingsOf(pass.integration);
+        const integration = await Integration.query().find(pass.integration.id);
+        if (integration === null) return;
+        const was = RailwaySync.settingsOf(integration);
         const railway: RailwaySettings = {
             costs: pass.costs ?? was.costs,
             costsAt: pass.costsAt ?? was.costsAt,
             syncedAt: error === null ? now().toIso8601String() : was.syncedAt,
             error,
         };
-        await pass.integration.forceFill({ settings: { ...(pass.integration.settings ?? {}), railway } }).save();
+        await integration.forceFill({ settings: { ...(integration.settings ?? {}), railway } }).save();
     }
 }
 

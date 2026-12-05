@@ -46,8 +46,9 @@ function own(workspace: Workspace, service: ExternalService): void {
 
 /**
  * A service imported from Railway also gets what Railway says about it
- * (RailwayServicePage): `railway` and `railwayDeployments` deferred, `railwayHistory` when a
- * partial reload asks for it, over `railwayRange` (`?range=`). Null for any other service.
+ * (RailwayServicePage): `railway` (the database only), `railwayDeployments` and
+ * `railwayLimits` deferred in their own groups, `railwayHistory` when a partial reload asks
+ * for it, over `railwayRange` (`?range=`). Null for any other service.
  */
 async function railwayProps(
     req: Request,
@@ -59,6 +60,7 @@ async function railwayProps(
         return {
             railway: null,
             railwayDeployments: null,
+            railwayLimits: null,
             railwayHistory: null,
             railwayRange: null,
         };
@@ -70,6 +72,10 @@ async function railwayProps(
         railwayDeployments: Inertia.defer(
             () => RailwayServicePage.deployments(row),
             "railway-deployments",
+        ),
+        railwayLimits: Inertia.defer(
+            () => RailwayServicePage.limits(row),
+            "railway-limits",
         ),
         railwayHistory: Inertia.optional(() =>
             RailwayServicePage.history(row, range),

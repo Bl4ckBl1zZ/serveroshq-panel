@@ -98,6 +98,7 @@ describe('FakeRailway', () => {
             numReplicas: 2,
             source: { image: null, repo: 'acme/shop' },
             latestDeployment: { id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', deploymentStopped: false, canRedeploy: true, canRollback: true },
+            activeDeployments: [{ id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', deploymentStopped: false }],
             domains: { serviceDomains: [{ domain: 'web-production.up.railway.app' }], customDomains: [{ domain: 'shop.example.com' }] },
         });
 

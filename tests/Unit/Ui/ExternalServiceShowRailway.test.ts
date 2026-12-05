@@ -74,8 +74,6 @@ function overview(manage: boolean, failing = false): RailwayOverview {
         cost: { amount: 1.23, at: '2026-12-05T09:00:00Z', period: null },
         syncedAt: '2026-12-05T09:55:00Z',
         syncError: null,
-        limits: { vcpus: 2, memoryGb: 4, override: true },
-        limitsError: null,
         can: { manage },
     };
 }
@@ -107,6 +105,7 @@ function render(props: Record<string, unknown>): string {
             kinds: ['app'],
             railway: null,
             railwayDeployments: null,
+            railwayLimits: { limits: { vcpus: 2, memoryGb: 4, override: true }, error: null },
             railwayHistory: null,
             railwayRange: null,
             ...props,

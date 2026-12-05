@@ -469,4 +469,12 @@ test('the Railway card adds up the bills only when every Railway workspace read 
     (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) =>
         page.where('railway.cost', { current: null, usage: 13.5, estimate: 35, currency: 'USD', period }),
     );
+
+    // An account token that sees ws-1 as well: ws-1 counts once, as its newest read says.
+    const again = await railwayAccount(workspace, 'Again', { 'ws-1': { current: 11, usage: 9.75, estimate: 31, period, at: '2026-12-05T09:30:00+00:00' } as RailwayRead });
+    await railwayService(again, 'web', 'up');
+
+    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) =>
+        page.where('railway.cost', { current: null, usage: 14, estimate: 36, currency: 'USD', period }),
+    );
 });

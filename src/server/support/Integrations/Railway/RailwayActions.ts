@@ -7,18 +7,24 @@
  * Every action reads the deployments fresh first (the sync's copy can be five minutes old),
  * so it acts on what runs now, and a deployment named by id has to be one of this service's
  * in this environment. Mutations go through RailwayClient.mutate(), which never sends one
- * twice. After a change the service is marked pending when a deploy starts, and the account
- * is synced again a little later (SyncRailwayServices) so the row catches up.
+ * twice. After a change the service is marked pending when a deploy starts (merged into the
+ * row as it is now, mergeDetails()), and that row is read again a little later
+ * (RefreshRailwayService) so it catches up. A refusal is told apart from a revoked token
+ * (RailwayToken).
  *
  * Limit and replica changes are kept by Railway but only reach the containers on the next
  * deploy, so resize() redeploys a service that's running. One that's stopped or never ran
  * takes them at its next deploy.
  *
+ * What the service page reads is kept to spare Railway's hourly allowance: the deployments
+ * for 30 seconds while one is on its way and five minutes otherwise, the limits for ten
+ * minutes. Each is forgotten after a change that moves it.
+ *
  *   await RailwayActions.make().run(row, 'restart');
  *   await RailwayActions.make().resize(row, { vcpus: 2, memoryGb: 4 });
  *   (await RailwayActions.make().deployments(row))[0].status   // 'SUCCESS'
  */
-import { SyncRailwayServices } from '@/server/jobs/SyncRailwayServices';
+import { RefreshRailwayService } from '@/server/jobs/RefreshRailwayService';
 import { Cache } from '@/server/laravel/cache';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
@@ -26,7 +32,7 @@ import { __ } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import type { ExternalService } from '@/server/models/ExternalService';
 import { Integration } from '@/server/models/Integration';
-import type { RailwayService } from '@/server/models/RailwayService';
+import { RailwayService } from '@/server/models/RailwayService';
 import { isRow, type Row, row as asRow, rows } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbSubstr } from '../php';
@@ -47,6 +53,7 @@ import {
 } from './RailwayQueries';
 import type { RailwaySizeParts } from './RailwaySize';
 import { type RailwayServiceStatus, RailwayStatus } from './RailwayStatus';
+import { RailwayToken } from './RailwayToken';
 
 export const RAILWAY_ACTIONS = ['restart', 'redeploy', 'deploy_latest', 'stop', 'rollback', 'cancel'] as const;
 
@@ -95,9 +102,6 @@ export interface RailwayLogLine {
     severity: string | null;
 }
 
-/** Statuses of a deployment whose container can run: the one the service runs is the newest of these. */
-const RUNNING = ['SUCCESS', 'SLEEPING', 'CRASHED'];
-
 /** Statuses of a deployment that can still be cancelled. */
 const CANCELLABLE = ['QUEUED', 'WAITING', 'INITIALIZING', 'BUILDING'];
 
@@ -112,11 +116,14 @@ const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-_
 export class RailwayActions {
     static readonly KEY = 'App\\Support\\Integrations\\Railway\\RailwayActions';
 
-    /** Seconds the deployments are kept. */
-    static readonly DEPLOYMENTS_TTL = 30;
+    /** Seconds the deployments are kept while none is on its way. */
+    static readonly DEPLOYMENTS_TTL = 300;
+
+    /** ...and while one is (queued, building, deploying). */
+    static readonly DEPLOYMENTS_PENDING_TTL = 30;
 
     /** Seconds the limits are kept. */
-    static readonly LIMITS_TTL = 60;
+    static readonly LIMITS_TTL = 600;
 
     /** Lines of a log read at once. */
     static readonly LOG_LINES = 300;
@@ -124,7 +131,7 @@ export class RailwayActions {
     /** Characters kept of a log line. */
     static readonly LINE_LENGTH = 4000;
 
-    /** Seconds before the account is synced again after a change. */
+    /** Seconds before the service is read again after a change (RefreshRailwayService). */
     static readonly SYNC_AFTER = 20;
 
     /** What a resize accepts. Railway's plans allow less (Free 1 vCPU and 0.5 GB, Hobby 8 and 8, Pro 24 and 24 a replica) and say so themselves. */
@@ -148,7 +155,26 @@ export class RailwayActions {
 
     /** The deployment the service runs now: the newest that has (or had) a container, stopped or not. Null when there's none. */
     static current(deployments: RailwayDeployment[]): RailwayDeployment | null {
-        return deployments.find((deployment) => RUNNING.includes(deployment.status)) ?? null;
+        return deployments.find((deployment) => RailwayStatus.RUNNING.includes(deployment.status)) ?? null;
+    }
+
+    /**
+     * Merges `changes` into the row's `details` as they are in the database now, never a copy
+     * read earlier (a sync may have written since), and keeps `row` in step. A row deleted
+     * meanwhile is left alone.
+     */
+    static async mergeDetails(row: RailwayService, changes: Row): Promise<void> {
+        const current = await RailwayService.query().find(row.id);
+        if (current === null) return;
+        const details = { ...(current.details ?? {}), ...changes };
+        await current.forceFill({ details }).save();
+        row.forceFill({ details, updated_at: current.updated_at });
+        row.syncOriginal();
+    }
+
+    /** Reads the row again a little after a change, so its status and deployment catch up. */
+    static async refreshSoon(row: RailwayService): Promise<void> {
+        await RefreshRailwayService.dispatch(row.id).delay(now().addSeconds(RailwayActions.SYNC_AFTER));
     }
 
     static cancellable(deployment: RailwayDeployment): boolean {
@@ -190,15 +216,15 @@ export class RailwayActions {
                 target = RailwayActions.current(list);
                 if (target === null) refuse(__(':name has no running deployment at Railway.', { name }));
                 if (target!.stopped) refuse(action === 'restart' ? __(':name is stopped. Redeploy it to start it again.', { name }) : __(':name is stopped already.', { name }));
-                await mutate(client, action === 'restart' ? RailwayRestartDeployment : RailwayStopDeployment, { id: target!.id });
+                await mutate(integration, client, action === 'restart' ? RailwayRestartDeployment : RailwayStopDeployment, { id: target!.id });
                 break;
             }
             case 'redeploy':
                 if (list.length === 0) refuse(__(':name hasn’t been deployed at Railway yet. Deploy the latest commit instead.', { name }));
-                await mutate(client, RailwayRedeployService, ids);
+                await mutate(integration, client, RailwayRedeployService, ids);
                 break;
             case 'deploy_latest':
-                await mutate(client, RailwayDeployLatest, ids);
+                await mutate(integration, client, RailwayDeployLatest, ids);
                 break;
             case 'rollback':
             case 'cancel': {
@@ -206,13 +232,13 @@ export class RailwayActions {
                 if (target === null) refuse(__('Railway doesn’t list that deploy for :name. Refresh and try again.', { name }));
                 if (action === 'rollback' && !target!.canRollback) refuse(__('Railway can’t roll :name back to that deploy. It may be older than your plan keeps.', { name }));
                 if (action === 'cancel' && !RailwayActions.cancellable(target!)) refuse(__('That deploy of :name isn’t queued or building any more.', { name }));
-                await mutate(client, action === 'rollback' ? RailwayRollbackDeployment : RailwayCancelDeployment, { id: target!.id });
+                await mutate(integration, client, action === 'rollback' ? RailwayRollbackDeployment : RailwayCancelDeployment, { id: target!.id });
                 break;
             }
         }
 
         const status: RailwayServiceStatus | null = DEPLOYS.includes(action) ? 'pending' : action === 'stop' ? 'paused' : null;
-        await this.changed(row, integration, status);
+        await this.changed(row, status);
 
         return target;
     }
@@ -236,7 +262,7 @@ export class RailwayActions {
         if (size.replicas !== undefined && size.replicas !== null) asked.replicas = Math.trunc(size.replicas);
         if (Object.keys(asked).length === 0) throw ValidationException.withMessages({ railway: __('Pick the CPU, memory or replicas to change.') });
 
-        const details = row.details ?? {};
+        const details = (await RailwayService.query().find(row.id))?.details ?? row.details ?? {};
         if ((asked.replicas ?? 1) > 1 && Array.isArray(details.volumes) && details.volumes.length > 0) {
             throw ValidationException.withMessages({ replicas: __(':name has a volume, so Railway runs it as one replica.', { name }) });
         }
@@ -272,7 +298,7 @@ export class RailwayActions {
 
         if (asked.vcpus !== undefined || asked.memoryGb !== undefined) {
             await step(async () => {
-                await mutate(client, RailwaySetLimits, {
+                await mutate(integration, client, RailwaySetLimits, {
                     input: {
                         serviceId: row.service_id,
                         environmentId: row.environment_id,
@@ -286,7 +312,7 @@ export class RailwayActions {
         }
         if (asked.replicas !== undefined) {
             await step(async () => {
-                await mutate(client, RailwaySetReplicas, { serviceId: row.service_id, environmentId: row.environment_id, numReplicas: asked.replicas });
+                await mutate(integration, client, RailwaySetReplicas, { serviceId: row.service_id, environmentId: row.environment_id, numReplicas: asked.replicas });
                 to.replicas = asked.replicas;
             });
         }
@@ -295,22 +321,29 @@ export class RailwayActions {
         await step(async () => {
             const running = RailwayActions.current(await this.deployments(row, true));
             if (running === null || running.stopped) return;
-            await mutate(client, RailwayRedeployService, { serviceId: row.service_id, environmentId: row.environment_id });
+            await mutate(integration, client, RailwayRedeployService, { serviceId: row.service_id, environmentId: row.environment_id });
             redeployed = true;
         });
 
         await Cache.forget(RailwayActions.limitsKey(row));
-        if (to.replicas !== undefined) await row.forceFill({ details: { ...(row.details ?? {}), replicas: to.replicas } }).save();
-        await this.changed(row, integration, redeployed ? 'pending' : null);
+        if (to.replicas !== undefined) await RailwayActions.mergeDetails(row, { replicas: to.replicas });
+        await this.changed(row, redeployed ? 'pending' : null);
 
         return { from, to, redeployed, error };
     }
 
-    /** The service's newest deployments, newest first, from the cache unless `fresh`. @throws IntegrationFailed */
+    /**
+     * The service's newest deployments, newest first, from the cache unless `fresh`: kept
+     * DEPLOYMENTS_PENDING_TTL seconds while one is on its way, else DEPLOYMENTS_TTL.
+     *
+     * @throws IntegrationFailed
+     */
     async deployments(row: RailwayService, fresh = false): Promise<RailwayDeployment[]> {
         if (fresh) await Cache.forget(RailwayActions.deploymentsKey(row));
+        const ttl = (list: RailwayDeployment[]): number =>
+            list.some((deployment) => deployment.state === 'pending') ? RailwayActions.DEPLOYMENTS_PENDING_TTL : RailwayActions.DEPLOYMENTS_TTL;
 
-        return Cache.remember<RailwayDeployment[]>(RailwayActions.deploymentsKey(row), RailwayActions.DEPLOYMENTS_TTL, async () => {
+        return Cache.remember<RailwayDeployment[]>(RailwayActions.deploymentsKey(row), ttl, async () => {
             const integration = await RailwayActions.integrationOf(row);
             const data = await new RailwayClient(integration.credential('token')).query(RailwayDeployments, {
                 projectId: row.project_id,
@@ -384,22 +417,28 @@ export class RailwayActions {
         await Cache.forget(RailwayActions.limitsKey(row));
     }
 
-    /** After a change: the status it's on its way to, the deployments read again next time, and a sync soon. */
-    private async changed(row: RailwayService, integration: Integration, status: RailwayServiceStatus | null): Promise<void> {
-        if (status !== null) await row.forceFill({ details: { ...(row.details ?? {}), status } }).save();
+    /**
+     * After a change: the status it's on its way to, the deployments read again next time, and
+     * the row read again soon. Its own job, not the account's sync: that one is one per account
+     * at a time, so a change made while it waits or runs would never be read.
+     */
+    private async changed(row: RailwayService, status: RailwayServiceStatus | null): Promise<void> {
+        if (status !== null) await RailwayActions.mergeDetails(row, { status });
         await Cache.forget(RailwayActions.deploymentsKey(row));
-        // One sync per account at a time: when one is waiting already, it catches up instead.
-        await SyncRailwayServices.dispatch(integration.id).delay(now().addSeconds(RailwayActions.SYNC_AFTER));
+        await RailwayActions.refreshSoon(row);
     }
 }
 
-/** A mutation; Railway's "Not Authorized" there is the token's role, not what it can see. */
-async function mutate(client: RailwayClient, document: string, variables: Row): Promise<void> {
+/**
+ * A mutation. Railway's "Not Authorized" there is the token's role, unless the token itself
+ * was turned down (RailwayToken: the account is failing then, and its words say so).
+ */
+async function mutate(integration: Integration, client: RailwayClient, document: string, variables: Row): Promise<void> {
     try {
         await client.mutate(document, variables);
     } catch (e) {
         if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.PERMISSION) {
-            throw new IntegrationFailed(__('Railway didn’t let this token do that. Its role in the Railway workspace may not allow it.'), IntegrationFailed.PERMISSION, e.status);
+            throw await RailwayToken.refusal(integration, e, __('Railway didn’t let this token do that. Its role in the Railway workspace may not allow it.'));
         }
         throw e;
     }

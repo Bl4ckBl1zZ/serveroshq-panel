@@ -3,14 +3,19 @@
  * by RailwayServicePage on the server), and what its actions and logs routes take and send
  * back (RailwayServiceController). Every prop is null for a service not imported from Railway.
  *
- *   railway             deferred                                RailwayOverview
+ *   railway             deferred, the database only             RailwayOverview
  *   railwayDeployments  deferred, group 'railway-deployments'   RailwayDeployments
+ *   railwayLimits       deferred, group 'railway-limits'        RailwayLimitsProp
  *   railwayHistory      only on a partial reload asking for it  RailwayHistory
  *   railwayRange        the range `?range=` asked for           RailwayRange
+ *
+ * Railway allows 100 requests an hour on Free and 1,000 on Hobby, so the page polls only what
+ * costs none (`service` and `railway`), the deployments only while something deploys, never the
+ * limits, and the short ranges' charts at most every five minutes.
  */
 import type { DashStatus } from '@/ui/components/dash/StatusBadge';
 import { vcpus } from '@/ui/components/externalServices/externalServices';
-import type { RailwayDeployment as RailwayInventoryDeployment, RailwayServiceStatus } from '@/ui/components/integrations/railway';
+import type { RailwayDeployment as RailwayInventoryDeployment, RailwayRunning, RailwayServiceStatus } from '@/ui/components/integrations/railway';
 import { bytesLabel } from '@/ui/components/machines/machineFormat';
 import { describe } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
@@ -50,7 +55,10 @@ export type RailwayVolume = {
 /** What the last sync saw (`railway_services.details`). Rows imported before a sync have no `volumes`. */
 export type RailwayDetails = {
     status: RailwayServiceStatus;
+    /** The newest deployment made. */
     deployment: RailwayInventoryDeployment | null;
+    /** The deployment running now, which a newer one that failed or was cancelled doesn't replace. */
+    running?: RailwayRunning | null;
     source: { image: string | null; repo: string | null } | null;
     domains: string[];
     region: string | null;
@@ -106,10 +114,13 @@ export type RailwayOverview = {
     cost: RailwayCost | null;
     syncedAt: string | null;
     syncError: string | null;
-    /** Null when Railway couldn't be read; limitsError says why. */
-    limits: RailwayLimits | null;
-    limitsError: string | null;
     can: { manage: boolean };
+};
+
+/** The `railwayLimits` prop: `limits` is null when Railway couldn't be read, and `error` says why. */
+export type RailwayLimitsProp = {
+    limits: RailwayLimits | null;
+    error: string | null;
 };
 
 export type RailwayDeploymentRow = {
@@ -162,18 +173,19 @@ export type RailwayLogsError = { error: string };
 export type RailwayPageProps = {
     railway?: RailwayOverview | null;
     railwayDeployments?: RailwayDeployments | null;
+    railwayLimits?: RailwayLimitsProp | null;
     railwayHistory?: RailwayHistory | null;
     railwayRange: RailwayRange | null;
 };
 
-/** How often the page reads `railway` and `railwayDeployments` again while something deploys, in ms. */
+/** How often the page polls while something deploys, in ms. */
 export const RAILWAY_POLL_DEPLOYING = 10_000;
 
-/** ...and otherwise. The sync writes every five minutes, and a deploy started elsewhere shows within a minute. */
+/** ...and otherwise. The sync writes every five minutes, and a deploy started elsewhere shows by then. */
 export const RAILWAY_POLL_IDLE = 60_000;
 
 /** How often the usage charts are read again, for the ranges that move that fast. */
-export const RAILWAY_HISTORY_EVERY = 60_000;
+export const RAILWAY_HISTORY_EVERY = 300_000;
 
 type DeploymentStates = { list: Pick<RailwayDeploymentRow, 'state'>[] };
 
@@ -184,6 +196,11 @@ export function railwayDeploying(overview: Pick<RailwayOverview, 'details'> | nu
 
 export function railwayPollEvery(overview: Pick<RailwayOverview, 'details'> | null | undefined, deployments: DeploymentStates | null | undefined): number {
     return railwayDeploying(overview, deployments) ? RAILWAY_POLL_DEPLOYING : RAILWAY_POLL_IDLE;
+}
+
+/** What a poll reloads: what the last sync saw (no Railway request), and the deployments only while something deploys. */
+export function railwayPollProps(overview: Pick<RailwayOverview, 'details'> | null | undefined, deployments: DeploymentStates | null | undefined): string[] {
+    return railwayDeploying(overview, deployments) ? ['service', 'railway', 'railwayDeployments'] : ['service', 'railway'];
 }
 
 /** Only the short ranges change enough in a minute to read them again. */

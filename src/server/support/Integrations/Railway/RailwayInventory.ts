@@ -6,13 +6,15 @@
  * project, with at most IN_FLIGHT requests running at once.
  *
  * A project with an environment the token can't open is read one environment at a time
- * (see RailwayQueries), and the restricted ones are listed without services.
+ * (see RailwayQueries), and the restricted ones are listed without services. That's
+ * remembered for an hour per account and project (RESTRICTED_TTL), so the sync's reads of
+ * one project (detail()) don't spend a request on a whole read Railway would refuse.
  *
  *   const inventory = await RailwayInventory.make().list(integration);
  *   inventory.projects[0].environments[0].services[0].status   // 'up'
  */
 import { Cache } from '@/server/laravel/cache';
-import { now } from '@/server/laravel/clock';
+import { now, nowMs } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
 import type { Integration } from '@/server/models/Integration';
 import { isRow, rawurlencode, type Row, rows } from '../cloud';
@@ -35,13 +37,24 @@ export interface InventoryDeployment {
     canRollback: boolean;
 }
 
+/** The deployment a service runs now (the newest of Railway's `activeDeployments` with a container). */
+export interface InventoryRunning {
+    id: string;
+    status: string;
+    createdAt: string;
+    stopped: boolean;
+}
+
 export interface InventoryService {
     serviceId: string;
     environmentId: string;
     projectId: string;
     name: string;
+    /** From the latest deployment and the one running now (RailwayStatus.ofService()). */
     status: RailwayServiceStatus;
+    /** The newest deployment made, which isn't always the one running. */
     deployment: InventoryDeployment | null;
+    running: InventoryRunning | null;
     source: { image: string | null; repo: string | null } | null;
     domains: string[];
     region: string | null;
@@ -83,11 +96,25 @@ interface ListedProject {
     more: boolean;
 }
 
+/** One project read on its own (readProject()). */
+export interface ProjectRead {
+    /** Null when Railway doesn't have it. */
+    project: InventoryProject | null;
+    /** Whether it was read whole, so every environment of it is there; false when it was read an environment at a time. */
+    whole: boolean;
+}
+
 export class RailwayInventory {
     static readonly KEY = 'App\\Support\\Integrations\\Railway\\RailwayInventory';
 
     /** Seconds a read is kept. */
     static readonly TTL = 120;
+
+    /** Seconds the account page's Refresh keeps a read before reading Railway again. */
+    static readonly REFRESH_AFTER = 30;
+
+    /** Seconds a project is remembered to have an environment the token can't open. */
+    static readonly RESTRICTED_TTL = 3600;
 
     /** Pages of 50 projects read per workspace. */
     static readonly PAGES = 4;
@@ -103,6 +130,10 @@ export class RailwayInventory {
         return `integrations:${integration.id}:railway-inventory`;
     }
 
+    static restrictedKey(integration: Integration, projectId: string): string {
+        return `integrations:${integration.id}:railway-restricted:${projectId}`;
+    }
+
     static projectUrl(projectId: string): string {
         return 'https://railway.com/project/' + rawurlencode(projectId);
     }
@@ -115,7 +146,19 @@ export class RailwayInventory {
     async list(integration: Integration, fresh = false): Promise<Inventory> {
         if (fresh) await this.forget(integration);
 
-        return Cache.remember<Inventory>(RailwayInventory.cacheKey(integration), RailwayInventory.TTL, () => this.read(new RailwayClient(integration.credential('token'))));
+        return Cache.remember<Inventory>(RailwayInventory.cacheKey(integration), RailwayInventory.TTL, () => this.read(integration, new RailwayClient(integration.credential('token'))));
+    }
+
+    /**
+     * list() for the account page's Refresh: read again, unless the kept copy is less than
+     * REFRESH_AFTER seconds old (Railway allows 100 requests an hour on Free). @throws IntegrationFailed
+     */
+    async refreshed(integration: Integration): Promise<Inventory> {
+        const kept = await Cache.get<Inventory | null>(RailwayInventory.cacheKey(integration));
+        const at = Date.parse(kept?.fetchedAt ?? '');
+        if (kept !== null && Number.isFinite(at) && nowMs() - at < RailwayInventory.REFRESH_AFTER * 1000) return kept;
+
+        return this.list(integration, true);
     }
 
     async forget(integration: Integration): Promise<void> {
@@ -124,15 +167,24 @@ export class RailwayInventory {
 
     /**
      * One project, read as list() reads each (in one request, or an environment at a time when
-     * one is restricted), for the sync of imported services (RailwaySync). `environmentIds` are
-     * the ones read on that fallback, and come back without names there. Null when the project
-     * is gone. @throws IntegrationFailed
+     * one is restricted), for the sync of imported services (RailwaySync) and the changes that
+     * read one project fresh. `environmentIds` are the ones read on that fallback. Null when the
+     * project is gone. @throws IntegrationFailed
      */
-    async detail(client: RailwayClient, project: { id: string; name: string; workspace: InventoryWorkspace }, environmentIds: string[]): Promise<InventoryProject | null> {
-        return this.project(client, { ...project, environments: environmentIds.map((id) => ({ id, name: '', ephemeral: false, canAccess: true })), more: false });
+    async detail(integration: Integration, project: { id: string; name: string; workspace: InventoryWorkspace }, environmentIds: string[]): Promise<InventoryProject | null> {
+        return (await this.readProject(integration, project, environmentIds)).project;
     }
 
-    private async read(client: RailwayClient): Promise<Inventory> {
+    /** detail(), and whether the project was read whole (every environment of it is there). @throws IntegrationFailed */
+    async readProject(integration: Integration, project: { id: string; name: string; workspace: InventoryWorkspace }, environmentIds: string[]): Promise<ProjectRead> {
+        return this.project(
+            new RailwayClient(integration.credential('token')),
+            { ...project, environments: environmentIds.map((id) => ({ id, name: '', ephemeral: false, canAccess: true })), more: false },
+            integration,
+        );
+    }
+
+    private async read(integration: Integration, client: RailwayClient): Promise<Inventory> {
         const context = await client.query(RailwayTokenContext);
         const workspaces = rows(row(context.apiToken).workspaces)
             .map((workspace) => ({ id: text(workspace.id), name: text(workspace.name) }))
@@ -142,7 +194,7 @@ export class RailwayInventory {
         const projects = (await pooled(
             listed.flatMap((pages) => pages.projects.sort(byName)),
             RailwayInventory.IN_FLIGHT,
-            (project) => this.project(client, project),
+            async (project) => (await this.project(client, project, integration)).project,
         )).filter((project): project is InventoryProject => project !== null);
 
         return {
@@ -182,19 +234,27 @@ export class RailwayInventory {
         return { projects, more: true };
     }
 
-    /** One project with its services: in one request, or one per environment when one is restricted. Null when it's gone. */
-    private async project(client: RailwayClient, listed: ListedProject): Promise<InventoryProject | null> {
-        if (listed.environments.every((environment) => environment.canAccess)) {
+    /**
+     * One project with its services: in one request, or one per environment when one is
+     * restricted (listed so, or remembered so for the account). Null when it's gone.
+     */
+    private async project(client: RailwayClient, listed: ListedProject, integration: Integration | null): Promise<ProjectRead> {
+        const remembered = integration === null ? null : RailwayInventory.restrictedKey(integration, listed.id);
+        const restricted = listed.environments.some((environment) => !environment.canAccess);
+        let refused = false;
+        if (!restricted && (remembered === null || (await Cache.get(remembered)) !== true)) {
             try {
-                return this.whole(listed, row((await client.query(RailwayProjectDetail, { projectId: listed.id })).project));
+                return { project: this.whole(listed, row((await client.query(RailwayProjectDetail, { projectId: listed.id })).project)), whole: true };
             } catch (e) {
                 if (!(e instanceof IntegrationFailed)) throw e;
-                if (e.reason === IntegrationFailed.NOT_FOUND) return null;
+                if (e.reason === IntegrationFailed.NOT_FOUND) return { project: null, whole: true };
                 if (e.reason !== IntegrationFailed.PERMISSION) throw e;
+                refused = true;
             }
         }
 
         let more = listed.more;
+        let opened = false;
         const environments: InventoryEnvironment[] = [];
         for (const environment of listed.environments) {
             if (!environment.canAccess) {
@@ -205,7 +265,14 @@ export class RailwayInventory {
                 const node = row((await client.query(RailwayEnvironmentDetail, { projectId: listed.id, environmentId: environment.id })).environment);
                 const instances = row(node.serviceInstances);
                 more ||= hasNextPage(instances);
-                environments.push({ ...environment, canAccess: node.canAccess !== false, services: this.services(nodes(instances), listed.id, environment.id) });
+                opened = true;
+                environments.push({
+                    ...environment,
+                    name: text(node.name) || environment.name,
+                    ephemeral: node.isEphemeral === true || environment.ephemeral,
+                    canAccess: node.canAccess !== false,
+                    services: this.services(nodes(instances), listed.id, environment.id),
+                });
             } catch (e) {
                 if (!(e instanceof IntegrationFailed)) throw e;
                 if (e.reason === IntegrationFailed.NOT_FOUND) continue;
@@ -213,8 +280,10 @@ export class RailwayInventory {
                 environments.push({ ...environment, canAccess: false, services: [] });
             }
         }
+        // Refused whole while an environment of it opens: another one is restricted.
+        if (remembered !== null && (restricted || (refused && opened))) await Cache.put(remembered, true, RailwayInventory.RESTRICTED_TTL);
 
-        return { id: listed.id, name: listed.name, url: RailwayInventory.projectUrl(listed.id), workspace: listed.workspace, environments, more };
+        return { project: { id: listed.id, name: listed.name, url: RailwayInventory.projectUrl(listed.id), workspace: listed.workspace, environments, more }, whole: false };
     }
 
     private whole(listed: ListedProject, project: Row): InventoryProject {
@@ -260,6 +329,14 @@ export class RailwayInventory {
                       canRedeploy: latest.canRedeploy === true,
                       canRollback: latest.canRollback === true,
                   };
+        const running = RailwayStatus.running(
+            rows(instance.activeDeployments).map((active): InventoryRunning => ({
+                id: text(active.id),
+                status: text(active.status),
+                createdAt: text(active.createdAt),
+                stopped: active.deploymentStopped === true,
+            })),
+        );
         const source = isRow(instance.source) ? { image: textOrNull(instance.source.image), repo: textOrNull(instance.source.repo) } : null;
         const domains = row(instance.domains);
 
@@ -268,8 +345,9 @@ export class RailwayInventory {
             environmentId: inEnvironment,
             projectId,
             name: text(instance.serviceName) || names.get(serviceId) || serviceId,
-            status: RailwayStatus.of(deployment),
+            status: RailwayStatus.ofService(deployment, running),
             deployment,
+            running,
             source,
             domains: [...new Set([...rows(domains.customDomains), ...rows(domains.serviceDomains)].map((domain) => text(domain.domain)).filter((domain) => domain !== ''))],
             region: textOrNull(instance.region),

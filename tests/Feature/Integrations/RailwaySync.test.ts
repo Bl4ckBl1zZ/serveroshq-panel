@@ -143,6 +143,7 @@ describe('a sync', () => {
         expect(synced.details).toStrictEqual({
             status: 'up',
             deployment: { id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', stopped: false, canRedeploy: true, canRollback: true },
+            running: { id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', stopped: false },
             source: { image: null, repo: 'acme/shop' },
             domains: ['shop.example.com', 'web-production.up.railway.app'],
             region: 'europe-west4',
@@ -376,6 +377,8 @@ describe('a sync', () => {
         await rwImported(railway, integration, 'svc-api', 'env-shop-prod');
         await rwImported(railway, integration, 'svc-web', 'env-shop-pr');
         await rwImported(railway, integration, 'svc-bot', 'env-lab-prod');
+        // Blog has an environment the token can't open: refused whole once, then read an environment at a time.
+        await rwImported(railway, integration, 'svc-ghost', 'env-blog-prod');
         const counted = async (): Promise<string[]> => {
             const from = railway.calls.length;
             await sync(integration);
@@ -385,11 +388,19 @@ describe('a sync', () => {
                 .slice(from)
                 .sort();
         };
-        const statusAndMetrics = ['RailwayProjectDetail', 'RailwayProjectDetail', 'RailwayServiceMetrics', 'RailwayServiceMetrics', 'RailwayServiceMetrics'];
+        const statusAndMetrics = [
+            'RailwayEnvironmentDetail',
+            'RailwayProjectDetail',
+            'RailwayProjectDetail',
+            'RailwayServiceMetrics',
+            'RailwayServiceMetrics',
+            'RailwayServiceMetrics',
+            'RailwayServiceMetrics',
+        ];
         const costs = ['RailwayBilling', 'RailwayBilling', 'RailwayEstimatedUsage', 'RailwayEstimatedUsage', 'RailwayUsage', 'RailwayUsage'];
 
-        // The first time, the token's workspaces are read for their names.
-        expect(await counted()).toEqual([...statusAndMetrics, ...costs, 'RailwayTokenContext'].sort());
+        // The first time, the token's workspaces are read for their names, and Blog is tried whole.
+        expect(await counted()).toEqual([...statusAndMetrics, ...costs, 'RailwayTokenContext', 'RailwayProjectDetail'].sort());
         expect(railway.maxInFlight).toBeLessThanOrEqual(RailwaySync.IN_FLIGHT);
 
         travel(5).minutes();
@@ -428,6 +439,21 @@ describe('a sync', () => {
         expect(railway.maxInFlight).toBe(4);
         expect(railway.operations().filter((operation) => operation === 'RailwayProjectDetail')).toHaveLength(8);
         expect(railway.operations().filter((operation) => operation === 'RailwayServiceMetrics')).toHaveLength(8);
+    });
+
+    test('an account disconnected while it syncs is left alone', async () => {
+        const railway = FakeRailway.install();
+        const integration = await rwAccount(await WorkspaceFactory.new().create());
+        await rwImported(railway, integration, 'svc-web', 'env-shop-prod');
+        const answer = railway.handle.bind(railway);
+        railway.handle = async (request) => {
+            if (String(request.data()?.query).includes('RailwayServiceMetrics')) await Integration.query().whereKey(integration.id).delete();
+            return answer(request);
+        };
+
+        await sync(integration);
+
+        expect(await Integration.query().count()).toBe(0);
     });
 
     test('nothing is read for a failing account, one without imported services, or a workspace that isn’t active', async () => {

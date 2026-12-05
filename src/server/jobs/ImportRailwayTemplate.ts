@@ -1,6 +1,7 @@
 /**
  * App\Jobs\ImportRailwayTemplate (ShouldQueue, 1 try): imports the services a Railway
- * database template made, once they show up (RailwayCreate.watchTemplate()). It looks a
+ * database template made, once they show up, by the names it gives them
+ * (RailwayCreate.watchTemplate()). It looks a
  * minute after the deploy and again each minute while fewer than the template makes are
  * there, RailwayCreate.TEMPLATE_TRIES times in all. New in the port, not from the Laravel app.
  *
@@ -31,6 +32,8 @@ export class ImportRailwayTemplate extends Job {
         public before: string[],
         /** How many services the template makes. */
         public expected: number,
+        /** The names it gives them: only new services with these names are imported. */
+        public names: string[],
         public attempt = 1,
     ) {
         super();
@@ -50,6 +53,7 @@ export class ImportRailwayTemplate extends Job {
                     environmentId: this.environmentId,
                     before: this.before,
                     expected: this.expected,
+                    names: this.names,
                 })
             ).waiting;
         } catch (e) {
@@ -59,7 +63,7 @@ export class ImportRailwayTemplate extends Job {
         }
 
         if (waiting && this.attempt < RailwayCreate.TEMPLATE_TRIES) {
-            await ImportRailwayTemplate.dispatch(this.integrationId, this.userId, this.projectId, this.environmentId, this.before, this.expected, this.attempt + 1).delay(
+            await ImportRailwayTemplate.dispatch(this.integrationId, this.userId, this.projectId, this.environmentId, this.before, this.expected, this.names, this.attempt + 1).delay(
                 now().addSeconds(RailwayCreate.TEMPLATE_AFTER),
             );
         }

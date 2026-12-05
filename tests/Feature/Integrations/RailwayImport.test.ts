@@ -1,5 +1,5 @@
 /** Picking services on a Railway account's page and importing them into Services. */
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
 import { Activity } from '@/server/models/Activity';
@@ -118,6 +118,7 @@ test('importing two services makes them external services that show Railway’s 
     expect(web.details).toStrictEqual({
         status: 'up',
         deployment: { id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', stopped: false, canRedeploy: true, canRollback: true },
+        running: { id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', stopped: false },
         source: { image: null, repo: 'acme/shop' },
         domains: ['shop.example.com', 'web-production.up.railway.app'],
         region: 'europe-west4',
@@ -172,6 +173,23 @@ test('a name another external service has gets the environment, then the project
     expect(RailwayImport.nameFor('Web', 'production', 'shop', new Set(['web']))).toBe('Web (production)');
     expect(RailwayImport.nameFor('web', 'production', 'shop', new Set(['web', 'web (production)']))).toBe('web (shop, production)');
     expect(RailwayImport.nameFor('web', 'production', 'shop', taken)).toBe('web (shop, production) 3');
+    // MySQL's collation takes Café and cafe as one name.
+    expect(RailwayImport.nameFor('Café', 'production', 'shop', new Set(['cafe']))).toBe('Café (production)');
+
+    // A name another import took at the same moment hits the unique index: words to try again, not an error page.
+    const spy = vi.spyOn(ExternalService, 'forceCreate').mockRejectedValueOnce(Object.assign(new Error('UNIQUE constraint failed: external_services.workspace_id, external_services.name'), { code: 'SQLITE_CONSTRAINT_UNIQUE' }));
+    (await rwImport(workspace, integration, [API])).assertSessionHasErrors({ services: 'Another import took one of those names just now, so nothing was imported. Try again.' });
+    spy.mockRestore();
+    expect(await RailwayService.query().count()).toBe(2);
+});
+
+test('a service another Railway account of the workspace imported is refused, not imported twice', async () => {
+    FakeRailway.install();
+    const workspace = await WorkspaceFactory.new().create();
+    (await rwImport(workspace, await rwAccount(workspace), [WEB])).assertSessionHasNoErrors();
+
+    (await rwImport(workspace, await rwAccount(workspace, FakeRailway.ACCOUNT_TOKEN, 'Railway'), [WEB, DB])).assertSessionHasErrors({ services: 'Nothing was imported. web is imported already from Acme.' });
+    expect(await ExternalService.query().count()).toBe(1);
 });
 
 test('names stay within 80 characters, cutting the service’s name and never what follows it', async () => {

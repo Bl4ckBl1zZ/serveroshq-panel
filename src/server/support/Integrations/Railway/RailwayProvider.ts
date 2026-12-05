@@ -12,7 +12,7 @@ import { Capability } from '../Capability';
 import { rows } from '../cloud';
 import { ConnectedAccount } from '../ConnectedAccount';
 import { ConnectField } from '../ConnectField';
-import type { HasAccountPage } from '../HasAccountPage';
+import type { AccountPageOptions, HasAccountPage } from '../HasAccountPage';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbStrimwidth } from '../php';
 import { Provider, type ProviderContract } from '../Provider';
@@ -113,13 +113,15 @@ export class RailwayProvider extends Provider implements HasAccountPage {
 
     /**
      * The `account` prop: the inventory, what's imported, and for people who can change things,
-     * where a new service can go (`create`, from the same inventory, so no more requests).
+     * where a new service can go (`create`, from the same inventory, so no more requests). The
+     * page's Refresh reads Railway again unless the kept copy is under 30 seconds old.
      */
-    async accountPage(integration: Integration): Promise<Row> {
+    async accountPage(integration: Integration, options: AccountPageOptions = {}): Promise<Row> {
         let inventory: Inventory | null = null;
         let error: string | null = null;
         try {
-            inventory = await RailwayInventory.make().list(integration);
+            const inventories = RailwayInventory.make();
+            inventory = options.refresh === true ? await inventories.refreshed(integration) : await inventories.list(integration);
         } catch (e) {
             if (!(e instanceof IntegrationFailed)) throw e;
             error = e.message;

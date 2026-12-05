@@ -1,7 +1,7 @@
 /** Using Railway like a cloud provider: making services from an account's page, adding a Railway domain, and deleting a service at Railway. */
 import { beforeEach, describe, expect, test } from 'vitest';
 import { ImportRailwayTemplate } from '@/server/jobs/ImportRailwayTemplate';
-import { SyncRailwayServices } from '@/server/jobs/SyncRailwayServices';
+import { RefreshRailwayService } from '@/server/jobs/RefreshRailwayService';
 import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
 import { Activity } from '@/server/models/Activity';
@@ -173,8 +173,9 @@ describe('making a service', () => {
         expect(ActivityLine.describe(activity, true)).toMatchObject({ detail: 'ghcr.io/acme/mailer:1.2', tone: 'good' });
         expect(ActivityGroups.of('integration.railway_create')).toBe('workspace');
 
-        Queue.assertPushed(SyncRailwayServices, 1);
-        expect((Queue.pushed(SyncRailwayServices)[0] as SyncRailwayServices).delaySeconds).not.toBeNull();
+        // Imported from its project read again, not the whole account.
+        expect(s.railway.operations().slice(s.railway.operations().indexOf('RailwayServiceCreate') + 1)).toEqual(['RailwayProjectDetail']);
+        Queue.assertPushed(RefreshRailwayService, (job: RefreshRailwayService) => job.rowId === row.id && job.delaySeconds !== null);
         expect((await account(s)).imported).toHaveProperty(['env-shop-prod:svc-new-1']);
     });
 
@@ -249,7 +250,7 @@ describe('making a service', () => {
         expect(await ExternalService.query().count()).toBe(0);
         expect(await RailwayService.query().count()).toBe(0);
         expect(await Activity.query().where('action', 'integration.railway_create').count()).toBe(0);
-        Queue.assertNotPushed(SyncRailwayServices);
+        Queue.assertNotPushed(RefreshRailwayService);
     });
 
     test('a mutation that failed with a server error is never sent again, and nothing is imported', async () => {
@@ -331,7 +332,7 @@ describe('making a database', () => {
         Queue.assertPushed(ImportRailwayTemplate, 1);
         const first = Queue.pushed(ImportRailwayTemplate)[0] as ImportRailwayTemplate;
         expect([...first.before].sort()).toEqual(['svc-api', 'svc-cron', 'svc-db', 'svc-web', 'svc-worker']);
-        expect([first.integrationId, first.userId, first.projectId, first.environmentId, first.expected, first.attempt]).toEqual([s.integration.id, s.owner.id, 'prj-shop', 'env-shop-prod', 1, 1]);
+        expect([first.integrationId, first.userId, first.projectId, first.environmentId, first.expected, first.names, first.attempt]).toEqual([s.integration.id, s.owner.id, 'prj-shop', 'env-shop-prod', 1, ['db'], 1]);
         expect(first.delaySeconds).not.toBeNull();
 
         // A minute later Railway's workflow hasn't made it yet: it looks again.
@@ -342,6 +343,8 @@ describe('making a database', () => {
         expect(second.attempt).toBe(2);
 
         expect(s.railway.finishTemplates()).toEqual(['svc-new-1']);
+        // A teammate made a service there meanwhile: it isn't the template's, so it stays out.
+        s.railway.service('svc-mate', 'prj-shop', 'mailer').instance('svc-mate', 'env-shop-prod');
         await second.handle();
 
         const db = await named('db');
@@ -378,14 +381,14 @@ describe('making a database', () => {
         const s = await setup();
         const all = ['svc-web', 'svc-api', 'svc-worker', 'svc-db', 'svc-cron'];
 
-        await new ImportRailwayTemplate(s.integration.id, s.owner.id, 'prj-shop', 'env-shop-prod', all, 1, 4).handle();
+        await new ImportRailwayTemplate(s.integration.id, s.owner.id, 'prj-shop', 'env-shop-prod', all, 1, ['db'], 4).handle();
         Queue.assertPushed(ImportRailwayTemplate, 1);
         await (Queue.pushed(ImportRailwayTemplate)[0] as ImportRailwayTemplate).handle();
         Queue.assertPushed(ImportRailwayTemplate, 1);
 
         await s.integration.forceFill({ status: Integration.FAILING }).save();
         const calls = s.railway.calls.length;
-        await new ImportRailwayTemplate(s.integration.id, s.owner.id, 'prj-shop', 'env-shop-prod', all, 1, 1).handle();
+        await new ImportRailwayTemplate(s.integration.id, s.owner.id, 'prj-shop', 'env-shop-prod', all, 1, ['db'], 1).handle();
         expect(s.railway.calls).toHaveLength(calls);
         Queue.assertPushed(ImportRailwayTemplate, 1);
         expect(await ExternalService.query().count()).toBe(0);
@@ -424,62 +427,80 @@ describe('a Railway domain', () => {
 });
 
 describe('deleting at Railway', () => {
-    test('needs the name typed, deletes it in its environment only, removes it from Services and is recorded', async () => {
+    test('needs the name typed, reads its project first, deletes it, removes it from Services and is recorded', async () => {
         const s = await setup();
-        const web = await imported(s, 'svc-web');
+        const api = await imported(s, 'svc-api');
 
-        (await remove(s, web, { confirm: 'nope' })).assertSessionHasErrors({ confirm: 'Type web to delete it.' });
-        (await remove(s, web, {})).assertSessionHasErrors({ confirm: 'Type web to delete it.' });
+        (await remove(s, api, { confirm: 'nope' })).assertSessionHasErrors({ confirm: 'Type API to delete it.' });
+        (await remove(s, api, {})).assertSessionHasErrors({ confirm: 'Type API to delete it.' });
         expect(mutations(s.railway)).toEqual([]);
 
-        (await remove(s, web, { confirm: ' web ' }))
+        (await remove(s, api, { confirm: ' API ' }))
             .assertSessionHasNoErrors()
             .assertRedirect(s.workspace.url('/services'))
-            .assertInertiaFlash('toast.message', 'Deleted web at Railway.');
+            .assertInertiaFlash('toast.message', 'Deleted API at Railway.');
 
-        expect(mutations(s.railway).map((call) => [call.operation, call.variables])).toEqual([['RailwayServiceDelete', { id: 'svc-web', environmentId: 'env-shop-prod' }]]);
-        expect(s.railway.instances.has('env-shop-prod:svc-web')).toBe(false);
-        expect(s.railway.instances.has('env-shop-pr:svc-web')).toBe(true);
+        expect(s.railway.operations().slice(-2)).toEqual(['RailwayProjectDetail', 'RailwayServiceDelete']);
+        expect(mutations(s.railway).map((call) => [call.operation, call.variables])).toEqual([['RailwayServiceDelete', { id: 'svc-api', environmentId: 'env-shop-prod' }]]);
+        expect(s.railway.instances.has('env-shop-prod:svc-api')).toBe(false);
         expect(await ExternalService.query().count()).toBe(0);
         expect(await RailwayService.query().count()).toBe(0);
 
         const activity = await Activity.query().where('action', 'external_service.railway_delete').sole();
         expect(activity.meta).toEqual({ project: 'shop', environment: 'production' });
-        expect(await ActivityLine.sentence(activity)).toBe(s.owner.name + ' deleted web from production at Railway');
+        expect(await ActivityLine.sentence(activity)).toBe(s.owner.name + ' deleted API from production at Railway');
         expect(ActivityLine.describe(activity, false).tone).toBe('warn');
+    });
+
+    test('a service in another environment too, or in a project with one the token can’t see, is refused and nothing changes', async () => {
+        const s = await setup();
+        const pick = ' Delete it in Railway, where you pick the environment.';
+
+        (await remove(s, await imported(s, 'svc-web'), { confirm: 'web' })).assertSessionHasErrors({ railway: 'web also runs in shop-pr-12.' + pick });
+        (await remove(s, await imported(s, 'svc-ghost', 'env-blog-prod'), { confirm: 'ghost' })).assertSessionHasErrors({
+            railway: 'This token can’t see every environment of Blog, so ghost may run in one it can’t see.' + pick,
+        });
+
+        expect(mutations(s.railway)).toEqual([]);
+        expect(await ExternalService.query().count()).toBe(2);
     });
 
     test('a token that’s only a member of the Railway workspace is told it can’t, and nothing is removed', async () => {
         const s = await setup();
-        const web = await imported(s, 'svc-web');
+        const api = await imported(s, 'svc-api');
         s.railway.member(FakeRailway.TOKEN, ['ws-acme']);
 
-        (await remove(s, web, { confirm: 'web' })).assertSessionHasErrors({
-            railway: 'Railway didn’t let this token delete web. Only admins of the Railway workspace can delete services; members can’t.',
+        (await remove(s, api, { confirm: 'API' })).assertSessionHasErrors({
+            railway: 'Railway didn’t let this token delete API. Only admins of the Railway workspace can delete services; members can’t.',
         });
 
-        expect(s.railway.instances.has('env-shop-prod:svc-web')).toBe(true);
+        expect(s.railway.instances.has('env-shop-prod:svc-api')).toBe(true);
         expect(await ExternalService.query().count()).toBe(1);
         expect(await Activity.query().where('action', 'external_service.railway_delete').count()).toBe(0);
     });
 
-    test('a service Railway deleted already goes from Services too', async () => {
+    test('a service Railway deleted already, answered "Not Authorized", goes from Services too', async () => {
         const s = await setup();
-        const web = await imported(s, 'svc-web');
-        s.railway.services.delete('svc-web');
+        const api = await imported(s, 'svc-api');
+        s.railway.failNext('RailwayServiceDelete', 200, { errors: [{ message: 'Not Authorized' }], data: null });
+        const answer = s.railway.handle.bind(s.railway);
+        s.railway.handle = async (request) => {
+            if (String(request.data()?.query).includes('RailwayServiceDelete')) s.railway.instances.delete('env-shop-prod:svc-api');
+            return answer(request);
+        };
 
-        (await remove(s, web, { confirm: 'web' })).assertSessionHasNoErrors();
+        (await remove(s, api, { confirm: 'API' })).assertSessionHasNoErrors();
 
         expect(await ExternalService.query().count()).toBe(0);
     });
 
     test('a delete that failed with a server error isn’t sent again and keeps the service', async () => {
         const s = await setup();
-        const web = await imported(s, 'svc-web');
+        const api = await imported(s, 'svc-api');
         s.railway.failNext('RailwayServiceDelete', 500).failNext('RailwayServiceDomainCreate', 500);
 
-        (await remove(s, web, { confirm: 'web' })).assertSessionHasErrors({ railway: UNAVAILABLE });
-        (await addDomain(s, await imported(s, 'svc-api'))).assertSessionHasErrors({ railway: UNAVAILABLE });
+        (await remove(s, api, { confirm: 'API' })).assertSessionHasErrors({ railway: UNAVAILABLE });
+        (await addDomain(s, await imported(s, 'svc-db'))).assertSessionHasErrors({ railway: UNAVAILABLE });
 
         expect(mutations(s.railway).map((call) => call.operation)).toEqual(['RailwayServiceDelete', 'RailwayServiceDomainCreate']);
         expect(await ExternalService.query().count()).toBe(2);
@@ -558,7 +579,7 @@ describe('who can', () => {
             JSON.stringify(await ExternalService.query().get()),
             JSON.stringify(await RailwayService.query().get()),
             JSON.stringify(Queue.pushed(ImportRailwayTemplate)),
-            JSON.stringify(Queue.pushed(SyncRailwayServices)),
+            JSON.stringify(Queue.pushed(RefreshRailwayService)),
         ]) {
             expect(text).not.toContain(FakeRailway.TOKEN);
         }

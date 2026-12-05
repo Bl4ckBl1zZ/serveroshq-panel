@@ -28,7 +28,7 @@ import { CloudflareDns } from '@/server/support/Integrations/Cloudflare/Cloudfla
 import { CloudflareProvider } from '@/server/support/Integrations/Cloudflare/CloudflareProvider';
 import { DockerHubApps } from '@/server/support/Integrations/DockerHub/DockerHubApps';
 import { DockerHubProvider } from '@/server/support/Integrations/DockerHub/DockerHubProvider';
-import { hasAccountPage } from '@/server/support/Integrations/HasAccountPage';
+import { ACCOUNT_REFRESH_HEADER, hasAccountPage } from '@/server/support/Integrations/HasAccountPage';
 import { hostsRepositories } from '@/server/support/Integrations/HostsRepositories';
 import { AccountPage } from '@/server/support/Integrations/Incidents/AccountPage';
 import { IntegrationCatalogue } from '@/server/support/Integrations/IntegrationCatalogue';
@@ -98,7 +98,7 @@ export const show: Handler = async (req) => {
         regions: choosesRegions(provider) ? Inertia.defer(() => CloudRegions.props(integration, provider)) : null,
         tailscale: provider instanceof TailscaleProvider ? Inertia.defer(() => TailscaleDevices.make().accountProps(integration)) : null,
         dockerHub: provider instanceof DockerHubProvider ? Inertia.defer(() => DockerHubApps.make().accountProps(integration)) : null,
-        account: hasAccountPage(provider) ? Inertia.defer(() => provider.accountPage(integration)) : null,
+        account: hasAccountPage(provider) ? Inertia.defer(() => provider.accountPage(integration, { refresh: req.header(ACCOUNT_REFRESH_HEADER) === 'account' })) : null,
         operations: ops,
         ...(await AccountPage.props(integration, provider)),
     } as unknown as Props);

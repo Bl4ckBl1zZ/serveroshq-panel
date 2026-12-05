@@ -201,8 +201,8 @@ export function railwayPlace(
 }
 
 /**
- * The Services list's line under the name: "Railway · shop / production · $1.23 this month"
- * for a service imported from Railway, else externalSubtitle().
+ * The Services list's line under the name: "Railway · shop / production · $1.23 this period"
+ * (Railway's billing period) for a service imported from Railway, else externalSubtitle().
  */
 export function externalRowSubtitle(
     service: Pick<ExternalServiceRow, "provider" | "kind" | "railway">,
@@ -215,7 +215,7 @@ export function externalRowSubtitle(
         railwayPlace(railway),
         railway.cost === null
             ? null
-            : trans(":amount this month", {
+            : trans(":amount this period", {
                   amount: money(railway.cost, "USD"),
               }),
     ]

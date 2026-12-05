@@ -1,9 +1,10 @@
 /**
  * What the page of a service imported from Railway shows about it there
- * (ExternalServiceController.show): where it is, what the last sync saw and its limits
- * (overview()), its newest deployments (deployments()) and its metrics over a range
- * (history()). A Railway failure lands in the prop's error rather than failing the page, and
- * an account Railway stopped taking isn't asked at all. The UI's types are in
+ * (ExternalServiceController.show): where it is and what the last sync saw (overview(), from
+ * the database only, so the page can poll it without asking Railway), its limits (limits()),
+ * its newest deployments (deployments()) and its metrics over a range (history()). A Railway
+ * failure lands in the prop's error rather than failing the page, and an account Railway
+ * stopped taking isn't asked at all. The UI's types are in
  * src/ui/components/externalServices/railway.ts.
  */
 import { Gate } from '@/server/auth/gate';
@@ -30,9 +31,13 @@ export interface RailwayOverview {
     cost: RailwayServiceCost | null;
     syncedAt: string | null;
     syncError: string | null;
-    limits: RailwayLimits | null;
-    limitsError: string | null;
     can: { manage: boolean };
+}
+
+/** The `railwayLimits` prop: null `limits` when Railway couldn't be read, and why. */
+export interface RailwayLimitsProp {
+    limits: RailwayLimits | null;
+    error: string | null;
 }
 
 export interface RailwayDeploymentRow {
@@ -67,13 +72,6 @@ export const RailwayServicePage = {
 
     async overview(workspace: Workspace, row: RailwayService): Promise<RailwayOverview> {
         const integration = await row.related<Integration | null>('integration');
-        let limits: RailwayLimits | null = null;
-        let limitsError: string | null = null;
-        try {
-            limits = await RailwayActions.make().limits(row);
-        } catch (e) {
-            limitsError = failure(e);
-        }
         const details = row.details as Partial<RailwayDetails> | null;
 
         return {
@@ -90,10 +88,17 @@ export const RailwayServicePage = {
             cost: (row.cost as RailwayServiceCost | null) ?? null,
             syncedAt: row.synced_at?.toIso8601String() ?? null,
             syncError: row.sync_error,
-            limits,
-            limitsError,
             can: { manage: await Gate.allows('manageMachines', workspace) },
         };
+    },
+
+    /** The CPU and memory each replica may use (kept ten minutes, forgotten after a resize). */
+    async limits(row: RailwayService): Promise<RailwayLimitsProp> {
+        try {
+            return { limits: await RailwayActions.make().limits(row), error: null };
+        } catch (e) {
+            return { limits: null, error: failure(e) };
+        }
     },
 
     async deployments(row: RailwayService): Promise<RailwayDeployments> {

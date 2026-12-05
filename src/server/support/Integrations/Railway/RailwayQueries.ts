@@ -9,6 +9,10 @@
  * RailwayProjects reads `canAccess` first; a project with a restricted environment is read
  * one environment at a time with RailwayEnvironmentDetail instead of RailwayProjectDetail.
  *
+ * `latestDeployment` is the newest deployment made, which may have failed or been cancelled
+ * while an older one still serves; `activeDeployments` are the ones running now. The
+ * service's state comes from both (RailwayStatus.ofService()).
+ *
  * The sync of imported services (RailwaySync) adds RailwayServiceMetrics, RailwayUsage,
  * RailwayEstimatedUsage and RailwayBilling. Managing an imported service (RailwayActions)
  * adds RailwayDeployments, the logs, the limits and the mutations after them. Making,
@@ -33,6 +37,12 @@ fragment RailwayServiceInstance on ServiceInstance {
         deploymentStopped
         canRedeploy
         canRollback
+    }
+    activeDeployments {
+        id
+        status
+        createdAt
+        deploymentStopped
     }
     domains {
         serviceDomains {
@@ -392,7 +402,11 @@ export const RailwayServiceDomainCreate = `mutation RailwayServiceDomainCreate($
     }
 }`;
 
-/** Deletes a service from one environment (from every one without `environmentId`). Only a workspace admin's token may. */
+/**
+ * Deletes a service. Railway's docs say only "Deletes a service", so whether `environmentId`
+ * keeps the other environments' copies is unverified: RailwayCreate.delete() only sends it for
+ * a service in one environment. Only a workspace admin's token may.
+ */
 export const RailwayServiceDelete = `mutation RailwayServiceDelete($id: String!, $environmentId: String) {
     serviceDelete(id: $id, environmentId: $environmentId)
 }`;

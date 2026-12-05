@@ -14,7 +14,7 @@ import type { Inventory, InventoryProject } from '@/server/support/Integrations/
 import { RailwayProjects, RailwayTokenContext } from '@/server/support/Integrations/Railway/RailwayQueries';
 import { RailwayStatus } from '@/server/support/Integrations/Railway/RailwayStatus';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, type TestResponse } from '@tests/harness';
+import { actingAs, testClient, travel, type TestResponse } from '@tests/harness';
 import { FakeRailway } from '@tests/Support/FakeRailway';
 import { deferredOnly } from './devnet.helpers';
 
@@ -201,6 +201,7 @@ test('the account page lists every project and service the token can see, in ord
         name: 'web',
         status: 'up',
         deployment: { id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', stopped: false, canRedeploy: true, canRollback: true },
+        running: { id: 'dep-1', status: 'SUCCESS', createdAt: '2026-12-01T10:01:00.000Z', stopped: false },
         source: { image: null, repo: 'acme/shop' },
         domains: ['shop.example.com', 'web-production.up.railway.app'],
         region: 'europe-west4',
@@ -294,6 +295,20 @@ test('the list is kept for two minutes, and Check again reads it fresh', async (
     const fresh = inventoryOf(await rwAccountPage(workspace, integration));
     expect(railway.calls.length).toBeGreaterThan(reads + 1);
     expect(projectNamed(fresh, 'shop').environments[0].services[0]).toMatchObject({ name: 'API', status: 'up' });
+
+    // The page's Refresh reads it again, unless the kept copy is under 30 seconds old.
+    railway.deploy('svc-api', 'env-shop-prod', 'CRASHED');
+    const refreshed = async (): Promise<Inventory> => {
+        testClient().withHeaders({ 'X-ServerOS-Refresh': 'account' });
+        try {
+            return inventoryOf(await rwAccountPage(workspace, integration));
+        } finally {
+            testClient().withoutHeader('X-ServerOS-Refresh');
+        }
+    };
+    expect(projectNamed(await refreshed(), 'shop').environments[0].services[0].status).toBe('up');
+    travel(31).seconds();
+    expect(projectNamed(await refreshed(), 'shop').environments[0].services[0].status).toBe('down');
 });
 
 test('when Railway fails, the account page says why instead of failing', async () => {
@@ -394,4 +409,10 @@ test('a service’s state comes from its latest deployment', () => {
     ];
 
     for (const [deployment, status] of cases) expect(RailwayStatus.of(deployment), JSON.stringify(deployment)).toBe(status);
+
+    // A newer deploy that failed, was cancelled or is still building doesn't hide the one running.
+    const running = RailwayStatus.running([{ status: 'REMOVED', createdAt: '2026-12-03' }, { status: 'SUCCESS', createdAt: '2026-12-02' }, { status: 'SUCCESS', createdAt: '2026-12-01' }]);
+    expect(running).toEqual({ status: 'SUCCESS', createdAt: '2026-12-02' });
+    expect(['FAILED', 'REMOVED', 'BUILDING'].map((status) => RailwayStatus.ofService({ status }, running))).toEqual(['up', 'up', 'pending']);
+    expect(RailwayStatus.ofService({ status: 'FAILED' }, { status: 'CRASHED' })).toBe('down');
 });
