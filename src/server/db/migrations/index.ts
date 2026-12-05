@@ -16,6 +16,7 @@ import { addAuthMountToOpenbaoIntegrations } from './2027_01_02_000000_add_auth_
 import { indexAppRemotesJobId } from './2027_01_02_000100_index_app_remotes_job_id';
 import { addRestartsToMachines } from './2027_01_02_000200_add_restarts_to_machines';
 import { createExternalServices } from './2027_01_03_000000_create_external_services';
+import { addLoginsToExternalServices } from './2027_01_03_000100_add_logins_to_external_services';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -25,4 +26,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_02_000100_index_app_remotes_job_id': indexAppRemotesJobId,
     '2027_01_02_000200_add_restarts_to_machines': addRestartsToMachines,
     '2027_01_03_000000_create_external_services': createExternalServices,
+    '2027_01_03_000100_add_logins_to_external_services': addLoginsToExternalServices,
 };

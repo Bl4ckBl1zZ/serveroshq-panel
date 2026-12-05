@@ -1005,7 +1005,13 @@ CREATE TABLE public.external_services (
     resource character varying(255),
     created_by bigint,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    host character varying(255),
+    port integer,
+    username character varying(255),
+    password text,
+    access_key character varying(255),
+    secret_key text
 );
 
 

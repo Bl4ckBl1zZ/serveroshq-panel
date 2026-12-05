@@ -35,11 +35,24 @@ export type ExternalServiceRow = {
     logo: string | null;
     iconUrl: string | null;
     url: string | null;
+    host: string | null;
+    port: number | null;
     notes: string | null;
     source: "placeholder" | "monitored" | "integrated";
     status: ExternalStatus;
     href: string;
     links: ExternalLink[];
+};
+
+/**
+ * How to sign in, for the edit dialog. The password and secret key are never sent back, only
+ * whether one is saved.
+ */
+export type ExternalLogin = {
+    username: string | null;
+    accessKey: string | null;
+    password: boolean;
+    secretKey: boolean;
 };
 
 export type ExternalOption = Pick<
@@ -107,6 +120,44 @@ export function kindIcon(kind: string): FilledIconName {
         default:
             return "package-fill";
     }
+}
+
+/**
+ * How a kind is signed in to, as ExternalService.loginKind() on the server: `server` asks for
+ * a host, port, username and password, `keys` for an access key and secret key.
+ */
+export function loginKind(kind: string): "server" | "keys" | null {
+    if (["database", "cache", "queue", "cdn"].includes(kind)) return "server";
+    if (kind === "storage") return "keys";
+
+    return null;
+}
+
+/** The usual port for a kind, as a placeholder. */
+export function kindPort(kind: string): string {
+    switch (kind) {
+        case "database":
+            return "5432";
+        case "cache":
+            return "6379";
+        case "queue":
+            return "5672";
+        default:
+            return "443";
+    }
+}
+
+/** Its host and port, like db.example.com:5432 or [2001:db8::1]:5432, or null without a host. */
+export function hostAddress(
+    service: Pick<ExternalServiceRow, "host" | "port">,
+): string | null {
+    if (!service.host) return null;
+    if (service.port === null || service.port === undefined)
+        return service.host;
+
+    return service.host.includes(":")
+        ? `[${service.host}]:${service.port}`
+        : `${service.host}:${service.port}`;
 }
 
 /** "Cloudflare R2 · Storage", or just the kind. */

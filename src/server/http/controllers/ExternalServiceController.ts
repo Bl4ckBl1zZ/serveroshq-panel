@@ -49,6 +49,11 @@ export const show: Handler = async (req) => {
     return inertia("workspace/ExternalServiceShow", {
         workspace: await workspace.toPageProps(),
         service: await ExternalServices.detail(service),
+        // For the edit dialog. The host and port are in `service`, like the address; people
+        // who can't change the service don't get the username or access key.
+        login: (await Gate.allows("manageMachines", workspace))
+            ? ExternalServices.login(service)
+            : null,
         kinds: [...ExternalService.KINDS],
         // What the Link dialog offers: each machine and the services on it.
         machines: Inertia.defer(async () =>
@@ -69,13 +74,17 @@ export const store: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>("workspace");
     await Gate.authorize("manageMachines", workspace);
 
-    const data = ExternalServices.attributes(
-        await req.validate(
-            ExternalServices.rules(workspace),
-            ExternalServices.messages(),
-        ),
+    const validated = await req.validate(
+        {
+            ...ExternalServices.rules(workspace),
+            ...ExternalServices.loginRules(),
+        },
+        ExternalServices.messages(),
     );
-    const service = new ExternalService(data);
+    const service = new ExternalService({
+        ...ExternalServices.attributes(validated),
+        ...ExternalServices.logins(validated),
+    });
     service.workspace_id = workspace.id;
     service.created_by = req.user<User>()?.id ?? null;
     await service.save();
@@ -103,13 +112,19 @@ export const update: Handler = async (req) => {
     await Gate.authorize("manageMachines", workspace);
 
     const before = service.name;
-    const data = ExternalServices.attributes(
-        await req.validate(
-            ExternalServices.rules(workspace, service),
-            ExternalServices.messages(),
-        ),
+    const validated = await req.validate(
+        {
+            ...ExternalServices.rules(workspace, service),
+            ...ExternalServices.loginRules(),
+        },
+        ExternalServices.messages(),
     );
-    await service.fill(data).save();
+    await service
+        .fill({
+            ...ExternalServices.attributes(validated),
+            ...ExternalServices.logins(validated, service),
+        })
+        .save();
 
     if (service.wasChanged()) {
         await Activity.record(

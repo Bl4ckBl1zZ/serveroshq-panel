@@ -216,10 +216,309 @@ test("a name is unique in the workspace, and the kind, logo and address are chec
     expect(await ExternalService.query().count()).toBe(2);
 });
 
+test("a database keeps a host, port, username and an encrypted password, which is never sent back", async () => {
+    const { owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, {
+            name: "Orders",
+            kind: "database",
+            host: "10.0.0.5",
+            port: "5432",
+            username: "app",
+            password: " s3cret pass ",
+            // Not for a database: left out.
+            access_key: "AKIA",
+            secret_key: "nope",
+        })
+    ).assertRedirect();
+    const service = await named("Orders");
+    expect(service.getAttributes()).toMatchObject({
+        host: "10.0.0.5",
+        port: 5432,
+        username: "app",
+        access_key: null,
+        secret_key: null,
+    });
+    expect(service.password).toBe(" s3cret pass ");
+    expect(String(service.getAttributes().password)).not.toContain("s3cret");
+    for (const column of ["username", "password", "access_key", "secret_key"])
+        expect(service.toArray()).not.toHaveProperty(column);
+
+    const page = (await actingAs(owner).get(`${base}/${service.id}`))
+        .assertOk()
+        .assertDontSee("s3cret");
+    expect(page.inertiaProps("login")).toEqual({
+        username: "app",
+        accessKey: null,
+        password: true,
+        secretKey: false,
+    });
+    expect(page.inertiaProps("service")).toMatchObject({
+        host: "10.0.0.5",
+        port: 5432,
+    });
+
+    const save = (data: Record<string, unknown>) =>
+        actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Orders",
+            kind: "database",
+            host: "10.0.0.5",
+            port: "5432",
+            username: "app",
+            ...data,
+        });
+    const fresh = async () => (await service.fresh())!;
+
+    // A blank password, or only spaces, keeps the saved one.
+    (await save({ password: "" })).assertRedirect();
+    (await save({ password: "   " })).assertRedirect();
+    expect((await fresh()).password).toBe(" s3cret pass ");
+    (await save({ password: "new one" })).assertRedirect();
+    expect((await fresh()).password).toBe("new one");
+    (await save({ clear_password: true })).assertRedirect();
+    expect((await fresh()).password).toBeNull();
+
+    // A kind that doesn't ask for them clears them.
+    (await save({ password: "again" })).assertRedirect();
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Orders",
+            kind: "api",
+            host: "10.0.0.5",
+            password: "ignored",
+        })
+    ).assertRedirect();
+    expect((await fresh()).getAttributes()).toMatchObject({
+        host: null,
+        port: null,
+        username: null,
+        password: null,
+    });
+});
+
+test("changing only the password is recorded, and saving the same one again isn’t", async () => {
+    const { owner, base } = await setUp();
+    const fields = {
+        name: "Orders",
+        kind: "database",
+        host: "10.0.0.5",
+        username: "app",
+    };
+    (
+        await actingAs(owner).post(base, { ...fields, password: "one" })
+    ).assertRedirect();
+    const service = await named("Orders");
+    const updates = () =>
+        Activity.query().where("action", "external_service.update").count();
+
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            ...fields,
+            password: "one",
+        })
+    ).assertRedirect();
+    expect(await updates()).toBe(0);
+
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            ...fields,
+            password: "two",
+        })
+    ).assertRedirect();
+    expect(await updates()).toBe(1);
+    expect((await service.fresh())!.password).toBe("two");
+});
+
+test("storage keeps an access key and an encrypted secret key", async () => {
+    const { owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, {
+            name: "Bucket",
+            kind: "storage",
+            url: "https://example.r2.cloudflarestorage.com",
+            access_key: " AKIAEXAMPLE ",
+            secret_key: "wJalrXUtnFEMI",
+            host: "10.0.0.5",
+            password: "nope",
+        })
+    ).assertRedirect();
+    const service = await named("Bucket");
+    expect(service.getAttributes()).toMatchObject({
+        url: "https://example.r2.cloudflarestorage.com",
+        access_key: "AKIAEXAMPLE",
+        host: null,
+        password: null,
+    });
+    expect(service.secret_key).toBe("wJalrXUtnFEMI");
+    expect(String(service.getAttributes().secret_key)).not.toContain(
+        "wJalrXUtnFEMI",
+    );
+
+    (await actingAs(owner).get(`${base}/${service.id}`))
+        .assertOk()
+        .assertDontSee("wJalrXUtnFEMI")
+        .assertInertia((p) =>
+            p
+                .where("login.accessKey", "AKIAEXAMPLE")
+                .where("login.secretKey", true),
+        );
+
+    const fresh = async () => (await service.fresh())!;
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Bucket",
+            kind: "storage",
+            access_key: "AKIAOTHER",
+            secret_key: "",
+        })
+    ).assertRedirect();
+    expect((await fresh()).access_key).toBe("AKIAOTHER");
+    expect((await fresh()).secret_key).toBe("wJalrXUtnFEMI");
+
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Bucket",
+            kind: "storage",
+            access_key: "AKIAOTHER",
+            clear_secret_key: "1",
+        })
+    ).assertRedirect();
+    expect((await fresh()).secret_key).toBeNull();
+
+    // A database doesn't use keys: changing to one clears them.
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Bucket",
+            kind: "storage",
+            access_key: "AKIAOTHER",
+            secret_key: "wJalrXUtnFEMI",
+        })
+    ).assertRedirect();
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Bucket",
+            kind: "database",
+            access_key: "AKIAOTHER",
+        })
+    ).assertRedirect();
+    expect((await fresh()).getAttributes()).toMatchObject({
+        access_key: null,
+        secret_key: null,
+    });
+});
+
+test("the host and port are checked, and a secret key isn’t flashed back with the errors", async () => {
+    const { owner, base } = await setUp();
+    const add = (data: Record<string, unknown>) =>
+        actingAs(owner).post(base, { name: "DB", kind: "database", ...data });
+
+    for (const host of [
+        "db.example.com:5432",
+        "db:5432",
+        ":",
+        "https://db.example.com",
+        "-db",
+    ])
+        (await add({ host })).assertSessionHasErrors("host");
+    for (const port of [true, "0", "65536", "05432", "abc", "1.5"])
+        (await add({ port })).assertSessionHasErrors("port");
+    expect(await ExternalService.query().count()).toBe(0);
+
+    const failed = (
+        await actingAs(owner).post(base, {
+            name: "",
+            kind: "storage",
+            secret_key: "wJalrXUtnFEMI",
+        })
+    ).assertSessionHasErrors("name");
+    expect(failed.session!.hasOldInput("kind")).toBe(true);
+    expect(failed.session!.hasOldInput("secret_key")).toBe(false);
+
+    for (const [name, host] of [
+        ["IPv6", "2001:db8::1"],
+        ["Compose", "my_db"],
+        ["Rooted", "db.example.com."],
+    ]) {
+        (await add({ name, host, port: "5432" })).assertRedirect();
+        expect((await named(name)).getAttributes()).toMatchObject({
+            host,
+            port: 5432,
+        });
+    }
+});
+
+test("a sign-in field the kind doesn’t show can’t fail the form", async () => {
+    const { owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, {
+            name: "API",
+            kind: "api",
+            host: "https://not-a-host",
+            port: "0",
+            secret_key: "x".repeat(2000),
+        })
+    )
+        .assertRedirect()
+        .assertSessionHasNoErrors();
+    expect((await named("API")).getAttributes()).toMatchObject({
+        host: null,
+        port: null,
+        secret_key: null,
+    });
+});
+
+test("secrets never reach the Services page, the machine page or MCP’s list", async () => {
+    const { workspace, machine, owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, {
+            name: "Orders",
+            kind: "database",
+            host: "10.0.0.5",
+            username: "app",
+            password: "s3cret",
+        })
+    ).assertRedirect();
+    (
+        await actingAs(owner).post(base, {
+            name: "Bucket",
+            kind: "storage",
+            access_key: "AKIAEXAMPLE",
+            secret_key: "wJalrXUtnFEMI",
+        })
+    ).assertRedirect();
+    const orders = await named("Orders");
+    await ExternalServiceLink.forceCreate({
+        external_service_id: orders.id,
+        machine_id: machine.id,
+        service: "container:shop-redis-1",
+    });
+
+    for (const url of [
+        `${workspace.url()}/services`,
+        `${workspace.url()}/machines/${machine.id}`,
+    ])
+        (await actingAs(owner).get(url))
+            .assertOk()
+            .assertDontSee("s3cret")
+            .assertDontSee("wJalrXUtnFEMI");
+
+    const key = await mcpKey(workspace);
+    const list = JSON.stringify(
+        (await mcpCall(workspace, key, "list_external_services")).data,
+    );
+    expect(list).toContain("10.0.0.5");
+    expect(list).not.toContain("s3cret");
+    expect(list).not.toContain("wJalrXUtnFEMI");
+});
+
 test("someone who can’t manage machines sees external services but can’t change them", async () => {
     const { workspace, owner, base } = await setUp();
     (
-        await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
+        await actingAs(owner).post(base, {
+            name: "Bucket",
+            kind: "storage",
+            access_key: "AKIAVIEWERSEESNOT",
+        })
     ).assertRedirect();
     const service = await named("Bucket");
     const viewer = await UserFactory.new().create();
@@ -227,13 +526,16 @@ test("someone who can’t manage machines sees external services but can’t cha
 
     (await actingAs(viewer).get(`${workspace.url()}/services`))
         .assertOk()
+        .assertDontSee("AKIAVIEWERSEESNOT")
         .assertInertia((page) => page.where("externals.0.name", "Bucket"));
     (await actingAs(viewer).get(`${base}/${service.id}`))
         .assertOk()
+        .assertDontSee("AKIAVIEWERSEESNOT")
         .assertInertia((page) =>
             page
                 .component("workspace/ExternalServiceShow")
-                .where("service.name", "Bucket"),
+                .where("service.name", "Bucket")
+                .where("login", null),
         );
 
     (
@@ -700,6 +1002,67 @@ test("MCP lists, adds, links, unlinks, changes and deletes external services", a
     ).map((a) => (a.meta as Record<string, unknown>).via);
     expect(vias.length).toBe(5);
     expect(new Set(vias)).toEqual(new Set(["mcp"]));
+});
+
+test("MCP shows the host and port but never the password, and keeps the sign-in while the kind still uses it", async () => {
+    const { workspace } = await setUp();
+    const key = await mcpKey(workspace);
+    const service = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Orders",
+        kind: "database",
+        host: "10.0.0.5",
+        port: 5432,
+        username: "app",
+        password: "s3cret",
+    });
+
+    const got = await mcpCall(workspace, key, "get_external_service", {
+        external_service: service.id,
+    });
+    expect(got.data).toMatchObject({
+        externalService: { host: "10.0.0.5", port: 5432 },
+    });
+    expect(JSON.stringify(got.data)).not.toContain("s3cret");
+
+    const update = async (args: Record<string, unknown>) =>
+        (
+            await mcpCall(workspace, key, "update_external_service", {
+                external_service: service.id,
+                ...args,
+            })
+        ).data;
+
+    // The kept sign-in isn't a change.
+    expect(await update({ provider: "" })).toMatchObject({
+        changed: false,
+        signInRemoved: false,
+    });
+
+    expect(await update({ kind: "cache" })).toMatchObject({
+        changed: true,
+        signInRemoved: false,
+    });
+    const kept = (await service.fresh())!;
+    expect(kept.getAttributes()).toMatchObject({
+        kind: "cache",
+        host: "10.0.0.5",
+        port: 5432,
+        username: "app",
+    });
+    expect(kept.password).toBe("s3cret");
+
+    expect(await update({ kind: "email" })).toMatchObject({
+        changed: true,
+        signInRemoved: true,
+    });
+    expect((await service.fresh())!.getAttributes()).toMatchObject({
+        kind: "email",
+        host: null,
+        port: null,
+        username: null,
+        password: null,
+    });
 });
 
 test("MCP needs a key that can make changes to change external services", async () => {

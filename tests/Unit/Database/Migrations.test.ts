@@ -9,6 +9,7 @@ import { baselineTables, LARAVEL_MIGRATIONS, LATEST_LARAVEL_MIGRATION } from '@/
 import { BASELINE_MIGRATION, migrations } from '@/server/db/migrations';
 import { addRestartsToMachines } from '@/server/db/migrations/2027_01_02_000200_add_restarts_to_machines';
 import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_index_app_remotes_job_id';
+import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_000100_add_logins_to_external_services';
 import { columnListing } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -192,6 +193,19 @@ describe('migrations after the baseline', () => {
 
         await addRestartsToMachines.down!(db);
         expect(await columnListing(db, 'machines')).not.toContain('restarts');
+    });
+
+    it('adds the sign-in columns to external_services once, and takes them out again', async () => {
+        const logins = ['host', 'port', 'username', 'password', 'access_key', 'secret_key'];
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect((await columnListing(db, 'external_services')).slice(-logins.length)).toEqual(logins);
+
+        await addLoginsToExternalServices.up(db);
+        expect((await columnListing(db, 'external_services')).filter((c) => logins.includes(c))).toEqual(logins);
+
+        await addLoginsToExternalServices.down!(db);
+        expect((await columnListing(db, 'external_services')).filter((c) => logins.includes(c))).toEqual([]);
     });
 });
 

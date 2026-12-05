@@ -1370,17 +1370,27 @@
         "guarded": [
             "id"
         ],
-        "hidden": [],
+        "hidden": [
+            "username",
+            "password",
+            "access_key",
+            "secret_key"
+        ],
         "appends": [],
         "with": [],
-        "sensitive_casts": {},
+        "sensitive_casts": {
+            "password": "encrypted",
+            "secret_key": "encrypted"
+        },
         "custom_casts": {},
         "lifecycle_hooks": [],
         "traits": [],
         "soft_deletes": false,
         "prunable": false,
         "casts": {
-            "id": "int"
+            "id": "int",
+            "password": "encrypted",
+            "secret_key": "encrypted"
         },
         "relations": [
             {

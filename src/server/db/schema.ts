@@ -159,6 +159,12 @@ export interface ExternalServicesTable {
     created_by: number | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    host: string | null;
+    port: number | null;
+    username: string | null;
+    password: string | null;
+    access_key: string | null;
+    secret_key: string | null;
 }
 
 export interface ExternalServiceLinksTable {
