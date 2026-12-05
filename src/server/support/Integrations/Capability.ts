@@ -68,6 +68,7 @@ export class Capability {
     static readonly SecretsMount = Capability.of('secrets_mount', 'Check the secrets mount', 'Signs in with an AppRole or a token and checks it can see the key-value mount your secrets are in.');
     static readonly ImportServices = Capability.of('import_services', 'Import its services', 'Lists every project and service it can see, and imports the ones you pick so they show with your other services.');
     static readonly ServiceUsage = Capability.of('service_usage', 'Usage and cost', 'Keeps each imported service’s status, CPU, memory, storage and network up to date, and what it has cost this billing period.');
+    static readonly ManageServices = Capability.of('manage_services', 'Restart, redeploy and resize', 'Restarts, redeploys, rolls back and stops an imported service, and changes its CPU, memory and replicas.');
 
     static cases(): Capability[] {
         return [...Capability.byValue.values()];

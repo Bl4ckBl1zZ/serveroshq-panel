@@ -914,6 +914,88 @@ test("the list reads every Railway status in one query", async () => {
     ).toHaveLength(1);
 });
 
+test("a Railway service’s row carries its latest CPU, memory and cost, read in the same one query", async () => {
+    const { workspace, owner } = await setUp();
+    const { railway } = await fromRailway(workspace, "web", { status: "up" });
+    await railway
+        .forceFill({
+            metrics: {
+                cpu: 0.25,
+                cpuLimit: 8,
+                memoryGb: 0.5,
+                memoryLimitGb: 8,
+                diskGb: null,
+                networkRxGb: 0.1,
+                networkTxGb: 0.2,
+                at: "2026-12-05T09:58:00+00:00",
+            },
+            cost: {
+                amount: 1.23,
+                at: "2026-12-05T09:00:00+00:00",
+                period: {
+                    start: "2026-11-20T00:00:00+00:00",
+                    end: "2026-12-20T00:00:00+00:00",
+                },
+            },
+        })
+        .save();
+    // Imported, not synced yet.
+    await fromRailway(workspace, "worker", null);
+    await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Bucket",
+        kind: "storage",
+    });
+
+    const { result, queries } = await withQueryLog(() =>
+        ExternalServices.rows(workspace),
+    );
+
+    expect(result.map((row) => [row.name, row.railway])).toEqual([
+        ["Bucket", null],
+        [
+            "web",
+            {
+                cpu: 0.25,
+                cpuLimit: 8,
+                memoryBytes: 512 * 1024 ** 2,
+                memoryLimitBytes: 8 * 1024 ** 3,
+                cost: 1.23,
+                at: "2026-12-05T09:58:00+00:00",
+                project: "Shop",
+                environment: "production",
+            },
+        ],
+        [
+            "worker",
+            {
+                cpu: null,
+                cpuLimit: null,
+                memoryBytes: null,
+                memoryLimitBytes: null,
+                cost: null,
+                at: null,
+                project: "Shop",
+                environment: "production",
+            },
+        ],
+    ]);
+    expect(
+        queries.filter((query) => query.includes('"railway_services"')),
+    ).toHaveLength(1);
+
+    // The Services page sends it, and the service's own page too.
+    const externals = (await actingAs(owner).get(`${workspace.url()}/services`))
+        .assertOk()
+        .inertiaProps("externals") as { name: string; railway: unknown }[];
+    expect(externals.find((row) => row.name === "web")?.railway).toEqual(
+        result[1].railway,
+    );
+    expect(
+        (await ExternalServices.detail(await named("web"))).railway,
+    ).toMatchObject({ cost: 1.23, project: "Shop" });
+});
+
 test("an app is a kind with no sign-in, in the panel and over MCP", async () => {
     const { workspace, owner, base } = await setUp();
     (

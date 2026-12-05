@@ -95,6 +95,7 @@ export const controllerModules: Record<string, () => Promise<unknown>> = {
     "App\\Http\\Controllers\\ProjectController": () => import("./controllers/ProjectController"),
     "App\\Http\\Controllers\\PublicStatusController": () => import("./controllers/PublicStatusController"),
     "App\\Http\\Controllers\\RailwayImportController": () => import("./controllers/RailwayImportController"),
+    "App\\Http\\Controllers\\RailwayServiceController": () => import("./controllers/RailwayServiceController"),
     "App\\Http\\Controllers\\RobotsTxtController": () => import("./controllers/RobotsTxtController"),
     "App\\Http\\Controllers\\SavedViewController": () => import("./controllers/SavedViewController"),
     "App\\Http\\Controllers\\SearchController": () => import("./controllers/SearchController"),

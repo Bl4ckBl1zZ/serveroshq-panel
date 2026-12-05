@@ -10,9 +10,10 @@ import HomeEmpty from '@/ui/components/home/HomeEmpty';
 import HomeIssues from '@/ui/components/home/HomeIssues';
 import HomeNotice from '@/ui/components/home/HomeNotice';
 import HomeOverview from '@/ui/components/home/HomeOverview';
+import HomeRailway from '@/ui/components/home/HomeRailway';
 import HomeSecurity from '@/ui/components/home/HomeSecurity';
 import HomeStartCard from '@/ui/components/home/HomeStartCard';
-import type { HomeBackups as Backups, HomeBusy, HomeIssue, HomeOverview as Overview, HomeSecurity as Security } from '@/ui/components/home/home';
+import type { HomeBackups as Backups, HomeBusy, HomeIssue, HomeOverview as Overview, HomeRailway as Railway, HomeSecurity as Security } from '@/ui/components/home/home';
 import MachineConnector from '@/ui/components/home/MachineConnector';
 import type { MachineConnectorHandle } from '@/ui/components/home/MachineConnector';
 import NewProjectDialog from '@/ui/components/home/NewProjectDialog';
@@ -32,6 +33,8 @@ type Props = {
     busiest: HomeBusy[];
     security: Security;
     backups: Backups;
+    /** Null when nothing was imported from Railway. */
+    railway?: Railway | null;
     panelUpdate: { version: string; current: string } | null;
     supportAsk: { donateUrl: string; licenseUrl: string } | null;
     licenseMachines?: { allowed: number; connected: number; over: number } | null;
@@ -44,12 +47,14 @@ function currentHour(): number {
     return new Date().getHours();
 }
 
-export default function Home({ workspace, overview, issues, busiest, security, backups, panelUpdate, supportAsk, licenseMachines }: Props) {
+export default function Home({ workspace, overview, issues, busiest, security, backups, railway = null, panelUpdate, supportAsk, licenseMachines }: Props) {
     const page = usePage<SharedProps>();
     const mounted = useMounted();
 
     const canManage = page.props.workspaceAccess?.permissions.includes('manage-machines') ?? false;
     const hasMachines = overview.machines > 0;
+    // Railway services show on the home page with or without machines, so it polls for them too.
+    const hasLive = hasMachines || railway !== null;
 
     const firstName = page.props.auth.user.name.trim().split(/\s+/)[0] ?? '';
 
@@ -94,9 +99,9 @@ export default function Home({ workspace, overview, issues, busiest, security, b
     const hasNotices = panelUpdate !== null || supportAsk !== null || issues.length > 0;
 
     const whenVisible = useWhenVisible();
-    const hasMachinesRef = useRef(hasMachines);
+    const hasLiveRef = useRef(hasLive);
     useEffect(() => {
-        hasMachinesRef.current = hasMachines;
+        hasLiveRef.current = hasLive;
     });
 
     useEffect(() => {
@@ -110,13 +115,13 @@ export default function Home({ workspace, overview, issues, busiest, security, b
                 () =>
                     whenVisible(() => {
                         setClockTick((tick) => tick + 1);
-                        if (!hasMachinesRef.current) {
+                        if (!hasLiveRef.current) {
                             poll();
 
                             return;
                         }
                         router.reload({
-                            only: ['overview', 'issues', 'busiest', 'security', 'backups'],
+                            only: ['overview', 'issues', 'busiest', 'security', 'backups', 'railway'],
                             onFinish: poll,
                         });
                     }),
@@ -159,11 +164,12 @@ export default function Home({ workspace, overview, issues, busiest, security, b
 
             {!hasMachines ? (
                 <div className="flex min-h-full flex-col">
-                    {hasNotices ? (
+                    {hasNotices || railway ? (
                         <div className="flex flex-col gap-3 px-6 pt-6">
                             {notice}
                             {supportAsk ? <SupportAsk ask={supportAsk} workspaceId={workspace.id} /> : null}
                             {issues.length ? <HomeIssues issues={issues} canDismiss={canManage} /> : null}
+                            {railway ? <HomeRailway railway={railway} /> : null}
                         </div>
                     ) : null}
                     <div className="flex grow flex-col items-center justify-center px-4 pb-[120px]">
@@ -189,6 +195,7 @@ export default function Home({ workspace, overview, issues, busiest, security, b
                             <HomeSecurity security={security} />
                             <HomeBackups backups={backups} />
                         </div>
+                        {railway ? <HomeRailway railway={railway} /> : null}
                     </div>
                 </div>
             )}

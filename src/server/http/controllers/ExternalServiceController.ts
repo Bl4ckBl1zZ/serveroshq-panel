@@ -14,6 +14,7 @@ import { Str } from "@/server/laravel/str";
 import { inspectFile } from "@/server/laravel/validation/files";
 import { Activity } from "@/server/models/Activity";
 import { ExternalService } from "@/server/models/ExternalService";
+import type { RailwayService } from "@/server/models/RailwayService";
 import type { User } from "@/server/models/User";
 import type { Workspace } from "@/server/models/Workspace";
 import { Storage } from "@/server/storage";
@@ -24,8 +25,10 @@ import {
 } from "@/server/support/Audit/AuditCoverage";
 import { AuditContext } from "@/server/support/Audit/AuditContext";
 import { ExternalServices } from "@/server/support/ExternalServices/ExternalServices";
-import { Inertia, inertia } from "../inertia";
+import { RailwayServicePage } from "@/server/support/Integrations/Railway/RailwayServicePage";
+import { Inertia, inertia, type Props } from "../inertia";
 import { back, toRoute } from "../redirect";
+import type { Request } from "../Request";
 import { abortUnless } from "../responses";
 import type { Handler } from "../types";
 
@@ -39,6 +42,40 @@ export const audit: ControllerAudit = {
 
 function own(workspace: Workspace, service: ExternalService): void {
     abortUnless(service.workspace_id === workspace.id, 404);
+}
+
+/**
+ * A service imported from Railway also gets what Railway says about it
+ * (RailwayServicePage): `railway` and `railwayDeployments` deferred, `railwayHistory` when a
+ * partial reload asks for it, over `railwayRange` (`?range=`). Null for any other service.
+ */
+async function railwayProps(
+    req: Request,
+    workspace: Workspace,
+    service: ExternalService,
+): Promise<Props> {
+    const row = await service.related<RailwayService | null>("railway");
+    if (row === null) {
+        return {
+            railway: null,
+            railwayDeployments: null,
+            railwayHistory: null,
+            railwayRange: null,
+        };
+    }
+    const range = RailwayServicePage.range(req.string("range"));
+
+    return {
+        railway: Inertia.defer(() => RailwayServicePage.overview(workspace, row)),
+        railwayDeployments: Inertia.defer(
+            () => RailwayServicePage.deployments(row),
+            "railway-deployments",
+        ),
+        railwayHistory: Inertia.optional(() =>
+            RailwayServicePage.history(row, range),
+        ),
+        railwayRange: range,
+    };
 }
 
 export const show: Handler = async (req) => {
@@ -67,6 +104,7 @@ export const show: Handler = async (req) => {
                 ),
             ),
         ),
+        ...(await railwayProps(req, workspace, service)),
     });
 };
 

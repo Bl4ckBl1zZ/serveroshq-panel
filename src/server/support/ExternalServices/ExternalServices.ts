@@ -55,6 +55,25 @@ export interface LinkRow {
     href: string | null;
 }
 
+/**
+ * A service imported from Railway, as the last sync saw it: the newest CPU and memory reading
+ * (nulls when Railway had none) and what it has cost this billing period at Railway's list
+ * prices.
+ */
+export interface ExternalRailway {
+    /** vCPUs in use, and the most it can use. */
+    cpu: number | null;
+    cpuLimit: number | null;
+    memoryBytes: number | null;
+    memoryLimitBytes: number | null;
+    /** Dollars. */
+    cost: number | null;
+    /** When the reading was taken. */
+    at: string | null;
+    project: string;
+    environment: string;
+}
+
 export interface ExternalRow {
     id: number;
     name: string;
@@ -70,6 +89,8 @@ export interface ExternalRow {
     status: ExternalStatus;
     href: string;
     links: LinkRow[];
+    /** Only for a service imported from Railway. */
+    railway: ExternalRailway | null;
 }
 
 /**
@@ -100,6 +121,11 @@ function text(data: Record<string, unknown>, key: string): string | null {
     const trimmed = String(value).trim();
 
     return trimmed === "" ? null : trimmed;
+}
+
+/** A finite number, or null. */
+function finite(value: unknown): number | null {
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 export const ExternalServices = {
@@ -342,11 +368,40 @@ export const ExternalServices = {
         return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
     },
 
+    /**
+     * What the Services list shows of a service imported from Railway (ExternalRailway). Memory
+     * comes in Railway's GB and is counted in units of 1024³ bytes, so the panel's sizes read
+     * as Railway's own.
+     */
+    railwayUsage(railway: RailwayService): ExternalRailway {
+        const metrics = railway.metrics ?? {};
+        const bytes = (gb: unknown): number | null => {
+            const value = finite(gb);
+
+            return value === null ? null : Math.round(value * 1024 ** 3);
+        };
+
+        return {
+            cpu: finite(metrics.cpu),
+            cpuLimit: finite(metrics.cpuLimit),
+            memoryBytes: bytes(metrics.memoryGb),
+            memoryLimitBytes: bytes(metrics.memoryLimitGb),
+            cost: finite(railway.cost?.amount),
+            at: typeof metrics.at === "string" ? metrics.at : null,
+            project: railway.project_name,
+            environment: railway.environment_name,
+        };
+    },
+
     async row(
         service: ExternalService,
         links: LinkRow[],
     ): Promise<ExternalRow> {
         const workspace = await service.related<Workspace>("workspace");
+        const status = await ExternalServices.status(service);
+        const railway = await service.related<RailwayService | null>(
+            "railway",
+        );
 
         return {
             id: service.id,
@@ -360,9 +415,13 @@ export const ExternalServices = {
             port: service.port ?? null,
             notes: service.notes,
             source: service.source(),
-            status: await ExternalServices.status(service),
+            status,
             href: workspace.url(`/external-services/${service.id}`),
             links,
+            railway:
+                railway === null
+                    ? null
+                    : ExternalServices.railwayUsage(railway),
         };
     },
 

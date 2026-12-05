@@ -29,6 +29,16 @@
  *
  *   railway.metrics('svc-web', 'env-shop-prod', { CPU_USAGE: 0.5 });
  *   railway.usage('ws-acme', [{ projectId: 'prj-shop', environmentId: 'env-shop-prod', serviceId: 'svc-web', measurement: 'CPU_USAGE', value: 4320 }]);
+ *
+ * For managing an imported service it lists a service's deployments newest first (each with
+ * `meta { commitHash, commitMessage }`), answers each deployment's build and runtime log,
+ * each instance's limits (the plan's, PLAN_LIMITS, unless set) and the mutations:
+ * a restart counts on the deployment, a redeploy, a deploy of the latest commit and a roll
+ * back each make a new BUILDING deployment, a stop sets `stopped`, a cancel makes it REMOVED,
+ * and limits and replicas are kept on the instance.
+ *
+ *   railway.log('dep-1', 'deploy', ['Listening on :8080']);
+ *   railway.deployments.get('dep-1')!.restarts   // 1 after a restart
  */
 import { type FakeResponse, FailedConnection, Http, type Request } from '@/server/httpClient';
 
@@ -70,6 +80,8 @@ export interface FakeRailwayInstance {
     serviceDomains: string[];
     customDomains: string[];
     latestDeploymentId: string | null;
+    /** The limits set for it (serviceInstanceLimitsUpdate), or null for the plan's. */
+    limits: { cpu?: number; memoryBytes?: number } | null;
 }
 
 export interface FakeRailwayDeployment {
@@ -81,6 +93,18 @@ export interface FakeRailwayDeployment {
     stopped: boolean;
     canRedeploy: boolean;
     canRollback: boolean;
+    /** Railway's untyped `meta`: commitHash, commitMessage, ... */
+    meta: Json;
+    /** How many times deploymentRestart restarted it. */
+    restarts: number;
+    /** The deployment a roll back or redeploy was made from. */
+    from: string | null;
+}
+
+export interface FakeRailwayLogLine {
+    timestamp: string;
+    message: string;
+    severity: string | null;
 }
 
 export interface FakeRailwayVolume {
@@ -134,6 +158,9 @@ export class FakeRailway {
     /** A project token, which Railway only takes in its own header: as a Bearer token it's refused. */
     static readonly PROJECT_TOKEN = 'rw-project-9e8d7c6b-5a49-4382-a1b0-c9d8e7f6a5b4';
 
+    /** What a service may use when no limits are set for it: Hobby's 8 vCPU and 8 GB. */
+    static readonly PLAN_LIMITS = { cpu: 8, memoryBytes: 8 * 1024 ** 3 };
+
     /** token → the workspaces it reaches. */
     tokens = new Map<string, string[]>();
 
@@ -149,6 +176,9 @@ export class FakeRailway {
     instances = new Map<string, FakeRailwayInstance>();
 
     deployments = new Map<string, FakeRailwayDeployment>();
+
+    /** By deployment id. */
+    logs = new Map<string, { build: FakeRailwayLogLine[]; deploy: FakeRailwayLogLine[] }>();
 
     /** By `environmentId:serviceId`: each measurement's level, the value of every sample. */
     levels = new Map<string, Record<string, number>>();
@@ -269,6 +299,7 @@ export class FakeRailway {
             serviceDomains: [],
             customDomains: [],
             latestDeploymentId: null,
+            limits: null,
             ...this.instances.get(key),
             ...overrides,
         });
@@ -276,7 +307,10 @@ export class FakeRailway {
         return this;
     }
 
-    /** A new deployment that becomes the service's latest in the environment. Returns its id. */
+    /**
+     * A new deployment that becomes the service's latest in the environment, newer than every
+     * one before it, with a commit in its meta. Returns its id.
+     */
     deploy(serviceId: string, environmentId: string, status: string, overrides: Partial<FakeRailwayDeployment> = {}): string {
         const n = this.nextDeployment++;
         const deployment: FakeRailwayDeployment = {
@@ -288,12 +322,38 @@ export class FakeRailway {
             stopped: false,
             canRedeploy: true,
             canRollback: false,
+            meta: { commitHash: n.toString(16).padStart(40, 'c'), commitMessage: `Change ${n}\n\nWith a body.`, branch: 'main' },
+            restarts: 0,
+            from: null,
             ...overrides,
         };
         this.deployments.set(deployment.id, deployment);
         this.instance(serviceId, environmentId, { latestDeploymentId: deployment.id });
 
         return deployment.id;
+    }
+
+    /** Lines of a deployment's build or runtime log: messages, or whole lines. */
+    log(deploymentId: string, kind: 'build' | 'deploy', lines: (string | Partial<FakeRailwayLogLine>)[]): this {
+        const logs = this.logs.get(deploymentId) ?? { build: [], deploy: [] };
+        logs[kind].push(
+            ...lines.map((line, i): FakeRailwayLogLine => ({
+                timestamp: new Date(Date.UTC(2026, 11, 1, 12, 0, logs[kind].length + i)).toISOString(),
+                severity: 'info',
+                message: '',
+                ...(typeof line === 'string' ? { message: line } : line),
+            })),
+        );
+        this.logs.set(deploymentId, logs);
+
+        return this;
+    }
+
+    /** The service's deployments in the environment, newest first. */
+    deploymentsOf(serviceId: string, environmentId: string): FakeRailwayDeployment[] {
+        return [...this.deployments.values()]
+            .filter((deployment) => deployment.serviceId === serviceId && deployment.environmentId === environmentId)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     }
 
     /** The service's level of each measurement given (CPU_USAGE in vCPUs, MEMORY_USAGE_GB, ...), answered at every sample. */
@@ -528,6 +588,79 @@ export class FakeRailway {
                 return { estimatedUsage: this.estimateAnswer(document, String(v.workspaceId ?? ''), token) };
             case 'RailwayBilling':
                 return { workspace: this.billAnswer(String(v.workspaceId ?? ''), token) };
+            case 'RailwayDeployments':
+                return { deployments: this.deploymentsAnswer(document, v, token) };
+            case 'RailwayDeploymentLogs':
+                return { deploymentLogs: this.logsAnswer(this.reachableDeployment(String(v.deploymentId ?? ''), token, 'deploymentLogs'), 'deploy', v.limit) };
+            case 'RailwayBuildLogs':
+                return { buildLogs: this.logsAnswer(this.reachableDeployment(String(v.deploymentId ?? ''), token, 'buildLogs'), 'build', v.limit) };
+            case 'RailwayLimits': {
+                const instance = this.reachableInstance(String(v.serviceId ?? ''), String(v.environmentId ?? ''), token, 'serviceInstanceLimits');
+                const limits = { ...FakeRailway.PLAN_LIMITS, ...instance.limits };
+
+                return {
+                    serviceInstanceLimits: { containers: { cpu: limits.cpu, memoryBytes: limits.memoryBytes } },
+                    serviceInstanceLimitOverride: instance.limits === null ? null : { containers: { ...instance.limits } },
+                };
+            }
+            case 'RailwayRestartDeployment': {
+                this.reachableDeployment(String(v.id ?? ''), token, 'deploymentRestart').restarts++;
+
+                return { deploymentRestart: true };
+            }
+            case 'RailwayStopDeployment': {
+                this.reachableDeployment(String(v.id ?? ''), token, 'deploymentStop').stopped = true;
+
+                return { deploymentStop: true };
+            }
+            case 'RailwayRedeployService': {
+                this.reachableInstance(String(v.serviceId ?? ''), String(v.environmentId ?? ''), token, 'serviceInstanceRedeploy');
+                const latest = this.deploymentsOf(String(v.serviceId), String(v.environmentId))[0];
+                if (latest === undefined) throw new Missing('No deployment found to redeploy', ['serviceInstanceRedeploy']);
+                this.deploy(latest.serviceId, latest.environmentId, 'BUILDING', { meta: { ...latest.meta }, from: latest.id });
+
+                return { serviceInstanceRedeploy: true };
+            }
+            case 'RailwayDeployLatest': {
+                const instance = this.reachableInstance(String(v.serviceId ?? ''), String(v.environmentId ?? ''), token, 'serviceInstanceDeploy');
+                if (document.includes('latestCommit: true') === false) throw new Invalid('Expected latestCommit: true.');
+                this.deploy(instance.serviceId, instance.environmentId, 'BUILDING');
+
+                return { serviceInstanceDeploy: true };
+            }
+            case 'RailwayRollbackDeployment': {
+                const target = this.reachableDeployment(String(v.id ?? ''), token, 'deploymentRollback');
+                if (!target.canRollback) throw new Missing('Deployment cannot be rolled back', ['deploymentRollback']);
+                this.deploy(target.serviceId, target.environmentId, 'BUILDING', { meta: { ...target.meta }, from: target.id });
+
+                return { deploymentRollback: true };
+            }
+            case 'RailwayCancelDeployment': {
+                const target = this.reachableDeployment(String(v.id ?? ''), token, 'deploymentCancel');
+                if (!['QUEUED', 'WAITING', 'INITIALIZING', 'BUILDING', 'DEPLOYING'].includes(target.status)) throw new Missing('Deployment is not in progress', ['deploymentCancel']);
+                target.status = 'REMOVED';
+                const active = this.deploymentsOf(target.serviceId, target.environmentId).find((deployment) => deployment.status !== 'REMOVED');
+                this.instance(target.serviceId, target.environmentId, { latestDeploymentId: active?.id ?? target.id });
+
+                return { deploymentCancel: true };
+            }
+            case 'RailwaySetLimits': {
+                const input = v.input !== null && typeof v.input === 'object' ? v.input : {};
+                const instance = this.reachableInstance(String(input.serviceId ?? ''), String(input.environmentId ?? ''), token, 'serviceInstanceLimitsUpdate');
+                instance.limits = {
+                    ...instance.limits,
+                    ...(typeof input.vCPUs === 'number' ? { cpu: input.vCPUs } : {}),
+                    ...(typeof input.memoryGB === 'number' ? { memoryBytes: Math.round(input.memoryGB * 1024 ** 3) } : {}),
+                };
+
+                return { serviceInstanceLimitsUpdate: true };
+            }
+            case 'RailwaySetReplicas': {
+                const instance = this.reachableInstance(String(v.serviceId ?? ''), String(v.environmentId ?? ''), token, 'serviceInstanceUpdate');
+                instance.replicas = Number(v.numReplicas);
+
+                return { serviceInstanceUpdate: true };
+            }
             default:
                 throw new Invalid(`Unknown operation "${operation}".`);
         }
@@ -719,6 +852,56 @@ export class FakeRailway {
         const bill = this.bills.get(workspaceId) ?? { currentUsage: 0, start: '2026-11-20T00:00:00.000Z', end: '2026-12-20T00:00:00.000Z' };
 
         return { customer: { currentUsage: bill.currentUsage, billingPeriod: { start: bill.start, end: bill.end } } };
+    }
+
+    /** A service's deployments in an environment of a project, newest first, `first` at most. */
+    private deploymentsAnswer(document: string, v: Json, token: string): Json {
+        const environment = this.environments.get(String(v.environmentId ?? ''));
+        const project = environment === undefined ? undefined : this.projects.get(environment.projectId);
+        if (environment === undefined || project === undefined || project.id !== v.projectId || !this.reach(token).includes(project.workspaceId) || environment.restricted) {
+            throw new Refused(['deployments']);
+        }
+
+        return connection(this.deploymentsOf(String(v.serviceId ?? ''), environment.id), first(document, 'deployments', v, 10), null, (deployment) => ({
+            id: deployment.id,
+            serviceId: deployment.serviceId,
+            environmentId: deployment.environmentId,
+            status: deployment.status,
+            createdAt: deployment.createdAt,
+            statusUpdatedAt: deployment.createdAt,
+            canRedeploy: deployment.canRedeploy,
+            canRollback: deployment.canRollback,
+            deploymentStopped: deployment.stopped,
+            meta: deployment.meta,
+        }));
+    }
+
+    /** The newest `limit` lines of a log, oldest first. */
+    private logsAnswer(deployment: FakeRailwayDeployment, kind: 'build' | 'deploy', limit: unknown): Json {
+        const lines = this.logs.get(deployment.id)?.[kind] ?? [];
+        const most = Number.isInteger(limit) && Number(limit) > 0 ? Number(limit) : 500;
+
+        return lines.slice(-most).map((line) => ({ ...line }));
+    }
+
+    /** A deployment Railway doesn't have is "Deployment not found"; one the token can't reach "Not Authorized". */
+    private reachableDeployment(id: string, token: string, field: string): FakeRailwayDeployment {
+        const deployment = this.deployments.get(id);
+        if (deployment === undefined) throw new Missing('Deployment not found', [field]);
+        this.reachableInstance(deployment.serviceId, deployment.environmentId, token, field);
+
+        return deployment;
+    }
+
+    /** A service instance the token can reach. */
+    private reachableInstance(serviceId: string, environmentId: string, token: string, field: string): FakeRailwayInstance {
+        const environment = this.environments.get(environmentId);
+        const project = environment === undefined ? undefined : this.projects.get(environment.projectId);
+        if (environment === undefined || project === undefined || !this.reach(token).includes(project.workspaceId) || environment.restricted) throw new Refused([field]);
+        const instance = this.instances.get(environmentId + ':' + serviceId);
+        if (instance === undefined) throw new Missing('Service instance not found', [field]);
+
+        return instance;
     }
 
     /** A workspace Railway doesn't have is "Workspace not found"; one the token can't reach "Not Authorized". */

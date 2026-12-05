@@ -92,7 +92,7 @@ test('connecting Railway with a workspace token checks it with Railway, keeps it
     const page = (await actingAs(owner).get(workspace.url('/integrations/' + integration.id))).assertOk();
     expect((page.inertiaProps('integration') as Row).summary).toBe('Services in Acme');
     expect((page.inertiaProps('integration') as Row).facts).toEqual([{ label: 'Workspaces', value: 'Acme' }]);
-    expect(((page.inertiaProps('provider') as Row).capabilities as Row[]).map((capability) => capability.key)).toEqual(['import_services', 'service_usage']);
+    expect(((page.inertiaProps('provider') as Row).capabilities as Row[]).map((capability) => capability.key)).toEqual(['import_services', 'service_usage', 'manage_services']);
 });
 
 test('an account token that sees two workspaces is called Railway and says how many it reaches', async () => {

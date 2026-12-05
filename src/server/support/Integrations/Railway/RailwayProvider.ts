@@ -52,7 +52,7 @@ export class RailwayProvider extends Provider implements HasAccountPage {
     }
 
     capabilities(): Capability[] {
-        return [Capability.ImportServices, Capability.ServiceUsage];
+        return [Capability.ImportServices, Capability.ServiceUsage, Capability.ManageServices];
     }
 
     async verify(credentials: Record<string, string>): Promise<ConnectedAccount> {

@@ -6,6 +6,7 @@
  *
  * PHP's closure props (overview, issues, busiest, security, backups) are function
  * props here; issues and security are built once and shared, as PHP's `??=` does.
+ * `railway` (the services imported from Railway, and what they cost) is new in the port.
  */
 import { Gate } from '@/server/auth/gate';
 import { Carbon } from '@/server/laravel/carbon';
@@ -16,11 +17,14 @@ import { Activity } from '@/server/models/Activity';
 import { AgentFix } from '@/server/models/AgentFix';
 import { Backup } from '@/server/models/Backup';
 import { BackupDestination } from '@/server/models/BackupDestination';
+import { ExternalService } from '@/server/models/ExternalService';
+import { Integration } from '@/server/models/Integration';
 import { IntegrationIncident } from '@/server/models/IntegrationIncident';
 import type { Machine } from '@/server/models/Machine';
 import { MachinePackageUpdate } from '@/server/models/MachinePackageUpdate';
 import { MachineVulnerability } from '@/server/models/MachineVulnerability';
 import type { Monitor } from '@/server/models/Monitor';
+import type { RailwayService } from '@/server/models/RailwayService';
 import type { User } from '@/server/models/User';
 import { Vulnerability } from '@/server/models/Vulnerability';
 import type { Workspace } from '@/server/models/Workspace';
@@ -29,7 +33,10 @@ import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCover
 import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { Edition } from '@/server/support/Edition';
 import { extensions } from '@/server/support/Extensions/Extensions';
+import { ExternalServices, type ExternalStatus } from '@/server/support/ExternalServices/ExternalServices';
 import { WorkspaceHealth, type Issue } from '@/server/support/Health/WorkspaceHealth';
+import { RailwayPrices } from '@/server/support/Integrations/Railway/RailwayPrices';
+import { RailwaySync } from '@/server/support/Integrations/Railway/RailwaySync';
 import { SupportAsk } from '@/server/support/Licensing/SupportAsk';
 import { compareStrings } from '@/server/support/Machines/PackageUpdates';
 import { PanelUpdates } from '@/server/support/Updates/PanelUpdates';
@@ -46,6 +53,7 @@ const GRAPH_MACHINES = 3;
 const GRAPH_SOURCES = 2;
 const GRAPH_DESTINATIONS = 3;
 const BACKUP_LOOKBACK_DAYS = 14;
+const RAILWAY_TOP = 5;
 
 export interface HomeIssue {
     id: string;
@@ -73,6 +81,34 @@ interface Security {
     high: number;
     updates: number;
     checkedAt: string | null;
+}
+
+/** The Railway card: the workspace's services imported from Railway, and every Railway account's costs. */
+export interface HomeRailway {
+    services: number;
+    up: number;
+    down: number;
+    pending: number;
+    paused: number;
+    /**
+     * Dollars this billing period, summed over every Railway workspace the imported services
+     * are in: `current` is the bill so far (only admin tokens can read it), `usage` the usage
+     * so far at Railway's list prices, `estimate` what Railway expects by the end of the
+     * period. Each is null when no Railway workspace has one. `period` is the first one a
+     * Railway workspace reported.
+     */
+    cost: {
+        current: number | null;
+        estimate: number | null;
+        usage: number | null;
+        currency: 'USD';
+        period: { start: string; end: string } | null;
+    };
+    accounts: { id: number; label: string; href: string; failing: boolean }[];
+    /** The services that cost the most, then use the most memory. */
+    top: { name: string; href: string; status: ExternalStatus; cost: number | null; cpu: number | null; memoryBytes: number | null }[];
+    /** When a sync last went all the way through, for the account that synced last. */
+    syncedAt: string | null;
 }
 
 type Sortable = number | string;
@@ -146,6 +182,7 @@ export const __invoke: Handler = async (req) => {
         busiest: () => busiest(machines),
         security: securityOf,
         backups: () => backups(machines),
+        railway: () => railwayFor(workspace),
         panelUpdate: (await Edition.installAdmin(user, workspace)) ? await PanelUpdates.notice() : null,
         supportAsk: await SupportAsk.for(workspace, user, machines.length),
         ...(await extensions().pagePropsFor('workspace/Home', req, workspace)),
@@ -349,6 +386,87 @@ function destinationLogo(destination: BackupDestination): string | null {
     const host = parseUrlHost(endpoint) || endpoint;
 
     return host === '' ? null : host.split('.').slice(-2).join('.');
+}
+
+/**
+ * The Railway card, or null when nothing was imported from Railway. Costs and the last sync
+ * come only from accounts that still have imported services: another account's last read
+ * stays in its settings but is no longer kept fresh.
+ */
+async function railwayFor(workspace: Workspace): Promise<HomeRailway | null> {
+    const services = await ExternalService.query().where('workspace_id', workspace.id).whereHas('railway').with('railway', 'monitor').orderBy('name').get();
+    if (services.length === 0) return null;
+    const rows = await Promise.all(
+        services.map(async (service) => {
+            const railway = service.getRelation('railway') as RailwayService;
+
+            return { service, integrationId: railway.integration_id, status: await ExternalServices.status(service), usage: ExternalServices.railwayUsage(railway) };
+        }),
+    );
+    const count = (status: ExternalStatus) => rows.filter((row) => row.status === status).length;
+
+    const imported = new Set(rows.map((row) => row.integrationId));
+    const accounts = await Integration.query().where('workspace_id', workspace.id).where('provider', 'railway').orderBy('id').get();
+    const totals: Record<'current' | 'usage' | 'estimate', number | null> = { current: null, usage: null, estimate: null };
+    let period: HomeRailway['cost']['period'] = null;
+    let syncedAt: string | null = null;
+    for (const account of accounts) {
+        if (!imported.has(account.id)) continue;
+        const settings = RailwaySync.settingsOf(account);
+        if (settings.syncedAt !== null && Number.isFinite(Date.parse(settings.syncedAt)) && (syncedAt === null || Date.parse(settings.syncedAt) > Date.parse(syncedAt))) {
+            syncedAt = settings.syncedAt;
+        }
+        for (const cost of Object.values(settings.costs)) {
+            // Kept as JSON: read each value as it was saved.
+            const read: Record<string, unknown> = { ...(cost ?? {}) };
+            for (const key of ['current', 'usage', 'estimate'] as const) {
+                const amount = dollars(read[key]);
+                if (amount !== null) totals[key] = RailwayPrices.round((totals[key] ?? 0) + amount);
+            }
+            period ??= periodOf(read.period);
+        }
+    }
+
+    return {
+        services: rows.length,
+        up: count('up'),
+        down: count('down'),
+        pending: count('pending'),
+        paused: count('paused'),
+        cost: { ...totals, currency: 'USD', period },
+        accounts: accounts.map((account) => ({
+            id: account.id,
+            label: account.label,
+            href: workspace.url(`/integrations/${account.id}`),
+            failing: account.status === Integration.FAILING,
+        })),
+        top: sortByTuple(
+            rows.filter((row) => row.usage.cost !== null || row.usage.memoryBytes !== null),
+            (row) => [-(row.usage.cost ?? -1), -(row.usage.memoryBytes ?? -1), row.service.name],
+        )
+            .slice(0, RAILWAY_TOP)
+            .map((row) => ({
+                name: row.service.name,
+                href: workspace.url(`/external-services/${row.service.id}`),
+                status: row.status,
+                cost: row.usage.cost,
+                cpu: row.usage.cpu,
+                memoryBytes: row.usage.memoryBytes,
+            })),
+        syncedAt,
+    };
+}
+
+function dollars(value: unknown): number | null {
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** A Railway workspace's billing period, or null when it didn't say. */
+function periodOf(value: unknown): HomeRailway['cost']['period'] {
+    if (value === null || typeof value !== 'object') return null;
+    const { start, end } = value as Record<string, unknown>;
+
+    return typeof start === 'string' && typeof end === 'string' ? { start, end } : null;
 }
 
 async function issuesFor(workspace: Workspace, machines: Machine[], health: WorkspaceHealth, security: Security): Promise<HomeIssue[]> {

@@ -10,7 +10,8 @@
  * one environment at a time with RailwayEnvironmentDetail instead of RailwayProjectDetail.
  *
  * The sync of imported services (RailwaySync) adds RailwayServiceMetrics, RailwayUsage,
- * RailwayEstimatedUsage and RailwayBilling.
+ * RailwayEstimatedUsage and RailwayBilling. Managing an imported service (RailwayActions)
+ * adds RailwayDeployments, the logs, the limits and the mutations at the end.
  */
 
 const SERVICE_INSTANCE = `
@@ -239,6 +240,97 @@ export const RailwayBilling = `query RailwayBilling($workspaceId: String!) {
             }
         }
     }
+}`;
+
+/**
+ * A service's newest deployments in one environment, newest first. `meta` is untyped JSON
+ * (commitHash, commitMessage, branch, ... when Railway has them).
+ */
+export const RailwayDeployments = `query RailwayDeployments($projectId: String!, $environmentId: String!, $serviceId: String!) {
+    deployments(first: 10, input: { projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId }) {
+        edges {
+            node {
+                id
+                serviceId
+                environmentId
+                status
+                createdAt
+                statusUpdatedAt
+                canRedeploy
+                canRollback
+                deploymentStopped
+                meta
+            }
+        }
+    }
+}`;
+
+/** A deployment's runtime log, the newest `limit` lines. */
+export const RailwayDeploymentLogs = `query RailwayDeploymentLogs($deploymentId: String!, $limit: Int!) {
+    deploymentLogs(deploymentId: $deploymentId, limit: $limit) {
+        timestamp
+        message
+        severity
+    }
+}`;
+
+/** A deployment's build log, the newest `limit` lines. */
+export const RailwayBuildLogs = `query RailwayBuildLogs($deploymentId: String!, $limit: Int!) {
+    buildLogs(deploymentId: $deploymentId, limit: $limit) {
+        timestamp
+        message
+        severity
+    }
+}`;
+
+/**
+ * A service's CPU and memory limits in an environment: what applies (the plan's with any
+ * override) and the override alone (null without one). Both are untyped JSON, like
+ * `{ containers: { cpu: 8, memoryBytes: 8589934592 } }`.
+ */
+export const RailwayLimits = `query RailwayLimits($serviceId: String!, $environmentId: String!) {
+    serviceInstanceLimits(serviceId: $serviceId, environmentId: $environmentId)
+    serviceInstanceLimitOverride(serviceId: $serviceId, environmentId: $environmentId)
+}`;
+
+/** Restarts a deployment's container without building again. */
+export const RailwayRestartDeployment = `mutation RailwayRestartDeployment($id: String!) {
+    deploymentRestart(id: $id)
+}`;
+
+/** Deploys the latest deployment's source again, without looking for new commits. */
+export const RailwayRedeployService = `mutation RailwayRedeployService($serviceId: String!, $environmentId: String!) {
+    serviceInstanceRedeploy(serviceId: $serviceId, environmentId: $environmentId)
+}`;
+
+/** Deploys the newest commit (or image) of the service's source. */
+export const RailwayDeployLatest = `mutation RailwayDeployLatest($serviceId: String!, $environmentId: String!) {
+    serviceInstanceDeploy(serviceId: $serviceId, environmentId: $environmentId, latestCommit: true)
+}`;
+
+/** Stops a deployment's container. Its status stays, and `deploymentStopped` turns true. */
+export const RailwayStopDeployment = `mutation RailwayStopDeployment($id: String!) {
+    deploymentStop(id: $id)
+}`;
+
+/** A new deployment from an older one's image and variables. Only when it `canRollback`. */
+export const RailwayRollbackDeployment = `mutation RailwayRollbackDeployment($id: String!) {
+    deploymentRollback(id: $id)
+}`;
+
+/** Cancels a deployment that's queued or building. */
+export const RailwayCancelDeployment = `mutation RailwayCancelDeployment($id: String!) {
+    deploymentCancel(id: $id)
+}`;
+
+/** Sets the CPU (vCPUs) and memory (GB) each replica may use; either can be left out. */
+export const RailwaySetLimits = `mutation RailwaySetLimits($input: ServiceInstanceLimitsUpdateInput!) {
+    serviceInstanceLimitsUpdate(input: $input)
+}`;
+
+/** Sets how many replicas the service runs in the environment. */
+export const RailwaySetReplicas = `mutation RailwaySetReplicas($serviceId: String!, $environmentId: String!, $numReplicas: Int!) {
+    serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: { numReplicas: $numReplicas })
 }`;
 
 /** The operation's name, like RailwayProjects, or null when the document has none. */

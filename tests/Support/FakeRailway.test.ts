@@ -2,11 +2,23 @@ import { describe, expect, test } from 'vitest';
 import { ConnectionException, Http } from '@/server/httpClient';
 import {
     RailwayBilling,
+    RailwayBuildLogs,
+    RailwayCancelDeployment,
+    RailwayDeployLatest,
+    RailwayDeploymentLogs,
+    RailwayDeployments,
     RailwayEnvironmentDetail,
     RailwayEstimatedUsage,
+    RailwayLimits,
     RailwayProjectDetail,
     RailwayProjects,
+    RailwayRedeployService,
+    RailwayRestartDeployment,
+    RailwayRollbackDeployment,
     RailwayServiceMetrics,
+    RailwaySetLimits,
+    RailwaySetReplicas,
+    RailwayStopDeployment,
     RailwayTokenContext,
     RailwayUsage,
 } from '@/server/support/Integrations/Railway/RailwayQueries';
@@ -197,6 +209,110 @@ describe('FakeRailway', () => {
 
         railway.admin(FakeRailway.TOKEN, ['ws-acme']).bill('ws-acme', 3.5);
         expect((await gql(RailwayBilling, { workspaceId: 'ws-acme' })).json('data.workspace.customer.currentUsage')).toBe(3.5);
+    });
+
+    test('lists a service’s deployments in an environment newest first, with their commit', async () => {
+        const railway = FakeRailway.install();
+        const newer = railway.deploy('svc-web', 'env-shop-prod', 'BUILDING');
+        const shop = { projectId: 'prj-shop', environmentId: 'env-shop-prod', serviceId: 'svc-web' };
+
+        const nodes = (await gql(RailwayDeployments, shop)).json('data.deployments.edges.*.node');
+        expect(nodes.map((node: { id: string }) => node.id)).toEqual([newer, 'dep-1']);
+        expect(nodes[1]).toEqual({
+            id: 'dep-1',
+            serviceId: 'svc-web',
+            environmentId: 'env-shop-prod',
+            status: 'SUCCESS',
+            createdAt: '2026-12-01T10:01:00.000Z',
+            statusUpdatedAt: '2026-12-01T10:01:00.000Z',
+            canRedeploy: true,
+            canRollback: true,
+            deploymentStopped: false,
+            meta: { commitHash: '1'.padStart(40, 'c'), commitMessage: 'Change 1\n\nWith a body.', branch: 'main' },
+        });
+        expect((await gql(RailwayDeployments, { ...shop, environmentId: 'env-shop-pr' })).json('data.deployments.edges.*.node.id')).toEqual(['dep-5']);
+        expect((await gql(RailwayDeployments, { ...shop, projectId: 'prj-blog' })).json('errors.0')).toMatchObject({ message: 'Not Authorized', path: ['deployments'] });
+        expect((await gql(RailwayDeployments, { projectId: 'prj-lab', environmentId: 'env-lab-prod', serviceId: 'svc-bot' })).json('errors.0.message')).toBe('Not Authorized');
+    });
+
+    test('answers a deployment’s build and runtime logs, the newest lines up to the limit', async () => {
+        const railway = FakeRailway.install();
+        railway.log('dep-1', 'build', ['step 1', 'step 2']).log('dep-1', 'deploy', ['one', { message: 'two', severity: 'error' }, 'three']);
+
+        expect((await gql(RailwayBuildLogs, { deploymentId: 'dep-1', limit: 300 })).json('data.buildLogs.*.message')).toEqual(['step 1', 'step 2']);
+        const deploy = (await gql(RailwayDeploymentLogs, { deploymentId: 'dep-1', limit: 2 })).json('data.deploymentLogs');
+        expect(deploy).toEqual([
+            { timestamp: '2026-12-01T12:00:01.000Z', message: 'two', severity: 'error' },
+            { timestamp: '2026-12-01T12:00:02.000Z', message: 'three', severity: 'info' },
+        ]);
+        expect((await gql(RailwayDeploymentLogs, { deploymentId: 'dep-nope', limit: 2 })).json('errors.0.message')).toBe('Deployment not found');
+        expect((await gql(RailwayDeploymentLogs, { deploymentId: 'dep-9', limit: 2 })).json('errors.0.message')).toBe('Not Authorized');
+    });
+
+    test('restarts, stops, redeploys, deploys the latest commit, rolls back and cancels', async () => {
+        const railway = FakeRailway.install();
+        const ids = { serviceId: 'svc-web', environmentId: 'env-shop-prod' };
+
+        expect((await gql(RailwayRestartDeployment, { id: 'dep-1' })).json('data')).toEqual({ deploymentRestart: true });
+        await gql(RailwayRestartDeployment, { id: 'dep-1' });
+        expect(railway.deployments.get('dep-1')!.restarts).toBe(2);
+
+        expect((await gql(RailwayRedeployService, ids)).json('data')).toEqual({ serviceInstanceRedeploy: true });
+        const redeployed = railway.deploymentsOf('svc-web', 'env-shop-prod')[0];
+        expect(redeployed).toMatchObject({ status: 'BUILDING', from: 'dep-1', meta: railway.deployments.get('dep-1')!.meta });
+        expect(railway.instances.get('env-shop-prod:svc-web')!.latestDeploymentId).toBe(redeployed.id);
+
+        expect((await gql(RailwayCancelDeployment, { id: redeployed.id })).json('data')).toEqual({ deploymentCancel: true });
+        expect(railway.deployments.get(redeployed.id)!.status).toBe('REMOVED');
+        expect(railway.instances.get('env-shop-prod:svc-web')!.latestDeploymentId).toBe('dep-1');
+        expect((await gql(RailwayCancelDeployment, { id: 'dep-1' })).json('errors.0.message')).toBe('Deployment is not in progress');
+
+        expect((await gql(RailwayDeployLatest, ids)).json('data')).toEqual({ serviceInstanceDeploy: true });
+        const latest = railway.deploymentsOf('svc-web', 'env-shop-prod')[0];
+        expect(latest).toMatchObject({ status: 'BUILDING', from: null });
+        expect(latest.meta.commitHash).not.toBe(railway.deployments.get('dep-1')!.meta.commitHash);
+
+        expect((await gql(RailwayRollbackDeployment, { id: 'dep-1' })).json('data')).toEqual({ deploymentRollback: true });
+        expect(railway.deploymentsOf('svc-web', 'env-shop-prod')[0]).toMatchObject({ status: 'BUILDING', from: 'dep-1' });
+        expect((await gql(RailwayRollbackDeployment, { id: 'dep-2' })).json('errors.0.message')).toBe('Deployment cannot be rolled back');
+
+        expect((await gql(RailwayStopDeployment, { id: 'dep-1' })).json('data')).toEqual({ deploymentStop: true });
+        expect(railway.deployments.get('dep-1')).toMatchObject({ status: 'SUCCESS', stopped: true });
+
+        expect((await gql(RailwayRedeployService, { serviceId: 'svc-cron', environmentId: 'env-shop-prod' })).json('errors.0.message')).toBe('No deployment found to redeploy');
+        expect((await gql(RailwayRestartDeployment, { id: 'dep-9' })).json('errors.0.message')).toBe('Not Authorized');
+        expect(railway.operations()).toContain('RailwayRollbackDeployment');
+    });
+
+    test('keeps limits and replicas per instance, and answers the plan’s limits until they’re set', async () => {
+        const railway = FakeRailway.install();
+        const ids = { serviceId: 'svc-web', environmentId: 'env-shop-prod' };
+
+        expect((await gql(RailwayLimits, ids)).json('data')).toEqual({
+            serviceInstanceLimits: { containers: { cpu: 8, memoryBytes: 8 * 1024 ** 3 } },
+            serviceInstanceLimitOverride: null,
+        });
+
+        expect((await gql(RailwaySetLimits, { input: { ...ids, vCPUs: 2 } })).json('data')).toEqual({ serviceInstanceLimitsUpdate: true });
+        await gql(RailwaySetLimits, { input: { ...ids, memoryGB: 0.5 } });
+        expect((await gql(RailwayLimits, ids)).json('data')).toEqual({
+            serviceInstanceLimits: { containers: { cpu: 2, memoryBytes: 0.5 * 1024 ** 3 } },
+            serviceInstanceLimitOverride: { containers: { cpu: 2, memoryBytes: 0.5 * 1024 ** 3 } },
+        });
+
+        expect((await gql(RailwaySetReplicas, { ...ids, numReplicas: 3 })).json('data')).toEqual({ serviceInstanceUpdate: true });
+        expect(railway.instances.get('env-shop-prod:svc-web')!.replicas).toBe(3);
+        expect((await gql(RailwaySetReplicas, { serviceId: 'svc-bot', environmentId: 'env-lab-prod', numReplicas: 3 })).json('errors.0.message')).toBe('Not Authorized');
+        expect((await gql(RailwayLimits, { serviceId: 'svc-nope', environmentId: 'env-shop-prod' })).json('errors.0.message')).toBe('Service instance not found');
+    });
+
+    test('a mutation fails on demand like a query', async () => {
+        const railway = FakeRailway.install();
+        railway.failNext('RailwayRestartDeployment', 500).failNext('RailwayStopDeployment', 200, { errors: [{ message: 'Not Authorized' }], data: null });
+
+        expect((await gql(RailwayRestartDeployment, { id: 'dep-1' })).status()).toBe(500);
+        expect((await gql(RailwayStopDeployment, { id: 'dep-1' })).json('errors.0.message')).toBe('Not Authorized');
+        expect(railway.deployments.get('dep-1')).toMatchObject({ restarts: 0, stopped: false });
     });
 
     test('requests sent together arrive together, so tests can see how many ran at once', async () => {
