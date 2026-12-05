@@ -107,6 +107,8 @@ export const ExternalServiceRefs = {
             provider: row.provider,
             logo: row.logo,
             url: row.url,
+            host: row.host,
+            port: row.port,
             notes: row.notes,
             source: row.source,
             status: row.status,

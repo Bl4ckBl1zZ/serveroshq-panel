@@ -7,6 +7,7 @@
  *   await ExternalServices.forMachine(machine)        // the ones this machine's services use
  *   await ExternalServices.linkable(machine)          // services on it that can be linked
  *   ExternalServices.rules(workspace, service)        // validation for the add and edit forms
+ *   ExternalServices.logins(data, service)            // the sign-in columns the form's kind keeps
  */
 import { Rule } from "@/server/laravel/validation";
 import { ExternalService } from "@/server/models/ExternalService";
@@ -49,6 +50,8 @@ export interface ExternalRow {
     logo: string | null;
     iconUrl: string | null;
     url: string | null;
+    host: string | null;
+    port: number | null;
     notes: string | null;
     source: string;
     status: ExternalStatus;
@@ -56,11 +59,35 @@ export interface ExternalRow {
     links: LinkRow[];
 }
 
+/**
+ * What the edit dialog shows of how to sign in, for people who can change it. Secrets only
+ * say whether one is saved.
+ */
+export interface ExternalLogin {
+    username: string | null;
+    accessKey: string | null;
+    password: boolean;
+    secretKey: boolean;
+}
+
 /** A host, host:port, or an address with a scheme. Only shown, never fetched by the panel. */
 const ADDRESS =
     /^(?:[a-z][a-z0-9+.-]*:\/\/[^\s<>"']+|[A-Za-z0-9.-]+(?::\d{1,5})?)$/;
 
+/** A host name, an IPv4 address or an IPv6 address (two colons or more): no scheme, no port. */
+const HOST =
+    /^(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?\.?|[0-9A-Fa-f]*:[0-9A-Fa-f]*:[0-9A-Fa-f:.]*)$/;
+
 const LOGO = /^[a-z0-9][a-z0-9.+-]*$/;
+
+/** A form value, trimmed, with a blank as null. */
+function text(data: Record<string, unknown>, key: string): string | null {
+    const value = data[key];
+    if (value === null || value === undefined) return null;
+    const trimmed = String(value).trim();
+
+    return trimmed === "" ? null : trimmed;
+}
 
 export const ExternalServices = {
     KINDS: ExternalService.KINDS,
@@ -94,32 +121,161 @@ export const ExternalServices = {
         };
     },
 
+    /**
+     * Validation for how to sign in, which only the add and edit forms send. A field the kind
+     * doesn't show is left out, so a value left behind in it can't fail the form.
+     */
+    loginRules(): Record<string, unknown[]> {
+        const server = `exclude_unless:kind,${ExternalService.SERVER_KINDS.join(",")}`;
+        const keys = `exclude_unless:kind,${ExternalService.KEY_KINDS.join(",")}`;
+
+        return {
+            host: [
+                server,
+                "nullable",
+                "string",
+                "max:253",
+                `regex:${HOST.toString()}`,
+            ],
+            port: [server, "nullable", "integer", "numeric", "between:1,65535"],
+            username: [server, "nullable", "string", "max:255"],
+            password: [server, "nullable", "string", "max:1000"],
+            clear_password: [server, "nullable", "boolean"],
+            access_key: [keys, "nullable", "string", "max:255"],
+            secret_key: [keys, "nullable", "string", "max:1000"],
+            clear_secret_key: [keys, "nullable", "boolean"],
+        };
+    },
+
     messages(): Record<string, string> {
         return {
             "name.unique": "Another external service is already called that.",
             "url.regex":
                 "Use an address like https://example.com or a host like db.example.com:5432.",
+            "host.regex":
+                "Use an IP address or a host name, like 10.0.0.5 or db.example.com, and put the port in its own field.",
+            "port.integer": "Use a port from 1 to 65535.",
+            "port.numeric": "Use a port from 1 to 65535.",
+            "port.between": "Use a port from 1 to 65535.",
             "logo.regex": "Pick a logo from the list.",
+        };
+    },
+
+    /**
+     * The sign-in columns to save for the form's kind (ExternalService.loginKind()); the
+     * columns the kind doesn't use are cleared. The form sends every field it shows, so a
+     * missing one is cleared too, except the password and secret key: left blank (or only
+     * spaces), the saved one is kept unless clear_password or clear_secret_key asks to
+     * remove it.
+     */
+    logins(
+        data: Record<string, unknown>,
+        service: ExternalService | null = null,
+    ): Record<string, string | number | null> {
+        const secret = (key: string): string | null => {
+            const value = data[key];
+
+            return value === null ||
+                value === undefined ||
+                String(value).trim() === ""
+                ? null
+                : String(value);
+        };
+        const asked = (key: string): boolean =>
+            [true, 1, "1"].includes(data[key] as never);
+        const kind = ExternalService.loginKind(String(data.kind ?? ""));
+        const port = text(data, "port");
+        const out: Record<string, string | number | null> = {
+            host: null,
+            port: null,
+            username: null,
+            password: null,
+            access_key: null,
+            secret_key: null,
+        };
+
+        if (kind === "server") {
+            out.host = text(data, "host");
+            out.port = port === null ? null : Number(port);
+            out.username = text(data, "username");
+            out.password = secret("password");
+            if (
+                out.password === null &&
+                service !== null &&
+                !asked("clear_password")
+            )
+                delete out.password;
+        }
+        if (kind === "keys") {
+            out.access_key = text(data, "access_key");
+            out.secret_key = secret("secret_key");
+            if (
+                out.secret_key === null &&
+                service !== null &&
+                !asked("clear_secret_key")
+            )
+                delete out.secret_key;
+        }
+
+        return out;
+    },
+
+    /** Whether anything about signing in to it is saved. */
+    hasLogin(service: ExternalService): boolean {
+        const raw = service.getAttributes();
+
+        return [
+            "host",
+            "port",
+            "username",
+            "password",
+            "access_key",
+            "secret_key",
+        ].some((column) => (raw[column] ?? null) !== null);
+    },
+
+    /**
+     * The saved sign-in, for a change that doesn't send one (MCP): kept where the kind still
+     * asks for it.
+     */
+    keptLogins(
+        kind: string,
+        service: ExternalService,
+    ): Record<string, string | number | null> {
+        return ExternalServices.logins(
+            {
+                kind,
+                host: service.host,
+                port: service.port,
+                username: service.username,
+                access_key: service.access_key,
+            },
+            service,
+        );
+    },
+
+    /** What the edit dialog shows of how to sign in (ExternalLogin). */
+    login(service: ExternalService): ExternalLogin {
+        // The stored values, so a secret is never decrypted only to say it is there.
+        const raw = service.getAttributes();
+
+        return {
+            username: service.username ?? null,
+            accessKey: service.access_key ?? null,
+            password: (raw.password ?? null) !== null,
+            secretKey: (raw.secret_key ?? null) !== null,
         };
     },
 
     /** The form's values, trimmed, with blanks as null. */
     attributes(data: Record<string, unknown>): Record<string, string | null> {
-        const text = (key: string): string | null => {
-            const value = data[key];
-            if (value === null || value === undefined) return null;
-            const trimmed = String(value).trim();
-
-            return trimmed === "" ? null : trimmed;
-        };
-
         return {
             name: String(data.name ?? "").trim(),
             kind: String(data.kind ?? ""),
-            provider: text("provider"),
-            logo: text("logo"),
-            url: text("url"),
-            notes: text("notes"),
+            provider: text(data, "provider"),
+            logo: text(data, "logo"),
+            url: text(data, "url"),
+            notes: text(data, "notes"),
         };
     },
 
@@ -172,6 +328,8 @@ export const ExternalServices = {
             logo: service.logo,
             iconUrl: service.iconUrl(),
             url: service.url,
+            host: service.host ?? null,
+            port: service.port ?? null,
             notes: service.notes,
             source: service.source(),
             status: await ExternalServices.status(service),

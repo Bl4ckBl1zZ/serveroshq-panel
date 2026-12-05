@@ -22,7 +22,7 @@ export class UpdateExternalService extends Tool {
     }
 
     description(): string {
-        return "Changes an external service’s name, kind, provider, logo, address or notes. Give only what changes; an empty string clears an optional field.";
+        return "Changes an external service’s name, kind, provider, logo, address or notes. Give only what changes; an empty string clears an optional field. Its sign-in details (host, port, username, password or keys, set in the panel) stay while the kind still uses them: a database, cache, queue or CDN keeps a host, port, username and password, storage keeps keys. A kind that doesn’t use them removes them, and signInRemoved says so.";
     }
 
     override inputSchema(): JsonSchema {
@@ -59,6 +59,7 @@ export class UpdateExternalService extends Tool {
                       : given;
         }
         const before = service.name;
+        const hadLogin = ExternalServices.hasLogin(service);
         const data = ExternalServices.attributes(
             await this.validate(
                 merged,
@@ -66,7 +67,12 @@ export class UpdateExternalService extends Tool {
                 ExternalServices.messages(),
             ),
         );
-        await service.fill(data).save();
+        await service
+            .fill({
+                ...data,
+                ...ExternalServices.keptLogins(String(data.kind), service),
+            })
+            .save();
         const changed = service.wasChanged();
         if (changed)
             await context.record(
@@ -82,6 +88,7 @@ export class UpdateExternalService extends Tool {
                 await ExternalServices.detail(service),
             ),
             changed,
+            signInRemoved: hadLogin && !ExternalServices.hasLogin(service),
         };
     }
 }

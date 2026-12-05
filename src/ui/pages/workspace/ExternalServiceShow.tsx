@@ -15,9 +15,11 @@ import ExternalServiceDialog from "@/ui/components/externalServices/ExternalServ
 import {
     externalStatus,
     externalSubtitle,
+    hostAddress,
     webAddress,
 } from "@/ui/components/externalServices/externalServices";
 import type {
+    ExternalLogin,
     ExternalServiceRow,
     LinkableService,
 } from "@/ui/components/externalServices/externalServices";
@@ -51,6 +53,8 @@ type LinkMachine = { id: number; name: string; services: LinkableService[] };
 type Props = {
     workspace: Workspace;
     service: ExternalServiceRow;
+    /** How to sign in to it, for the edit dialog; null for people who can't change it. */
+    login: ExternalLogin | null;
     kinds: string[];
     /** Deferred: each machine and the services on it, for the Link dialog. */
     machines?: LinkMachine[];
@@ -292,6 +296,7 @@ function LinkServiceDialog({
 export default function ExternalServiceShow({
     workspace,
     service,
+    login,
     machines,
 }: Props) {
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
@@ -305,6 +310,7 @@ export default function ExternalServiceShow({
     const [unlinking, setUnlinking] = useState<number | null>(null);
 
     const status = externalStatus(service.status);
+    const host = hostAddress(service);
     const address = webAddress(service.url);
     const iconUrl = onWorkspace(
         iconRoutes.update({
@@ -426,6 +432,14 @@ export default function ExternalServiceShow({
                             <span>{externalSubtitle(service)}</span>
                             <span aria-hidden="true">·</span>
                             <span>{trans("Not on your machines")}</span>
+                            {host ? (
+                                <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="font-ui-mono text-[12px]/4">
+                                        {host}
+                                    </span>
+                                </>
+                            ) : null}
                             {service.url ? (
                                 <>
                                     <span aria-hidden="true">·</span>
@@ -579,6 +593,7 @@ export default function ExternalServiceShow({
                 onOpenChange={setEditing}
                 workspaceSlug={workspace.slug}
                 service={service}
+                login={login}
             />
             <LinkServiceDialog
                 open={linking}

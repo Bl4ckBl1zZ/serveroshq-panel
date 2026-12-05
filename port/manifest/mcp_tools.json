@@ -3795,7 +3795,7 @@
         "group": "App\\Mcp\\Tools\\ExternalServiceTools",
         "file": "src/server/mcp/tools/ExternalService/UpdateExternalService.ts",
         "title": "Change an external service",
-        "description": "Changes an external service’s name, kind, provider, logo, address or notes. Give only what changes; an empty string clears an optional field.",
+        "description": "Changes an external service’s name, kind, provider, logo, address or notes. Give only what changes; an empty string clears an optional field. Its sign-in details (host, port, username, password or keys, set in the panel) stay while the kind still uses them: a database, cache, queue or CDN keeps a host, port, username and password, storage keeps keys. A kind that doesn’t use them removes them, and signInRemoved says so.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
