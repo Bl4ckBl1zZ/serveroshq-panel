@@ -80,18 +80,32 @@ const globalKey = Symbol.for('serveros.auth.testState');
 const g = globalThis as unknown as Record<symbol, TestGuardState>;
 export const testGuardState: TestGuardState = (g[globalKey] ??= { active: false, user: null, last: null });
 
+/** Under Vitest. Outside it the guard never reads or writes `testGuardState`. */
+function runningTests(): boolean {
+    return process.env.VITEST !== undefined || process.env.NODE_ENV === 'test';
+}
+
 function fire(event: AuthEvent): Promise<void> {
     return dispatchAuthEvent(event);
 }
 
-/** Illuminate\Support\Timebox: failing paths take at least `microseconds`. */
+/** Illuminate\Support\Timebox: failing paths take at least `microseconds`, thrown or not. */
 async function timebox<T>(microseconds: number, fn: (box: { returnEarly(): void }) => Promise<T>): Promise<T> {
     const start = performance.now();
     let early = false;
-    const result = await fn({ returnEarly: () => void (early = true) });
+    let result: T | undefined;
+    let error: unknown = null;
+    let threw = false;
+    try {
+        result = await fn({ returnEarly: () => void (early = true) });
+    } catch (e) {
+        threw = true;
+        error = e;
+    }
     const remaining = microseconds / 1000 - (performance.now() - start);
     if (!early && remaining > 0) await new Promise((r) => setTimeout(r, remaining));
-    return result;
+    if (threw) throw error;
+    return result as T;
 }
 
 export class SessionGuard {
@@ -107,7 +121,7 @@ export class SessionGuard {
         protected readonly request: Request | null,
         protected readonly provider: EloquentUserProvider = userProvider(),
     ) {
-        if (testGuardState.active) {
+        if (testGuardState.active && runningTests()) {
             this.currentUser = testGuardState.user;
             this.resolved = testGuardState.user !== null;
         }
@@ -228,8 +242,18 @@ export class SessionGuard {
 
     /** Keep the test singleton state and `lastUser` in step with this guard. */
     protected remember(): void {
+        if (!runningTests()) return;
         testGuardState.last = this.loggedOut ? null : this.currentUser;
         if (testGuardState.active) testGuardState.user = this.loggedOut ? null : this.currentUser;
+    }
+
+    /** A logout ends `Auth.actingAs` for later requests (tests only). */
+    protected forgetTestUser(): void {
+        if (runningTests()) {
+            testGuardState.active = false;
+            testGuardState.user = null;
+        }
+        this.remember();
     }
 
     // ------------------------------------------------------------ credentials
@@ -363,9 +387,7 @@ export class SessionGuard {
         await fire(new Logout(this.name, user));
         this.currentUser = null;
         this.loggedOut = true;
-        testGuardState.active = false;
-        testGuardState.user = null;
-        this.remember();
+        this.forgetTestUser();
     }
 
     /** Logout without rotating the remember token (other devices stay signed in). */
@@ -375,9 +397,7 @@ export class SessionGuard {
         await fire(new CurrentDeviceLogout(this.name, user));
         this.currentUser = null;
         this.loggedOut = true;
-        testGuardState.active = false;
-        testGuardState.user = null;
-        this.remember();
+        this.forgetTestUser();
     }
 
     /** Re-hash the password (so other sessions' password_hash no longer match) and refresh our cookie. */

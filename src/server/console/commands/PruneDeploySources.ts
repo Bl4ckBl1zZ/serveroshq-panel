@@ -17,28 +17,36 @@ export async function handle(cmd: CommandContext): Promise<number> {
 
     const live = await liveTokens();
 
-    await DeploySource.query()
-        .where('expires_at', '<=', now())
-        .each(async (source: DeploySource) => {
+    // By id, not offset pages: each source drops out of the query once it's handled.
+    const expired = now();
+    for (let after = 0; ; ) {
+        const sources = await DeploySource.query().where('expires_at', '<=', expired).where('id', '>', after).orderBy('id').limit(1000).get();
+        for (const source of sources) {
             if (live.has(source.token) && source.status === 'ready') {
                 await source.forceFill({ expires_at: now().addHours(DeploySource.KEEP_HOURS) }).save();
 
-                return;
+                continue;
             }
 
             fs.rmSync(source.directory(), { recursive: true, force: true });
             await source.delete();
             pruned++;
-        });
+        }
+        if (sources.length < 1000) break;
+        after = sources[sources.length - 1].id;
+    }
 
-    await DeploySource.query()
-        .where('status', 'uploading')
-        .where('updated_at', '<=', now().subMinutes(DeploySource.STALLED_MINUTES))
-        .each(async (source: DeploySource) => {
+    const stalled = now().subMinutes(DeploySource.STALLED_MINUTES);
+    for (let after = 0; ; ) {
+        const sources = await DeploySource.query().where('status', 'uploading').where('updated_at', '<=', stalled).where('id', '>', after).orderBy('id').limit(1000).get();
+        for (const source of sources) {
             fs.rmSync(source.directory(), { recursive: true, force: true });
             await source.forceFill({ status: 'failed' }).save();
             pruned++;
-        });
+        }
+        if (sources.length < 1000) break;
+        after = sources[sources.length - 1].id;
+    }
 
     cmd.info(`Pruned ${pruned} upload(s).`);
 

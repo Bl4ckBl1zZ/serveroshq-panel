@@ -9,8 +9,9 @@ import { fork, spawn } from 'node:child_process';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const nextBin = path.join(root, 'node_modules', '.bin', 'next');
-const tsxBin = path.join(root, 'node_modules', '.bin', 'tsx');
+// The JS entries, run with this node: node_modules/.bin has .cmd shims on Windows, which spawn can't start.
+const nextBin = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
+const tsxBin = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 const args = process.argv.slice(2);
 const withWorker = process.env.DEV_WORKER !== '0';
 
@@ -19,7 +20,7 @@ let worker = null;
 let stopping = false;
 
 function startWorker() {
-    const child = spawn(tsxBin, ['worker/index.ts'], { cwd: root, stdio: 'inherit' });
+    const child = spawn(process.execPath, [tsxBin, 'worker/index.ts'], { cwd: root, stdio: 'inherit' });
     child.restarting = false;
     // A worker that stops on its own (queue:restart, a timed out job) starts again, as a supervisor would.
     child.on('exit', () => {
@@ -38,7 +39,7 @@ function restartWorker() {
 }
 
 function startNext() {
-    const child = spawn(nextBin, ['dev', ...args], { cwd: root, stdio: 'inherit' });
+    const child = spawn(process.execPath, [nextBin, 'dev', ...args], { cwd: root, stdio: 'inherit' });
     child.restarting = false;
     // next dev stopping on its own (a crash, or killed) ends the whole thing, worker and builder too.
     child.on('exit', (code) => {

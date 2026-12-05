@@ -1,5 +1,5 @@
 /** resources/js/components/machines/server/ResizeDialog.vue */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashCheckbox from '@/ui/components/dash/DashCheckbox';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
@@ -72,10 +72,14 @@ export default function ResizeDialog({ machine, cloud, open = false, onOpenChang
             (Math.abs(size.memoryGb - options.server.memoryGb) > 0.01 && !options.limits.liveMemory));
     const canGrowDisk = cloud.rules.disk === 'optional' && !!chosen && !!options && chosen.diskGb > options.server.diskGb;
 
+    const asked = useRef(0);
+
     async function load(): Promise<void> {
+        const ticket = ++asked.current;
         setLoading(true);
         setLoadError('');
         const result = await sendJson<Options>('GET', onWorkspace(serverRoutes.types(args)).url);
+        if (ticket !== asked.current) return;
         setLoading(false);
         if (!result.ok) {
             setLoadError(result.message || trans('The sizes couldn’t be loaded. Try again.'));
@@ -96,7 +100,12 @@ export default function ResizeDialog({ machine, cloud, open = false, onOpenChang
     }
 
     useWatch(open, (shown) => {
-        if (!shown) return;
+        if (!shown) {
+            asked.current++;
+            setLoading(false);
+
+            return;
+        }
         setError('');
         setErrors({});
         setGrowDisk(false);

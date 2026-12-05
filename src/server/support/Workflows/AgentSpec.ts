@@ -91,6 +91,20 @@ export class AgentSpec {
     static readonly MAX_SHOTS = 3;
     static readonly MAX_CHANGE_CHARS = 400_000;
     static readonly MAX_CHANGED_FILES = 300;
+    /** The workspace's AI key and GitHub token: sent with the job, never stored in daemon_jobs. */
+    static readonly SECRET_ENV = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY', 'OLLAMA_API_KEY', 'SERVEROS_GH_TOKEN'];
+
+    /** A job from job() without its secrets, and the secrets to pass to the queue as secretEnv. */
+    static withoutSecrets<T extends { env: Record<string, string> }>(job: T): [T, Record<string, string>] {
+        const env: Record<string, string> = {};
+        const secretEnv: Record<string, string> = {};
+        for (const [name, value] of Object.entries(job.env)) {
+            if (AgentSpec.SECRET_ENV.includes(name)) secretEnv[name] = value;
+            else env[name] = value;
+        }
+
+        return [{ ...job, env }, secretEnv];
+    }
 
     static minutes(value: unknown): number {
         const minutes = toInt(elvis(value, AgentSpec.DEFAULT_MINUTES));

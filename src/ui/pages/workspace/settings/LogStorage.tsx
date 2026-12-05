@@ -151,7 +151,7 @@ export default function LogStorage({ workspace, canManage, planAllows, egressIp,
         if (paused) {
             return selfHosted
                 ? trans('Paused while the workspace has no license for it. New lines go to this panel’s database.')
-                : trans('Paused while the workspace isn’t on Scale. New lines go to ServerOS’s storage.');
+                : trans('Paused while the workspace’s plan doesn’t include it. New lines go to ServerOS’s storage.');
         }
         if (store.status === 'unreachable') {
             return trans('ServerOS can’t reach it right now.');
@@ -188,9 +188,9 @@ export default function LogStorage({ workspace, canManage, planAllows, egressIp,
                                     : trans('Keeping logs in a Postgres database you own needs a ServerOS license.')
                                 : paused
                                   ? trans(
-                                        'Your plan doesn’t include your own log storage any more, so new lines go to ServerOS’s storage, with its daily limit. Lines already in your database stay there. Move to Scale and new lines go to your database again.',
+                                        'Your plan doesn’t include your own log storage any more, so new lines go to ServerOS’s storage, with its daily limit. Lines already in your database stay there. Choose a plan that includes it and new lines go to your database again.',
                                     )
-                                  : trans('Keeping logs in a Postgres database you own comes with Scale.')}
+                                  : trans('Keeping logs in a Postgres database you own isn’t included in this workspace’s plan.')}
                         </p>
                         {selfHosted ? (
                             <Link href={licenseSettingsPath()} className={appButtonClasses('primary', 'sm')}>

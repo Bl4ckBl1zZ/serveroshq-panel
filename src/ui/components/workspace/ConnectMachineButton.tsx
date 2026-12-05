@@ -163,6 +163,7 @@ export default function ConnectMachineButton({
         tagNames: [] as string[],
     });
     const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+    const commandSeq = useRef(0);
     const clock = useRef<ReturnType<typeof setInterval> | null>(null);
     const tagsChanged = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -261,6 +262,7 @@ export default function ConnectMachineButton({
     }
 
     async function makeCommand(): Promise<void> {
+        const seq = ++commandSeq.current;
         setLoading(true);
         setError('');
         setState('waiting');
@@ -285,15 +287,19 @@ export default function ConnectMachineButton({
             });
             await failIfBad(response);
             const result = await response.json();
+            // A newer request, a close or an unmount superseded this one.
+            if (seq !== commandSeq.current || !live.current.open) return;
             setCommand(result.command);
             live.current.enrolmentId = result.enrolmentId;
             setExpiresAt(result.expiresAt ? Date.parse(result.expiresAt) : null);
             live.current.madeHere = true;
+            stopPolling();
             timer.current = setInterval(poll, 4000);
         } catch (cause) {
+            if (seq !== commandSeq.current) return;
             setError(errorMessage(cause, trans('Could not create an install command.')));
         } finally {
-            setLoading(false);
+            if (seq === commandSeq.current) setLoading(false);
         }
     }
 
@@ -310,6 +316,8 @@ export default function ConnectMachineButton({
 
             return;
         }
+        commandSeq.current++;
+        setLoading(false);
         stopPolling();
         if (clock.current) clearInterval(clock.current);
         clock.current = null;
@@ -424,6 +432,8 @@ export default function ConnectMachineButton({
 
     useEffect(
         () => () => {
+            commandSeq.current++;
+            live.current.open = false;
             if (timer.current) clearInterval(timer.current);
             if (tagsChanged.current) clearTimeout(tagsChanged.current);
             if (clock.current) clearInterval(clock.current);

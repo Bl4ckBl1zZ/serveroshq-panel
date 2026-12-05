@@ -40,7 +40,7 @@ export const branches: Handler = async (req) => {
     await Gate.forUser(req.user<User>()).authorize('manageMachines', workspace);
     const owner = String(req.routeParameter('owner'));
     const repo = String(req.routeParameter('repo'));
-    abortIf(repo === '.' || repo === '..', 404);
+    abortIf(owner === '.' || owner === '..' || repo === '.' || repo === '..', 404);
 
     return json({ branches: (await GitHubApp.make().branchesFor(workspace, owner, repo)) ?? [] });
 };

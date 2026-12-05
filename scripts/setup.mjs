@@ -14,13 +14,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit' });
-const artisan = (...args) => run(path.join(root, 'node_modules', '.bin', 'tsx'), ['src/server/console/cli.ts', ...args]);
+const windows = process.platform === 'win32';
+const npm = windows ? 'npm.cmd' : 'npm';
+// Node won't run a .cmd without a shell on Windows (CVE-2024-27980); the npm arguments are fixed.
+const run = (cmd, args, shell = false) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', shell });
+// tsx's JS entry under this node: node_modules/.bin/tsx is a .cmd shim on Windows.
+const artisan = (...args) => run(process.execPath, [path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'src/server/console/cli.ts', ...args]);
 const say = (text) => console.log(`\n> ${text}`);
 
 say('npm install');
-run(npm, ['install', '--no-audit', '--no-fund']);
+run(npm, ['install', '--no-audit', '--no-fund'], windows);
 
 const envFile = path.join(root, '.env');
 if (!fs.existsSync(envFile)) {
@@ -53,6 +56,6 @@ say('migrations');
 artisan('migrate', '--force', '--no-interaction');
 
 say('npm run build');
-run(npm, ['run', 'build']);
+run(npm, ['run', 'build'], windows);
 
 console.log('\nReady: npm run dev');

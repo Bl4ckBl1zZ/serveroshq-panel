@@ -149,7 +149,7 @@ const RULES: Rule[] = [
         if (week < 1 || week > 53) return false;
         const yr = Number(m[1]);
         const dow = m[3] !== undefined ? Number(m[3]) : 1;
-        const jan4 = new Date(Date.UTC(yr, 0, 4));
+        const jan4 = new Date(utcMs(yr, 0, 4));
         const mondayWeek1 = 4 - ((jan4.getUTCDay() + 6) % 7);
         if (!setDate(p, yr, 1, 1)) return false;
         p.rel.d += mondayWeek1 - 1 + (week - 1) * 7 + (dow === 0 ? 6 : dow - 1);
@@ -265,8 +265,16 @@ function parse(input: string): Parsed | null {
     return p;
 }
 
+/** Date.UTC without its mapping of years 0 to 99 onto 1900 to 1999. */
+function utcMs(y: number, monthIndex: number, d = 1, h = 0, i = 0, s = 0): number {
+    const dt = new Date(0);
+    dt.setUTCFullYear(y, monthIndex, d);
+    dt.setUTCHours(h, i, s, 0);
+    return dt.getTime();
+}
+
 function daysInMonth(y: number, m: number): number {
-    return new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return new Date(utcMs(y, m, 0)).getUTCDate();
 }
 
 function resolve(p: Parsed, baseMs: number): number {
@@ -302,28 +310,24 @@ function resolve(p: Parsed, baseMs: number): number {
     }
     y += p.rel.y;
     mo += p.rel.m;
+    // "first/last day of" keeps the time (timelib); only "first monday of" resets it.
     if (p.firstLast) {
-        const norm = new Date(Date.UTC(y, mo - 1, 1));
+        const norm = new Date(utcMs(y, mo - 1, 1));
         y = norm.getUTCFullYear();
         mo = norm.getUTCMonth() + 1;
         d = p.firstLast === 'first' ? 1 : daysInMonth(y, mo);
-        if (p.h === null) {
-            h = 0;
-            i = 0;
-            s = 0;
-        }
     }
     if (p.nthWeekdayOf) {
-        const norm = new Date(Date.UTC(y, mo - 1, 1));
+        const norm = new Date(utcMs(y, mo - 1, 1));
         y = norm.getUTCFullYear();
         mo = norm.getUTCMonth() + 1;
         const [n, wd] = p.nthWeekdayOf;
         if (n > 0) {
-            const firstDow = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();
+            const firstDow = new Date(utcMs(y, mo - 1, 1)).getUTCDay();
             d = 1 + ((wd - firstDow + 7) % 7) + (n - 1) * 7;
         } else {
             const last = daysInMonth(y, mo);
-            const lastDow = new Date(Date.UTC(y, mo - 1, last)).getUTCDay();
+            const lastDow = new Date(utcMs(y, mo - 1, last)).getUTCDay();
             d = last - ((lastDow - wd + 7) % 7);
         }
         if (p.h === null) {
@@ -332,7 +336,7 @@ function resolve(p: Parsed, baseMs: number): number {
             s = 0;
         }
     }
-    let ms = Date.UTC(y, mo - 1, d + p.rel.d, h + p.rel.h, i + p.rel.i, s + p.rel.s);
+    let ms = utcMs(y, mo - 1, d + p.rel.d, h + p.rel.h, i + p.rel.i, s + p.rel.s);
     if (p.weekday) {
         const cur = new Date(ms).getUTCDay();
         let diff = (p.weekday.day - cur + 7) % 7;
@@ -358,21 +362,23 @@ function resolve(p: Parsed, baseMs: number): number {
 
 const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
 
-/** The UTC offset (seconds) of a timezone identifier for a wall-clock time given as if it were UTC. */
-function tzOffset(id: string, wallAsUtcMs: number): number {
+/** The UTC offset (seconds) of a timezone identifier at an instant. */
+function offsetAt(id: string, ms: number): number {
     let fmt = offsetFormatters.get(id);
     if (!fmt) {
         fmt = new Intl.DateTimeFormat('en-US', { timeZone: id, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
         offsetFormatters.set(id, fmt);
     }
-    const at = (ms: number) => {
-        const parts = Object.fromEntries(fmt!.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-        const local = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
-        return Math.round((local - Math.floor(ms / 1000) * 1000) / 1000);
-    };
+    const parts = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    const local = utcMs(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+    return Math.round((local - Math.floor(ms / 1000) * 1000) / 1000);
+}
+
+/** The UTC offset (seconds) of a timezone identifier for a wall-clock time given as if it were UTC. */
+function tzOffset(id: string, wallAsUtcMs: number): number {
     // Two passes: guess the instant with the offset at the wall time, then re-read the offset there.
-    const first = at(wallAsUtcMs);
-    return at(wallAsUtcMs - first * 1000);
+    const first = offsetAt(id, wallAsUtcMs);
+    return offsetAt(id, wallAsUtcMs - first * 1000);
 }
 
 /** strtotime(): seconds, or null for false. */
@@ -433,11 +439,41 @@ const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 export class UnsupportedFormatError extends Error {}
 
+/** The timezone a parsed date carries: a UTC offset, an abbreviation (with its offset) or an identifier. */
+export type DateZone = { kind: 'offset'; offset: number } | { kind: 'abbr'; abbr: string; offset: number } | { kind: 'id'; id: string };
+
+/** A createFromFormat result: the instant, the zone it was written in and its microseconds. */
+export interface ParsedDate {
+    seconds: number;
+    zone: DateZone;
+    micros: number;
+}
+
+const UTC_ZONE: DateZone = { kind: 'id', id: 'UTC' };
+
 /**
  * DateTime::createFromFormat($format, $value) in UTC: seconds since the epoch, or
  * null when PHP returns false. Supports d j D l S z m n M F Y y a A g G h H i s u v U e T O P p Z ! | \ and literals.
  */
 export function createFromFormat(format: string, value: string, baseMs: number = nowMs()): number | null {
+    return createFromFormatParsed(format, value, baseMs)?.seconds ?? null;
+}
+
+/** A timezone at the start of `rest` for the `e`/`T` format characters. */
+function readZone(rest: string): [DateZone, number] | null {
+    const offset = /^([+-])(\d{1,2})(?::?(\d{2}))?/.exec(rest);
+    if (offset) return [{ kind: 'offset', offset: (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 3600 + Number(offset[3] ?? 0) * 60) }, offset[0].length];
+    const id = TZ_ID.exec(rest);
+    if (id && IDENTIFIERS.has(id[0])) return [{ kind: 'id', id: id[0] }, id[0].length];
+    const abbr = /^[A-Za-z]{1,6}(?![A-Za-z])/.exec(rest);
+    if (abbr && ABBREVIATIONS[abbr[0].toLowerCase()] !== undefined) {
+        return [{ kind: 'abbr', abbr: abbr[0].toUpperCase(), offset: ABBREVIATIONS[abbr[0].toLowerCase()] }, abbr[0].length];
+    }
+    return null;
+}
+
+/** createFromFormat, keeping the zone and the fraction the value was written with. */
+export function createFromFormatParsed(format: string, value: string, baseMs: number = nowMs()): ParsedDate | null {
     const base = new Date(baseMs);
     let y: number | null = null;
     let mo: number | null = null;
@@ -446,7 +482,8 @@ export function createFromFormat(format: string, value: string, baseMs: number =
     let i: number | null = null;
     let s: number | null = null;
     let pm: boolean | null = null;
-    let tz = 0;
+    let zone: DateZone = UTC_ZONE;
+    let micros = 0;
     let unix: number | null = null;
     let reset = false;
     let pos = 0;
@@ -537,8 +574,10 @@ export function createFromFormat(format: string, value: string, baseMs: number =
             }
             case 'u':
             case 'v': {
-                const v = num(1, c === 'u' ? 9 : 3);
-                if (v === null) return null;
+                const m = new RegExp(`^\\d{1,${c === 'u' ? 9 : 3}}`).exec(value.slice(pos));
+                if (!m) return null;
+                pos += m[0].length;
+                micros = c === 'u' ? Number(m[0].padEnd(6, '0').slice(0, 6)) : Number(m[0]) * 1000;
                 break;
             }
             case 'U': {
@@ -550,9 +589,10 @@ export function createFromFormat(format: string, value: string, baseMs: number =
             }
             case 'e':
             case 'T': {
-                const m = /^(utc|gmt|z|[A-Za-z]+\/[A-Za-z_]+)/i.exec(value.slice(pos));
-                if (!m) return null;
-                pos += m[0].length;
+                const read = readZone(value.slice(pos));
+                if (!read) return null;
+                zone = read[0];
+                pos += read[1];
                 break;
             }
             case 'O':
@@ -561,9 +601,10 @@ export function createFromFormat(format: string, value: string, baseMs: number =
                 const m = /^(z|[+-]\d{2}:?\d{2})/i.exec(value.slice(pos));
                 if (!m) return null;
                 pos += m[0].length;
-                if (m[1].toLowerCase() !== 'z') {
+                if (m[1].toLowerCase() === 'z') zone = { kind: 'offset', offset: 0 };
+                else {
                     const mm = /^([+-])(\d{2}):?(\d{2})$/.exec(m[1])!;
-                    tz = (mm[1] === '-' ? -1 : 1) * (Number(mm[2]) * 3600 + Number(mm[3]) * 60);
+                    zone = { kind: 'offset', offset: (mm[1] === '-' ? -1 : 1) * (Number(mm[2]) * 3600 + Number(mm[3]) * 60) };
                 }
                 break;
             }
@@ -571,7 +612,7 @@ export function createFromFormat(format: string, value: string, baseMs: number =
                 const m = /^-?\d+/.exec(value.slice(pos));
                 if (!m) return null;
                 pos += m[0].length;
-                tz = Number(m[0]);
+                zone = { kind: 'offset', offset: Number(m[0]) };
                 break;
             }
             case '!':
@@ -610,7 +651,7 @@ export function createFromFormat(format: string, value: string, baseMs: number =
         }
     }
     if (pos < value.length) return null; // Trailing data
-    if (unix !== null) return unix;
+    if (unix !== null) return { seconds: unix, zone: UTC_ZONE, micros };
     const fill = (v: number | null, now: number) => (v !== null ? v : reset ? null : now);
     const Y = fill(y, base.getUTCFullYear()) ?? 1970;
     const M = fill(mo, base.getUTCMonth() + 1) ?? 1;
@@ -624,12 +665,35 @@ export function createFromFormat(format: string, value: string, baseMs: number =
         H = (H % 12) + (pm ? 12 : 0);
     }
     if (M > 12 || D > 31 || H > 24 || I > 59 || S > 59) return null;
-    return Math.floor(Date.UTC(Y, M - 1, D, H, I, S) / 1000) - tz;
+    const wall = utcMs(Y, M - 1, D, H, I, S);
+    const offset = zone.kind === 'id' ? tzOffset(zone.id, wall) : zone.offset;
+    return { seconds: Math.floor(wall / 1000) - offset, zone, micros };
 }
 
-/** DateTime::format for the characters createFromFormat supports (UTC). */
-export function formatDate(seconds: number, format: string): string {
-    const dt = new Date(seconds * 1000);
+/** "+02:00" (or "+0200" without the colon) for an offset in seconds. */
+function formatOffset(offset: number, colon: boolean): string {
+    const abs = Math.abs(offset);
+    const hh = String(Math.floor(abs / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((abs % 3600) / 60)).padStart(2, '0');
+    return `${offset < 0 ? '-' : '+'}${hh}${colon ? ':' : ''}${mm}`;
+}
+
+/** The abbreviation PHP's `T` prints for an identifier, or the short offset ("+03") when there is none. */
+function zoneAbbreviation(id: string, ms: number, offset: number): string {
+    if (id === 'UTC') return 'UTC';
+    const name = new Intl.DateTimeFormat('en-US', { timeZone: id, timeZoneName: 'short' }).formatToParts(new Date(ms)).find((x) => x.type === 'timeZoneName')?.value;
+    if (name && /^[A-Z]{2,5}$/.test(name)) return name;
+    const full = formatOffset(offset, true);
+    return full.endsWith(':00') ? full.slice(0, 3) : full;
+}
+
+/**
+ * DateTime::format for the characters createFromFormat supports, in UTC or in the zone a
+ * createFromFormat result carries (with its microseconds).
+ */
+export function formatDate(seconds: number, format: string, zone: DateZone = UTC_ZONE, micros = 0): string {
+    const offset = zone.kind === 'id' ? (zone.id === 'UTC' ? 0 : offsetAt(zone.id, seconds * 1000)) : zone.offset;
+    const dt = new Date((seconds + offset) * 1000);
     const p2 = (n: number) => String(n).padStart(2, '0');
     let out = '';
     for (let k = 0; k < format.length; k++) {
@@ -659,15 +723,15 @@ export function formatDate(seconds: number, format: string): string {
             case 'H': out += p2(dt.getUTCHours()); break;
             case 'i': out += p2(dt.getUTCMinutes()); break;
             case 's': out += p2(dt.getUTCSeconds()); break;
-            case 'u': out += '000000'; break;
-            case 'v': out += '000'; break;
+            case 'u': out += String(micros).padStart(6, '0'); break;
+            case 'v': out += String(Math.floor(micros / 1000)).padStart(3, '0'); break;
             case 'U': out += String(seconds); break;
-            case 'e': out += 'UTC'; break;
-            case 'T': out += 'UTC'; break;
-            case 'O': out += '+0000'; break;
-            case 'P': out += '+00:00'; break;
-            case 'p': out += 'Z'; break;
-            case 'Z': out += '0'; break;
+            case 'e': out += zone.kind === 'id' ? zone.id : zone.kind === 'abbr' ? zone.abbr : formatOffset(offset, true); break;
+            case 'T': out += zone.kind === 'id' ? zoneAbbreviation(zone.id, seconds * 1000, offset) : zone.kind === 'abbr' ? zone.abbr : formatOffset(offset, true); break;
+            case 'O': out += formatOffset(offset, false); break;
+            case 'P': out += formatOffset(offset, true); break;
+            case 'p': out += offset === 0 ? 'Z' : formatOffset(offset, true); break;
+            case 'Z': out += String(offset); break;
             case '\\':
                 k++;
                 out += format[k] ?? '';

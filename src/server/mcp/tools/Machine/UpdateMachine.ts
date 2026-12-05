@@ -71,6 +71,7 @@ export class UpdateMachine extends Tool {
 
         const machine = await context.machine(data.machine);
         const workspace = context.workspace;
+        const policyId = !isSet(data, 'policy') || String(data.policy).trim().toLowerCase() === 'inherit' ? null : (await MachinePolicyRefs.find(context, data.policy)).id;
         const set = Object.hasOwn(data, 'tags') ? await Tags.resolve(workspace, (data.tags as unknown[]) ?? [], true) : null;
         const add: Tag[] = await Tags.resolve(workspace, (data.add_tags as unknown[] | undefined) ?? [], true);
         let remove: Tag[] = await Tags.resolve(workspace, (data.remove_tags as unknown[] | undefined) ?? []);
@@ -86,7 +87,7 @@ export class UpdateMachine extends Tool {
         }
         let policyBefore: MachinePolicy | null = isSet(data, 'policy') ? await MachinePolicies.for(machine) : null;
         if (isSet(data, 'policy')) {
-            machine.forceFill({ machine_policy_id: String(data.policy).trim().toLowerCase() === 'inherit' ? null : (await MachinePolicyRefs.find(context, data.policy)).id });
+            machine.forceFill({ machine_policy_id: policyId });
         }
         machine.forceFill({
             name: isSet(data, 'name') ? String(data.name).trim() : machine.name,

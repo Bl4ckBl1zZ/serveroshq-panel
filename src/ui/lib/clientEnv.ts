@@ -7,6 +7,8 @@
  *   VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, VITE_POSTHOG_UI_HOST   PostHog (lib/analytics.ts)
  *   VITE_SENTRY_DSN, VITE_SENTRY_RELEASE                        Sentry (lib/errorTracking.ts)
  */
+import { requestScope } from './requestScope';
+
 export interface ClientEnv {
     VITE_POSTHOG_KEY?: string;
     VITE_POSTHOG_HOST?: string;
@@ -25,9 +27,9 @@ export function setClientEnv(env: ClientEnv): void {
     current = env;
 }
 
-/** import.meta.env for the browser half. */
+/** import.meta.env for the browser half (on the server, the request's; see requestScope). */
 export function clientEnv(): ClientEnv {
-    return current;
+    return requestScope()?.env ?? current;
 }
 
 /** Server side: the same variables from process.env (empty ones left out, as Vite does). */

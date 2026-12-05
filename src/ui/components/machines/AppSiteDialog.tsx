@@ -82,6 +82,7 @@ export default function AppSiteDialog({ machineId, app, site, open, onOpenChange
     }, [open]);
 
     const needsPassword = protect && !site.password && password.length < 8;
+    const needsPage = maintenance && ownPage && !site.customPage && !page.trim();
     const filledRedirects = redirects
         .filter((r) => r.from.trim() || r.to.trim())
         .map((r) => ({
@@ -319,7 +320,7 @@ export default function AppSiteDialog({ machineId, app, site, open, onOpenChange
                         <button type="button" className={appButtonClasses('secondary')} onClick={() => onOpenChange?.(false)}>
                             {trans('Cancel')}
                         </button>
-                        <button type="submit" className={appButtonClasses('primary')} disabled={busy || needsPassword || !dirty}>
+                        <button type="submit" className={appButtonClasses('primary')} disabled={busy || needsPassword || needsPage || !dirty}>
                             {trans('Save')}
                         </button>
                     </div>

@@ -37,7 +37,8 @@ export default function RepositoryForm({
     canManage: boolean;
     connected: boolean;
 }) {
-    const [listed, setListed] = useState<Listed[] | null>(null);
+    const [fetched, setFetched] = useState<{ slug: string; repos: Listed[] } | null>(null);
+    const listed = fetched?.slug === slug ? fetched.repos : null;
     const form = useForm({
         repo: repository?.repo ?? '',
         branch: repository?.branch ?? defaults.branch,
@@ -67,16 +68,15 @@ export default function RepositoryForm({
                     headers: { Accept: 'application/json' },
                 });
                 const body = response.ok ? ((await response.json()) as { repositories?: Listed[] }) : null;
-                if (!stopped) setListed(body?.repositories ?? []);
+                if (!stopped) setFetched({ slug, repos: body?.repositories ?? [] });
             } catch {
-                if (!stopped) setListed([]);
+                if (!stopped) setFetched({ slug, repos: [] });
             }
         })();
         return () => {
             stopped = true;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [editable, slug]);
 
     function save(): void {
         form.put(onWorkspace(codeRoutes.repository(slug)).url, {

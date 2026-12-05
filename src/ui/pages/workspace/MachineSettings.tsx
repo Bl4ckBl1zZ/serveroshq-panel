@@ -134,6 +134,7 @@ export default function MachineSettings({
     }
 
     const collectedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const unmounted = useRef(false);
     const live = useRef({ canManage, machineId: machine.id });
     useEffect(() => {
         live.current = { canManage, machineId: machine.id };
@@ -149,7 +150,7 @@ export default function MachineSettings({
                 again = isClearing((page.props as { collectedData?: CollectedData }).collectedData);
             },
             onFinish: () => {
-                if (again) {
+                if (again && !unmounted.current) {
                     collectedTimer.current = setTimeout(loadCollected, 3000);
                 }
             },
@@ -168,9 +169,11 @@ export default function MachineSettings({
     });
 
     useEffect(() => {
+        unmounted.current = false;
         const start = setTimeout(loadCollected, 0);
 
         return () => {
+            unmounted.current = true;
             clearTimeout(start);
             clearTimeout(collectedTimer.current);
             clearTimeout(savedTimer.current);

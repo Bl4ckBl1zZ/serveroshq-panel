@@ -141,6 +141,12 @@ function translate(body: string, flags: Flags): string {
     const n = body.length;
     let inClass = false;
     let classStart = false;
+    // Where the open class's `[` is in `out`, whether it is negated, and the sets a negated
+    // shorthand (\W, \S under /u) excludes: a JS class can't hold a complement, so the class
+    // is rewritten when it closes.
+    let classOpen = 0;
+    let classNegated = false;
+    let classComplements: string[] = [];
     let groupDepth = 0;
     const atStart = () => out === '';
 
@@ -162,6 +168,15 @@ function translate(body: string, flags: Flags): string {
     const space = ucp ? '\\t-\\r\\u0085\\p{Z}' : '\\t-\\r ';
     const digit = ucp ? '\\p{Nd}' : '0-9';
     const word = ucp ? '\\p{L}\\p{N}_\\p{Mn}\\p{Pc}' : 'A-Za-z0-9_';
+    /** Records a negated shorthand in the open class; a `-` after it is a literal (as in PCRE). */
+    const complementInClass = (set: string, at: number): number => {
+        classComplements.push(set);
+        if (body[at] === '-' && body[at + 1] !== ']') {
+            out += '\\-';
+            return at + 1;
+        }
+        return at;
+    };
 
     while (i < n) {
         const ch = body[i];
@@ -211,13 +226,15 @@ function translate(body: string, flags: Flags): string {
                     out += inClass ? word : `[${word}]`;
                     break;
                 case 'W':
-                    out += inClass ? '\\W' : `[^${word}]`;
+                    if (inClass && ucp) i = complementInClass(word, i);
+                    else out += inClass ? '\\W' : `[^${word}]`;
                     break;
                 case 's':
                     out += inClass ? space : `[${space}]`;
                     break;
                 case 'S':
-                    out += inClass ? '\\S' : `[^${space}]`;
+                    if (inClass && ucp) i = complementInClass(space, i);
+                    else out += inClass ? '\\S' : `[^${space}]`;
                     break;
                 case 'h':
                     out += inClass ? H_SPACE : `[${H_SPACE}]`;
@@ -333,7 +350,15 @@ function translate(body: string, flags: Flags): string {
         if (inClass) {
             if (ch === ']' && !classStart) {
                 inClass = false;
-                out += ']';
+                if (classComplements.length > 0) {
+                    const inner = out.slice(classOpen + (classNegated ? 2 : 1));
+                    const complements = classComplements.map((set) => `[^${set}]`);
+                    out = out.slice(0, classOpen) + (classNegated
+                        // Not in the class and not in any complement: in every set, outside the rest.
+                        ? `(?:${classComplements.map((set) => `(?=[${set}])`).join('')}[^${inner}])`
+                        : `(?:${(inner === '' ? complements : [`[${inner}]`, ...complements]).join('|')})`);
+                    classComplements = [];
+                } else out += ']';
                 i++;
                 continue;
             }
@@ -359,6 +384,7 @@ function translate(body: string, flags: Flags): string {
                 continue;
             }
             if (ch === '^' && classStart && out.endsWith('[')) {
+                classNegated = true;
                 out += '^';
                 i++;
                 continue; // classStart stays true: `[^]...]`
@@ -379,6 +405,9 @@ function translate(body: string, flags: Flags): string {
             case '[':
                 inClass = true;
                 classStart = true;
+                classOpen = out.length;
+                classNegated = false;
+                classComplements = [];
                 out += '[';
                 i++;
                 continue;

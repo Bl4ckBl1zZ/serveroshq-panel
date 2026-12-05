@@ -16,6 +16,7 @@ import type { FieldOption } from '@/ui/components/machines/settings/FieldSelect'
 import SettingsRow from '@/ui/components/machines/settings/SettingsRow';
 import EmbedOptions from '@/ui/components/status/EmbedOptions';
 import { useUpgradeLink } from '@/ui/composables/useUpgradeLink';
+import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { Link, router } from '@/ui/lib/inertia';
 import { SolarCopy as Copy } from '@/ui/lib/solarIcons';
@@ -106,6 +107,17 @@ function blurOnEnter(event: KeyboardEvent<HTMLInputElement>): void {
     event.currentTarget.blur();
 }
 
+function itemOf(entry: StatusService | StatusMonitor): Item {
+    return { key: entry.key, shown: entry.shown, quiet: entry.quiet, label: entry.label ?? '' };
+}
+
+/** The form's items in the order the props list them now: kept where the key is still there, new ones from the props. */
+function mergeItems(items: Item[], entries: (StatusService | StatusMonitor)[]): Item[] {
+    const byKey = new Map(items.map((item) => [item.key, item]));
+
+    return entries.map((entry) => byKey.get(entry.key) ?? itemOf(entry));
+}
+
 function visibilityOf(item: { shown: boolean; quiet: boolean }): Visibility {
     return !item.shown ? 'off' : item.quiet ? 'problems' : 'on';
 }
@@ -135,18 +147,25 @@ export default function StatusPageSettings({ machine, workspaceSlug, statusPage,
         show_uptime: statusPage.showUptime,
         notice: statusPage.notice ?? '',
         notice_kind: statusPage.noticeKind,
-        services: statusPage.services.map((service) => ({
-            key: service.key,
-            shown: service.shown,
-            quiet: service.quiet,
-            label: service.label ?? '',
-        })),
-        monitors: statusPage.monitors.map((monitor) => ({
-            key: monitor.key,
-            shown: monitor.shown,
-            quiet: monitor.quiet,
-            label: monitor.label ?? '',
-        })),
+        services: statusPage.services.map(itemOf),
+        monitors: statusPage.monitors.map(itemOf),
+    });
+
+    // Rows find their service or monitor by key, so a list that changed under the form can't pair them wrongly.
+    const servicesByKey = new Map(statusPage.services.map((service) => [service.key, service]));
+    const monitorsByKey = new Map(statusPage.monitors.map((monitor) => [monitor.key, monitor]));
+
+    // A scan or a new monitor changes the lists: bring the form in line, keeping what is being edited.
+    const listKeys = [...statusPage.services.map((service) => service.key), '|', ...statusPage.monitors.map((monitor) => monitor.key)].join('\n');
+    useWatch(listKeys, () => {
+        const clean = !dirty();
+        const next = {
+            ...dataRef.current,
+            services: mergeItems(dataRef.current.services, statusPage.services),
+            monitors: mergeItems(dataRef.current.monitors, statusPage.monitors),
+        };
+        set(next);
+        if (clean) markSaved(next);
     });
 
     function save(): void {
@@ -357,7 +376,7 @@ export default function StatusPageSettings({ machine, workspaceSlug, statusPage,
                 />
                 {!planAllows ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-[0.5px] border-edge-strong bg-surface-card px-[18px] py-3 shadow-card">
-                        <p className="text-[13px]/5 text-fg-secondary">{trans('Status pages are part of Pro and Scale.')}</p>
+                        <p className="text-[13px]/5 text-fg-secondary">{trans('Status pages aren’t included in this workspace’s plan.')}</p>
                         {upgrade ? <DashButton size="sm" variant="primary" href={upgrade.href} label={trans('See plans')} /> : null}
                     </div>
                 ) : null}
@@ -544,45 +563,50 @@ export default function StatusPageSettings({ machine, workspaceSlug, statusPage,
                             hint={trans('Monitors checked from outside show real response times and any downtime here. Add one and set “Runs on” to :name.', { name: machine.name })}
                         />
                     ) : null}
-                    {form.data.monitors.map((monitor, index) => (
-                        <SettingsRow
-                            key={monitor.key}
-                            labelSlot={
-                                <>
-                                    <span className={cn('truncate text-[13px]/5 tracking-[-0.005em]', monitor.shown ? 'text-fg-primary' : 'text-fg-faint')}>{statusPage.monitors[index].name}</span>
-                                    <span className="truncate font-ui-mono text-[11.5px]/4 text-fg-muted" title={statusPage.monitors[index].target}>
-                                        {statusPage.monitors[index].target}
-                                    </span>
-                                </>
-                            }
-                        >
-                            <div className="dash-field hidden w-44 md:flex">
-                                <input
-                                    value={monitor.label}
-                                    onChange={(event) => updateItem('monitors', index, { label: event.target.value })}
-                                    maxLength={60}
-                                    placeholder={statusPage.monitors[index].name}
-                                    aria-label={trans('Name on the page for :value', {
-                                        value: statusPage.monitors[index].name,
+                    {form.data.monitors.map((monitor, index) => {
+                        const about = monitorsByKey.get(monitor.key);
+                        if (!about) return null;
+
+                        return (
+                            <SettingsRow
+                                key={monitor.key}
+                                labelSlot={
+                                    <>
+                                        <span className={cn('truncate text-[13px]/5 tracking-[-0.005em]', monitor.shown ? 'text-fg-primary' : 'text-fg-faint')}>{about.name}</span>
+                                        <span className="truncate font-ui-mono text-[11.5px]/4 text-fg-muted" title={about.target}>
+                                            {about.target}
+                                        </span>
+                                    </>
+                                }
+                            >
+                                <div className="dash-field hidden w-44 md:flex">
+                                    <input
+                                        value={monitor.label}
+                                        onChange={(event) => updateItem('monitors', index, { label: event.target.value })}
+                                        maxLength={60}
+                                        placeholder={about.name}
+                                        aria-label={trans('Name on the page for :value', {
+                                            value: about.name,
+                                        })}
+                                        disabled={!editable || !monitor.shown}
+                                        onBlur={save}
+                                        onKeyDown={blurOnEnter}
+                                    />
+                                </div>
+                                <StatusBadge {...monitorStatus(about.status)} />
+                                <FieldSelect
+                                    value={visibilityOf(monitor)}
+                                    options={showOptions}
+                                    width={120}
+                                    label={trans('Show :value', {
+                                        value: about.name,
                                     })}
-                                    disabled={!editable || !monitor.shown}
-                                    onBlur={save}
-                                    onKeyDown={blurOnEnter}
+                                    disabled={!editable}
+                                    onValueChange={(value) => setVisibility('monitors', index, value)}
                                 />
-                            </div>
-                            <StatusBadge {...monitorStatus(statusPage.monitors[index].status)} />
-                            <FieldSelect
-                                value={visibilityOf(monitor)}
-                                options={showOptions}
-                                width={120}
-                                label={trans('Show :value', {
-                                    value: statusPage.monitors[index].name,
-                                })}
-                                disabled={!editable}
-                                onValueChange={(value) => setVisibility('monitors', index, value)}
-                            />
-                        </SettingsRow>
-                    ))}
+                            </SettingsRow>
+                        );
+                    })}
                 </DashTray>
 
                 <DashTray
@@ -602,45 +626,50 @@ export default function StatusPageSettings({ machine, workspaceSlug, statusPage,
                     }
                 >
                     {form.data.services.length === 0 ? <SettingsRow label={trans('No services found yet')} hint={trans('They appear here after the machine’s next scan.')} /> : null}
-                    {form.data.services.map((service, index) => (
-                        <SettingsRow
-                            key={service.key}
-                            labelSlot={
-                                <span className="flex min-w-0 items-center gap-2">
-                                    <BrandLogo name={`${statusPage.services[index].name} ${statusPage.services[index].image ?? ''}`} />
-                                    <span className={cn('truncate text-[13px]/5 tracking-[-0.005em]', service.shown ? 'text-fg-primary' : 'text-fg-faint')} title={statusPage.services[index].name}>
-                                        {statusPage.services[index].name}
+                    {form.data.services.map((service, index) => {
+                        const about = servicesByKey.get(service.key);
+                        if (!about) return null;
+
+                        return (
+                            <SettingsRow
+                                key={service.key}
+                                labelSlot={
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <BrandLogo name={`${about.name} ${about.image ?? ''}`} />
+                                        <span className={cn('truncate text-[13px]/5 tracking-[-0.005em]', service.shown ? 'text-fg-primary' : 'text-fg-faint')} title={about.name}>
+                                            {about.name}
+                                        </span>
                                     </span>
-                                </span>
-                            }
-                        >
-                            <div className="dash-field hidden w-44 md:flex">
-                                <input
-                                    value={service.label}
-                                    onChange={(event) => updateItem('services', index, { label: event.target.value })}
-                                    maxLength={60}
-                                    placeholder={statusPage.services[index].suggested}
-                                    aria-label={trans('Name on the page for :value', {
-                                        value: statusPage.services[index].name,
+                                }
+                            >
+                                <div className="dash-field hidden w-44 md:flex">
+                                    <input
+                                        value={service.label}
+                                        onChange={(event) => updateItem('services', index, { label: event.target.value })}
+                                        maxLength={60}
+                                        placeholder={about.suggested}
+                                        aria-label={trans('Name on the page for :value', {
+                                            value: about.name,
+                                        })}
+                                        disabled={!editable || !service.shown}
+                                        onBlur={save}
+                                        onKeyDown={blurOnEnter}
+                                    />
+                                </div>
+                                <StatusBadge {...serviceStatus(about.status)} />
+                                <FieldSelect
+                                    value={visibilityOf(service)}
+                                    options={showOptions}
+                                    width={120}
+                                    label={trans('Show :value', {
+                                        value: about.name,
                                     })}
-                                    disabled={!editable || !service.shown}
-                                    onBlur={save}
-                                    onKeyDown={blurOnEnter}
+                                    disabled={!editable}
+                                    onValueChange={(value) => setVisibility('services', index, value)}
                                 />
-                            </div>
-                            <StatusBadge {...serviceStatus(statusPage.services[index].status)} />
-                            <FieldSelect
-                                value={visibilityOf(service)}
-                                options={showOptions}
-                                width={120}
-                                label={trans('Show :value', {
-                                    value: statusPage.services[index].name,
-                                })}
-                                disabled={!editable}
-                                onValueChange={(value) => setVisibility('services', index, value)}
-                            />
-                        </SettingsRow>
-                    ))}
+                            </SettingsRow>
+                        );
+                    })}
                 </DashTray>
 
                 {live && statusPage.public ? (

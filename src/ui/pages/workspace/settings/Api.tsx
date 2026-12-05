@@ -444,7 +444,7 @@ export default function Api({ workspace, baseUrl, openapiUrl, guideUrl, referenc
                                 </AppButton>
                                 <SubmitButton
                                     label={trans('Make key')}
-                                    busyLabel="Making…"
+                                    busyLabel={trans('Making…')}
                                     processing={creating}
                                     disabled={keyName.trim() === '' || (needsCode && keyCode.length !== 6)}
                                 />
@@ -494,7 +494,7 @@ export default function Api({ workspace, baseUrl, openapiUrl, guideUrl, referenc
                             {trans('Cancel')}
                         </AppButton>
                         <form onSubmit={revoke}>
-                            <DangerButton label={trans('Revoke')} busyLabel="Revoking…" processing={revokeBusy} />
+                            <DangerButton label={trans('Revoke')} busyLabel={trans('Revoking…')} processing={revokeBusy} />
                         </form>
                     </div>
                 </DialogContent>

@@ -242,7 +242,8 @@ export default function StatusPage({ workspace, canManage, planAllows, host, pag
         form.setData('machines', on ? [...new Set([...form.data.machines, id])] : form.data.machines.filter((m) => m !== id));
     }
 
-    const url = `https://${host}/status/${form.data.slug}`;
+    // The saved address: an edited slug has no page until it is saved.
+    const url = `https://${host}/status/${page.slug}`;
 
     function tidySlug(): void {
         form.setData(

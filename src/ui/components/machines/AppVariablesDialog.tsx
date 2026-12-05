@@ -1,6 +1,6 @@
 /** resources/js/components/machines/AppVariablesDialog.vue */
 import { Link2, Plus, Undo2, X } from 'lucide-react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { Input } from '@/ui/components/ui/input';
@@ -56,7 +56,11 @@ export default function AppVariablesDialog({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    // Each open's load; an answer from an earlier one is dropped.
+    const loading = useRef(0);
+
     async function load(): Promise<void> {
+        const run = ++loading.current;
         setVariables(null);
         setFailedToLoad(null);
         const response = await fetch(url, {
@@ -64,11 +68,19 @@ export default function AppVariablesDialog({
             headers: { Accept: 'application/json' },
         }).catch(() => null);
         if (!response?.ok) {
-            setFailedToLoad(response ? await responseError(response) : networkMessage());
+            const message = response ? await responseError(response) : networkMessage();
+            if (run === loading.current) setFailedToLoad(message);
 
             return;
         }
-        setVariables((await response.json()) as Variables);
+        const body = (await response.json().catch(() => null)) as Variables | null;
+        if (run !== loading.current) return;
+        if (!body) {
+            setFailedToLoad(describe(response.status, null));
+
+            return;
+        }
+        setVariables(body);
     }
 
     const onOpen = useEffectEvent(() => {

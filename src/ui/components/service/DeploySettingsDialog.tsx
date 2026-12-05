@@ -1,5 +1,5 @@
 /** resources/js/components/service/DeploySettingsDialog.vue */
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashSwitch from '@/ui/components/dash/DashSwitch';
 import InputError from '@/ui/components/InputError';
@@ -47,28 +47,32 @@ export default function DeploySettingsDialog({ open, onOpenChange, app, workspac
     const [sentryLoading, setSentryLoading] = useState(false);
     const [sentryError, setSentryError] = useState<string | null>(null);
 
+    const sentryAsked = useRef(0);
+
     async function loadSentryProjects(account: number | null): Promise<void> {
+        const ticket = ++sentryAsked.current;
         setSentryProjects([]);
         setSentryError(null);
-        if (account === null) return;
+        if (account === null) {
+            setSentryLoading(false);
+
+            return;
+        }
         setSentryLoading(true);
         try {
-            setSentryProjects(
-                (
-                    await getJson<{ projects: SentryProject[] }>(
-                        onWorkspace(
-                            integrationRoutes.options({
-                                workspace: workspaceSlug,
-                                integration: account,
-                            }),
-                        ).url,
-                    )
-                ).projects,
+            const { projects } = await getJson<{ projects: SentryProject[] }>(
+                onWorkspace(
+                    integrationRoutes.options({
+                        workspace: workspaceSlug,
+                        integration: account,
+                    }),
+                ).url,
             );
+            if (ticket === sentryAsked.current) setSentryProjects(projects);
         } catch (e) {
-            setSentryError(e instanceof Error ? e.message : String(e));
+            if (ticket === sentryAsked.current) setSentryError(e instanceof Error ? e.message : String(e));
         } finally {
-            setSentryLoading(false);
+            if (ticket === sentryAsked.current) setSentryLoading(false);
         }
     }
 

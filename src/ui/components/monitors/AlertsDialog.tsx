@@ -140,7 +140,7 @@ export default function AlertsDialog({ alerts, open = false, onOpenChange }: { a
                               message: trans('Sent. Check the channel.'),
                               channel,
                           }
-                        : { ok: false, message: answer.error as string, channel }
+                        : { ok: false, message: answer.error || trans("That didn't send."), channel }
                     : {
                           ok: false,
                           message: describe(response.status, answer),

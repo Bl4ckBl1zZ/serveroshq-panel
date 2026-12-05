@@ -59,6 +59,7 @@ export default function RolloutDetailDialog({
         let current = live.current.rollout;
         try {
             const { rollout: fresh } = await sendJson<{ rollout: RolloutDetail }>('GET', onWorkspace(rolloutRoutes.show({ workspace: slug, rollout: id })).url);
+            if (!live.current.open || live.current.rolloutId !== id) return;
             const wasOpen = current ? rolloutOpen(current) : false;
             current = fresh;
             live.current.rollout = fresh;
@@ -66,6 +67,7 @@ export default function RolloutDetailDialog({
             setError(null);
             if (wasOpen && !rolloutOpen(fresh)) live.current.onChanged?.();
         } catch (cause) {
+            if (!live.current.open || live.current.rolloutId !== id) return;
             setError(errorMessage(cause));
         }
         if (live.current.open && current && rolloutOpen(current)) {

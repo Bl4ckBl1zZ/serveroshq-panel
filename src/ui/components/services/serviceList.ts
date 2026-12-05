@@ -100,9 +100,11 @@ export function subtitle(service: WorkspaceService, offline = false): string {
     return parts.join(' · ');
 }
 
+/** `now` is the browser's clock in ms, null until mounted, so the server render shows no uptime. */
 export function serviceStatus(
     service: WorkspaceService,
     offline: boolean,
+    now: number | null = null,
 ): StatusView {
     if (offline) {
         return {
@@ -120,9 +122,10 @@ export function serviceStatus(
                 dot: dots.live,
                 label: trans('Running'),
                 tone: '',
-                extra: stat?.startedAt
-                    ? uptimeLabel(Date.now() / 1000 - stat.startedAt)
-                    : null,
+                extra:
+                    stat?.startedAt && now !== null
+                        ? uptimeLabel(now / 1000 - stat.startedAt)
+                        : null,
             };
         case 'failed':
             return {

@@ -101,7 +101,8 @@ export default function AppLimitsDialog({ machineId, app, limits, open, onOpenCh
                     'X-CSRF-TOKEN': csrf(),
                 },
                 body: JSON.stringify({
-                    cpus: cpus.trim() === '' ? null : Number(cpus),
+                    // Text that isn't a number goes as typed, so the server answers with a validation error.
+                    cpus: cpus.trim() === '' ? null : Number.isFinite(Number(cpus)) ? Number(cpus) : cpus.trim(),
                     memory_mb: memoryMb,
                 }),
             },

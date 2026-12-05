@@ -249,7 +249,8 @@ export function get(key: string, replace: Replace = {}, locale?: string | null, 
             if (found !== null) return found;
         }
     }
-    const result = line ?? key;
+    // `$line ?: $key`: an empty JSON line falls back to the key.
+    const result = line || key;
     return typeof result === 'string' ? makeReplacements(result, replace) : result;
 }
 

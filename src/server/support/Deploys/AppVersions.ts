@@ -66,7 +66,7 @@ export class AppVersions {
             versions.push({
                 job,
                 commit,
-                live: live !== null && commit.startsWith(live),
+                live: live !== null && live !== '' && commit.startsWith(live),
                 restore,
                 dataAt: restore.length === 0 ? null : (next!.created_at?.toIso8601String() ?? null),
             });

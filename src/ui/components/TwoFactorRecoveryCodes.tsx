@@ -87,7 +87,9 @@ export default function TwoFactorRecoveryCodes() {
                                 : recoveryCodesList.map((code, index) => <div key={index}>{code}</div>)}
                         </div>
                         <p className="text-xs text-(--ds-text-muted) select-none">
-                            {trans('Each code works once. Use')} <strong>{trans('New codes')}</strong> {trans('to get a fresh set; the old ones stop working.')}
+                            {trans('Each code works once. Use :button to get a fresh set; the old ones stop working.', )
+                                .split(':button')
+                                .map((part, index) => (index === 0 ? part : [<strong key={index}>{trans('New codes')}</strong>, part]))}
                         </p>
                     </>
                 )

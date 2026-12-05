@@ -64,6 +64,14 @@ const dotTone: Record<Check['state'], string> = {
 
 const SHOWN = 3;
 
+/** Failed polls in a row before the scan gives up. */
+const MAX_FAILURES = 5;
+
+/** The scan stopped answering: what's still scanning is unknown, so the scan can finish. */
+export function giveUp(checks: Check[]): Check[] {
+    return checks.map((check) => (check.state === 'scanning' ? { ...check, state: 'unknown', summary: trans('Couldn’t check this. Try the scan again.') } : check));
+}
+
 export default function SecurityScan({ machineId, onFinished }: Props) {
     const [checks, setChecks] = useState<Check[]>(placeholders);
     const [revealed, setRevealed] = useState(0);
@@ -85,6 +93,7 @@ export default function SecurityScan({ machineId, onFinished }: Props) {
         let polling = true;
         let shown = 0;
         let done = false;
+        let failures = 0;
 
         async function poll(): Promise<void> {
             if (!polling) return;
@@ -96,10 +105,16 @@ export default function SecurityScan({ machineId, onFinished }: Props) {
                     headers: { Accept: 'application/json' },
                     cache: 'no-store',
                 });
+                // A 4xx won't change by asking again: stop now.
+                if (response.status >= 400 && response.status < 500) {
+                    failures = MAX_FAILURES;
+                    throw new Error('Refused');
+                }
                 const report = await response.json();
                 // An error answer has no checks: keep what's shown and ask again, like a failed request.
                 if (!Array.isArray(report?.checks)) throw new Error('No report');
 
+                failures = 0;
                 checksRef.current = report.checks;
                 setChecks(report.checks);
 
@@ -108,7 +123,16 @@ export default function SecurityScan({ machineId, onFinished }: Props) {
 
                     return;
                 }
-            } catch {}
+            } catch {
+                if (++failures >= MAX_FAILURES) {
+                    polling = false;
+                    const unanswered = giveUp(checksRef.current);
+                    checksRef.current = unanswered;
+                    setChecks(unanswered);
+
+                    return;
+                }
+            }
 
             if (polling) pollTimer = setTimeout(poll, 2000);
         }

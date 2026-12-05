@@ -68,7 +68,7 @@ export default function CreateWorkspaceDialog({ domain, open = false, onOpenChan
                         {movable && !movable.selfHosted
                             ? ' ' +
                               (movable.trial
-                                  ? trans('This one starts with a 14-day Pro trial.')
+                                  ? trans('This one starts with a 14-day free trial.')
                                   : trans('You’ve had your free trial, so this one starts without a plan. Choose one once it’s made.'))
                             : null}
                     </DialogDescription>
@@ -115,7 +115,7 @@ function CreateForm({ domain, movable }: { domain: string; movable: Movable | nu
                                 <Server className="size-4 shrink-0 text-(--ds-text-muted)" />
                                 <span className="grow font-medium">
                                     {trans('Move machines in')}{' '}
-                                    {picked.length ? <span className="ml-1 font-normal text-(--ds-text-muted)">· {picked.length} picked</span> : null}
+                                    {picked.length ? <span className="ml-1 font-normal text-(--ds-text-muted)">· {trans(':count picked', { count: String(picked.length) })}</span> : null}
                                 </span>
                                 <span className="text-[12px] text-(--ds-text-muted)">{trans('Optional')}</span>
                                 <ChevronDown className={cn('size-3.5 text-(--ds-text-muted) transition-transform', moveOpen && 'rotate-180')} />
@@ -152,7 +152,7 @@ function CreateForm({ domain, movable }: { domain: string; movable: Movable | nu
                                                 />
                                                 <span className="grow truncate">{machine.name}</span>
                                                 <span className="shrink-0 text-[12px] text-(--ds-text-muted)">
-                                                    {machine.services} {machine.services === 1 ? 'service' : 'services'}
+                                                    {machine.services} {machine.services === 1 ? trans('service') : trans('services')}
                                                 </span>
                                             </label>
                                         ))}

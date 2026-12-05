@@ -194,8 +194,14 @@ export class IoRedisCommands implements RedisCommands {
     llen(key: string) {
         return this.client.llen(key);
     }
+    /** BLPOP holds its socket until it answers, so it runs on its own client, not the shared one. */
+    private blocking: IORedis | null = null;
     async blpop(key: string, seconds: number) {
-        return (await this.client.blpop(key, seconds)) as [string, string] | null;
+        if (!this.blocking) {
+            this.blocking = this.client.duplicate();
+            this.blocking.on('error', () => undefined);
+        }
+        return (await this.blocking.blpop(key, seconds)) as [string, string] | null;
     }
     async addIfMissing(key: string, value: string, seconds: number) {
         return Boolean(await this.script(LuaScripts.cacheAdd, [key], [value, seconds]));
@@ -230,10 +236,14 @@ export class IoRedisCommands implements RedisCommands {
         return Number(await this.script(LuaScripts.queueClear, [queue, delayed, reserved, notify], []));
     }
     async quit() {
-        try {
-            await this.client.quit();
-        } catch {
-            this.client.disconnect();
+        const blocking = this.blocking;
+        this.blocking = null;
+        for (const client of blocking ? [this.client, blocking] : [this.client]) {
+            try {
+                await client.quit();
+            } catch {
+                client.disconnect();
+            }
         }
     }
 }

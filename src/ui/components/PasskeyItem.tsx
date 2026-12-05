@@ -10,13 +10,15 @@ import type { Passkey } from '@/ui/types';
 
 type Props = {
     passkey: Passkey;
-    onRemove?: (id: number, onError: () => void) => void;
+    /** `onFinish` runs when the request ends, whether it worked or not. */
+    onRemove?: (id: number, onFinish: () => void) => void;
 };
 
 export default function PasskeyItem({ passkey, onRemove }: Props) {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = () => {
+        if (isDeleting) return;
         setIsDeleting(true);
         onRemove?.(passkey.id, () => {
             setIsDeleting(false);
@@ -65,7 +67,7 @@ export default function PasskeyItem({ passkey, onRemove }: Props) {
                         <DialogClose asChild>
                             <AppButton size="sm">{trans('Cancel')}</AppButton>
                         </DialogClose>
-                        <DangerButton label={trans('Remove passkey')} busyLabel="Removing…" processing={isDeleting} onClick={handleDelete} />
+                        <DangerButton label={trans('Remove passkey')} busyLabel={trans('Removing…')} processing={isDeleting} onClick={handleDelete} />
                     </div>
                 </DialogContent>
             </Dialog>

@@ -160,6 +160,7 @@ export function buildPayload(
         options.web &&
         health.enabled &&
         (!defaults.enabled ||
+            (health.path.trim() || '/') !== (defaults.path.trim() || '/') ||
             health.any !== defaults.any ||
             (!health.any && Number(health.status) !== defaults.status) ||
             Number(health.startPeriod || 0) !== defaults.startPeriod)

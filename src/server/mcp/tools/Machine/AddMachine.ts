@@ -1,8 +1,10 @@
 /** App\Mcp\Tools\Machine\AddMachine (app/Mcp/Tools/Machine/AddMachine.php). */
 import { CreateJoinCommand, type JoinCommand } from '@/server/actions/Machines/CreateJoinCommand';
+import { transaction } from '@/server/db';
 import { config } from '@/server/laravel/config';
 import { __ } from '@/server/laravel/translator';
 import type { MachinePolicy } from '@/server/models/MachinePolicy';
+import type { Tag } from '@/server/models/Tag';
 import type { Workspace } from '@/server/models/Workspace';
 import { Edition } from '@/server/support/Edition';
 import { MachinePolicies, type PolicyRule } from '@/server/support/Machines/MachinePolicies';
@@ -86,23 +88,27 @@ export class AddMachine extends Tool {
         const minutes = Math.trunc(Number(data.expiresInMinutes ?? EXPIRES_MINUTES));
         await ServerWork.throttle(context, 'connect', 10);
 
-        const tags = await Tags.resolve(workspace, names, true);
         const policy = filled(data.policy) ? await MachinePolicyRefs.find(context, data.policy) : null;
 
-        let created: JoinCommand | null;
+        // One transaction, so a refused command leaves none of the new tags behind.
+        let tags: Tag[];
+        let created: JoinCommand;
         try {
-            created = await CreateJoinCommand.make().create(workspace, context.user, { minutes, policy, tags, metadata });
+            [tags, created] = await transaction(async (): Promise<[Tag[], JoinCommand]> => {
+                const resolved = await Tags.resolve(workspace, names, true);
+                const command = await CreateJoinCommand.make().create(workspace, context.user, { minutes, policy, tags: resolved, metadata });
+                if (command === null) {
+                    throw new ToolError(
+                        selfHostedMessage(workspace) ??
+                            'This workspace has reached its machine limit.' +
+                                (workspace.machineLimit() === 0 ? ' It has no plan: choose one in Billing to connect machines.' : ' Remove a machine, or move to a bigger plan in Billing.'),
+                    );
+                }
+                return [resolved, command];
+            });
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
             throw new ToolError(e.message);
-        }
-
-        if (created === null) {
-            throw new ToolError(
-                selfHostedMessage(workspace) ??
-                    'This workspace has reached its machine limit.' +
-                        (workspace.machineLimit() === 0 ? ' It has no plan: choose one in Billing to connect machines.' : ' Remove a machine, or move to a bigger plan in Billing.'),
-            );
         }
 
         const tagIds = tags.map((tag) => tag.id);

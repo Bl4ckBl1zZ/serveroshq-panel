@@ -142,10 +142,13 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
     }
 
     const asked = useRef(0);
+    const following = useRef(false);
+    const reloading = useRef(false);
 
     async function load(): Promise<void> {
         if (!latest.current.fromStore) return;
         const ticket = ++asked.current;
+        reloading.current = false;
         setLoading(true);
         latest.current.loading = true;
         setFailed(null);
@@ -179,10 +182,11 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
 
     async function follow(): Promise<void> {
         const now = latest.current;
-        if (!now.fromStore || !now.live || now.loading) return;
+        if (!now.fromStore || !now.live || now.loading || following.current || reloading.current) return;
         if (document.visibilityState !== 'visible') return;
         const last = now.lines[now.lines.length - 1]?.id ?? 0;
         const ticket = asked.current;
+        following.current = true;
         try {
             const response = await fetch(url({ after: last, lines: 1000 }), {
                 credentials: 'same-origin',
@@ -194,14 +198,18 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
                 today: number | null;
             };
             setToday((current) => body.today ?? current);
-            if (!body.lines.length) return;
+            const newest = latest.current.lines[latest.current.lines.length - 1]?.id ?? 0;
+            const fresh = body.lines.filter((line) => line.id > newest);
+            if (!fresh.length) return;
             const stick = atBottom();
-            const next = [...latest.current.lines, ...body.lines].slice(-latest.current.count);
+            const next = [...latest.current.lines, ...fresh].slice(-latest.current.count);
             latest.current.lines = next;
             setLines(next);
             if (stick) toBottom();
         } catch {
             // The next tick tries again.
+        } finally {
+            following.current = false;
         }
     }
 
@@ -228,6 +236,9 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
 
     useWatch(query, () => {
         if (!fromStore) return;
+        // Live follow waits for the new query's first load, so it doesn't mix two queries.
+        asked.current++;
+        reloading.current = true;
         const typing = setTimeout(() => void load(), 300);
 
         return () => clearTimeout(typing);

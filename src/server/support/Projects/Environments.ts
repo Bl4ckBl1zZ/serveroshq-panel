@@ -99,10 +99,8 @@ export class Environments {
         attributes: Record<string, unknown> = {},
     ): Promise<[ProjectEnvironment, string[]]> {
         const position = Math.trunc(Number((await project.environments().max('position')) ?? 0)) + 1;
-        const environment = (await project.environments().create({ name, position, source_id: source.id })) as ProjectEnvironment;
-        if (Object.keys(attributes).length > 0) {
-            await environment.forceFill(attributes).save();
-        }
+        // One insert, so a clash on (project_id, pull_request) leaves no row behind.
+        const environment = (await project.environments().forceCreate({ name, position, source_id: source.id, ...attributes })) as ProjectEnvironment;
         const suffix = name.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 
         const copies = new Map<number, ProjectNode>();

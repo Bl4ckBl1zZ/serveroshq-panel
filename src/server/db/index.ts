@@ -49,6 +49,21 @@ export interface DbConfig {
     foreignKeys?: boolean;
     /** mysql/mariadb: MYSQL_ATTR_SSL_CA, the CA file the server's TLS certificate must chain to. */
     sslCa?: string | null;
+    /** pgsql: DB_SSLMODE (libpq's sslmode). */
+    sslmode?: string | null;
+}
+
+/**
+ * pg's `ssl` for libpq's sslmode. `require` encrypts without checking the certificate,
+ * `verify-ca` checks the chain, `verify-full` also checks the host name. pg can't fall
+ * back from TLS to plain TCP, so `prefer`/`allow`/`disable` stay plain, as before.
+ */
+export function pgSslOptions(sslmode: unknown): { ssl?: { rejectUnauthorized: boolean; checkServerIdentity?: () => undefined } } {
+    const mode = sslmode === null || sslmode === undefined ? '' : String(sslmode).toLowerCase();
+    if (mode === 'require') return { ssl: { rejectUnauthorized: false } };
+    if (mode === 'verify-ca') return { ssl: { rejectUnauthorized: true, checkServerIdentity: () => undefined } };
+    if (mode === 'verify-full') return { ssl: { rejectUnauthorized: true } };
+    return {};
 }
 
 /**
@@ -77,6 +92,7 @@ export function dbConfigFromEnv(): DbConfig {
         username: envString('DB_USERNAME', driver === 'pgsql' ? 'root' : 'root'),
         password: envString('DB_PASSWORD', ''),
         sslCa: (env('MYSQL_ATTR_SSL_CA') as string | null | undefined) || null,
+        ...(driver === 'pgsql' ? { sslmode: envString('DB_SSLMODE', 'prefer') } : {}),
     };
 }
 
@@ -158,7 +174,7 @@ export async function createDb(cfg: DbConfig): Promise<Database> {
         const { Pool } = (await import('pg')).default;
         const pool = cfg.url
             ? new Pool({ connectionString: cfg.url, max: 10 })
-            : new Pool({ host: cfg.host, port: cfg.port, database: cfg.database, user: cfg.username, password: cfg.password, max: 10 });
+            : new Pool({ host: cfg.host, port: cfg.port, database: cfg.database, user: cfg.username, password: cfg.password, max: 10, ...pgSslOptions(cfg.sslmode) });
         return new Kysely<DB>({ dialect: new PostgresDialect({ pool }), plugins, log: queryLog });
     }
     const mysql = await import('mysql2');

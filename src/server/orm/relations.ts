@@ -17,6 +17,16 @@ type Related<R extends Model> = ModelStatic<R> & { [k: string]: any };
 const uniq = (values: unknown[]) => [...new Set(values.filter((v) => v !== null && v !== undefined))];
 const keyOf = (v: unknown) => String(v);
 
+/** An eager tree back as `with()` paths ({ 'a': fn, 'a.b': fn }), keeping every level and constraint. */
+function eagerPaths(tree: EagerTree, prefix = '', into: Record<string, QueryCallback | null> = {}): Record<string, QueryCallback | null> {
+    for (const [name, node] of Object.entries(tree)) {
+        const path = prefix + name;
+        into[path] = node.constraint;
+        eagerPaths(node.nested, `${path}.`, into);
+    }
+    return into;
+}
+
 export abstract class Relation<R extends Model, TResult> extends Builder<R> implements PromiseLike<TResult> {
     protected eagerModels: AnyModel[] | null = null;
 
@@ -138,7 +148,7 @@ abstract class HasOneOrMany<R extends Model, TResult> extends Relation<R, TResul
         super(related, parent);
     }
 
-    protected morphClauses(): Clause[] {
+    protected morphClauses(_table: string = this.table): Clause[] {
         return [];
     }
 
@@ -162,7 +172,7 @@ abstract class HasOneOrMany<R extends Model, TResult> extends Relation<R, TResul
         return db()
             .selectFrom(alias === this.table ? this.table : `${this.table} as ${alias}`)
             .where((eb) => {
-                const morph = this.morphClauses().map((c) => c.build(eb));
+                const morph = this.morphClauses(alias).map((c) => c.build(eb));
                 return eb.and([eb(sql.ref(`${alias}.${this.foreignKey}`), '=', sql.ref(`${parentTable}.${this.localKey}`)), ...morph, ...userWheres(q, eb)]);
             });
     }
@@ -233,9 +243,9 @@ export class MorphMany<R extends Model> extends HasMany<R> {
     ) {
         super(related, parent, foreignKey, localKey);
     }
-    protected override morphClauses(): Clause[] {
+    protected override morphClauses(table: string = this.table): Clause[] {
         const type = this.parent.getMorphClass();
-        return [{ boolean: 'and', build: (eb) => eb(sql.ref(`${this.table}.${this.morphType}`), '=', type) }];
+        return [{ boolean: 'and', build: (eb) => eb(sql.ref(`${table}.${this.morphType}`), '=', type) }];
     }
     protected override creationAttributes(): Record<string, unknown> {
         return { ...super.creationAttributes(), [this.morphType]: this.parent.getMorphClass() };
@@ -252,9 +262,9 @@ export class MorphOne<R extends Model> extends HasOne<R> {
     ) {
         super(related, parent, foreignKey, localKey);
     }
-    protected override morphClauses(): Clause[] {
+    protected override morphClauses(table: string = this.table): Clause[] {
         const type = this.parent.getMorphClass();
-        return [{ boolean: 'and', build: (eb) => eb(sql.ref(`${this.table}.${this.morphType}`), '=', type) }];
+        return [{ boolean: 'and', build: (eb) => eb(sql.ref(`${table}.${this.morphType}`), '=', type) }];
     }
     protected override creationAttributes(): Record<string, unknown> {
         return { ...super.creationAttributes(), [this.morphType]: this.parent.getMorphClass() };
@@ -594,7 +604,7 @@ export class MorphTo<R extends Model = Model> implements PromiseLike<R | null> {
             const key = this.ownerKey ?? cls.primaryKey;
             const q = cls.query().whereIn(`${cls.table}.${key}`, uniq(group.map((m) => m.getAttribute(this.foreignKey))));
             if (constraint) constraint(q);
-            if (Object.keys(nested).length) q.with(...Object.keys(nested));
+            if (Object.keys(nested).length) q.with(eagerPaths(nested));
             const results = (await q.get()) as Model[];
             const dict = new Map(results.map((r) => [keyOf(r.getAttribute(key)), r]));
             for (const m of group) m.setRelation(name, dict.get(keyOf(m.getAttribute(this.foreignKey))) ?? null);

@@ -14,6 +14,7 @@
  * [A-Za-z0-9_-] turned into "-". `visitors` are the visitors first seen that
  * UTC day in the bucket, so a day's buckets add up to its unique visitors.
  */
+import { transaction } from '@/server/db';
 import { Model } from '@/server/orm/Model';
 import { sql } from 'kysely';
 import { now } from '@/server/laravel/clock';
@@ -193,45 +194,51 @@ export class TrafficRollup extends Model {
         const update = [...TrafficRollup.COUNTERS, 'p50_ms', 'p95_ms', 'paths', 'referrers', 'rolled'];
 
         for (const hour of hours) {
-            const minutes = await TrafficRollup.query()
-                .where('seconds', TrafficRollup.MINUTE)
-                .where('bucket', '>=', hour)
-                .where('bucket', '<', hour + 3600)
-                .select('id', 'machine_id', 'site', ...TrafficRollup.COUNTERS, 'p50_ms', 'p95_ms', 'paths', 'referrers', 'rolled')
-                .get();
-            const groups = new Map<string, TrafficRollup[]>();
-            for (const row of minutes) {
-                const key = `${row.machine_id}|${row.site}`;
-                if (!groups.has(key)) groups.set(key, []);
-                groups.get(key)!.push(row);
-            }
+            written += await transaction(async () => {
+                const inHour = () => TrafficRollup.query().where('seconds', TrafficRollup.MINUTE).where('bucket', '>=', hour).where('bucket', '<', hour + 3600);
+                const pending = await inHour().where('rolled', false).select('id', 'machine_id', 'site').get();
+                if (pending.length === 0) return 0;
 
-            const rows: Record<string, unknown>[] = [];
-            const ids: number[] = [];
-            for (const group of groups.values()) {
-                if (!group.some((row) => !row.rolled)) continue;
-                const first = group[0];
-                const hourly = TrafficRollup.combine(group, TrafficRollup.TOP_KEPT);
-                rows.push({
-                    machine_id: first.machine_id,
-                    site: first.site,
-                    bucket: hour,
-                    seconds: TrafficRollup.HOUR,
-                    ...hourly,
-                    paths: TrafficRollup.encode(hourly.paths),
-                    referrers: TrafficRollup.encode(hourly.referrers),
-                    rolled: true,
-                });
-                for (const row of group) if (!row.rolled) ids.push(row.id);
-            }
+                // Flag the minutes before reading them: one sent again after this is
+                // back to rolled = false, so the next run counts it.
+                for (const chunk of chunks(pending.map((row) => row.id), 1000)) {
+                    await TrafficRollup.query().whereIn('id', chunk).update({ rolled: true });
+                }
+                const keys = new Set(pending.map((row) => `${row.machine_id}|${row.site}`));
 
-            for (const chunk of chunks(rows, 500)) {
-                await TrafficRollup.query().upsert(chunk, ['machine_id', 'site', 'seconds', 'bucket'], update);
-            }
-            for (const chunk of chunks(ids, 1000)) {
-                await TrafficRollup.query().whereIn('id', chunk).update({ rolled: true });
-            }
-            written += rows.length;
+                const minutes = await inHour()
+                    .select('id', 'machine_id', 'site', ...TrafficRollup.COUNTERS, 'p50_ms', 'p95_ms', 'paths', 'referrers', 'rolled')
+                    .get();
+                const groups = new Map<string, TrafficRollup[]>();
+                for (const row of minutes) {
+                    const key = `${row.machine_id}|${row.site}`;
+                    if (!keys.has(key)) continue;
+                    if (!groups.has(key)) groups.set(key, []);
+                    groups.get(key)!.push(row);
+                }
+
+                const rows: Record<string, unknown>[] = [];
+                for (const group of groups.values()) {
+                    const first = group[0];
+                    const hourly = TrafficRollup.combine(group, TrafficRollup.TOP_KEPT);
+                    rows.push({
+                        machine_id: first.machine_id,
+                        site: first.site,
+                        bucket: hour,
+                        seconds: TrafficRollup.HOUR,
+                        ...hourly,
+                        paths: TrafficRollup.encode(hourly.paths),
+                        referrers: TrafficRollup.encode(hourly.referrers),
+                        rolled: true,
+                    });
+                }
+
+                for (const chunk of chunks(rows, 500)) {
+                    await TrafficRollup.query().upsert(chunk, ['machine_id', 'site', 'seconds', 'bucket'], update);
+                }
+
+                return rows.length;
+            });
         }
 
         return written;

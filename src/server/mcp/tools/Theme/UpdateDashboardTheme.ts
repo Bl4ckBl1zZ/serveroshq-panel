@@ -92,7 +92,7 @@ export class UpdateDashboardTheme extends Tool {
                 'palette.font_import': ['nullable', 'string', 'max:500'],
                 extra_css: ['nullable', 'string', `max:${ThemeCss.MAX_BYTES}`],
                 template: ['nullable', 'string', 'in:' + templates.keys().join(',')],
-                changes: ['nullable', 'array', 'min:1', 'max:30'],
+                changes: ['nullable', 'array', 'list', 'min:1', 'max:30'],
                 'changes.*.find': ['required', 'string', 'min:1', 'max:4000'],
                 'changes.*.replace': ['present', 'nullable', 'string', 'max:8000'],
             },
@@ -100,7 +100,7 @@ export class UpdateDashboardTheme extends Tool {
                 'css.required_without_all': 'Send a palette, a template key, changes, or css.',
                 'palette.*.*.regex': 'Palette colours are hex, like #1e1e2e.',
                 'palette.*.*.required_with': 'Each mode in a palette needs background, text and accent.',
-                'palette.light.required_without': 'A palette needs light, dark, or both.',
+                'palette.light.required': 'A palette needs light, dark, or both.',
             },
         );
 

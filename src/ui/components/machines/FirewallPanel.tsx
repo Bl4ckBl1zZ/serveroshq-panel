@@ -143,8 +143,13 @@ export default function FirewallPanel({ machineId, machineName, firewall, warnin
                         credentials: 'same-origin',
                         headers: { Accept: 'application/json' },
                     });
-                    const job = await response.json();
-                    if (job.state === 'succeeded') {
+                    const job = await response.json().catch(() => null);
+                    if (!response.ok) {
+                        reject(new Error(describe(response.status, job)));
+
+                        return;
+                    }
+                    if (job?.state === 'succeeded') {
                         toast.success(
                             action === 'open'
                                 ? trans(':key is open to the internet.', {
@@ -161,12 +166,12 @@ export default function FirewallPanel({ machineId, machineName, firewall, warnin
 
                         return;
                     }
-                    if (['failed', 'refused', 'timed_out', 'cancelled', 'stale'].includes(job.state)) {
+                    if (['failed', 'refused', 'timed_out', 'cancelled', 'stale'].includes(job?.state)) {
                         setTimeout(() => router.reload({ only: ['machine'] }), 8000);
                         reject(
                             new Error(
                                 jobReason(
-                                    job.error,
+                                    job?.error,
                                     trans('The machine didn’t change :key.', {
                                         key: String(key),
                                     }),
@@ -177,7 +182,7 @@ export default function FirewallPanel({ machineId, machineName, firewall, warnin
                         return;
                     }
                     if (++tries >= 60) {
-                        reject(new Error('The machine is taking a while. The change will show here when it’s done.'));
+                        reject(new Error(trans('The machine is taking a while. The change will show here when it’s done.')));
 
                         return;
                     }
@@ -393,8 +398,8 @@ export default function FirewallPanel({ machineId, machineName, firewall, warnin
                           )}
                 </p>
             ) : null}
-            {[...(firewall?.notes ?? []), ...warnings].map((note) => (
-                <p key={note} className="text-xs text-(--ds-text-muted)">
+            {[...(firewall?.notes ?? []), ...warnings].map((note, index) => (
+                <p key={index} className="text-xs text-(--ds-text-muted)">
                     {note}
                 </p>
             ))}

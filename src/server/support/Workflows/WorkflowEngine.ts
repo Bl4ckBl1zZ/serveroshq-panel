@@ -251,21 +251,31 @@ export class WorkflowEngine {
             .limit(200)
             .get();
         for (const run of runs) {
-            let changed = false;
-            for (const [id, step] of Object.entries(stepsOf(run))) {
-                const node = this.node(run, id);
-                if (node === null) continue;
-                const minutes = toInt(step.timeout ?? WorkflowEngine.JOB_TIMEOUT_MINUTES);
-                if (step.state === 'waiting' && toInt(step.until ?? 0) <= now().getTimestamp()) {
-                    await this.resume(run, node);
-                    changed = true;
-                } else if (step.state === 'running' && toInt(step.startedAt ?? 0) < now().subMinutes(minutes).getTimestamp()) {
-                    await this.settle(run, node, { state: 'failed', message: typeof step.expired === 'string' ? step.expired : `The machine didn’t report back within ${minutes} minutes.` });
-                    changed = true;
+            // Re-read under the run's lock, as advance() and jobFinished() do, so a step
+            // settled since the list was read isn't written back as it was.
+            const changed = await transaction(async () => {
+                const locked = await WorkflowRun.query().lockForUpdate().find(run.id);
+                if (locked === null) return false;
+                run.setRawAttributes(locked.getAttributes(), true);
+                if (run.finished()) return false;
+                let touched = false;
+                for (const [id, step] of Object.entries(stepsOf(run))) {
+                    const node = this.node(run, id);
+                    if (node === null) continue;
+                    const minutes = toInt(step.timeout ?? WorkflowEngine.JOB_TIMEOUT_MINUTES);
+                    if (step.state === 'waiting' && toInt(step.until ?? 0) <= now().getTimestamp()) {
+                        await this.resume(run, node);
+                        touched = true;
+                    } else if (step.state === 'running' && toInt(step.startedAt ?? 0) < now().subMinutes(minutes).getTimestamp()) {
+                        await this.settle(run, node, { state: 'failed', message: typeof step.expired === 'string' ? step.expired : `The machine didn’t report back within ${minutes} minutes.` });
+                        touched = true;
+                    }
                 }
-            }
+                if (touched) await run.save();
+
+                return touched;
+            });
             if (changed) {
-                await run.save();
                 await this.advance(run);
                 moved++;
             }
@@ -572,9 +582,10 @@ export class WorkflowEngine {
 
         const minutes = AgentSpec.minutes(rules.minutes ?? null);
         let job: Rules;
+        let secretEnv: Record<string, string>;
         try {
             const workflow = await run.related<Workflow>('workflow');
-            job = await AgentSpec.job(await workflow.related<Workspace>('workspace'), run, node.id, toStr(key), rules);
+            [job, secretEnv] = AgentSpec.withoutSecrets(await AgentSpec.job(await workflow.related<Workspace>('workspace'), run, node.id, toStr(key), rules));
         } catch (e) {
             if (e instanceof RuntimeException) return { state: 'failed', message: e.message };
             throw e;
@@ -584,7 +595,7 @@ export class WorkflowEngine {
         const result = await this.sent(
             run,
             node,
-            () => this.queue.queue(machine!, user!, 'service_exec', job, key, minutes * 60 + 60),
+            () => this.queue.queue(machine!, user!, 'service_exec', job, key, minutes * 60 + 60, { secretEnv }),
             `${agent} is working in ${toStr(service!.name)} on ${machine!.name}, for up to ${minutes} min`,
         );
         result.timeout = minutes + 5;

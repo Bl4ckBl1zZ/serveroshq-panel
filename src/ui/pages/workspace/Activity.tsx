@@ -263,6 +263,9 @@ export default function Activity({ workspace, machines, people, groups, filters,
     })();
 
     function apply(changes: Partial<Filters>): void {
+        // A filtered result always replaces the list, even while "Show older" is loading.
+        loadingRef.current = false;
+        setLoading(false);
         router.get(activityUrl, query(changes), {
             preserveState: true,
             preserveScroll: true,
@@ -305,13 +308,19 @@ export default function Activity({ workspace, machines, people, groups, filters,
         if (!last || loading) return;
         loadingRef.current = true;
         setLoading(true);
+        let succeeded = false;
         router.get(activityUrl, query({ before: last.id }), {
             preserveUrl: true,
             preserveState: true,
             preserveScroll: true,
             replace: true,
             only: ['entries', 'hasMore'],
-            onError: () => {
+            onSuccess: () => {
+                succeeded = true;
+            },
+            // On success the new entries clear the flag; a cancelled, failed or invalid visit clears it here.
+            onFinish: () => {
+                if (succeeded) return;
                 loadingRef.current = false;
                 setLoading(false);
             },

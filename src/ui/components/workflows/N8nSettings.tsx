@@ -40,11 +40,13 @@ export default function N8nSettings({ node, options }: { node: WorkflowNode; opt
     const account = accounts.find((a) => String(a.id) === value('integration'));
 
     const [loaded, setLoaded] = useState<Loaded>({});
-    const [loading, setLoading] = useState(false);
+    // Requests in flight per account, so one account's answer doesn't end another's spinner.
+    const [pending, setPending] = useState<Record<string, number>>({});
+    const setLoading = (id: string, on: boolean) => setPending((p) => ({ ...p, [id]: Math.max(0, (p[id] ?? 0) + (on ? 1 : -1)) }));
 
     async function load(id: string, fresh = false, known: Loaded = loaded): Promise<void> {
         if (!id || (known[id] && !fresh)) return;
-        setLoading(true);
+        setLoading(id, true);
         try {
             const body = await jsonRequest<{ workflows: N8nWorkflow[]; error: string | null }>(
                 onWorkspace(n8nRoutes.workflows({ workspace: page.props.workspace.slug, integration: Number(id) }, fresh ? { query: { fresh: 1 } } : undefined)).url,
@@ -53,11 +55,12 @@ export default function N8nSettings({ node, options }: { node: WorkflowNode; opt
         } catch (cause) {
             setLoaded((l) => ({ ...l, [id]: { list: [], error: errorMessage(cause) } }));
         } finally {
-            setLoading(false);
+            setLoading(id, false);
         }
     }
 
     const integration = value('integration');
+    const loading = (pending[integration] ?? 0) > 0;
     useEffect(() => {
         if (!integration) return;
         const timer = setTimeout(() => void load(integration), 0);

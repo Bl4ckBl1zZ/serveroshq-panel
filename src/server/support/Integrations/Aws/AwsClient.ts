@@ -8,6 +8,7 @@
  *   await client.ec2('eu-west-2', 'DescribeInstances', AwsClient.filters({ 'instance-state-name': ['running'] }));
  *   await client.ssm('eu-west-2', 'GetParameter', { Name: '/aws/service/...' });
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { ConnectionException, type PendingRequest, RequestException, type Response } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
 import { strval } from '@/server/laravel/php';
@@ -44,7 +45,14 @@ export class AwsClient extends ProviderClient {
 
     static readonly PRICING_REGION = 'us-east-1';
 
-    private call: Call = { service: 'ec2', region: 'us-east-1', url: 'https://ec2.us-east-1.amazonaws.com', body: '', type: '', accept: 'text/xml', target: null, json: false, retry: false };
+    private static readonly NO_CALL: Call = { service: 'ec2', region: 'us-east-1', url: 'https://ec2.us-east-1.amazonaws.com', body: '', type: '', accept: 'text/xml', target: null, json: false, retry: false };
+
+    // The call being sent, kept per async context so calls running at once on one client don't share it.
+    private readonly calls = new AsyncLocalStorage<Call>();
+
+    private get call(): Call {
+        return this.calls.getStore() ?? AwsClient.NO_CALL;
+    }
 
     constructor(
         private readonly keyId: string,
@@ -261,7 +269,7 @@ export class AwsClient extends ProviderClient {
     private async query(service: string, region: string, action: string, version: string, params: Row, retry: boolean): Promise<Json> {
         region = this.checked(region);
         const fields = AwsClient.flatten({ Action: action, Version: version, ...params });
-        this.call = {
+        const call: Call = {
             service,
             region,
             url: 'https://' + service + '.' + region + '.amazonaws.com',
@@ -275,11 +283,11 @@ export class AwsClient extends ProviderClient {
             retry,
         };
 
-        return this.send('POST', '', {});
+        return this.calls.run(call, () => this.send('POST', '', {}));
     }
 
     private async json(service: string, region: string, url: string, target: string, body: Row): Promise<Json> {
-        this.call = {
+        const call: Call = {
             service,
             region: this.checked(region),
             url,
@@ -292,7 +300,7 @@ export class AwsClient extends ProviderClient {
             retry: true,
         };
 
-        return this.send('POST', '', {});
+        return this.calls.run(call, () => this.send('POST', '', {}));
     }
 
     private checked(region: string): string {

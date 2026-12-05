@@ -103,8 +103,12 @@ function proxyAuthorization(proxy: URL): Record<string, string> {
 }
 
 /** Open a CONNECT tunnel through an HTTP proxy to host:port (curl's HTTPPROXYTUNNEL). */
-function tunnel(proxy: URL, target: string, port: number, url: string): Promise<net.Socket> {
+function tunnel(proxy: URL, target: string, port: number, url: string, timeoutMs: number, started: number): Promise<net.Socket> {
     return new Promise((resolve, reject) => {
+        let timer: NodeJS.Timeout | null = null;
+        const settle = () => {
+            if (timer) clearTimeout(timer);
+        };
         const proxyPort = Number(proxy.port || (proxy.protocol === 'https:' ? 443 : 80));
         const authority = `${isIP(target) === 6 ? `[${target}]` : target}:${port}`;
         const req = (proxy.protocol === 'https:' ? https : http).request({
@@ -115,12 +119,20 @@ function tunnel(proxy: URL, target: string, port: number, url: string): Promise<
             headers: { Host: authority, ...proxyAuthorization(proxy) },
             agent: false,
         });
+        if (timeoutMs > 0) {
+            timer = setTimeout(() => {
+                req.destroy();
+                reject(curlError(28, `Connection timed out after ${Date.now() - started} milliseconds`, url));
+            }, timeoutMs);
+        }
         req.once('connect', (res, socket) => {
+            settle();
             if (res.statusCode === 200) return resolve(socket);
             socket.destroy();
             reject(curlError(56, `CONNECT tunnel failed, response ${res.statusCode}`, url));
         });
         req.once('error', (error: NodeJS.ErrnoException) => {
+            settle();
             const code = error.code ?? '';
             if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') reject(curlError(5, `Could not resolve proxy: ${proxy.hostname}`, url));
             else if (code === 'ECONNREFUSED') reject(curlError(7, `Failed to connect to ${proxy.hostname} port ${proxyPort}: Couldn't connect to server`, url));
@@ -218,8 +230,14 @@ export function sendOverNetwork(request: Request, options: TransportOptions): Pr
     // Through a proxy, the pinned address (if any) is what the proxy is asked to reach.
     const target = pinned ?? host;
 
+    const timeoutMs = Number(options.timeout ?? 0) * 1000;
+    const connectMs = Number(options.connect_timeout ?? 0) * 1000;
+    // Time already spent (the CONNECT tunnel) counts against both timeouts.
+    const remaining = (ms: number) => (ms > 0 ? Math.max(1, ms - (Date.now() - started)) : 0);
+
     if (proxy && secure) {
-        return tunnel(proxy, target, port, url).then((socket) =>
+        const tunnelMs = [timeoutMs, connectMs].filter((ms) => ms > 0).reduce((a, b) => Math.min(a, b), Infinity);
+        return tunnel(proxy, target, port, url, Number.isFinite(tunnelMs) ? tunnelMs : 0, started).then((socket) =>
             send(() =>
                 tls.connect({
                     socket,
@@ -276,19 +294,17 @@ export function sendOverNetwork(request: Request, options: TransportOptions): Pr
 
         const req = (secure ? https : http).request(transportOptions);
 
-        const timeoutSeconds = Number(options.timeout ?? 0);
-        if (timeoutSeconds > 0) {
+        if (timeoutMs > 0) {
             totalTimer = setTimeout(() => {
                 req.destroy();
                 fail(curlError(28, `Operation timed out after ${Date.now() - started} milliseconds with ${received} bytes received`, url));
-            }, timeoutSeconds * 1000);
+            }, remaining(timeoutMs));
         }
-        const connectSeconds = Number(options.connect_timeout ?? 0);
-        if (connectSeconds > 0) {
+        if (connectMs > 0) {
             connectTimer = setTimeout(() => {
                 req.destroy();
                 fail(curlError(28, `Connection timed out after ${Date.now() - started} milliseconds`, url));
-            }, connectSeconds * 1000);
+            }, remaining(connectMs));
         }
 
         req.on('socket', (socket) => {
@@ -333,17 +349,29 @@ export function sendOverNetwork(request: Request, options: TransportOptions): Pr
                     list.splice(len, 1);
                 }
             }
+            // With a decoder, size caps see the larger of the bytes received and the bytes
+            // decoded, so a small compressed body can't expand without limit.
+            let decoded = 0;
+            const report = () => {
+                if (!options.progress) return;
+                try {
+                    options.progress(total, Math.max(received, decoded), 0, 0);
+                } catch (error) {
+                    req.destroy();
+                    body.destroy();
+                    fail(error);
+                }
+            };
             res.on('data', (chunk: Buffer) => {
                 received += chunk.length;
-                if (options.progress) {
-                    try {
-                        options.progress(total, received, 0, 0);
-                    } catch (error) {
-                        req.destroy();
-                        fail(error);
-                    }
-                }
+                report();
             });
+            if (unzip) {
+                unzip.on('data', (chunk: Buffer) => {
+                    decoded += chunk.length;
+                    report();
+                });
+            }
             body.on('error', (error: NodeJS.ErrnoException) => fail(mapError(error, url, host, port, Date.now() - started)));
 
             if (options.stream) {
@@ -357,6 +385,7 @@ export function sendOverNetwork(request: Request, options: TransportOptions): Pr
             const chunks: Buffer[] = [];
             const sink = typeof options.sink === 'string' ? createWriteStream(options.sink) : null;
             body.on('data', (chunk: Buffer) => {
+                if (settled) return;
                 if (sink) sink.write(chunk);
                 else chunks.push(chunk);
             });

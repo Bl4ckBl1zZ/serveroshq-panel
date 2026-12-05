@@ -445,20 +445,26 @@ let modelsLoading: Promise<void> | null = null;
 
 function loadModels(force = false): Promise<void> {
     if (modelsLoading && !force) return modelsLoading;
-    modelsLoading = fetch(onWorkspace(assistantRoutes.models(workspaceSlug())).url, {
+    const loading: Promise<void> = fetch(onWorkspace(assistantRoutes.models(workspaceSlug())).url, {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
     })
-        .then((r) => (r.ok ? r.json() : { options: [] }))
+        .then((r) => {
+            // A failed answer is not kept, so the next call asks again.
+            if (!r.ok && modelsLoading === loading) modelsLoading = null;
+
+            return r.ok ? r.json() : { options: [] };
+        })
         .then((json: { options?: ModelOption[] }) => {
             set({ modelOptions: json.options ?? [] });
         })
         .catch(() => {
             set({ modelOptions: [] });
-            modelsLoading = null;
+            if (modelsLoading === loading) modelsLoading = null;
         });
+    modelsLoading = loading;
 
-    return modelsLoading;
+    return loading;
 }
 
 async function askAbout(text: string): Promise<void> {

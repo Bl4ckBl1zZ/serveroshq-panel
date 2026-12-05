@@ -183,7 +183,7 @@ export default function GrafanaAccount({ account, integrationId, disabled = fals
                                     label={account.push.failing ? trans('Stopped') : account.push.error ? trans('Retrying') : trans('Sending')}
                                 />
                                 <DashButton size="sm" label={trans('Change')} disabled={disabled} onClick={() => setEditingPush(true)} />
-                                <DashButton size="sm" label={trans('Stop')} loading={stopping} onClick={stopPush} />
+                                <DashButton size="sm" label={trans('Stop')} loading={stopping} disabled={disabled} onClick={stopPush} />
                             </div>
                         ) : null}
 
@@ -267,7 +267,7 @@ export default function GrafanaAccount({ account, integrationId, disabled = fals
                                                     {token.lastUsedAt ? trans('last scraped :when', { when: timeAgo(token.lastUsedAt) }) : trans('not used yet')}
                                                 </span>
                                             </span>
-                                            <DashButton size="sm" label={trans('Revoke')} onClick={() => revoke(token.id)} />
+                                            <DashButton size="sm" label={trans('Revoke')} disabled={disabled} onClick={() => revoke(token.id)} />
                                         </li>
                                     ))}
                                 </ul>

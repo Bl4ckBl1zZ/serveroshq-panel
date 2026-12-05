@@ -4,6 +4,8 @@
  * on a roll back, and SENTRY_RELEASE set on the app so its events say which release they're from.
  */
 import { createHash } from 'node:crypto';
+import { sql, type RawBuilder } from 'kysely';
+import { driver } from '@/server/db';
 import { Cache } from '@/server/laravel/cache';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
@@ -122,7 +124,17 @@ export class SentryReleases {
         };
         if (!(provider instanceof SentryProvider)) return out;
 
-        const events = await IntegrationEvent.query().where('integration_id', integration.id).whereIn('action', ['release', 'rollback']).where('state', 'sent').get();
+        const shown = [...new Set(commits)].slice(0, 5);
+        const versions = [...new Set(shown.map((c) => c.toLowerCase()))];
+        const events =
+            versions.length === 0
+                ? []
+                : await IntegrationEvent.query()
+                      .where('integration_id', integration.id)
+                      .whereIn('action', ['release', 'rollback'])
+                      .where('state', 'sent')
+                      .whereRaw(sql`${payloadVersion()} in (${sql.join(versions)})`)
+                      .get();
         const sent = new Set(
             events
                 .filter((e: IntegrationEvent) => {
@@ -132,7 +144,7 @@ export class SentryReleases {
                 .map((e: IntegrationEvent) => String(e.input('version') ?? '')),
         );
 
-        for (const commit of [...new Set(commits)].slice(0, 5)) {
+        for (const commit of shown) {
             const version = commit.toLowerCase();
             if (!sent.has(version)) continue;
             const key = `integrations:${integration.id}:sentry-release:` + sha1(version + '|' + (projectId ?? ''));
@@ -175,6 +187,13 @@ export class SentryReleases {
 
         return typeof message === 'string' ? mbSubstr(message, 0, 500) : null;
     }
+}
+
+/** The JSON path column `payload->version`, per driver. */
+function payloadVersion(): RawBuilder<unknown> {
+    if (driver() === 'pgsql') return sql`("payload"->>'version')`;
+    if (driver() === 'mysql' || driver() === 'mariadb') return sql`json_unquote(json_extract(\`payload\`, '$."version"'))`;
+    return sql`json_extract("payload", '$."version"')`;
 }
 
 function isRow(value: unknown): value is Row {

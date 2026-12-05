@@ -6,6 +6,7 @@ import type { AiModelOption } from '@/ui/components/integrations/ai';
 import { tokens } from '@/ui/components/integrations/ai';
 import { sendJson } from '@/ui/components/integrations/integrations';
 import { SelectMenu } from '@/ui/components/ui/select';
+import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import aiRoutes from '@/ui/routes/workspace/settings/ai';
@@ -32,6 +33,13 @@ export default function AiTest({ provider, models, defaultModel = null, workspac
     const [sending, setSending] = useState(false);
     const [answer, setAnswer] = useState<Answer | null>(null);
     const [error, setError] = useState<{ message: string; ms: number | null } | null>(null);
+
+    // A new default, or a list without the picked model, resets the choice.
+    useWatch(`${defaultModel ?? ''}|${models.map((m) => m.id).join(',')}`, (_now, before) => {
+        const fallback = defaultModel ?? models[0]?.id ?? '';
+        const defaultChanged = before.split('|')[0] !== (defaultModel ?? '');
+        if (defaultChanged || !models.some((m) => m.id === model)) setModel(fallback);
+    });
 
     const choices: { value: string; label: string; hint?: string }[] = models.map((m) => ({
         value: m.id,

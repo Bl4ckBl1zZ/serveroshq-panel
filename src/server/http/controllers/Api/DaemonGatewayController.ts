@@ -608,7 +608,7 @@ export const ingest: Handler = async (req) => {
                 }
 
                 const proxy = result?.proxy ?? '';
-                if (state === 'succeeded' && job.kind === 'deploy' && typeof proxy === 'string' && proxy in Machine.PROXIES) {
+                if (state === 'succeeded' && job.kind === 'deploy' && typeof proxy === 'string' && Object.hasOwn(Machine.PROXIES, proxy)) {
                     changes.proxy = proxy;
                 }
 

@@ -21,6 +21,15 @@ function withoutNextKeys(state: unknown): unknown {
     return rest;
 }
 
+/** The decoded segment, or null for a malformed escape such as `%E0`. */
+export function decodeSegment(segment: string): string | null {
+    try {
+        return decodeURIComponent(segment);
+    } catch {
+        return null;
+    }
+}
+
 function pathnameOf(url: string): string {
     return new URL(url, 'http://localhost').pathname;
 }
@@ -34,7 +43,8 @@ export function usePathTab<T extends string>(base: string, values: readonly T[],
 
             if (!path.startsWith(`${base}/`)) return null;
 
-            const segment = decodeURIComponent(path.slice(base.length + 1));
+            const segment = decodeSegment(path.slice(base.length + 1));
+            if (segment === null) return null;
 
             return (values as readonly string[]).includes(segment) ? (segment as T) : null;
         },

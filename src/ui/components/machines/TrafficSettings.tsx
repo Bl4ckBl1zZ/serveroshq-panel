@@ -91,6 +91,9 @@ function csrf(): string {
     return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 }
 
+/** Jobs being followed, so a tray mounted again joins a follow that outlived the last one. */
+const following = new Map<string, Promise<void>>();
+
 export default function TrafficSettings({ machineId, machineName, traffic, canManage }: Props) {
     const page = usePage<{ workspace: { slug: string } }>();
     const slug = page.props.workspace.slug;
@@ -102,6 +105,7 @@ export default function TrafficSettings({ machineId, machineName, traffic, canMa
     const [rows, setRows] = useState<SiteRow[] | null>(null);
     const poll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const controller = useRef<AbortController | null>(null);
+    const mounted = useRef(false);
 
     function setBusy(value: boolean): void {
         busyNow.current = value;
@@ -147,9 +151,11 @@ export default function TrafficSettings({ machineId, machineName, traffic, canMa
     }
 
     function follow(jobId: string, next: boolean): Promise<void> {
+        const running = following.get(jobId);
+        if (running) return running;
         let tries = 0;
 
-        return new Promise((resolve, reject) => {
+        const followed = new Promise<void>((resolve, reject) => {
             const check = async () => {
                 try {
                     const response = await fetch(
@@ -195,6 +201,17 @@ export default function TrafficSettings({ machineId, machineName, traffic, canMa
             };
             poll.current = setTimeout(check, 1000);
         });
+        following.set(jobId, followed);
+        const done = () => following.delete(jobId);
+        followed.then(done, done);
+
+        return followed;
+    }
+
+    /** A failure shows in the tray, or as a toast once the tray is gone. */
+    function failed(e: unknown): void {
+        if (!mounted.current) toast.error(trans('That didn’t apply: :reason', { reason: errorMessage(e) }));
+        setError(errorMessage(e));
     }
 
     const counted = traffic.sites === null && traffic.existing === null ? null : (traffic.sites ?? 0) + (traffic.existing ?? 0);
@@ -240,15 +257,17 @@ export default function TrafficSettings({ machineId, machineName, traffic, canMa
             await follow(body.jobId, next);
         } catch (e) {
             setOn(!next);
-            setError(errorMessage(e));
+            failed(e);
         } finally {
             setBusy(false);
-            router.reload({ only: ['traffic'] });
+            if (mounted.current) router.reload({ only: ['traffic'] });
         }
     }
 
-    // Vue's onMounted / onBeforeUnmount.
+    // Vue's onMounted / onBeforeUnmount. Leaving keeps following a change the
+    // machine is making, so its result still shows.
     useEffect(() => {
+        mounted.current = true;
         const start = setTimeout(() => {
             void loadSites();
             const { traffic: current } = live.current;
@@ -257,17 +276,17 @@ export default function TrafficSettings({ machineId, machineName, traffic, canMa
             follow(current.changing, current.enabled)
                 .catch((e) => {
                     setOn(!live.current.traffic.enabled);
-                    setError(errorMessage(e));
+                    failed(e);
                 })
                 .finally(() => {
                     setBusy(false);
-                    router.reload({ only: ['traffic'] });
+                    if (mounted.current) router.reload({ only: ['traffic'] });
                 });
         }, 0);
 
         return () => {
+            mounted.current = false;
             clearTimeout(start);
-            clearTimeout(poll.current);
             controller.current?.abort();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps

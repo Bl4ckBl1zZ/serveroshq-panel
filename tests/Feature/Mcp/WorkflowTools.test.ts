@@ -333,7 +333,7 @@ test('create_workflow needs Pro, and stops at 100', async () => {
     const [essential, , essentialKey] = await wfToolsSetup(Plan.Essential);
     const denied = await mcpCall(essential, essentialKey, 'create_workflow', { template: 'blank' });
     expect(denied.error).toBe(true);
-    expect(data(denied).error).toBe('Workflows come with Pro. Choose Pro or Scale to use them.');
+    expect(data(denied).error).toBe('Workflows aren’t included in this workspace’s plan. Choose a plan that includes them to use them.');
     expect(await Workflow.query().count()).toBe(0);
 
     const [workspace, , key] = await wfToolsSetup();
@@ -455,7 +455,7 @@ test('update_workflow won’t turn on a workflow with problems, or on a plan wit
     ]);
     const plan = await mcpCall(essential, essentialKey, 'update_workflow', { workflow: ok.id, enabled: true });
     expect(plan.error).toBe(true);
-    expect(data(plan).error).toBe('Workflows come with Pro. Choose Pro or Scale to turn one on.');
+    expect(data(plan).error).toBe('Workflows aren’t included in this workspace’s plan. Choose a plan that includes them to turn one on.');
     expect((await mcpCall(essential, essentialKey, 'update_workflow', { workflow: ok.id, name: 'Still off' })).error).toBe(false);
 });
 
@@ -679,7 +679,7 @@ test('run_workflow refuses what the Run button refuses', async () => {
 
     const [essential, other, essentialKey] = await wfToolsSetup(Plan.Essential);
     const flow = await wfToolsRestartFlow(essential, other);
-    expect(data(await mcpCall(essential, essentialKey, 'run_workflow', { workflow: flow.id })).error).toBe('Workflows come with Pro.');
+    expect(data(await mcpCall(essential, essentialKey, 'run_workflow', { workflow: flow.id })).error).toBe('Workflows aren’t included in this workspace’s plan.');
 
     expect(data(await mcpCall(workspace, await wfToolsViewer(workspace), 'run_workflow', { workflow: ok.id })).error).toContain('doesn’t allow that');
     expect(await DaemonJob.query().count()).toBe(0);

@@ -190,7 +190,7 @@ test('a redirect isn’t followed, a missing API says where to look, and a refus
     Http.assertNotSent((r: ClientRequest) => r.url().includes('169.254.169.254'));
 });
 
-test('moving to another address checks the saved key there first', async () => {
+test('moving to another address needs the key again, and checks it there first', async () => {
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     const owner = await ownerOf(workspace);
     await customAiKey(workspace);
@@ -199,12 +199,19 @@ test('moving to another address checks the saved key there first', async () => {
         'api.together.xyz/*': Http.response({ error: { message: 'no' } }, 401),
     });
 
-    (await actingAs(owner).put(customAiUrl(workspace, '/settings/ai/custom'), { url: 'https://api.together.xyz/v1', model: 'deepseek-chat' })).assertSessionHasErrors('key');
+    // The saved key never goes to the new address.
+    (await actingAs(owner).put(customAiUrl(workspace, '/settings/ai/custom'), { url: 'https://api.deepseek.com', model: 'deepseek-chat' })).assertSessionHasErrors({
+        key: 'Paste the key again to use it at a new address.',
+    });
+    Http.assertNothingSent();
+
+    (await actingAs(owner).put(customAiUrl(workspace, '/settings/ai/custom'), { url: 'https://api.together.xyz/v1', key: 'sk-tg-abcdWXYZ', model: 'deepseek-chat' })).assertSessionHasErrors('key');
     expect((await WorkspaceAiKey.query().sole()).base_url).toBe('https://openrouter.ai/api/v1');
 
-    (await actingAs(owner).put(customAiUrl(workspace, '/settings/ai/custom'), { url: 'https://api.deepseek.com', model: 'deepseek-chat' })).assertSessionHasNoErrors();
-    expect(only(await WorkspaceAiKey.query().sole(), ['base_url', 'model', 'key'])).toEqual({ base_url: 'https://api.deepseek.com', model: 'deepseek-chat', key: 'sk-or-v1-theirs' });
-    Http.assertSent((r: ClientRequest) => r.url() === 'https://api.deepseek.com/models' && r.header('Authorization')[0] === 'Bearer sk-or-v1-theirs');
+    (await actingAs(owner).put(customAiUrl(workspace, '/settings/ai/custom'), { url: 'https://api.deepseek.com', key: 'sk-ds-abcdWXYZ', model: 'deepseek-chat' })).assertSessionHasNoErrors();
+    expect(only(await WorkspaceAiKey.query().sole(), ['base_url', 'model', 'key'])).toEqual({ base_url: 'https://api.deepseek.com', model: 'deepseek-chat', key: 'sk-ds-abcdWXYZ' });
+    Http.assertSent((r: ClientRequest) => r.url() === 'https://api.deepseek.com/models' && r.header('Authorization')[0] === 'Bearer sk-ds-abcdWXYZ');
+    Http.assertNotSent((r: ClientRequest) => r.header('Authorization')[0] === 'Bearer sk-or-v1-theirs');
 });
 
 test('server fixes run on the OpenAI-compatible API, not on ServerOS’s model', async () => {

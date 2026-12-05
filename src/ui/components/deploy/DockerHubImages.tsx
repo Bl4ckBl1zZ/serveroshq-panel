@@ -1,5 +1,5 @@
 /** resources/js/components/deploy/DockerHubImages.vue */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { DockerHubList, DockerHubPick, DockerHubTag } from '@/ui/components/integrations/dockerHub';
@@ -36,6 +36,7 @@ export default function DockerHubImages({
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState<string | null>(null);
     const [tags, setTags] = useState<Record<string, DockerHubTag[] | string>>({});
+    const loading = useRef(new Set<string>());
 
     const matches = (() => {
         const term = query.trim().toLowerCase();
@@ -46,9 +47,16 @@ export default function DockerHubImages({
     async function toggle(repository: string): Promise<void> {
         const next = open === repository ? null : repository;
         setOpen(next);
-        if (next === null || Array.isArray(tags[repository])) return;
+        if (next === null || Array.isArray(tags[repository]) || loading.current.has(repository)) return;
 
         const set = (value: DockerHubTag[] | string) => setTags((current) => ({ ...current, [repository]: value }));
+        loading.current.add(repository);
+        setTags((current) => {
+            const rest = { ...current };
+            delete rest[repository];
+
+            return rest;
+        });
         try {
             const response = await fetch(
                 onWorkspace(
@@ -68,6 +76,8 @@ export default function DockerHubImages({
             set(response.ok ? (body.error && !body.tags?.length ? body.error : (body.tags ?? [])) : trans('Couldn’t load its tags. Try again.'));
         } catch {
             set(trans('Couldn’t load its tags. Try again.'));
+        } finally {
+            loading.current.delete(repository);
         }
     }
 

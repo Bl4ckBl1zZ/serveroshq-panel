@@ -18,7 +18,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'onClick'> &
 export default function AppButton({ variant = 'secondary', size = 'md', href, type = 'button', disabled = false, className, children, onClick, ...attrs }: Props) {
     const classes = cn(appButtonClasses(variant, size), className);
 
-    if (href !== undefined) {
+    // A disabled link renders as a disabled button, so it can't navigate.
+    if (href !== undefined && !disabled) {
         const url = typeof href === 'string' ? href : href.url;
         return (
             <Link href={url} className={classes} onClick={onClick}>

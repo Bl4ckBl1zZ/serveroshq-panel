@@ -1,7 +1,7 @@
 /**
  * Middleware registry: PHP class name (as in routes.json `middleware_resolved`)
- * -> implementation. Unknown names resolve to a pass-through marked notPorted
- * (listed by the registry status and port/stubs/http.md).
+ * -> implementation. Unknown names resolve to a stub marked notPorted that
+ * refuses the request with a 500 (listed by the registry status and port/stubs/http.md).
  *
  * To port one: write it under `middleware/framework` (Illuminate, Inertia) or
  * `middleware/app` (App\Http\Middleware) and add it to `registry` below.
@@ -9,6 +9,7 @@
  */
 import { Gate } from '@/server/auth/gate';
 import { namedMiddleware, setMiddlewareResolver } from '../extensionHooks';
+import { HttpException } from '../responses';
 import { notPorted, type Middleware, type RouteDef } from '../types';
 import { substituteBindings } from './SubstituteBindings';
 import { addQueuedCookiesToResponse } from './framework/AddQueuedCookiesToResponse';
@@ -168,7 +169,10 @@ export function resolveMiddleware(name: string): Middleware {
     if (found) return found;
     let stub = stubs.get(cls);
     if (!stub) {
-        stub = notPorted(`middleware ${cls}`, passThrough);
+        // Fail closed: an unknown name may be an auth or authorization gate, so the request must not pass unchecked.
+        stub = notPorted(`middleware ${cls}`, (async () => {
+            throw new HttpException(500, `Middleware [${cls}] is not available.`);
+        }) as Middleware);
         stubs.set(cls, stub);
     }
     return stub;

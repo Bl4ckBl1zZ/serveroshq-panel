@@ -24,16 +24,21 @@ export interface ThemeImage {
     size: number;
 }
 
+/** The extension for a PNG, JPEG, GIF, WebP or AVIF, by its signature; null for anything else. */
+function imageExtension(bytes: Uint8Array): string | null {
+    const b = Buffer.from(bytes);
+    if (b.length < 12) return null;
+    if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+    if (b.subarray(0, 6).toString('latin1') === 'GIF87a' || b.subarray(0, 6).toString('latin1') === 'GIF89a') return 'gif';
+    if (b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp';
+    if (b.subarray(4, 8).toString('latin1') === 'ftyp' && ['avif', 'avis'].includes(b.subarray(8, 12).toString('latin1'))) return 'avif';
+    return null;
+}
+
 /** getimagesizefromstring() !== false: a PNG, JPEG, GIF, WebP or AVIF by its signature. */
 function looksLikeImage(bytes: Uint8Array): boolean {
-    const b = Buffer.from(bytes);
-    if (b.length < 12) return false;
-    if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return true;
-    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return true;
-    if (b.subarray(0, 6).toString('latin1') === 'GIF87a' || b.subarray(0, 6).toString('latin1') === 'GIF89a') return true;
-    if (b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return true;
-    if (b.subarray(4, 8).toString('latin1') === 'ftyp' && ['avif', 'avis'].includes(b.subarray(8, 12).toString('latin1'))) return true;
-    return false;
+    return imageExtension(bytes) !== null;
 }
 
 export interface SharedTheme {
@@ -135,11 +140,18 @@ export class DashboardTheme {
             throw new InvalidArgumentException(`Themes can have up to ${DashboardTheme.MAX_IMAGES} images. Delete one first.`);
         }
 
-        const extension = file.extension().toLowerCase();
+        // The extension comes from the file's content, never its name, so it can't be stored as .html or .svg.
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const sniffed = imageExtension(bytes);
+        if (sniffed === null) {
+            throw new InvalidArgumentException('That image can’t be used. Themes take PNG, JPEG, WebP, GIF or AVIF up to 5 MB.');
+        }
+        const extension = sniffed === 'jpg' && file.extension().toLowerCase() === 'jpeg' ? 'jpeg' : sniffed;
         const base = file.name.includes('.') ? file.name.slice(0, file.name.lastIndexOf('.')) : file.name;
         const stem = Str.limit(Str.slug(base), 40, '') || 'image';
         const name = `${stem}-${Str.random(6).toLowerCase()}.${extension}`;
-        const p = await Storage.disk('public').putFileAs(DashboardTheme.imageFolder(workspace), file, name);
+        const p = `${DashboardTheme.imageFolder(workspace)}/${name}`;
+        await Storage.disk('public').put(p, bytes);
         await Activity.record(workspace, 'workspace.theme_image', name, null, user);
 
         return { name, url: DashboardTheme.imageUrl(p), size: Math.trunc(file.size) };

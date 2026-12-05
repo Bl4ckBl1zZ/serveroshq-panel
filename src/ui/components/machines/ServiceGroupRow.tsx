@@ -58,11 +58,11 @@ export default function ServiceGroupRow({
         const { running, problems } = counts;
 
         if (total === 0) return { dot: 'bg-(--ds-text-faint)', label: trans('Empty') };
-        if (problems > 0) return { dot: 'bg-(--ds-red)', label: `${problems} failing` };
+        if (problems > 0) return { dot: 'bg-(--ds-red)', label: trans(':count failing', { count: String(problems) }) };
         if (running === total) return { dot: 'bg-(--ds-green)', label: trans('All running') };
         if (running === 0) return { dot: 'bg-(--ds-text-faint)', label: trans('Stopped') };
 
-        return { dot: 'bg-(--ds-amber)', label: `${running} of ${total} up` };
+        return { dot: 'bg-(--ds-amber)', label: trans(':running of :total up', { running: String(running), total: String(total) }) };
     })();
 
     const live = services.map((service) => stats[service.key]).filter((stat): stat is ServiceStat => !!stat);
@@ -137,7 +137,7 @@ export default function ServiceGroupRow({
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="truncate font-medium">{name}</span>
                                     <span className="truncate text-xs text-(--ds-text-muted)">
-                                        {services.length} {services.length === 1 ? trans('service') : trans('services')} · {kind === 'stack' ? trans('Compose stack') : 'group'}
+                                        {services.length} {services.length === 1 ? trans('service') : trans('services')} · {kind === 'stack' ? trans('Compose stack') : trans('group')}
                                         {groups > 0 ? ` · ${groups === 1 ? trans('1 group') : trans(':count groups', { count: String(groups) })}` : null}
                                     </span>
                                 </span>
@@ -199,7 +199,7 @@ export default function ServiceGroupRow({
             </span>
 
             <span className="hidden min-w-0 items-center gap-2 md:flex" role="cell">
-                {cpu !== null ? <CpuBar cpu={Math.min(100, cpu)} themed /> : <span className="text-(--ds-text-faint)">—</span>}
+                {cpu !== null ? <CpuBar cpu={Math.min(100, cpu)} themed /> : <span className="text-(--ds-text-faint)">–</span>}
             </span>
 
             <span className="hidden tabular-nums md:block" role="cell">
@@ -211,7 +211,7 @@ export default function ServiceGroupRow({
             </span>
 
             <span className="hidden truncate font-ui-mono text-xs text-(--ds-text-secondary) md:block" role="cell" title={ports.map((p) => `:${p}`).join(' ')}>
-                {ports.length ? ports.map((p) => `:${p}`).join(' ') : '—'}
+                {ports.length ? ports.map((p) => `:${p}`).join(' ') : '–'}
             </span>
 
             <span className="flex items-center justify-end" role="cell">

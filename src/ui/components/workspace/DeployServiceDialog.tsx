@@ -1496,8 +1496,12 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
         (isOwnCodeOf(L()) ? repoField.current : searchInput.current)?.focus();
     }
 
+    // The startWith template this open already went to, so Back stays in the library.
+    const startedWith = useRef<string | null>(null);
+
     useEffect(() => {
         if (open) {
+            startedWith.current = null;
             update({
                 step: 'pick',
                 target: machineId,
@@ -1526,8 +1530,11 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
 
     // Opened from a link that names a template: go straight to setting it up.
     useEffect(() => {
-        if (open && startWith && live.current.step === 'pick') {
-            choose(templates.find((t) => t.slug === startWith));
+        if (open && startWith && startedWith.current !== startWith && live.current.step === 'pick') {
+            const template = templates.find((t) => t.slug === startWith);
+            if (!template) return;
+            startedWith.current = startWith;
+            choose(template);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, startWith, templates]);

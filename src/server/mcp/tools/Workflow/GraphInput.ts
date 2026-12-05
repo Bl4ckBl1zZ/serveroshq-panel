@@ -4,6 +4,7 @@
  */
 import { mbStrlen } from '@/server/support/Ai/php';
 import { trim as phpTrim } from '@/server/laravel/php';
+import { AgentSpec } from '@/server/support/Workflows/AgentSpec';
 import { WorkflowSteps, type Graph } from '@/server/support/Workflows/WorkflowSteps';
 import { ToolError } from '../../ToolError';
 import { WorkflowReference } from './WorkflowReference';
@@ -12,7 +13,23 @@ type Row = Record<string, unknown>;
 
 const SHOWN = 12;
 
-const LONG_RULES = ['body', 'command', 'message', 'steps'];
+/** The longest string each rule keeps (as WorkflowSteps keeps them); everything else keeps 300 characters. */
+const ruleLength = (key: string): number => {
+    switch (key) {
+        case 'steps':
+            return 6000;
+        case 'prompt':
+            return AgentSpec.MAX_PROMPT;
+        case 'body':
+        case 'command':
+        case 'message':
+        case 'setup':
+        case 'check':
+            return 2000;
+        default:
+            return 300;
+    }
+};
 
 const isObject = (v: unknown): v is Row => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -76,7 +93,7 @@ export const GraphInput = {
                 return;
             }
             const kind = node.kind ?? null;
-            if (typeof kind !== 'string' || !(kind in WorkflowSteps.PORTS)) {
+            if (typeof kind !== 'string' || !Object.hasOwn(WorkflowSteps.PORTS, kind)) {
                 errors.push(`${at}: kind must be one of ` + Object.keys(WorkflowSteps.PORTS).join(', ') + '.');
 
                 return;
@@ -110,7 +127,7 @@ export const GraphInput = {
                     errors.push(`${at}: “${key}” isn’t a rule name (lowercase letters and “_”).`);
                 } else if (!isScalar(value) && value !== null) {
                     errors.push(`${at}: rules.${key} must be a string, number, boolean or null.`);
-                } else if (typeof value === 'string' && mbStrlen(value) > (max = LONG_RULES.includes(key) ? (key === 'steps' ? 6000 : 2000) : 300)) {
+                } else if (typeof value === 'string' && mbStrlen(value) > (max = ruleLength(key))) {
                     errors.push(`${at}: rules.${key} is longer than ${max} characters.`);
                 }
             }

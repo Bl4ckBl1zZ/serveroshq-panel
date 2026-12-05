@@ -33,15 +33,17 @@ export default function TrafficFileDialog({ open, onOpenChange, machineId, name,
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const poll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const shown = useRef(open);
 
     useEffect(() => () => clearTimeout(poll.current), []);
 
+    // Closing mid-save keeps following the job, so the save still finishes
+    // and the dialog isn't left busy when it opens again.
     useWatch(open, (isOpen) => {
+        shown.current = isOpen;
         if (isOpen) {
             setSiteName(name);
             setError(null);
-        } else {
-            clearTimeout(poll.current);
         }
     });
 
@@ -123,7 +125,11 @@ export default function TrafficFileDialog({ open, onOpenChange, machineId, name,
             onAdded?.();
             onOpenChange(false);
         } catch (e) {
-            setError(errorMessage(e));
+            if (shown.current) {
+                setError(errorMessage(e));
+            } else {
+                toast.error(errorMessage(e));
+            }
         } finally {
             setBusy(false);
         }

@@ -174,17 +174,35 @@ function databaseSettings(input: Bag): DatabaseSettings {
     const driver = String(input.driver);
     if (driver === 'sqlite') return { driver: 'sqlite', database: String(input.database) };
 
-    let password: unknown = input.db_password ?? null;
-    if (!filled(password)) password = env().get('DB_PASSWORD');
-
-    return {
+    const settings: DatabaseSettings = {
         driver,
         host: String(input.host),
         port: input.port !== undefined && input.port !== null ? Math.trunc(Number(input.port)) : driver === 'pgsql' ? 5432 : 3306,
         database: String(input.database),
         username: input.username !== undefined && input.username !== null ? String(input.username) : '',
-        password: typeof password === 'string' ? password : '',
+        password: '',
     };
+
+    // The saved password is only sent back to the server it was saved for.
+    let password: unknown = input.db_password ?? null;
+    if (!filled(password) && savedDatabaseServer(settings)) password = env().get('DB_PASSWORD');
+    settings.password = typeof password === 'string' ? password : '';
+
+    return settings;
+}
+
+function savedDatabaseServer(settings: DatabaseSettings): boolean {
+    const name = String(config('database.default') ?? '');
+    const saved = (config<Bag | null>(`database.connections.${name}`, null) ?? {}) as Bag;
+    const driver = saved.driver === 'mariadb' ? 'mysql' : String(saved.driver ?? '');
+    const port = saved.port !== undefined && saved.port !== null && saved.port !== '' ? Number(saved.port) : driver === 'pgsql' ? 5432 : 3306;
+
+    return (
+        driver === settings.driver &&
+        String(saved.host ?? '').toLowerCase() === String(settings.host ?? '').toLowerCase() &&
+        port === settings.port &&
+        String(saved.username ?? '') === String(settings.username ?? '')
+    );
 }
 
 function mailValidator(req: Request, withRecipient = false): Validator {
@@ -205,20 +223,34 @@ function mailValidator(req: Request, withRecipient = false): Validator {
 }
 
 function mailSettings(input: Bag): MailSettings {
-    let password: unknown = input.mail_password ?? null;
-    if (!filled(password)) {
-        const saved = config('mail.mailers.smtp.password');
-        password = typeof saved === 'string' && saved !== '' ? saved : null;
-    }
-
-    return {
+    const settings: MailSettings = {
         host: String(input.host),
         port: Math.trunc(Number(input.port)),
         username: input.username !== undefined && input.username !== null ? String(input.username) : null,
-        password: typeof password === 'string' ? password : null,
+        password: null,
         from_address: String(input.from_address),
         from_name: input.from_name !== undefined && input.from_name !== null ? String(input.from_name) : null,
     };
+
+    // The saved password is only sent back to the server it was saved for.
+    let password: unknown = input.mail_password ?? null;
+    if (!filled(password) && savedMailServer(settings)) {
+        const saved = config('mail.mailers.smtp.password');
+        password = typeof saved === 'string' && saved !== '' ? saved : null;
+    }
+    settings.password = typeof password === 'string' ? password : null;
+
+    return settings;
+}
+
+function savedMailServer(settings: MailSettings): boolean {
+    const smtp = (config<Bag | null>('mail.mailers.smtp', null) ?? {}) as Bag;
+
+    return (
+        String(smtp.host ?? '').toLowerCase() === settings.host.toLowerCase() &&
+        Number(smtp.port) === settings.port &&
+        String(smtp.username ?? '') === String(settings.username ?? '')
+    );
 }
 
 /** parse_url's host, scheme, port and credentials, for the URLs normalizeUrl accepts. */
@@ -527,7 +559,8 @@ export const saveMail: Handler = async (req) => {
     const validated = await validator.validated();
     const settings = mailSettings(validated);
     const values = MailSetup.envValues(settings);
-    if (!filled(validated.mail_password ?? null)) delete values.MAIL_PASSWORD;
+    // A blank password keeps the saved one, but only for the server it was saved for.
+    if (!filled(validated.mail_password ?? null) && settings.password !== null) delete values.MAIL_PASSWORD;
     save(values);
     setConfig({ 'mail.default': 'smtp', 'mail.from.address': settings.from_address, 'mail.from.name': values.MAIL_FROM_NAME });
     // PHP reads the SMTP settings from .env on the next request; this process keeps its config.

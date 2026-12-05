@@ -30,6 +30,7 @@ export default function ImportServerDialog({ server, providerName, open = false,
     const enrolment = useRef<number | null>(null);
     const [joined, setJoined] = useState(false);
     const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+    const makeSeq = useRef(0);
 
     function stop(): void {
         clearInterval(timer.current);
@@ -37,12 +38,15 @@ export default function ImportServerDialog({ server, providerName, open = false,
     }
 
     async function make(): Promise<void> {
+        const seq = ++makeSeq.current;
         setLoading(true);
         setError('');
         setCommand('');
         setJoined(false);
         stop();
         const result = await sendJson<{ command: string; enrolmentId: number }>('POST', onWorkspace(machinesRoutes.connect(slug)).url, {});
+        // A newer make(), a close or an unmount superseded this request.
+        if (seq !== makeSeq.current) return;
         setLoading(false);
         if (!result.ok) {
             setError(result.message || trans('Could not create an install command.'));
@@ -51,6 +55,7 @@ export default function ImportServerDialog({ server, providerName, open = false,
         }
         setCommand(result.data.command);
         enrolment.current = result.data.enrolmentId;
+        stop();
         timer.current = setInterval(() => void poll(), 4000);
     }
 
@@ -83,11 +88,19 @@ export default function ImportServerDialog({ server, providerName, open = false,
         if (shown) {
             void make();
         } else {
+            makeSeq.current++;
+            setLoading(false);
             stop();
         }
     });
 
-    useEffect(() => stop, []);
+    useEffect(
+        () => () => {
+            makeSeq.current++;
+            stop();
+        },
+        [],
+    );
 
     return (
         <Dialog open={open} onOpenChange={(value) => onOpenChange?.(value)}>

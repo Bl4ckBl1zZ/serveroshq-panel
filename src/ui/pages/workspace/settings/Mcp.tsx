@@ -334,7 +334,7 @@ export default function Mcp({
                                     <TickBox value={agreed} onValueChange={setAgreed} className="mt-0.5" />
                                     <span>{` ${trans('I understand MCP is experimental, may cause data loss, and I accept the ServerOS MCP terms.')} `}</span>
                                 </label>
-                                <SubmitButton label={trans('Accept and continue')} busyLabel="Saving…" processing={accepting} disabled={!agreed} />
+                                <SubmitButton label={trans('Accept and continue')} busyLabel={trans('Saving…')} processing={accepting} disabled={!agreed} />
                                 <InputError className="w-full" message={termsError ?? undefined} />
                             </form>
                         }
@@ -506,7 +506,7 @@ export default function Mcp({
                                     <p className="text-[13px]/5 text-(--ds-red)">
                                         {trans("All used. AI apps can't run tools here until :resetsOn:value", {
                                             resetsOn,
-                                            value: canManageBilling ? trans(', unless you add calls or upgrade.') : '. Ask the workspace owner to add more.',
+                                            value: canManageBilling ? trans(', unless you add calls or upgrade.') : trans('. Ask the workspace owner to add more.'),
                                         })}
                                     </p>
                                 ) : null}
@@ -553,9 +553,9 @@ export default function Mcp({
                                                     ))}
                                                 </span>
                                                 <span className="truncate text-[12.5px]/5 text-(--ds-text-muted)" suppressHydrationWarning>
-                                                    {connection.kind === 'key' ? `API key ${connection.prefix}…` : trans('Signed in with OAuth')}
+                                                    {connection.kind === 'key' ? trans('API key :prefix…', { prefix: connection.prefix }) : trans('Signed in with OAuth')}
                                                     {!connection.owner.you ? ` · ${connection.owner.name}` : null} ·{' '}
-                                                    {connection.lastUsedAt ? `used ${timeAgo(connection.lastUsedAt)}` : trans('never used')}
+                                                    {connection.lastUsedAt ? trans('used :time', { time: timeAgo(connection.lastUsedAt) }) : trans('never used')}
                                                 </span>
                                             </span>
                                             <AppButton size="sm" onClick={() => setRevoking(connection)}>
@@ -676,7 +676,7 @@ export default function Mcp({
                                 </AppButton>
                                 <SubmitButton
                                     label={trans('Make key')}
-                                    busyLabel="Making…"
+                                    busyLabel={trans('Making…')}
                                     processing={creating}
                                     disabled={keyName.trim() === '' || (needsCode && keyCode.length !== 6)}
                                 />
@@ -726,7 +726,7 @@ export default function Mcp({
                             {trans('Cancel')}
                         </AppButton>
                         <form onSubmit={revoke}>
-                            <DangerButton label={revoking?.kind === 'key' ? trans('Revoke') : trans('Disconnect')} busyLabel="Revoking…" processing={revokeBusy} />
+                            <DangerButton label={revoking?.kind === 'key' ? trans('Revoke') : trans('Disconnect')} busyLabel={trans('Revoking…')} processing={revokeBusy} />
                         </form>
                     </div>
                 </DialogContent>

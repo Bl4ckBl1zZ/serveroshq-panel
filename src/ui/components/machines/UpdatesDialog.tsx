@@ -5,7 +5,7 @@ import StaleServicesNote, { type Restarts } from '@/ui/components/machines/Stale
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import AppButton from '@/ui/components/workspace/AppButton';
 import TickBox from '@/ui/components/workspace/TickBox';
-import { errorMessage, failIfBad, jobReason } from '@/ui/lib/errors';
+import { errorMessage, failIfBad, jobReason, responseError } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
 import { usePage } from '@/ui/lib/inertia';
 import { SolarPower as Power } from '@/ui/lib/solarIcons';
@@ -99,7 +99,9 @@ export default function UpdatesDialog({
     const [refreshError, setRefreshError] = useState<string | null>(null);
     const logBox = useRef<HTMLPreElement>(null);
     const pollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const jobTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const active = useRef(false);
+    const mounted = useRef(true);
 
     // One row per package name: the name is what installs, so it's the key.
     const sorted = uniqueUpdates(report?.packages ?? []);
@@ -142,10 +144,17 @@ export default function UpdatesDialog({
         return json.jobId ?? null;
     }
 
-    function follow(jobId: string, onUpdate?: (s: JobStatus) => void): Promise<JobStatus> {
-        return new Promise((resolve) => {
+    /**
+     * Polls the job until it ends. A check stops when the dialog closes; an
+     * install or restart (`untilDone`) keeps going while the dialog is closed,
+     * so it still ends on done or failed when the dialog opens again.
+     */
+    function follow(jobId: string, onUpdate?: (s: JobStatus) => void, untilDone = false): Promise<JobStatus> {
+        const timer = untilDone ? jobTimer : pollTimer;
+
+        return new Promise((resolve, reject) => {
             const tick = async () => {
-                if (!active.current) return;
+                if (!(untilDone ? mounted.current : active.current)) return;
                 try {
                     const response = await fetch(
                         onWorkspace(
@@ -160,14 +169,21 @@ export default function UpdatesDialog({
                             cache: 'no-store',
                         },
                     );
-                    const status = (await response.json()) as JobStatus;
-                    onUpdate?.(status);
-                    if (!['queued', 'running'].includes(status.state)) {
-                        resolve(status);
+                    // A 4xx (job gone, signed out, no access) won't change by asking again.
+                    if (!response.ok && response.status < 500) {
+                        reject(new Error(await responseError(response)));
                         return;
                     }
+                    const status = (await response.json()) as JobStatus;
+                    if (typeof status?.state === 'string') {
+                        onUpdate?.(status);
+                        if (!['queued', 'running'].includes(status.state)) {
+                            resolve(status);
+                            return;
+                        }
+                    }
                 } catch {}
-                pollTimer.current = setTimeout(tick, 1500);
+                timer.current = setTimeout(tick, 1500);
             };
             void tick();
         });
@@ -255,7 +271,7 @@ export default function UpdatesDialog({
         try {
             const jobId = await post(updatesRoutes.install(machineArgs()), packages ? { security_only: onlySecurity, packages } : { security_only: false });
             if (!jobId) throw new Error('Couldn’t start the install.');
-            const status = await follow(jobId, (s) => setLog(s.log));
+            const status = await follow(jobId, (s) => setLog(s.log), true);
             if (status.state !== 'succeeded') throw new Error(failure(status));
             setReport(status.report);
             setStep('done');
@@ -265,7 +281,8 @@ export default function UpdatesDialog({
                 }),
             );
         } catch (cause) {
-            if (!active.current) return;
+            if (!mounted.current) return;
+            if (!active.current) toast.error(errorMessage(cause));
             setError(errorMessage(cause));
             setStep('failed');
         }
@@ -280,7 +297,7 @@ export default function UpdatesDialog({
         try {
             const jobId = await post(updatesRoutes.restart(machineArgs()));
             if (!jobId) throw new Error('Couldn’t start the restart.');
-            const status = await follow(jobId, (s) => setLog(s.log));
+            const status = await follow(jobId, (s) => setLog(s.log), true);
             const after = status.restarts?.after ?? null;
             const failed = status.restarts?.failed ?? [];
             if (status.state !== 'succeeded') {
@@ -308,7 +325,8 @@ export default function UpdatesDialog({
                 );
             }
         } catch (cause) {
-            if (!active.current) return;
+            if (!mounted.current) return;
+            if (!active.current) toast.error((cause as Error).message);
             setError((cause as Error).message);
             setStep('failed');
         }
@@ -348,13 +366,16 @@ export default function UpdatesDialog({
         return () => clearTimeout(start);
     }, [open]);
 
-    useEffect(
-        () => () => {
+    useEffect(() => {
+        mounted.current = true;
+
+        return () => {
+            mounted.current = false;
             active.current = false;
             clearTimeout(pollTimer.current);
-        },
-        [],
-    );
+            clearTimeout(jobTimer.current);
+        };
+    }, []);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -538,7 +559,7 @@ export default function UpdatesDialog({
                                     : step === 'installing'
                                       ? installedSecurityOnly
                                           ? trans('Installing security updates…')
-                                          : 'Installing updates…'
+                                          : trans('Installing updates…')
                                       : trans('Updates installed')}
                             </span>
                             {step === 'installing' ? <span className="text-(--ds-text-muted)">{trans('You can close this; it keeps going.')}</span> : null}

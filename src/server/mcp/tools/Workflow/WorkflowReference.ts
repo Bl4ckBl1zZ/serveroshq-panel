@@ -187,7 +187,7 @@ export class WorkflowReference {
                     ' seconds, so a step that restarts what the trigger watches can’t loop.',
             },
             turningOn:
-                'A workflow runs on its own only when enabled, and it can be enabled (or run by hand) only when get_workflow lists no problems. Workflows need the Pro or Scale plan. Saving one with a command or agent step needs two-factor authentication on, and through MCP a connection allowed to run commands.',
+                'A workflow runs on its own only when enabled, and it can be enabled (or run by hand) only when get_workflow lists no problems. Workflows need a plan that includes them. Saving one with a command or agent step needs two-factor authentication on, and through MCP a connection allowed to run commands.',
             example: WorkflowReference.example(),
         };
     }

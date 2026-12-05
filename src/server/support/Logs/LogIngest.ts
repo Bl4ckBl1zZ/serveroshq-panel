@@ -109,8 +109,10 @@ export class LogIngest {
 
         const connection = workspace === null ? LogStore.ours() : await LogStore.connection(workspace);
         if (workspace === null || connection === LogStore.ours()) {
-            for (const part of chunk(kept, LogIngest.CHUNK)) await LogEntry.query().onConnection(connection).insert(part as never);
-            await LogCounts.add(kept, connection);
+            await connectionTransaction(connection, async () => {
+                for (const part of chunk(kept, LogIngest.CHUNK)) await LogEntry.query().onConnection(connection).insert(part as never);
+                await LogCounts.add(kept, connection);
+            });
 
             return kept.length;
         }

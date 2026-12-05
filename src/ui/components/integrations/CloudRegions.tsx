@@ -30,9 +30,14 @@ export default function CloudRegions({ regions, integrationId, disabled = false 
 
     function reset(): void {
         setPicked(pickedFrom(regions));
+        setError('');
     }
 
-    useWatch(regions, (value) => setPicked(pickedFrom(value)));
+    useWatch(regions, (value) => {
+        setPicked(pickedFrom(value));
+        // A failed save can send fresh regions too; its error stays.
+        if (!saving) setError('');
+    });
 
     const chosen = (regions?.list ?? []).filter((region) => picked[region.name]);
     const changed = (regions?.list ?? []).some((region) => !!picked[region.name] !== region.chosen);

@@ -52,7 +52,7 @@ export class ServiceSample extends Model {
             const end = Math.min(start + 3600, until);
             deleted += await ServiceSample.query()
                 .whereRaw(
-                    sql`id in (select id from (select id, row_number() over (partition by machine_id, service, ts / 60 order by ts, id) as nth from service_samples where ts >= ${start} and ts < ${end}) as readings where nth > ${1})`,
+                    sql`id in (select id from (select id, row_number() over (partition by machine_id, service, ts - (ts % 60) order by ts, id) as nth from service_samples where ts >= ${start} and ts < ${end}) as readings where nth > ${1})`,
                 )
                 .delete();
             await Cache.forever(ServiceSample.THINNED_UNTIL, end);

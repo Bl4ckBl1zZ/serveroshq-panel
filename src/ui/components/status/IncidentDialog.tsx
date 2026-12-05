@@ -267,7 +267,7 @@ export default function IncidentDialog({
                             </AppButton>
                             <SubmitButton
                                 label={!incident ? trans('Post incident') : form.data.state === 'resolved' ? trans('Resolve') : trans('Post update')}
-                                busyLabel="Posting…"
+                                busyLabel={trans('Posting…')}
                                 processing={form.processing}
                             />
                         </div>

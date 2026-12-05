@@ -11,13 +11,14 @@ export default function TickBox({
     onValueChange?: (value: boolean) => void;
     disabled?: boolean;
     className?: string;
-    /** Falls through to the root span, as in Vue. */
+    /** The checkbox's accessible name. */
     'aria-label'?: string;
 }) {
     return (
-        <span className={cn('relative inline-flex size-4 shrink-0', className)} aria-label={ariaLabel}>
+        <span className={cn('relative inline-flex size-4 shrink-0', className)}>
             <input
                 type="checkbox"
+                aria-label={ariaLabel}
                 checked={value}
                 onChange={(event) => onValueChange?.(event.target.checked)}
                 disabled={disabled}

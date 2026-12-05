@@ -99,7 +99,11 @@ export class DeploySourcePacker {
 
                 const target = into + '/' + name;
                 if (name.endsWith('/')) {
-                    fs.mkdirSync(target, { recursive: true });
+                    try {
+                        fs.mkdirSync(target, { recursive: true });
+                    } catch {
+                        throw this.fail('Couldn’t read every file in that zip.');
+                    }
                     continue;
                 }
 
@@ -109,9 +113,9 @@ export class DeploySourcePacker {
                 const remaining = this.maxUnpackedBytes - total;
                 if (entry.uncompressedSize > remaining) throw this.tooBig();
 
-                fs.mkdirSync(path.dirname(target), { recursive: true });
                 let written: number;
                 try {
+                    fs.mkdirSync(path.dirname(target), { recursive: true });
                     written = await copyAtMost(zip, entry, target, remaining + 1);
                 } catch {
                     throw this.fail('Couldn’t read every file in that zip.');

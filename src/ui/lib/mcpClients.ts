@@ -1,6 +1,7 @@
 /** resources/js/lib/mcpClients.ts */
 import { trans } from '@/ui/lib/i18n';
 import type { AiBrand } from '@/ui/lib/aiBrands';
+import { translated } from '@/ui/lib/translated';
 
 export type McpClient = {
     id: string;
@@ -17,7 +18,7 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 const bearer = (key: string | null) => `Bearer ${key ?? '<your API key>'}`;
 
-export const MCP_CLIENTS: McpClient[] = [
+export const MCP_CLIENTS = translated((): McpClient[] => [
     {
         id: 'claude',
         name: 'Claude',
@@ -147,7 +148,7 @@ export const MCP_CLIENTS: McpClient[] = [
     },
     {
         id: 'other',
-        name: 'Other apps',
+        name: trans('Other apps'),
         brand: 'mcp',
         note: trans('Anything that speaks MCP over HTTP'),
         oauth: false,
@@ -160,4 +161,4 @@ export const MCP_CLIENTS: McpClient[] = [
         snippetLabel: trans('Request header'),
         snippet: (_url, key) => `Authorization: ${bearer(key)}`,
     },
-];
+]);

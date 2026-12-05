@@ -9,6 +9,7 @@
 import { transaction } from '@/server/db';
 import { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { canPick } from '@/server/http/controllers/MachineUpdatesController';
+import { Cache } from '@/server/laravel/cache';
 import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
@@ -293,7 +294,15 @@ export class PackageRollouts {
         return count;
     }
 
+    /** One at a time per rollout: create() and updates:tick can both reach a pending one. */
     async advance(rollout: PackageRollout): Promise<void> {
+        await Cache.lock(`package-rollouts:${rollout.id}`, 600).get(async () => {
+            if ((await rollout.fresh()) === null) return;
+            await this.advanceLocked(await rollout.refresh());
+        });
+    }
+
+    private async advanceLocked(rollout: PackageRollout): Promise<void> {
         if (rollout.state === 'pending') {
             if (rollout.scheduled_for !== null && rollout.scheduled_for !== undefined && rollout.scheduled_for.isFuture()) return;
             await rollout.forceFill({ state: 'running', started_at: now() }).save();

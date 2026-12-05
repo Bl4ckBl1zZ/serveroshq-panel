@@ -55,6 +55,13 @@ beforeEach(() => {
 const ownerOf = async (workspace: Workspace) => (await workspace.related<User>('owner'))!;
 const engine = () => WorkflowEngine.make();
 const envOf = (job: DaemonJob) => ((job.command as Row).job as Row).env as Row;
+/** The env as sent to the gateway, with the secrets that daemon_jobs never keeps. */
+const sentEnvOf = (job: DaemonJob): Row | undefined =>
+    Http.recorded()
+        .map(([r]) => r)
+        .filter((r) => r.url().endsWith('/commands'))
+        .map((r) => JSON.parse(r.body()) as Row)
+        .find((body) => body.id === job.id)?.command.job.env;
 const graphOf = (workflow: Workflow) => workflow.graph as unknown as Graph;
 
 async function agentWorkspace(): Promise<[Workspace, Machine]> {
@@ -190,7 +197,8 @@ test('an agent step runs in its container with the prompt, the repo and a read-o
     expect(spec.env.SERVEROS_AGENT_BRANCH).toBe('main');
     expect(spec.env.SERVEROS_AGENT_PR_BRANCH).toBe(`serveros/agent-${run.id}-fix`);
     expect(spec.env.SERVEROS_AGENT_TITLE).toBe('Fix builds: changes from the agent');
-    expect(spec.env.SERVEROS_GH_TOKEN).toBe('ghs_write_token');
+    expect(spec.env).not.toHaveProperty('SERVEROS_GH_TOKEN');
+    expect(sentEnvOf(job)?.SERVEROS_GH_TOKEN).toBe('ghs_write_token');
     expect(spec.env.SERVEROS_AGENT_HANDOFF).toBe('1');
     expect(spec.env.SERVEROS_AGENT_RUN).toBe(`Fix builds, run #${run.id}`);
     expect(spec.env.SERVEROS_AGENT_PROMPT).toMatch(/^Fix the failing build of shop\./);
@@ -220,7 +228,8 @@ test('ServerOS opens the agent’s pull request itself, so no token that can wri
     const job = await DaemonJob.query().sole();
 
     expect(JSON.stringify(job.command)).not.toContain('ghs_write');
-    expect(envOf(job).SERVEROS_GH_TOKEN).toBe('ghs_read');
+    expect(JSON.stringify(job.command)).not.toContain('ghs_read');
+    expect(sentEnvOf(job)?.SERVEROS_GH_TOKEN).toBe('ghs_read');
 
     await agentJobDone(
         machine,
@@ -328,8 +337,10 @@ test('the workspace’s AI key only goes to agents in workflows last saved by an
     await workflow.update({ run_as: member.id });
 
     await engine().start((await workflow.fresh())!, 'manual', 'Run by hand', {}, member);
-    const env = envOf(await DaemonJob.query().sole());
+    const withheld = await DaemonJob.query().sole();
+    const env = envOf(withheld);
     expect(env).not.toHaveProperty('ANTHROPIC_API_KEY');
+    expect(sentEnvOf(withheld)).not.toHaveProperty('ANTHROPIC_API_KEY');
     expect(env.SERVEROS_AGENT_KEY_WITHHELD).toBe('1');
     expect(AgentSpec.script()).toContain('only goes to workflows last saved by an owner or admin');
 
@@ -337,8 +348,10 @@ test('the workspace’s AI key only goes to agents in workflows last saved by an
     travel(5).minutes();
     await machine.forceFill({ last_seen_at: now() }).save();
     await engine().start((await workflow.fresh())!, 'manual', 'Run by hand', {}, await ownerOf(workspace));
-    const withKey = (await DaemonJob.query().latest('created_at').get()).find((j) => envOf(j).ANTHROPIC_API_KEY !== undefined);
-    expect(withKey ? envOf(withKey).ANTHROPIC_API_KEY : null).toBe('sk-ant-theirs');
+    const jobs = (await DaemonJob.query().latest('created_at').get()) as DaemonJob[];
+    expect(jobs.every((j) => !JSON.stringify(j.command).includes('sk-ant-theirs'))).toBe(true);
+    const withKey = jobs.find((j) => sentEnvOf(j)?.ANTHROPIC_API_KEY !== undefined);
+    expect(withKey ? sentEnvOf(withKey)!.ANTHROPIC_API_KEY : null).toBe('sk-ant-theirs');
 });
 
 test('the model, setup and check go to the agent, and the prompt asks it to pass the check', async () => {

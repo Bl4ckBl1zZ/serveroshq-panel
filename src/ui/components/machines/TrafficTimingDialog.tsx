@@ -58,6 +58,8 @@ export default function TrafficTimingDialog({ open, onOpenChange, machineId, sit
     const [output, setOutput] = useState<string[]>([]);
     const poll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const asked = useRef(0);
+    const applying = useRef(false);
+    const shown = useRef(open);
 
     useEffect(() => () => clearTimeout(poll.current), []);
 
@@ -217,6 +219,7 @@ export default function TrafficTimingDialog({ open, onOpenChange, machineId, sit
     }
 
     async function apply(): Promise<void> {
+        applying.current = true;
         setStep('applying');
         setError(null);
         setOutput([]);
@@ -226,12 +229,19 @@ export default function TrafficTimingDialog({ open, onOpenChange, machineId, sit
             onApplied?.();
             onOpenChange(false);
         } catch (e) {
+            if (!shown.current) toast.error(errorMessage(e));
             setError(errorMessage(e));
             setStep('ready');
+        } finally {
+            applying.current = false;
         }
     }
 
+    // Closing while the change is applied keeps following it, so its result
+    // still shows and the site still refreshes.
     useWatch(open, (isOpen) => {
+        shown.current = isOpen;
+        if (applying.current) return;
         if (isOpen) {
             void load();
         } else {

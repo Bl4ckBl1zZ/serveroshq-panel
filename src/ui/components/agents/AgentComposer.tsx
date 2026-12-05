@@ -213,25 +213,35 @@ export default function AgentComposer({
     const problem = (() => {
         if (!canManage) return trans('Only people who manage machines start agents.');
         // ServerOS's machines need neither: they're paid for in agent time.
-        if (!planAllows && !hosting) return trans('Agents come with Pro.');
-        if (!planAllows && !data.hosted && mode === 'code') return trans('Agents on your own machines come with Pro. Choose ServerOS’s machines, or a plan in Billing.');
-        if (!twoFactor && !data.hosted) return trans('Turn on two-factor authentication to run agents.');
+        if (!planAllows && !hosting) return trans('Agents aren’t included in this workspace’s plan.');
+        if (!planAllows && !data.hosted && mode === 'code') return trans('Agents on your own machines aren’t included in this workspace’s plan. Choose ServerOS’s machines, or a plan in Billing.');
+        if (!twoFactor && (mode === 'server' || !data.hosted)) return trans('Turn on two-factor authentication to run agents.');
         if (!boxes.length && !hosting) return trans('Connect a machine first: agents run on your own.');
 
         return null;
     })();
 
-    const ready = problem === null && data.prompt.trim() !== '' && !form.processing && (mode === 'server' ? data.machine_id > 0 : data.hosted ? !hosting?.refusal : !!data.service);
+    // The server agent posts with the router, so form.processing doesn't cover it.
+    const [sending, setSending] = useState(false);
+    const sendingRef = useRef(false);
+
+    const ready = problem === null && data.prompt.trim() !== '' && !form.processing && !sending && (mode === 'server' ? data.machine_id > 0 : data.hosted ? !hosting?.refusal : !!data.service);
 
     function submit(): void {
-        if (!ready) return;
+        if (!ready || sendingRef.current) return;
         if (mode === 'server') {
             // The server agent: Fixes reads the machine and proposes steps to approve.
+            sendingRef.current = true;
+            setSending(true);
             router.post(
                 onWorkspace(fixesRoutes.store(page.props.workspace.slug)).url,
                 { machine: data.machine_id, note: data.prompt.slice(0, 1000) },
                 {
                     onError: (errors) => form.setError('prompt', Object.values(errors)[0] ?? trans('Couldn’t start the server agent.')),
+                    onFinish: () => {
+                        sendingRef.current = false;
+                        setSending(false);
+                    },
                 },
             );
 

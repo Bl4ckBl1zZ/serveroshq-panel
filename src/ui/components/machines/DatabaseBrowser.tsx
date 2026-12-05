@@ -17,6 +17,7 @@ import { useMounted } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { router, usePage } from '@/ui/lib/inertia';
 import { SolarDatabase as DatabaseIcon, SolarDownload as Download, SolarLock as Lock, SolarRefreshCw as RefreshCw, SolarShieldCheck as ShieldCheck } from '@/ui/lib/solarIcons';
+import { toast } from '@/ui/lib/toast';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import { edit as securityEdit } from '@/ui/routes/security';
@@ -122,6 +123,14 @@ export default function DatabaseBrowser({ machineId, serviceKey, engine, console
     const page = usePage<{ workspace: { slug: string } }>();
     const slug = page.props.workspace.slug;
     const mounted = useMounted();
+    const alive = useRef(true);
+    useEffect(() => {
+        alive.current = true;
+
+        return () => {
+            alive.current = false;
+        };
+    }, []);
 
     const base = onWorkspace(
         servicesRoutes.database({
@@ -142,6 +151,9 @@ export default function DatabaseBrowser({ machineId, serviceKey, engine, console
         while (clock() - started < 100_000) {
             const waited = clock() - started;
             await new Promise((resolve) => setTimeout(resolve, waited < 4000 ? 200 : 1000));
+            if (!alive.current) {
+                throw new DatabaseError(trans('That was cancelled. Try again.'));
+            }
             const status = await call(
                 'GET',
                 onWorkspace(
@@ -216,8 +228,17 @@ export default function DatabaseBrowser({ machineId, serviceKey, engine, console
     }
 
     async function lockNow(): Promise<void> {
-        await call('POST', onWorkspace(consoleRoutes.lock(slug)).url);
-        router.reload({ only: ['consoleLock'] });
+        try {
+            const response = await call('POST', onWorkspace(consoleRoutes.lock(slug)).url);
+            if (!response.ok) {
+                toast.error(describe(response.status, response.body));
+
+                return;
+            }
+            router.reload({ only: ['consoleLock'] });
+        } catch (error) {
+            toast.error(errorMessage(error));
+        }
     }
 
     function failed(error: unknown): string | null {

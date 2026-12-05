@@ -172,7 +172,7 @@ export default function GroupDialog<Id extends string | number>({
                         <AppButton size="sm" variant="quiet" onClick={() => onOpenChange?.(false)}>
                             {' ' + trans('Cancel') + ' '}
                         </AppButton>
-                        <SubmitButton label={editing ? trans('Save group') : trans('Create group')} busyLabel="Saving…" processing={processing ?? false} disabled={name.trim() === ''} />
+                        <SubmitButton label={editing ? trans('Save group') : trans('Create group')} busyLabel={trans('Saving…')} processing={processing ?? false} disabled={name.trim() === ''} />
                     </div>
                 </form>
             </DialogContent>

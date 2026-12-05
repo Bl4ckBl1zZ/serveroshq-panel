@@ -369,7 +369,7 @@ export default function MachineConsole({
                                 </InputOTPGroup>
                             </InputOTP>
                             <InputError message={unlockError ?? undefined} />
-                            <SubmitButton label={trans('Unlock')} busyLabel="Checking…" processing={unlocking} disabled={unlockCode.length !== 6} />
+                            <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking} disabled={unlockCode.length !== 6} />
                         </form>
                     ) : (
                         <>

@@ -4,11 +4,10 @@
  * gzipped and sealed with AES-256-GCM under a key scrypt derives from the passphrase.
  */
 import { createGunzip } from 'node:zlib';
-import { createDecipheriv as decipher } from 'node:crypto';
+import { createDecipheriv as decipher, scrypt } from 'node:crypto';
 import { __ } from '@/server/laravel/translator';
 import { asList, isArray, isInt } from '@/server/support/Integrations/php';
 import { ImportFailed } from '../ImportFailed';
-import { Scrypt } from '../Scrypt';
 
 export interface DokployTree {
     project: Record<string, unknown>;
@@ -78,7 +77,7 @@ export const DokployBundle = {
             throw new ImportFailed(t('That Dokploy export is damaged. Export the project again.'));
         }
 
-        const key = Scrypt.derive(passphrase, salt, 32768, 8, 1, 32);
+        const key = await derive(passphrase, salt);
         let compressed: Buffer;
         try {
             const cipher = decipher('aes-256-gcm', key, iv);
@@ -104,6 +103,15 @@ export const DokployBundle = {
         };
     },
 };
+
+/** Scrypt.derive(passphrase, salt, 32768, 8, 1, 32), off the event loop: it takes 32 MB and a noticeable moment of CPU. */
+function derive(passphrase: string, salt: Buffer): Promise<Buffer> {
+    const [n, r, p] = [32768, 8, 1];
+
+    return new Promise((resolve, reject) => {
+        scrypt(passphrase, salt, 32, { N: n, r, p, maxmem: 128 * n * r * (p + 2) + 1024 * 1024 }, (error, key) => (error ? reject(error) : resolve(key)));
+    });
+}
 
 /**
  * The export's JSON, opened a piece at a time so one that opens up to more than ServerOS reads

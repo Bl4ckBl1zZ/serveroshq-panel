@@ -31,6 +31,8 @@ const blueButton =
 
 const agentsOn = (box: Box) => box.containers.filter((c) => c.agent);
 
+const WAIT_FOR_AGENT_MS = 10 * 60_000;
+
 export default function MachineDialog({
     boxes,
     machineId,
@@ -102,6 +104,7 @@ export default function MachineDialog({
         : [];
 
     function chooseHosted(): void {
+        setWaiting(null);
         onPickHosted?.();
         onOpenChange(false);
     }
@@ -133,6 +136,8 @@ export default function MachineDialog({
         .sort((a, b) => rank(a.box) - rank(b.box) || a.box.name.localeCompare(b.box.name));
 
     function pick(box: Box, key: string): void {
+        // A manual pick wins over a Coding agent still being set up.
+        setWaiting(null);
         onPick?.(box.id, key);
         onOpenChange(false);
     }
@@ -200,7 +205,12 @@ export default function MachineDialog({
                 router.reload({ only: ['boxes'] });
             }
         }, 4000);
-        return () => clearInterval(poll);
+        // A deploy that failed or never reports its container: stop waiting.
+        const giveUp = setTimeout(() => setWaiting(null), WAIT_FOR_AGENT_MS);
+        return () => {
+            clearInterval(poll);
+            clearTimeout(giveUp);
+        };
     }, [waitingFor]);
 
     useWatch(boxes, (next) => {
