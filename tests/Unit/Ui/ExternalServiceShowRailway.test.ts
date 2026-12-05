@@ -133,17 +133,14 @@ describe('the page of a service imported from Railway', () => {
         expect(html.match(/>Roll back</g)).toHaveLength(1);
     });
 
-    it('offers no changes to people who can only look', () => {
+    it('offers no changes to people who can only look, and says why they’re off while Railway refuses the account’s token', () => {
         const html = render({ railway: overview(false), railwayDeployments: deployments, railwayHistory: history, railwayRange: '24h' });
 
         expect(html).toContain('Faster checkout');
         for (const text of ['Cancel deploy', 'Roll back', '>Logs<']) expect(html, text).not.toContain(text);
-    });
-
-    it('says why changes are off while Railway refuses the account’s token', () => {
-        const html = render({ railway: overview(true, true), railwayDeployments: deployments, railwayHistory: history, railwayRange: '24h' });
-
-        expect(html).toContain('Railway stopped taking the token of Acme Railway, so changes from here are off until you connect it again.');
+        expect(render({ railway: overview(true, true), railwayDeployments: deployments, railwayHistory: history, railwayRange: '24h' })).toContain(
+            'Railway stopped taking the token of Acme Railway, so changes from here are off until you connect it again.',
+        );
     });
 
     it('shows skeletons while Railway is read', () => {

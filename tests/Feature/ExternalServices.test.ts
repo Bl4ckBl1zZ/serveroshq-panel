@@ -820,7 +820,7 @@ test("the status follows a monitor when one is attached", async () => {
 async function fromRailway(
     workspace: Workspace,
     name: string,
-    details: Record<string, unknown> | null,
+    row: Record<string, unknown> = {},
 ): Promise<{ service: ExternalService; railway: RailwayService }> {
     const integration =
         (await Integration.query()
@@ -846,13 +846,14 @@ async function fromRailway(
         workspace_id: workspace.id,
         integration_id: integration.id,
         external_service_id: service.id,
-        project_id: "prj_1",
-        project_name: "Shop",
-        environment_id: "env_1",
+        project_id: "prj-shop",
+        project_name: "shop",
+        environment_id: "env-shop-prod",
         environment_name: "production",
-        service_id: `svc_${name}`,
+        service_id: `svc-${name}`,
         service_name: name,
-        details,
+        details: null,
+        ...row,
     });
 
     return { service, railway };
@@ -860,23 +861,20 @@ async function fromRailway(
 
 test("a service imported from Railway shows the status its last sync saved, unless a monitor is attached", async () => {
     const { workspace } = await setUp();
-    const { service, railway } = await fromRailway(workspace, "web", {
-        status: "down",
-    });
-    const status = async () =>
-        ExternalServices.status((await service.fresh())!);
+    const { service, railway } = await fromRailway(workspace, "web");
+    const status = async (details: Record<string, unknown> | null) => {
+        await railway.forceFill({ details }).save();
+
+        return ExternalServices.status((await service.fresh())!);
+    };
 
     expect(service.source()).toBe("integrated");
-    expect(await status()).toBe("down");
-
     // Not synced yet, or a status the panel doesn't know.
-    await railway.forceFill({ details: null }).save();
-    expect(await status()).toBe("unknown");
-    await railway.forceFill({ details: { status: "crashed" } }).save();
-    expect(await status()).toBe("unknown");
+    expect(await status(null)).toBe("unknown");
+    expect(await status({ status: "crashed" })).toBe("unknown");
+    expect(await status({ status: "down" })).toBe("down");
+    expect(await status({ status: "pending" })).toBe("pending");
 
-    await railway.forceFill({ details: { status: "up" } }).save();
-    expect(await status()).toBe("up");
     const monitor = await Monitor.forceCreate({
         workspace_id: workspace.id,
         name: "web",
@@ -885,62 +883,27 @@ test("a service imported from Railway shows the status its last sync saved, unle
         status: "down",
     });
     await service.forceFill({ monitor_id: monitor.id }).save();
-    expect(await status()).toBe("down");
+    expect(await status({ status: "up" })).toBe("down");
 });
 
-test("the list reads every Railway status in one query", async () => {
-    const { workspace } = await setUp();
-    await fromRailway(workspace, "api", { status: "up" });
-    await fromRailway(workspace, "web", { status: "pending" });
-    await fromRailway(workspace, "worker", { status: "paused" });
-    await ExternalService.forceCreate({
-        workspace_id: workspace.id,
-        name: "Bucket",
-        kind: "storage",
-    });
-
-    const { result, queries } = await withQueryLog(() =>
-        ExternalServices.rows(workspace),
-    );
-
-    expect(result.map((row) => [row.name, row.status])).toEqual([
-        ["Bucket", "unknown"],
-        ["api", "up"],
-        ["web", "pending"],
-        ["worker", "paused"],
-    ]);
-    expect(
-        queries.filter((query) => query.includes('"railway_services"')),
-    ).toHaveLength(1);
-});
-
-test("a Railway service’s row carries its latest CPU, memory and cost, read in the same one query", async () => {
+test("the list reads each Railway service’s status, CPU, memory and cost in one query, and both pages send them", async () => {
     const { workspace, owner } = await setUp();
-    const { railway } = await fromRailway(workspace, "web", { status: "up" });
-    await railway
-        .forceFill({
-            metrics: {
-                cpu: 0.25,
-                cpuLimit: 8,
-                memoryGb: 0.5,
-                memoryLimitGb: 8,
-                diskGb: null,
-                networkRxGb: 0.1,
-                networkTxGb: 0.2,
-                at: "2026-12-05T09:58:00+00:00",
-            },
-            cost: {
-                amount: 1.23,
-                at: "2026-12-05T09:00:00+00:00",
-                period: {
-                    start: "2026-11-20T00:00:00+00:00",
-                    end: "2026-12-20T00:00:00+00:00",
-                },
-            },
-        })
-        .save();
+    await fromRailway(workspace, "web", {
+        details: { status: "up" },
+        metrics: {
+            cpu: 0.25,
+            cpuLimit: 8,
+            memoryGb: 0.5,
+            memoryLimitGb: 8,
+            diskGb: null,
+            networkRxGb: 0.1,
+            networkTxGb: 0.2,
+            at: "2026-12-05T09:58:00+00:00",
+        },
+        cost: { amount: 1.23, at: "2026-12-05T09:00:00+00:00", period: null },
+    });
     // Imported, not synced yet.
-    await fromRailway(workspace, "worker", null);
+    await fromRailway(workspace, "worker", { details: { status: "paused" } });
     await ExternalService.forceCreate({
         workspace_id: workspace.id,
         name: "Bucket",
@@ -951,23 +914,22 @@ test("a Railway service’s row carries its latest CPU, memory and cost, read in
         ExternalServices.rows(workspace),
     );
 
-    expect(result.map((row) => [row.name, row.railway])).toEqual([
-        ["Bucket", null],
-        [
-            "web",
-            {
-                cpu: 0.25,
-                cpuLimit: 8,
-                memoryBytes: 512 * 1024 ** 2,
-                memoryLimitBytes: 8 * 1024 ** 3,
-                cost: 1.23,
-                at: "2026-12-05T09:58:00+00:00",
-                project: "Shop",
-                environment: "production",
-            },
-        ],
+    const place = { project: "shop", environment: "production" };
+    const web = {
+        cpu: 0.25,
+        cpuLimit: 8,
+        memoryBytes: 512 * 1024 ** 2,
+        memoryLimitBytes: 8 * 1024 ** 3,
+        cost: 1.23,
+        at: "2026-12-05T09:58:00+00:00",
+        ...place,
+    };
+    expect(result.map((row) => [row.name, row.status, row.railway])).toEqual([
+        ["Bucket", "unknown", null],
+        ["web", "up", web],
         [
             "worker",
+            "paused",
             {
                 cpu: null,
                 cpuLimit: null,
@@ -975,8 +937,7 @@ test("a Railway service’s row carries its latest CPU, memory and cost, read in
                 memoryLimitBytes: null,
                 cost: null,
                 at: null,
-                project: "Shop",
-                environment: "production",
+                ...place,
             },
         ],
     ]);
@@ -984,16 +945,13 @@ test("a Railway service’s row carries its latest CPU, memory and cost, read in
         queries.filter((query) => query.includes('"railway_services"')),
     ).toHaveLength(1);
 
-    // The Services page sends it, and the service's own page too.
     const externals = (await actingAs(owner).get(`${workspace.url()}/services`))
         .assertOk()
         .inertiaProps("externals") as { name: string; railway: unknown }[];
-    expect(externals.find((row) => row.name === "web")?.railway).toEqual(
-        result[1].railway,
+    expect(externals.find((row) => row.name === "web")?.railway).toEqual(web);
+    expect((await ExternalServices.detail(await named("web"))).railway).toEqual(
+        web,
     );
-    expect(
-        (await ExternalServices.detail(await named("web"))).railway,
-    ).toMatchObject({ cost: 1.23, project: "Shop" });
 });
 
 test("an app is a kind with no sign-in, in the panel and over MCP", async () => {

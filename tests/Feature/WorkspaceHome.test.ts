@@ -360,22 +360,15 @@ test('the Railway card is left out until a service is imported from Railway, and
     const other = await WorkspaceFactory.new().create();
     await railwayService(await railwayAccount(other, 'Theirs', null), 'theirs', 'up', { cpu: 1, memoryGb: 1 }, 5);
 
-    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertOk().assertInertia((page) => page.component('workspace/Home').where('railway', null));
+    const card = async () => (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertOk().inertiaProps('railway');
 
+    expect(await card()).toBeNull();
     await railwayService(account, 'web', null);
-
-    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) => page
-        .where('railway', {
-            services: 1,
-            up: 0,
-            down: 0,
-            pending: 0,
-            paused: 0,
-            cost: { current: null, usage: null, estimate: null, currency: 'USD', period: null },
-            accounts: [{ id: account.id, label: 'Railway', href: workspace.url(`/integrations/${account.id}`), failing: false }],
-            top: [],
-            syncedAt: null,
-        }));
+    expect(await card()).toEqual({
+        services: 1, up: 0, down: 0, pending: 0, paused: 0, top: [], syncedAt: null,
+        cost: { current: null, usage: null, estimate: null, currency: 'USD', period: null },
+        accounts: [{ id: account.id, label: 'Railway', href: workspace.url(`/integrations/${account.id}`), failing: false }],
+    });
 });
 
 test('the Railway card counts the services, adds up each account’s costs and shows those that cost the most, even with no machines', async () => {
