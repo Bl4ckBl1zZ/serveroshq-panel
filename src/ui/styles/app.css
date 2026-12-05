@@ -3291,6 +3291,9 @@ html.dark
     box-shadow: var(--ds-menu-shadow);
     color: var(--ds-text);
     font-family: var(--font-ui);
+    /* Menus are portalled outside .ds-root, so they take its scrollbar here. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-scrollbar) transparent;
 }
 
 :is(
