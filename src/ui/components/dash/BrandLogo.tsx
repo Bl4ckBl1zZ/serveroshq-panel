@@ -41,6 +41,7 @@ export default function BrandLogo({
             <svg
                 viewBox="0 0 24 24"
                 fill="currentColor"
+                data-brand=""
                 className={cn('shrink-0 text-(--logo-light) dark:text-(--logo-dark)', className)}
                 style={
                     {

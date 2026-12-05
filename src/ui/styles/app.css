@@ -3312,6 +3312,11 @@ html.dark
     & > :first-child > svg {
         width: 16px;
         height: 16px;
+    }
+
+    /* A brand logo (BrandLogo, ExternalLogo) keeps its own colours. */
+    & > svg:first-child:not([data-brand]),
+    & > :first-child > svg:not([data-brand]) {
         color: var(--ds-menu-icon);
     }
 
