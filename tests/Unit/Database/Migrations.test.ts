@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createSqliteDbFromHandle, type Database } from '@/server/db';
 import { compileSchema, compileTable } from '@/server/db/migrations/blueprint';
 import { baselineTables, LARAVEL_MIGRATIONS, LATEST_LARAVEL_MIGRATION } from '@/server/db/migrations/baseline.tables';
-import { BASELINE_MIGRATION } from '@/server/db/migrations';
+import { BASELINE_MIGRATION, migrations } from '@/server/db/migrations';
+
+/** Every migration in name order: the baseline, then the ones made after the port. */
+const ALL_MIGRATIONS = Object.keys(migrations).sort();
 import { dropAllTables, laravelInstallState, listTables, migrateFresh, migrateToLatest, MigrationError, migrationStatus } from '@/server/db/migrator';
 
 const repo = path.resolve(__dirname, '..', '..', '..');
@@ -32,7 +35,8 @@ describe('baseline migration on sqlite', () => {
         const { db } = memoryDb();
         const results = await migrateToLatest(db);
 
-        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
+        expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
         expect(laravelTables).toHaveLength(113);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
@@ -57,7 +61,7 @@ describe('baseline migration on sqlite', () => {
         const { db } = memoryDb();
         await migrateToLatest(db);
         expect(await migrateToLatest(db)).toEqual([]);
-        expect(await migrationStatus(db)).toEqual([{ name: BASELINE_MIGRATION, ran: true, executedAt: expect.any(Date) }]);
+        expect(await migrationStatus(db)).toEqual(ALL_MIGRATIONS.map((name) => ({ name, ran: true, executedAt: expect.any(Date) })));
     });
 
     it('enforces foreign keys and their delete actions', async () => {
@@ -118,7 +122,8 @@ describe('existing Laravel installs', () => {
 
         const results = await migrateToLatest(db);
 
-        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
+        expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
         expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toEqual(['migrations', 'users']);
         expect(handle.prepare('select migration, batch from migrations order by id').all()).toEqual([
             { migration: '0001_01_01_000000_create_users_table', batch: 1 },

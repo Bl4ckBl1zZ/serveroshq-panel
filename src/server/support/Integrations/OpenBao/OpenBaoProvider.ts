@@ -99,7 +99,8 @@ export class OpenBaoProvider extends Provider {
         if (mount === null) throw new IntegrationFailed(Provider.t('Use the mount’s path, like secret or apps/kv.'), IntegrationFailed.INVALID, null, 'mount');
         const namespace = OpenBaoProvider.path(credentials.namespace ?? null, '');
         if (namespace === null) throw new IntegrationFailed(Provider.t('Use the namespace’s path, like team-a or team-a/prod.'), IntegrationFailed.INVALID, null, 'namespace');
-        const authMount = OpenBaoProvider.path(String(credentials.auth_mount ?? '').replace(/^\s*\/*auth\//, ''), OpenBaoProvider.DEFAULT_AUTH_MOUNT);
+        // Taken as it is, never with a leading auth/ dropped: Check again reads back what was saved, so dropping one would turn a path saved as auth/team-login into team-login.
+        const authMount = OpenBaoProvider.path(credentials.auth_mount ?? null, OpenBaoProvider.DEFAULT_AUTH_MOUNT);
         if (authMount === null) throw new IntegrationFailed(Provider.t('Use the AppRole’s path, like approle or apps-approle.'), IntegrationFailed.INVALID, null, 'auth_mount');
         const roleId = String(credentials.role_id ?? '').trim();
         const secret = String(credentials.secret ?? '');
