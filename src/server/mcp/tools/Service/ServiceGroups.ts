@@ -3,7 +3,7 @@
  * service groups for the group tools: finding one, what it holds, and how it's shown.
  */
 import type { Machine } from '@/server/models/Machine';
-import type { ServiceGroup } from '@/server/models/ServiceGroup';
+import { ServiceGroup } from '@/server/models/ServiceGroup';
 import { Storage } from '@/server/storage';
 import type { McpContext } from '../../McpContext';
 import { ToolError } from '../../ToolError';
@@ -54,7 +54,26 @@ export class ServiceGroups {
         return [...new Set(keys)];
     }
 
+    /**
+     * The group `reference` names, for a group to sit inside: undefined when not given (it stays
+     * where it is), null for an empty string (the top). Never the group itself or one inside it.
+     */
+    static async parentFor(machine: Machine, group: ServiceGroup | null, reference: unknown): Promise<ServiceGroup | null | undefined> {
+        if (reference === undefined || reference === null) return undefined;
+        if (phpTrim(String(reference)) === '') return null;
+        const parent = await ServiceGroups.find(machine, reference);
+        if (group !== null && !ServiceGroup.canNest(await ServiceGroups.of(machine), group.id, parent.id)) {
+            throw new ToolError(`“${group.name}” can’t go inside “${parent.name}”: a group can’t sit inside itself or a group inside it.`);
+        }
+
+        return parent;
+    }
+
     static async present(context: McpContext, machine: Machine, group: ServiceGroup): Promise<Bag> {
+        const groups = await ServiceGroups.of(machine);
+        const parentId = ServiceGroup.parentOf(groups, group.id);
+        const parent = groups.find((g) => g.id === parentId) ?? null;
+        const children = group.childIds().map((id) => groups.find((g) => g.id === id)).filter((g): g is ServiceGroup => g !== undefined);
         const services: Bag[] = [];
         for (const s of await context.services(machine)) services.push(await context.describeService(machine, s));
         const inside = services.filter((s) => ServiceGroups.holds(group, s));
@@ -65,8 +84,10 @@ export class ServiceGroups {
             name: group.name,
             machine: { id: machine.id, name: machine.name },
             icon: group.icon_path === null || group.icon_path === undefined ? null : Storage.disk('public').url(group.icon_path),
+            parent: parent === null ? null : { id: parent.id, name: parent.name },
+            groups: children.map((g) => ({ id: g.id, name: g.name })),
             services: inside.map((s) => ({ key: s.key, name: s.display, status: s.status ?? 'unknown' })),
-            missing: (group.services ?? []).filter((key) => !found.includes(key)),
+            missing: group.memberServices().filter((key) => !found.includes(key)),
             url: context.url(`/machines/${machine.id}`),
         };
     }
@@ -75,6 +96,7 @@ export class ServiceGroups {
         return {
             machine: ['required', ServiceWork.reference()],
             name: [creating ? 'required' : 'sometimes', 'string', 'max:60', 'regex:/\\S/'],
+            parent: ['sometimes', 'nullable', 'string', 'max:120'],
             services: ['sometimes', 'array', 'list', 'max:500'],
             'services.*': ['string', 'max:300'],
         };

@@ -12,17 +12,20 @@ import { isManaged } from '@/ui/components/machines/serviceFormat';
 import UsageMeter from '@/ui/components/machines/UsageMeter';
 import { cpuOf, displayName, logoName, memoryOf, portsLabel, serviceStatus, subtitle } from '@/ui/components/services/serviceList';
 import type { ListMachine } from '@/ui/components/services/serviceList';
-import TreeGuide from '@/ui/components/services/TreeGuide';
+import { TREE_STEP, TreeGuides } from '@/ui/components/services/TreeGuide';
+import type { Guide } from '@/ui/components/services/TreeGuide';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { trans } from '@/ui/lib/i18n';
 import { Link } from '@/ui/lib/inertia';
 import { cn } from '@/ui/lib/utils';
 
+const NO_GUIDES: Guide[] = [];
+
 export default function ServiceListRow({
     service,
     machine,
     href,
-    guide = null,
+    guides = NO_GUIDES,
     canManage = false,
     adopting = false,
     onOpen,
@@ -32,7 +35,7 @@ export default function ServiceListRow({
     service: WorkspaceService;
     machine: ListMachine | undefined;
     href: string;
-    guide?: 'middle' | 'last' | null;
+    guides?: Guide[];
     canManage?: boolean;
     adopting?: boolean;
     onOpen?: (event: MouseEvent) => void;
@@ -41,7 +44,7 @@ export default function ServiceListRow({
 }) {
     const offline = machine?.connection === 'offline';
     const managed = isManaged(service);
-    const name = displayName(service, guide !== null);
+    const name = displayName(service, guides.length > 0);
     const status = serviceStatus(service, offline);
     const cpu = offline ? null : cpuOf([service.stat]);
     const memory = offline ? null : memoryOf([service.stat], machine?.memoryBytes ?? null);
@@ -51,8 +54,8 @@ export default function ServiceListRow({
     return (
         <DashTr clickable onClick={(event) => onOpen?.(event)}>
             <DashTd first height={51.5} className="relative">
-                {guide ? <TreeGuide kind={guide} /> : null}
-                <span className={cn('flex min-w-0 items-center gap-2', guide && 'pl-[53px]')}>
+                <TreeGuides guides={guides} />
+                <span className="flex min-w-0 items-center gap-2" style={guides.length ? { paddingLeft: TREE_STEP * guides.length } : undefined}>
                     <BrandLogo name={logoName(service)} src={service.icon} size={20} />
                     <span className="flex min-w-0 flex-col">
                         <span className="flex min-w-0 items-center gap-1.5">

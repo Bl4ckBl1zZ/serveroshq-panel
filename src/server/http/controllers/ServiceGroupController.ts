@@ -1,6 +1,6 @@
 /**
  * App\Http\Controllers\ServiceGroupController (app/Http/Controllers/ServiceGroupController.php):
- * a machine's service groups: made, renamed, filled, deleted, and their icons.
+ * a machine's service groups: made, renamed, filled, moved inside one another, deleted, and their icons.
  *
  *   store        POST   {workspace}/machines/{machine}/service-groups                #[Audited]
  *   update       PUT    {workspace}/machines/{machine}/service-groups/{group}        #[Audited]
@@ -11,6 +11,7 @@
 import { Gate } from '@/server/auth/gate';
 import type { Request } from '@/server/http/Request';
 import { Str } from '@/server/laravel/str';
+import { ValidationException } from '@/server/laravel/validation';
 import { inspectFile } from '@/server/laravel/validation/files';
 import { Activity } from '@/server/models/Activity';
 import type { Machine } from '@/server/models/Machine';
@@ -37,15 +38,29 @@ async function authorizeFor(workspace: Workspace, machine: Machine, group: Servi
     await Gate.authorize('manageMachines', workspace);
 }
 
-async function validated(req: Request): Promise<{ name: string; services: string[] }> {
+async function validated(req: Request): Promise<{ name: string; services: string[]; parent: number | null | undefined }> {
     const data = await req.validate({
         name: ['required', 'string', 'max:60'],
         services: ['present', 'array', 'max:500'],
         'services.*': ['string', 'max:200'],
+        parent: ['sometimes', 'nullable', 'integer'],
     });
     const services = Array.isArray(data.services) ? data.services : Object.values(data.services as Record<string, unknown>);
+    const parent = !('parent' in data) ? undefined : data.parent === null || data.parent === undefined ? null : Number(data.parent);
 
-    return { name: String(data.name).trim(), services: [...new Set(services.map(String))] };
+    return { name: String(data.name).trim(), services: [...new Set(services.map(String))], parent };
+}
+
+/** The group to put this one inside: one of the machine's, and not the group itself or a group inside it. */
+async function parentFor(machine: Machine, group: ServiceGroup | null, parent: number | null | undefined): Promise<ServiceGroup | null | undefined> {
+    if (parent === undefined || parent === null) return parent;
+    const groups = await machine.serviceGroups().get();
+    const found = groups.find((g) => g.id === parent);
+    if (!found) throw ValidationException.withMessages({ parent: 'Choose a group on this machine.' });
+    if (group !== null && !ServiceGroup.canNest(groups, group.id, found.id)) {
+        throw ValidationException.withMessages({ parent: 'A group can’t go inside itself or a group inside it.' });
+    }
+    return found;
 }
 
 const sorted = (list: string[]): string => JSON.stringify([...list].sort());
@@ -56,7 +71,8 @@ export const store: Handler = async (req) => {
     await authorizeFor(workspace, machine);
 
     const data = await validated(req);
-    const group = await ServiceGroup.put(machine, new ServiceGroup(), data.name, data.services);
+    const parent = await parentFor(machine, null, data.parent);
+    const group = await ServiceGroup.put(machine, new ServiceGroup(), data.name, data.services, parent);
     await Activity.record(workspace, 'service_group.create', group.name, machine, null, { services: data.services.length });
 
     return back();
@@ -68,16 +84,20 @@ export const update: Handler = async (req) => {
     const group = req.routeParameter<ServiceGroup>('group');
     await authorizeFor(workspace, machine, group);
 
-    const before = { name: group.name, services: [...(group.services ?? [])] };
+    const groups = await machine.serviceGroups().get();
+    const before = { name: group.name, services: group.memberServices(), parent: ServiceGroup.parentOf(groups, group.id) };
     const data = await validated(req);
-    await ServiceGroup.put(machine, group, data.name, data.services);
+    const parent = await parentFor(machine, group, data.parent);
+    await ServiceGroup.put(machine, group, data.name, data.services, parent);
 
     const renamed = before.name !== group.name;
     const moved = sorted(before.services) !== sorted(data.services);
-    if (renamed || moved) {
+    const nested = parent !== undefined && (parent?.id ?? null) !== before.parent;
+    if (renamed || moved || nested) {
         await Activity.record(workspace, 'service_group.update', group.name, machine, null, Object.fromEntries(Object.entries({
             from: renamed ? before.name : null,
             services: moved ? data.services.length : null,
+            inside: nested ? (parent?.name ?? '') : null,
         }).filter(([, v]) => v !== null)));
     } else {
         AuditContext.nothingChanged();
@@ -95,7 +115,7 @@ export const destroy: Handler = async (req) => {
     if (group.icon_path !== null) {
         await Storage.disk('public').delete(group.icon_path);
     }
-    await group.delete();
+    await ServiceGroup.remove(machine, group);
     await Activity.record(workspace, 'service_group.delete', group.name, machine);
 
     return back();

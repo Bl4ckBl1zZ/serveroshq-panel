@@ -459,7 +459,8 @@ export const ActivityLine = {
             case 'service_group.create': set('created the service group'); break;
             case 'service_group.update':
                 if (has('from')) set('renamed a service group to', t('(was :name)', { name: s('from') }));
-                else set('changed which services are in the group');
+                else if (has('services') || !has('inside')) set('changed which services are in the group');
+                else set('moved the service group', s('inside') === '' ? t('to the top level') : t('into :name', { name: s('inside') }));
                 break;
             case 'service_group.delete': set('deleted the service group', null, 'warn'); break;
             case 'billing.receipts': set('changed where billing receipts go'); break;

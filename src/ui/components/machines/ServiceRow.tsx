@@ -18,6 +18,7 @@ export default function ServiceRow({
     stat,
     machineId,
     nested,
+    depth,
     machineName,
     className,
     onToggle,
@@ -28,6 +29,8 @@ export default function ServiceRow({
     stat: ServiceStat | null;
     machineId: number;
     nested?: boolean;
+    /** How many groups deep the row sits; `nested` is one. */
+    depth?: number;
     machineName?: string;
     className?: string;
     onToggle?: () => void;
@@ -55,7 +58,11 @@ export default function ServiceRow({
             aria-selected={selectable ? selected : undefined}
             role="row"
         >
-            <span className={cn('flex min-w-0 items-center gap-3', nested && 'pl-5.5', service.hidden && 'opacity-60')} role="cell">
+            <span
+                className={cn('flex min-w-0 items-center gap-3', service.hidden && 'opacity-60')}
+                style={(depth ?? (nested ? 1 : 0)) > 0 ? { paddingLeft: 22 * (depth ?? 1) } : undefined}
+                role="cell"
+            >
                 {selectable ? (
                     <button
                         type="button"

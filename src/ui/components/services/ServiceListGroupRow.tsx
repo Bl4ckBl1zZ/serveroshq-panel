@@ -8,25 +8,34 @@ import type { WorkspaceService } from '@/ui/components/machines/serviceFilters';
 import UsageMeter from '@/ui/components/machines/UsageMeter';
 import { cpuOf, groupStatus, memoryOf, portsLabel } from '@/ui/components/services/serviceList';
 import type { ListMachine } from '@/ui/components/services/serviceList';
-import TreeGuide from '@/ui/components/services/TreeGuide';
+import TreeGuide, { TREE_STEP, TreeGuides } from '@/ui/components/services/TreeGuide';
+import type { Guide } from '@/ui/components/services/TreeGuide';
 import { trans } from '@/ui/lib/i18n';
 import { cn } from '@/ui/lib/utils';
+
+const NO_GUIDES: Guide[] = [];
 
 export default function ServiceListGroupRow({
     name,
     kind,
     iconUrl = null,
     services,
+    groups = 0,
     machine,
     open,
+    guides = NO_GUIDES,
     onToggle,
 }: {
     name: string;
     kind: 'group' | 'stack';
     iconUrl?: string | null;
     services: WorkspaceService[];
+    /** How many groups sit directly inside this one. */
+    groups?: number;
     machine: ListMachine | undefined;
     open: boolean;
+    /** The tree lines of an outer group, when this one sits inside it. */
+    guides?: Guide[];
     onToggle?: () => void;
 }) {
     const offline = machine?.connection === 'offline';
@@ -52,8 +61,9 @@ export default function ServiceListGroupRow({
             }}
         >
             <DashTd first height={47.5} className="relative">
-                {open && services.length ? <TreeGuide kind="start" /> : null}
-                <span className="-ml-1 flex min-w-0 items-center gap-2">
+                <TreeGuides guides={guides} height={47.5} />
+                {open && services.length ? <TreeGuide kind="start" depth={guides.length} height={47.5} /> : null}
+                <span className="-ml-1 flex min-w-0 items-center gap-2" style={guides.length ? { paddingLeft: TREE_STEP * guides.length } : undefined}>
                     <FilledIcon name={open ? 'chevron-down' : 'chevron-right'} size={14} className="text-fg-muted" />
                     <span
                         className="flex size-[26px] shrink-0 items-center justify-center overflow-hidden rounded-[7px] border-[0.5px] border-edge-strong bg-surface-badge shadow-tile dark:border-[#383838]"
@@ -77,11 +87,16 @@ export default function ServiceListGroupRow({
                                     : trans('Compose stack · :count services', {
                                           count: String(services.length),
                                       })
-                                : services.length === 1
-                                  ? trans('Group · 1 service')
-                                  : trans('Group · :count services', {
-                                        count: String(services.length),
-                                    })}
+                                : groups > 0
+                                  ? trans(':groups · :services', {
+                                        groups: groups === 1 ? trans('1 group') : trans(':count groups', { count: String(groups) }),
+                                        services: services.length === 1 ? trans('1 service') : trans(':count services', { count: String(services.length) }),
+                                    })
+                                  : services.length === 1
+                                    ? trans('Group · 1 service')
+                                    : trans('Group · :count services', {
+                                          count: String(services.length),
+                                      })}
                         </span>
                     </span>
                 </span>

@@ -34,8 +34,8 @@ test('services can be grouped, and a service sits in one group at most', async (
 
     (await actingAs(owner).get(groupsHost(workspace) + '/machines/' + machine.id)).assertInertia((page) =>
         page.where('serviceGroups', [
-            { id: data.id, name: 'Data', services: ['docker:bbb', 'docker:ccc'], iconUrl: null },
-            { id: web.id, name: 'Frontend', services: ['docker:aaa', 'docker:ddd'], iconUrl: null },
+            { id: data.id, name: 'Data', services: ['docker:bbb', 'docker:ccc'], groups: [], iconUrl: null },
+            { id: web.id, name: 'Frontend', services: ['docker:aaa', 'docker:ddd'], groups: [], iconUrl: null },
         ]),
     );
 
