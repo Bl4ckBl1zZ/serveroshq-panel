@@ -63,7 +63,7 @@ export class FakeOpenBao {
     /** How many more logins the secret ID allows, null for no limit. */
     secretIdUses: number | null = null;
 
-    /** A 400 OpenBao gives for the login instead of a token, like a CIDR the secret ID is bound to. */
+    /** A 400 OpenBao gives for the login instead of a token, like a CIDR the secret ID is bound to; '' for one with no body. */
     loginRefused: string | null = null;
 
     policies: string[] = ['default', 'serveros-read'];
@@ -138,7 +138,7 @@ export class FakeOpenBao {
 
     private login(body: Json): FakeValue {
         if (this.loginRefused !== null) {
-            return Http.response({ errors: [this.loginRefused] }, 400);
+            return Http.response(this.loginRefused === '' ? null : { errors: [this.loginRefused] }, 400);
         }
         if ((body.role_id ?? null) !== FakeOpenBao.ROLE_ID || (body.secret_id ?? null) !== FakeOpenBao.SECRET_ID || this.secretIdUses === 0) {
             return Http.response({ errors: ['invalid role or secret ID'] }, 400);

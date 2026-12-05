@@ -92,7 +92,7 @@ function autoUpdates(facts: SecurityFacts): PostureCheck {
 
 function reboot(machine: Machine): PostureCheck {
     if (machine.updates_checked_at == null) return check('reboot', 'low', null);
-    return check('reboot', 'low', !machine.reboot_required);
+    return check('reboot', 'low', !machine.needsReboot());
 }
 
 function state(machine: Machine, checks: PostureCheck[], watching: boolean): string {

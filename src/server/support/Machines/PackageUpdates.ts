@@ -16,6 +16,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { StaleServices, type MachineRestarts } from './StaleServices';
 
 type Bag = Record<string, unknown>;
 
@@ -157,6 +158,12 @@ export class PackageUpdates {
         if ('reboot_required' in result) {
             changes.reboot_required = phpBool(result.reboot_required);
         }
+        // A report without `restarts` is from a daemon before it (or one rolled
+        // back): drop the kept list, so its own reboot answer counts again.
+        const restarts = StaleServices.fromResult(result);
+        if (restarts !== null || 'reboot_required' in result) {
+            changes.restarts = restarts;
+        }
         if (isBag(result.held)) {
             const held = [...new Set(values(result.held).filter((n): n is string => typeof n === 'string').map((n) => cut(n, 200)))];
             held.sort(compareStrings);
@@ -275,11 +282,20 @@ export class PackageUpdates {
         return out;
     }
 
-    static async snapshot(machine: Machine): Promise<{ checkedAt: string | null; complete: boolean; rebootRequired: boolean; held: string[]; os: string | null; packages: Package[] }> {
+    static async snapshot(machine: Machine): Promise<{
+        checkedAt: string | null;
+        complete: boolean;
+        rebootRequired: boolean;
+        restarts: MachineRestarts | null;
+        held: string[];
+        os: string | null;
+        packages: Package[];
+    }> {
         return {
             checkedAt: machine.updates_checked_at?.toIso8601String() ?? null,
             complete: Boolean(machine.updates_complete),
-            rebootRequired: Boolean(machine.reboot_required),
+            rebootRequired: machine.needsReboot(),
+            restarts: machine.restarts ?? null,
             held: (machine.held_packages ?? []) as string[],
             os: PackageUpdates.osName(machine),
             packages: PackageUpdates.sorted(await PackageUpdates.stored(machine)),

@@ -49,7 +49,11 @@ export default function UpdatesCards({
     const stats = [
         { label: trans('Packages'), value: summary.packages },
         { label: trans('Machines'), value: summary.machines, unit: trans('of :total', { total: String(summary.total) }) },
-        { label: trans('Restarts'), value: summary.rebootRequired, title: trans('Machines that need a restart to finish updating') },
+        {
+            label: trans('Restarts'),
+            value: summary.restartNeeded,
+            title: trans('Machines that need a restart, of the machine or of some services, to finish updating'),
+        },
         { label: trans('Held'), value: summary.held, title: trans('Packages held back on at least one machine') },
     ] as [
         { label: string; value: number; unit?: string; title?: string },

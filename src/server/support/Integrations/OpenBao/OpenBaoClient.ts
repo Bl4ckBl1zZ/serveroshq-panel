@@ -21,6 +21,8 @@ function untrusted(error: string): boolean {
 export class OpenBaoClient extends ProviderClient {
     /** Why the last connection failed, when it failed before any response (a certificate it doesn't trust). */
     private transportError: string | null = null;
+    /** OpenBao's own words for the last failed response, null when its body had none. */
+    private said: string | null = null;
     private pinned: Record<string, unknown> = {};
 
     constructor(
@@ -45,15 +47,18 @@ export class OpenBaoClient extends ProviderClient {
      * Swaps an AppRole's role ID and secret ID for a short-lived token, at the AppRole
      * mounted at auth/{path}. OpenBao answers a login it has no route for with 403
      * "permission denied", and a role ID or secret ID it doesn't accept with 400 "invalid
-     * role or secret ID", so a 403 here is about the path, never the IDs. @throws IntegrationFailed
+     * role or secret ID", so a 403 here is about the path, never the IDs. Another 400 is
+     * shown in OpenBao's words when it gave some; one with no words is about the IDs, the
+     * only thing the login sends. @throws IntegrationFailed
      */
     async login(roleId: string, secretId: string, path = 'approle'): Promise<{ token: string; policies: string[] }> {
         let auth: unknown;
+        const bare = new OpenBaoClient(this.address, '', this.namespace);
         try {
-            auth = (await new OpenBaoClient(this.address, '', this.namespace).post('auth/' + path + '/login', { role_id: roleId, secret_id: secretId })).auth ?? null;
+            auth = (await bare.post('auth/' + path + '/login', { role_id: roleId, secret_id: secretId })).auth ?? null;
         } catch (e) {
             if (!(e instanceof IntegrationFailed)) throw e;
-            const said = e.message.toLowerCase();
+            const said = String(bare.said ?? '').toLowerCase();
             if (e.field !== null) throw e;
             if ([403, 404].includes(e.status ?? 0) || said.includes('missing client token')) {
                 throw new IntegrationFailed(
@@ -63,7 +68,7 @@ export class OpenBaoClient extends ProviderClient {
                     'auth_mount',
                 );
             }
-            if (e.status === 400 && !/invalid (?:role|secret)/.test(said)) {
+            if (e.status === 400 && said !== '' && !/invalid (?:role|secret)/.test(said)) {
                 throw new IntegrationFailed(this.t('OpenBao turned the sign-in down: :reason', { reason: e.message }), IntegrationFailed.CREDENTIALS, 400);
             }
             if (e.status === 400) {
@@ -145,6 +150,7 @@ export class OpenBaoClient extends ProviderClient {
 
     /** A namespace OpenBao doesn't have, which it answers on any route with 404 "namespace not found" before it looks at the token or the path. */
     protected override failure(response: Response): IntegrationFailed | null {
+        this.said = this.providerMessage(response);
         if (response.status() === 404 && this.namespace !== null && String(this.providerMessage(response) ?? '').toLowerCase().includes('namespace not found')) {
             return new IntegrationFailed(
                 this.t('OpenBao has no namespace :namespace. Check its path, or leave it empty for the root namespace.', { namespace: this.namespace }),

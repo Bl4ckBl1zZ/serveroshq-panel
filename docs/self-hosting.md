@@ -25,7 +25,9 @@ The panel answers on the domain, and each workspace at a path on it (`panel.exam
 | ---- | ------------------- | -------------------- |
 | A    | `panel.example.com` | the server's address |
 
-(Add an AAAA record too if the server has IPv6.) The certificate is made the first time someone visits, so there's nothing to set up for it. To open workspaces on a different name, see [Workspace addresses](#workspace-addresses).
+(Add an AAAA record too if the server has IPv6.) That one record is all it needs: there's no wildcard record to add. The certificate is made the first time someone visits, so there's nothing to set up for it.
+
+No domain yet? Install without one (below) and the panel answers on a name made from the server's IP address, like `203-0-113-10.sslip.io`, until you [give it your own](#without-a-domain). To open workspaces on a different name, see [Workspace addresses](#workspace-addresses).
 
 ## Installing
 
@@ -46,10 +48,10 @@ Then ask: "Install ServerOS on my server." It asks where (a server you reach ove
 On the server:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/serveroshq/panel/main/docker/self-hosted/install.sh | sudo bash -s -- --domain=panel.example.com --email=you@example.com
+curl -fsSL https://serveros.com/panel.sh | sudo bash
 ```
 
-That runs the official image. Leave out `--domain` and `--email` and it asks for them. To read the script first, it's [docker/self-hosted/install.sh](../docker/self-hosted/install.sh); it does the same from a checkout (`sudo bash docker/self-hosted/install.sh --domain=… --email=…`).
+That runs the official image. It asks for the panel's domain and your email; to give them up front, end the command with `sudo bash -s -- --domain=panel.example.com --email=you@example.com`. To read the script first, it's [docker/self-hosted/install.sh](../docker/self-hosted/install.sh); it does the same from a checkout (`sudo bash docker/self-hosted/install.sh --domain=… --email=…`).
 
 To run the community edition instead, build it on the server (see [Building the community edition yourself](#building-the-community-edition-yourself)) and point the script at it with `--image` and `--version` (any name and tag you built it as):
 
@@ -59,7 +61,19 @@ docker build -f docker/self-hosted/Dockerfile -t serveros/panel:dev .
 sudo bash docker/self-hosted/install.sh --domain=panel.example.com --email=you@example.com --image=serveros/panel --version=dev
 ```
 
-To see whether a server is ready first, without changing anything: `curl -fsSL https://raw.githubusercontent.com/serveroshq/panel/main/docker/self-hosted/install.sh | bash -s -- --check`. It prints the system, memory, disk, Docker, which of ports 80, 443 and 8443 are taken, and the server's public address.
+#### Without a domain
+
+Press Enter when the script asks for the domain, or give it the server's IP address (`--domain=203.0.113.10`). Run where nobody can be asked, like a server template's first boot, it does the same by itself and needs no email. The panel then answers on a name made from the server's address, like `https://203-0-113-10.sslip.io`. [sslip.io](https://sslip.io) is a free service that points such a name at the address in it, so there's no DNS to set up. The certificate still comes from Let's Encrypt, which limits how many it gives out for sslip.io names each week across everyone who uses them, so now and then it takes a while to arrive.
+
+When you have a domain, add an A record for it pointing at the server, then run:
+
+```sh
+serveros-panel domain panel.example.com you@example.com
+```
+
+It restarts the panel on the new name and makes the gateway a certificate for it. Everyone signs in again at the new address. Do it before you connect machines if you can: a machine connected on the old name may need connecting again from Machines › Connect machine.
+
+To see whether a server is ready first, without changing anything: `curl -fsSL https://serveros.com/panel.sh | bash -s -- --check`. It prints the system, memory, disk, Docker, which of ports 80, 443 and 8443 are taken, and the server's public address.
 
 The script installs Docker if it isn't there, writes the settings to `/opt/serveros/.env` (with new keys and passwords), starts ServerOS and waits for it to answer. It takes a few minutes the first time. Its last lines show the setup code.
 
@@ -436,7 +450,7 @@ Before updating, run `serveros-panel artisan workspaces:reserved-slugs` (on a pl
 For a look before you put it on a server, install it on your computer with `--local`. It runs on Linux, or on a Mac with Docker Desktop, needs no root, and lives in `~/serveros`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/serveroshq/panel/main/docker/self-hosted/install.sh | bash -s -- --local
+curl -fsSL https://serveros.com/panel.sh | bash -s -- --local
 ```
 
 Then open https://serveros.localhost in Chrome or Firefox (Safari doesn't open `.localhost` subdomains) and enter the setup code it shows. The certificate comes from Caddy on your computer, so the browser warns about it the first time; the script says how to trust it. Workspaces open at a path on it, like https://serveros.localhost/acme. Ports 80 and 443 need to be free: stop any other web server on your computer while you try it.

@@ -55,6 +55,7 @@ import { MachineVitals, type Reading } from '@/server/support/Machines/MachineVi
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { MachineReadmes } from '@/server/support/Machines/Readme/MachineReadmes';
 import { SshAccess } from '@/server/support/Machines/SshAccess';
+import { StaleServices } from '@/server/support/Machines/StaleServices';
 import { ProjectData } from '@/server/support/Projects/ProjectData';
 import { ProjectLinks } from '@/server/support/Projects/ProjectLinks';
 import { ProjectNetwork } from '@/server/support/Projects/ProjectNetwork';
@@ -138,6 +139,7 @@ export const hello: Handler = async (req) => {
         return json({ error: 'The daemon protocol is unsupported.', code: 'protocol_unsupported' }, 422);
     }
 
+    await AppNodes.reported();
     const facts = said.facts as Bag;
     const versionBefore = machine.daemon_version;
     const set = (key: string) => said[key] !== undefined && said[key] !== null;
@@ -360,12 +362,17 @@ async function afterJob(job: DaemonJob): Promise<void> {
         if (job.kind === 'network') {
             await make('App\\Support\\Projects\\ProjectNetwork', () => new ProjectNetwork()).jobFinished(job);
         }
-        if (['deploy', 'rollback', 'scale', 'upstreams', 'retire'].includes(job.kind)) {
-            await make('App\\Support\\Deploys\\AppNodes', () => new AppNodes()).jobFinished(job);
-        }
         const machine = await job.related<Machine>('machine');
         if (['deploy', 'rollback'].includes(job.kind) && typeof job.service === 'string') {
             await make('App\\Support\\Deploys\\DeployOnPush', () => DeployOnPush).release(machine, job.service);
+        }
+        // Copies on other machines move on; their trouble never stops what follows.
+        if (['deploy', 'rollback', 'scale', 'upstreams', 'retire'].includes(job.kind)) {
+            try {
+                await make('App\\Support\\Deploys\\AppNodes', () => new AppNodes()).jobFinished(job);
+            } catch (e) {
+                report(e);
+            }
         }
         if (job.kind === 'deploy') {
             await make('App\\Support\\Projects\\ProjectLinks', () => new ProjectLinks()).deployFinished(job);
@@ -409,6 +416,8 @@ export const ingest: Handler = async (req) => {
         'envelopes.*.payload': ['required', 'array'],
     });
 
+    // After a gap in every machine's reports, all get time to come back.
+    await AppNodes.reported();
     let changes: Bag = { last_seen_at: now(), disconnected_at: null };
     let traffic: unknown[] = [];
     let rescanFor: DaemonJob | null = null;
@@ -546,6 +555,7 @@ export const ingest: Handler = async (req) => {
                     if (job.kind === SshAccess.KIND) {
                         await SshAccess.finished(job);
                     }
+                    await StaleServices.ingest(job);
                 }
 
                 if (job.kind === 'backup_to') {

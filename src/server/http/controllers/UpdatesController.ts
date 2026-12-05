@@ -32,6 +32,7 @@ import { ImageUpdates } from '@/server/support/Images/ImageUpdates';
 import { PackageHolds } from '@/server/support/Machines/PackageHolds';
 import { PackageRollouts } from '@/server/support/Machines/PackageRollouts';
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
+import { StaleServices } from '@/server/support/Machines/StaleServices';
 import { abortIf, abortUnless, json } from '../responses';
 import type { Handler } from '../types';
 import { canPick } from './MachineUpdatesController';
@@ -346,7 +347,8 @@ function summary(machines: Machine[], rows: MachinePackageUpdate[]): Bag {
         machines: new Set(rows.map((r) => r.machine_id)).size,
         total: machines.length,
         unchecked: machines.length - checked.length,
-        rebootRequired: machines.filter((m) => m.reboot_required == true).length,
+        rebootRequired: machines.filter((m) => m.needsReboot()).length,
+        restartNeeded: machines.filter((m) => m.needsReboot() || StaleServices.count(m) > 0).length,
         held: new Set(machines.flatMap((m) => (m.held_packages ?? []) as string[])).size,
         checkedAt: minMax(checked.map((m) => m.updates_checked_at), 'min'),
         newestCheck: minMax(checked.map((m) => m.updates_checked_at), 'max'),
@@ -366,7 +368,8 @@ async function machineProps(machine: Machine): Promise<Bag> {
         tagIds: await machine.tagIds(),
         updates: machine.updates_count,
         security: machine.security_updates_count,
-        rebootRequired: machine.reboot_required,
+        rebootRequired: machine.needsReboot(),
+        staleServices: StaleServices.count(machine),
         checkedAt: ts(machine.updates_checked_at),
         complete: machine.updates_complete,
         held: machine.held_packages ?? [],

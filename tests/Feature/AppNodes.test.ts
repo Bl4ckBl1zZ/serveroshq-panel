@@ -1,9 +1,11 @@
 /** tests/Feature/AppNodesTest.php */
 import crypto from 'node:crypto';
+import { sql } from 'kysely';
 import { expect, test } from 'vitest';
 import { MoveMachines } from '@/server/actions/Machines/MoveMachines';
-import { transaction } from '@/server/db';
+import { db, transaction } from '@/server/db';
 import { Plan } from '@/server/enums/Plan';
+import { FinishAppCopiesStep } from '@/server/jobs/FinishAppCopiesStep';
 import { Http } from '@/server/httpClient';
 import { Cache } from '@/server/laravel/cache';
 import { now } from '@/server/laravel/clock';
@@ -19,6 +21,7 @@ import { ProjectNode } from '@/server/models/ProjectNode';
 import { ServiceSample } from '@/server/models/ServiceSample';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
+import { Queue } from '@/server/queue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { AppNodes } from '@/server/support/Deploys/AppNodes';
@@ -188,6 +191,16 @@ function lastUpstreams(): string[] {
 }
 
 const scaleJob = (replicas: number): Bag => ({ type: 'scale', service: 'shop', replicas, drain_secs: AppScaling.DRAIN_SECS, elsewhere: true });
+
+/** web's copy at `cpu` over the last two minutes, every 15 seconds. */
+function cpuSamples(web: Machine, cpu: number): Bag[] {
+    const samples: Bag[] = [];
+    for (let ago = 0; ago <= 120; ago += 15) {
+        samples.push({ machine_id: web.id, service: 'docker:web000000001', ts: now().getTimestamp() - ago, cpu });
+    }
+
+    return samples;
+}
 
 test('copies go to the machine with the most room, and are added to the proxy only once that machine offers them', async () => {
     const { owner, web, b, project, url } = await nodesSetup();
@@ -1169,6 +1182,8 @@ pestTest<[Bag]>('a machine marked lost that reports again gets its copies back, 
     expect(nodeCommands('deploy')).toEqual([]);
 
     await b.forceFill({ last_seen_at: now() }).save();
+    // On auto, web's one copy at 150% of its CPU: three would do.
+    await ServiceSample.query().insert(cpuSamples(web, 37.5));
     await autoscaler().run();
     const deploy = last(nodeCommands('deploy'))!;
     expect(deploy.machine).toBe(b.uid);
@@ -1220,30 +1235,41 @@ test('copies that stop on a machine that keeps reporting are started again there
     expect(decision.reason.english()).toBe('Holding steady: copies on worker-b stopped again after being started 3 times in 30 minutes. Check the app’s logs there.');
 });
 
-pestTest<[string]>('when most machines go quiet at once it’s the panel that’s late: nothing is marked lost', [['none reports'], ['most went quiet']], async (how) => {
+test('when the panel hears from no machine it’s the one that’s late: nothing is marked lost until every machine had time to report again', async () => {
     const { web, b, live } = await nodesSetup();
     await servingRow(web, b, live);
-    if (how === 'none reports') {
-        await Machine.query().update({ last_seen_at: now().subMinutes(5) });
-    } else {
-        // Seven reported in the last hour; five of them went quiet together.
-        for (let n = 1; n <= 4; n++) {
-            await (await MachineFactory.new().create()).forceFill({ last_seen_at: now().subMinutes(5) }).save();
-        }
-        await b.forceFill({ last_seen_at: now().subMinutes(5) }).save();
-    }
+    await Machine.query().update({ last_seen_at: now().subMinutes(5) });
 
     expect(await nodes().checkNodes()).toBe(0);
     expect(only(await remoteRow(b), ['state', 'ports'])).toEqual({ state: 'serving', ports: [23001] });
     expect(nodeCommands('upstreams')).toEqual([]);
     expect(await latestReason())
-        .toBe('Holding steady: most machines went quiet at once, which points at the panel, not them. Their copies stay in the proxy until it hears from them again.');
+        .toBe('Holding steady: the panel went a while without hearing from any machine, which points at the panel, not them. Their copies stay in the proxy until it hears from them again.');
 
-    // Once the others report again, the one still quiet is lost.
-    await Machine.query().whereKeyNot(b.id).update({ last_seen_at: now() });
-    await b.forceFill({ last_seen_at: now().subMinutes(5) }).save();
+    // Reports get through again: b still gets LOST_AFTER to be heard.
+    await web.forceFill({ last_seen_at: now() }).save();
+    expect(await nodes().checkNodes()).toBe(0);
+    expect((await remoteRow(b))!.state).toBe('serving');
+    travel(AppNodes.LOST_AFTER + 1).seconds();
+    await web.forceFill({ last_seen_at: now() }).save();
     expect(await nodes().checkNodes()).toBe(1);
     expect((await remoteRow(b))!.state).toBe('lost');
+});
+
+test('a small install that really loses most of its machines isn’t held: other workspaces’ machines don’t count either', async () => {
+    const { web, b, c, live } = await nodesSetup();
+    await servingRow(web, b, live);
+    await servingRow(web, c, live, [24001]);
+    // Two of three went quiet, and so did every machine of another workspace.
+    await b.forceFill({ last_seen_at: now().subMinutes(5) }).save();
+    await c.forceFill({ last_seen_at: now().subMinutes(5) }).save();
+    for (let n = 1; n <= 6; n++) {
+        await (await MachineFactory.new().create()).forceFill({ uid: crypto.randomUUID(), last_seen_at: now().subMinutes(5) }).save();
+    }
+
+    expect(await nodes().checkNodes()).toBe(2);
+    expect((await remoteRow(b))!.state).toBe('lost');
+    expect((await remoteRow(c))!.state).toBe('lost');
 });
 
 /** A deploy on the app's machine that made `container`. */
@@ -1393,4 +1419,360 @@ test('a machine that moves sends its copies’ jobs only once the move is commit
     });
     expect(nodeCommands('upstreams')).toHaveLength(1);
     expect((await remoteRow(b))!.state).toBe('removing');
+});
+
+test('stopping or starting the app keeps a settings save made meanwhile, and notes nothing while it isn’t scaled', async () => {
+    const { workspace, owner, web, live } = await nodesSetup();
+    await liveContainer(web);
+    await scaleShop(web, { mode: 'manual', replicas: 2, user_id: workspace.owner_id });
+    const service = ((await fresh(web)).inventory as Bag).services[0] as Bag;
+
+    // The machine as the request read it, then a save of other settings lands.
+    let stale = await fresh(web);
+    let saved = (await Machine.query().find(web.id))!;
+    let settings = structuredClone(saved.app_settings) as Bag;
+    settings.shop.limits.memory_mb = 1024;
+    settings.blog = { limits: { cpus: 2.0 } };
+    await saved.forceFill({ app_settings: settings }).save();
+
+    await nodes().serviceAction(stale, service, 'stop', owner);
+    const after = (await fresh(web)).app_settings as Bag;
+    expect(after.shop.stopped).toBe(live.id);
+    expect(after.shop.limits.memory_mb).toBe(1024);
+    expect(after.blog).toEqual({ limits: { cpus: 2.0 } });
+    expect(stale.isDirty('app_settings')).toBe(false);
+
+    // Started again from the same stale machine: only the note goes.
+    stale = (await Machine.query().find(web.id))!;
+    saved = (await Machine.query().find(web.id))!;
+    settings = structuredClone(saved.app_settings) as Bag;
+    settings.shop.limits.memory_mb = 2048;
+    await saved.forceFill({ app_settings: settings }).save();
+    await nodes().serviceAction(stale, service, 'start', owner);
+    expect(((await fresh(web)).app_settings as Bag).shop).not.toHaveProperty('stopped');
+    expect(((await fresh(web)).app_settings as Bag).shop.limits.memory_mb).toBe(2048);
+
+    // Not scaled, or scaling not released yet: stopping writes nothing.
+    await scaleShop(web, { mode: 'off' });
+    let before = (await fresh(web)).app_settings;
+    await nodes().serviceAction(await fresh(web), service, 'stop', owner);
+    expect((await fresh(web)).app_settings).toEqual(before);
+    await scaleShop(web, { mode: 'manual', replicas: 2, user_id: workspace.owner_id });
+    config({ 'daemon.scaling_since': null });
+    before = (await fresh(web)).app_settings;
+    const current = await fresh(web);
+    const { queries } = await withQueryLog(() => nodes().serviceAction(current, service, 'stop', owner));
+    const writes = queries.filter((query) => query.startsWith('update "machines"'));
+    expect((await fresh(web)).app_settings).toEqual(before);
+    expect(writes).toEqual([]);
+});
+
+test('removing the app clears the note that it was stopped by hand', async () => {
+    const { workspace, owner, web, live } = await nodesSetup();
+    await liveContainer(web);
+    await scaleShop(web, { mode: 'manual', replicas: 2, user_id: workspace.owner_id });
+    await nodes().serviceAction(await fresh(web), ((await fresh(web)).inventory as Bag).services[0] as Bag, 'stop', owner);
+    expect(((await fresh(web)).app_settings as Bag).shop.stopped).toBe(live.id);
+
+    const job = await DaemonJobQueue.make().queue(await fresh(web), owner, 'service_remove', { type: 'service_remove', service: 'docker:web000000001', delete_data: false, delete_adopted_volumes: false }, 'docker:web000000001');
+    (await withHeaders({ 'X-Gateway-Secret': 'test-gateway-secret' }).postJson(`/api/gateway/machines/${web.uid}/ingest`, {
+        envelopes: [{ v: 1, kind: 'job_update', payload: { job_id: job.id, state: 'succeeded', log: ['ok'], result: [] } }],
+    })).assertOk();
+
+    const shop = ((await fresh(web)).app_settings as Bag).shop as Bag;
+    expect(shop).not.toHaveProperty('stopped');
+    expect(shop).not.toHaveProperty('scaling');
+    expect(shop.limits).toEqual({ cpus: 1.0, memory_mb: 512 });
+});
+
+test('a copies step that throws never stops what follows a finished deploy', async () => {
+    const { workspace, web } = await nodesSetup();
+    const calls = { copies: 0, release: 0, links: 0 };
+    // app()->instance(...) and $this->mock(ProjectLinks::class): deployFinished() once.
+    app.instance(AppNodes.phpClass, {
+        async jobFinished(): Promise<void> {
+            calls.copies++;
+            throw new Error('copies broke');
+        },
+    });
+    app.instance('App\\Support\\Deploys\\DeployOnPush', {
+        async release(): Promise<null> {
+            calls.release++;
+
+            return null;
+        },
+    });
+    app.instance('App\\Support\\Projects\\ProjectLinks', {
+        async deployFinished(): Promise<void> {
+            calls.links++;
+        },
+    });
+    const job = await DaemonJob.query().create({
+        id: crypto.randomUUID(), machine_id: web.id, user_id: workspace.owner_id, kind: 'deploy', service: 'shop', state: 'running', log: [],
+        command: { job: ((await DaemonJob.query().where('machine_id', web.id).oldest().first())!.command as Bag).job },
+    });
+
+    (await withHeaders({ 'X-Gateway-Secret': 'test-gateway-secret' }).postJson(`/api/gateway/machines/${web.uid}/ingest`, {
+        envelopes: [{ v: 1, kind: 'job_update', payload: { job_id: job.id, state: 'succeeded', log: ['ok'], result: { commit: NODES_NEXT } } }],
+    })).assertOk();
+    expect((await job.fresh())!.state).toBe('succeeded');
+    expect(calls.copies).toBe(1);
+    expect(calls.release).toBe(1);
+    expect(calls.links).toBe(1);
+});
+
+test('a finished job never waits long on an app’s lock: the step goes to the queue', async () => {
+    const { owner, web, b } = await nodesSetup();
+    await nodes().setTarget(web, 'shop', b, 1, owner);
+    Queue.fake();
+    const held = Cache.lock(`app-nodes:${web.id}:shop`, 60);
+    expect(await held.get()).toBe(true);
+
+    const started = Date.now();
+    const job = await finishNodeJob(b, 'deploy', { commit: NODES_COMMIT, port: 23001, copies: [], replicas: 1 });
+    expect(Date.now() - started).toBeLessThan((AppNodes.INGEST_WAIT + 1.5) * 1000);
+    expect((await remoteRow(b))!.state).toBe('starting');
+    let queued: FinishAppCopiesStep | null = null;
+    Queue.assertPushed(FinishAppCopiesStep, (step: FinishAppCopiesStep) => {
+        queued = step;
+
+        return step.jobId === job.id && step.entryId === web.id && step.app === 'shop';
+    });
+
+    // The queue takes it once the lock is free.
+    await held.release();
+    await queued!.handle(nodes());
+    expect((await remoteRow(b))!.state).toBe('exposing');
+});
+
+test('copies that failed on a machine still picked are started again, waiting longer each time, then it holds', async () => {
+    const { workspace, web, b, live } = await nodesSetup();
+    await liveContainer(web);
+    await scaleShop(web, { mode: 'manual', replicas: 3, user_id: workspace.owner_id, nodes: [b.id] });
+    await (await servingRow(web, b, live, [23001, 23002])).forceFill({ state: 'failed', replicas: 0, ports: [], failed_at: now(), error: 'wg not found' }).save();
+    const reporting = async () => {
+        await Machine.query().whereKey([web.id, b.id]).update({ last_seen_at: now() });
+    };
+
+    // Just failed: it waits a minute.
+    await autoscaler().run();
+    expect(nodeCommands('deploy')).toEqual([]);
+    travel(61).seconds();
+    await reporting();
+    await autoscaler().run();
+    const deploy = last(nodeCommands('deploy'))!;
+    expect(deploy.machine).toBe(b.uid);
+    matchArray(deploy.job, { elsewhere: true, replicas: 2 });
+    expect((await remoteRow(b))!.state).toBe('starting');
+    expect(only(await AppScalingEvent.query().latest('id').first(), ['action', 'from_replicas', 'to_replicas', 'reason']))
+        .toEqual({ action: 'up', from_replicas: 1, to_replicas: 3, reason: 'Copies on worker-b failed: starting them there again.' });
+
+    // It fails again: two minutes this time.
+    await finishNodeJob(b, 'deploy', {}, 'failed', { message: 'image pull failed' });
+    expect((await remoteRow(b))!.state).toBe('failed');
+    travel(61).seconds();
+    await reporting();
+    await autoscaler().run();
+    expect(nodeCommands('deploy')).toHaveLength(1);
+    travel(60).seconds();
+    await reporting();
+    await autoscaler().run();
+    expect(nodeCommands('deploy')).toHaveLength(2);
+
+    // After three starts in half an hour it holds, and says so.
+    await finishNodeJob(b, 'deploy', {}, 'failed', { message: 'image pull failed' });
+    travel(5).minutes();
+    await reporting();
+    await autoscaler().run();
+    expect(nodeCommands('deploy')).toHaveLength(3);
+    await finishNodeJob(b, 'deploy', {}, 'failed', { message: 'image pull failed' });
+    travel(10).minutes();
+    await reporting();
+    await autoscaler().run();
+    expect(nodeCommands('deploy')).toHaveLength(3);
+    expect(only(await AppScalingEvent.query().latest('id').first(), ['action', 'reason']))
+        .toEqual({ action: 'hold', reason: 'Holding steady: copies on worker-b failed again after being started 3 times in 30 minutes. Check the failed jobs and the app’s logs there.' });
+});
+
+test('a lost machine that reports again when the app isn’t short has its copies there stopped, and its memory counts as free meanwhile', async () => {
+    const { workspace, web, b, live } = await nodesSetup();
+    await liveContainer(web);
+    await web.forceFill({ inventory_scanned_at: now() }).save();
+    await scaleShop(web, { mode: 'manual', replicas: 1, user_id: workspace.owner_id, nodes: [b.id] });
+    await (await servingRow(web, b, live, [23001, 23002])).forceFill({ state: 'lost', ports: [], proxy_owed: false, job_id: null, failed_at: now().subMinutes(5) }).save();
+
+    // b's two lost copies hold most of what it has: they count as free.
+    await web.forceFill({ memory_used_mb: 3700 }).save();
+    await b.forceFill({ memory_used_mb: 14600 }).save();
+    expect((await AppScaling.plan(await fresh(web), 'shop', 3)).nodes.get(b.id)).toBe(2);
+    await AppRemote.query().update({ state: 'failed' });
+    expect((await AppScaling.plan(await fresh(web), 'shop', 3)).nodes.get(b.id)).toBe(0);
+    await AppRemote.query().update({ state: 'lost' });
+
+    // The app runs the one copy it should: b's are stopped, not started again.
+    await autoscaler().run();
+    expect(nodeCommands('deploy')).toEqual([]);
+    expect((await remoteRow(b))!.state).toBe('removing');
+    expect(lastUpstreams()).toEqual([]);
+    expect(await latestReason()).toBe('worker-b is reporting again, but shop has the copies it needs: its copies there are stopped.');
+    await finishNodeJob(web, 'upstreams');
+    expect((await remoteRow(b))!.state).toBe('stopping');
+    expect(stoppedOn(b)).toBe(true);
+    await finishNodeJob(b, 'scale', { replicas: 0 });
+    expect(await remoteRow(b)).toBeNull();
+});
+
+test('on auto, a machine back from being lost gets only the copies CPU needs', async () => {
+    const { workspace, web, b, live } = await nodesSetup();
+    await liveContainer(web);
+    await web.forceFill({ inventory_scanned_at: now() }).save();
+    await scaleShop(web, { mode: 'auto', min: 1, max: 6, cpu_target: 60, user_id: workspace.owner_id, nodes: [b.id] });
+    await (await servingRow(web, b, live, [23001, 23002, 23003])).forceFill({ state: 'lost', ports: [], proxy_owed: false, job_id: null, failed_at: now().subMinutes(5) }).save();
+    // web's one copy at 90% of its CPU: two copies would do, not six.
+    await ServiceSample.query().insert(cpuSamples(web, 22.5));
+
+    matchArray((await autoscaler().decide(await fresh(web), 'shop'))!, { action: 'up', from: 1, to: 2, metrics: { restart: true, node: b.id, copies: 1 } });
+    await autoscaler().run();
+    expect(last(nodeCommands('deploy'))).toMatchObject({ machine: b.uid });
+    expect(last(nodeCommands('deploy'))!.job.replicas).toBe(1);
+});
+
+test('a copy’s own page has no Scaling tab: it names the app and machine it’s a copy of', async () => {
+    const { workspace, owner, web, b, live } = await nodesSetup();
+    await liveContainer(web);
+    await servingRow(web, b, live, [23001, 23002]);
+    await copiesOn(b);
+
+    (await actingAs(owner).get(`${workspace.url()}/machines/${b.id}/services/app:shop`)).assertOk()
+        .assertInertia((page) => page.where('deploy.copyOf', { app: 'shop', machineId: web.id, machine: 'web-1' }));
+    (await actingAs(owner).get(`${workspace.url()}/machines/${web.id}/services/app:shop`)).assertOk()
+        .assertInertia((page) => page.where('deploy.copyOf', null));
+});
+
+test('finished jobs find the copies waiting on them through an index', async () => {
+    const indexes = (await sql<{ name: string }>`select name from pragma_index_list('app_remotes')`.execute(db())).rows;
+    const columns: string[][] = [];
+    for (const index of indexes) {
+        columns.push((await sql<{ name: string }>`select name from pragma_index_info(${index.name}) order by seqno`.execute(db())).rows.map((row) => row.name));
+    }
+
+    expect(columns).toContainEqual(['job_id']);
+});
+
+pestTest<[Bag, number]>('on auto, a scale up starts no copies on a machine whose copies failed until its wait is over, and counts it as a start there', {
+    'below its minimum': [{ mode: 'auto', min: 3, max: 6, cpu_target: 60 }, 15.0],
+    'over its CPU target': [{ mode: 'auto', min: 1, max: 6, cpu_target: 60 }, 37.5],
+}, async (scaling, cpu) => {
+    const { workspace, web, b, live } = await nodesSetup();
+    await liveContainer(web);
+    // web has no room: only b could take copies.
+    await web.forceFill({ inventory_scanned_at: now(), memory_used_mb: 3600 }).save();
+    await scaleShop(web, { ...scaling, user_id: workspace.owner_id, nodes: [b.id] });
+    await (await servingRow(web, b, live, [23001, 23002])).forceFill({ state: 'failed', replicas: 0, ports: [], failed_at: now(), error: 'wg not found' }).save();
+    const reporting = async () => {
+        await Machine.query().whereKey([web.id, b.id]).update({ last_seen_at: now() });
+        await ServiceSample.query().insert(cpuSamples(web, cpu));
+    };
+    const onB = () => nodeCommands('deploy').filter((command) => command.machine === b.uid).length;
+    await reporting();
+
+    // Just failed: nothing starts there for a minute.
+    await autoscaler().run();
+    expect(onB()).toBe(0);
+    expect((await AppScalingEvent.query().latest('id').first())!.action).toBe('hold');
+    expect(await latestReason()).toMatch(/Holding steady: copies on worker-b failed, so it waits before starting more there\.$/);
+
+    travel(61).seconds();
+    await reporting();
+    await autoscaler().run();
+    expect(onB()).toBe(1);
+    expect((await remoteRow(b))!.state).toBe('starting');
+
+    // That start counts: after failing again it waits two minutes, not one.
+    await finishNodeJob(b, 'deploy', {}, 'failed', { message: 'image pull failed' });
+    travel(61).seconds();
+    await reporting();
+    await autoscaler().run();
+    expect(onB()).toBe(1);
+    travel(60).seconds();
+    await reporting();
+    await autoscaler().run();
+    expect(onB()).toBe(2);
+});
+
+/** A report from the machine, through the gateway. */
+async function reportIn(machine: Machine): Promise<void> {
+    (await withHeaders({ 'X-Gateway-Secret': 'test-gateway-secret' }).postJson(`/api/gateway/machines/${machine.uid}/ingest`, {
+        envelopes: [{ v: 1, kind: 'heartbeat', payload: { daemon_version: machine.daemon_version } }],
+    })).assertOk();
+}
+
+test('after the panel heard from no machine, every machine gets LOST_AFTER from when reports came back, not from the last check', async () => {
+    const { web, b, live } = await nodesSetup();
+    await servingRow(web, b, live);
+    await reportIn(web);
+    await reportIn(b);
+    await nodes().checkNodes();
+    // Nothing gets through for five minutes, while the checks run every minute.
+    for (let minute = 1; minute <= 5; minute++) {
+        travel(60).seconds();
+        expect(await nodes().checkNodes()).toBe(0);
+    }
+    // Reports come back just before a check; b is still reconnecting.
+    travel(59).seconds();
+    await reportIn(web);
+    travel(1).seconds();
+    const reporting = async (seconds: number) => {
+        for (let s = 0; s < seconds; s += 30) {
+            travel(Math.min(30, seconds - s)).seconds();
+            await reportIn(web);
+        }
+    };
+
+    expect(await nodes().checkNodes()).toBe(0);
+    expect((await remoteRow(b))!.state).toBe('serving');
+    await reporting(61);
+    expect(await nodes().checkNodes()).toBe(0);
+    expect((await remoteRow(b))!.state).toBe('serving');
+    await reporting(60);
+    expect(await nodes().checkNodes()).toBe(1);
+    expect((await remoteRow(b))!.state).toBe('lost');
+});
+
+pestTest<[boolean]>('when the panel and its checks were down together, every machine gets LOST_AFTER once it’s back', {
+    'the first report after the gap': [true],
+    'the gap in the checks alone': [false],
+}, async (gateway) => {
+    const { web, b, live } = await nodesSetup();
+    await servingRow(web, b, live);
+    await reportIn(web);
+    await reportIn(b);
+    await nodes().checkNodes();
+    const report = async () => {
+        if (gateway) {
+            await reportIn(web);
+        } else {
+            // A report the gap went unnoticed by: only the checks' own gap shows it.
+            await web.forceFill({ last_seen_at: now() }).save();
+        }
+    };
+    const reporting = async (seconds: number) => {
+        for (let s = 0; s < seconds; s += 30) {
+            travel(Math.min(30, seconds - s)).seconds();
+            await report();
+        }
+    };
+
+    // Five minutes with no reports and no checks; web is back first.
+    travel(5).minutes();
+    await report();
+    travel(5).seconds();
+    expect(await nodes().checkNodes()).toBe(0);
+    expect((await remoteRow(b))!.state).toBe('serving');
+    await reporting(60);
+    expect(await nodes().checkNodes()).toBe(0);
+    expect((await remoteRow(b))!.state).toBe('serving');
+    await reporting(60);
+    expect(await nodes().checkNodes()).toBe(1);
+    expect((await remoteRow(b))!.state).toBe('lost');
 });

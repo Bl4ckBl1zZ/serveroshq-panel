@@ -2025,7 +2025,8 @@ CREATE TABLE public.machines (
     net_tx_rate bigint,
     net_rx_bytes bigint,
     net_tx_bytes bigint,
-    telemetry_ts bigint
+    telemetry_ts bigint,
+    restarts json
 );
 
 
@@ -6688,6 +6689,13 @@ CREATE INDEX app_installs_created_at_index ON public.app_installs USING btree (c
 --
 
 CREATE INDEX app_installs_template_index ON public.app_installs USING btree (template);
+
+
+--
+-- Name: app_remotes_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_remotes_job_id_index ON public.app_remotes USING btree (job_id);
 
 
 --

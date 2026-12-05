@@ -7,6 +7,7 @@ import { Activity } from '@/server/models/Activity';
 import { Integration } from '@/server/models/Integration';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
+import { addAuthMountToOpenbaoIntegrations } from '@/server/db/migrations/2027_01_02_000000_add_auth_mount_to_openbao_integrations';
 import { OpenBaoProvider } from '@/server/support/Integrations/OpenBao/OpenBaoProvider';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
@@ -220,7 +221,7 @@ test('an AppRole turned on at another path signs in there, and the account says 
     bao.approle = 'apps/approle';
     const workspace = await WorkspaceFactory.new().create();
 
-    (await openBaoConnect(workspace, { role_id: FakeOpenBao.ROLE_ID, secret: FakeOpenBao.SECRET_ID, auth_mount: '/auth/apps/approle/' })).assertSessionHasNoErrors();
+    (await openBaoConnect(workspace, { role_id: FakeOpenBao.ROLE_ID, secret: FakeOpenBao.SECRET_ID, auth_mount: '/apps/approle/' })).assertSessionHasNoErrors();
 
     const integration = await Integration.query().sole();
     expect(integration.credential('auth_mount')).toBe('apps/approle');
@@ -419,4 +420,86 @@ test('OpenBao’s errors are said in the person’s language', async () => {
     (await openBaoConnect(workspace, { namespace: 'team-b' })).assertSessionHasErrors({
         'credentials.namespace': 'OpenBao hat keinen Namespace team-b. Prüfen Sie den Pfad, oder lassen Sie ihn für den Root-Namespace leer.',
     });
+});
+
+test('a 400 with no words from OpenBao is about the IDs, not OpenBao’s words twice', async () => {
+    const bao = FakeOpenBao.install();
+    bao.loginRefused = '';
+    const workspace = await WorkspaceFactory.new().create();
+
+    (await openBaoConnect(workspace, { role_id: FakeOpenBao.ROLE_ID, secret: FakeOpenBao.SECRET_ID })).assertSessionHasErrors({
+        'credentials.secret': 'OpenBao turned the role ID and secret ID down. Check both are copied in full and the secret ID hasn’t expired or run out of uses.',
+    });
+});
+
+test('an AppRole path is kept as it was typed, so Check again signs in at the same one', async () => {
+    const bao = FakeOpenBao.install();
+    bao.approle = 'auth/team-login';
+    const workspace = await WorkspaceFactory.new().create();
+
+    (await openBaoConnect(workspace, { role_id: FakeOpenBao.ROLE_ID, secret: FakeOpenBao.SECRET_ID, auth_mount: 'auth/team-login' })).assertSessionHasNoErrors();
+    const integration = await Integration.query().sole();
+    (await actingAs(await owner(workspace)).post(workspace.url('/integrations/' + integration.id + '/check'))).assertRedirect();
+
+    await integration.refresh();
+    expect(integration.credential('auth_mount')).toBe('auth/team-login');
+    expect(integration.status).toBe(Integration.CONNECTED);
+    expect(bao.called().filter((call) => call.endsWith('/login'))).toEqual(['POST auth/auth/team-login/login', 'POST auth/auth/team-login/login']);
+});
+
+/** An OpenBao account as it was kept before the AppRole path field: the same credentials, without auth_mount. */
+async function openBaoLegacy(integration: Integration): Promise<Integration> {
+    const credentials = { ...(integration.credentials as Record<string, string>) };
+    delete credentials.auth_mount;
+    await integration.forceFill({ credentials, fingerprint: Integration.fingerprintOf('openbao', credentials) }).save();
+
+    return integration;
+}
+
+async function openBaoMigrate(): Promise<void> {
+    await addAuthMountToOpenbaoIntegrations.up(db());
+}
+
+pestTest(
+    'an account connected before the AppRole path field is caught as connected already once it’s migrated',
+    {
+        'a token': [{}],
+        'an AppRole': [{ role_id: FakeOpenBao.ROLE_ID, secret: FakeOpenBao.SECRET_ID }],
+    } as Record<string, [Record<string, string>]>,
+    async (credentials) => {
+        FakeOpenBao.install();
+        const workspace = await WorkspaceFactory.new().create();
+        (await openBaoConnect(workspace, credentials)).assertSessionHasNoErrors();
+        const legacy = await openBaoLegacy(await Integration.query().sole());
+
+        await openBaoMigrate();
+
+        await legacy.refresh();
+        expect(legacy.credential('auth_mount')).toBe('approle');
+        expect(legacy.credential('secret')).toBe(credentials.secret ?? FakeOpenBao.TOKEN);
+        expect(legacy.fingerprint).toBe(Integration.fingerprintOf('openbao', legacy.credentials as Record<string, string>));
+        (await openBaoConnect(workspace, credentials)).assertSessionHasErrors({ 'credentials.secret': 'This account is connected already, as bao.example.com.' });
+        expect(await Integration.query().count()).toBe(1);
+    },
+);
+
+test('the migration leaves accounts that have an AppRole path, other providers and a duplicate already made as they are', async () => {
+    FakeOpenBao.install();
+    const workspace = await WorkspaceFactory.new().create();
+    (await openBaoConnect(workspace)).assertSessionHasNoErrors();
+    const legacy = await openBaoLegacy(await Integration.query().sole());
+    (await openBaoConnect(workspace)).assertSessionHasNoErrors();
+    const current = await Integration.query().whereKeyNot(legacy.id).sole();
+    const other = await workspace.integrations().create({ provider: 'grafana', label: 'g', credentials: { token: 'x' }, fingerprint: Integration.fingerprintOf('grafana', { token: 'x' }) });
+    const before = await Integration.query().pluck('fingerprint', 'id');
+
+    await openBaoMigrate();
+
+    expect(await Integration.query().pluck('fingerprint', 'id')).toEqual(before);
+    await legacy.refresh();
+    await current.refresh();
+    await other.refresh();
+    expect(legacy.credentials).not.toHaveProperty('auth_mount');
+    expect(current.credential('auth_mount')).toBe('approle');
+    expect(other.credentials).toEqual({ token: 'x' });
 });

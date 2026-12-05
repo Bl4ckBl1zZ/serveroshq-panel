@@ -106,16 +106,20 @@ export class AppNodes {
     /** How long copies wait for the ones replacing them before they're kept after all. */
     static readonly REPLACE_WITHIN = 1800;
 
-    /** When more than this share of the machines that reported in the last hour went quiet at once (with at least LATE_FLEET of them), nothing is marked lost. */
-    static readonly LATE_SHARE = 0.5;
+    /** When the panel itself is late hearing from machines: no machine's report got through in this long (panelLate()). */
+    static readonly INGEST_QUIET = 60;
 
-    static readonly LATE_FLEET = 5;
+    /** How long the minute's checks may go without running before the gap counts as one in reports too: two runs missed, at least. */
+    static readonly CHECKS_QUIET = 150;
 
     /** Job kinds that change what runs of an app on a machine. */
     private static readonly GUARDED = ['deploy', 'release', 'rollback', 'scale', 'retire', 'upstreams', 'service_action', 'service_remove', 'service_repair', 'image_update', 'adopt'];
 
     /** Seconds a step waits for another one of the same app to let go. */
     static lockWait = 30;
+
+    /** Seconds the gateway waits for it before the step goes to the queue. */
+    static readonly INGEST_WAIT = 2;
 
     constructor(private readonly injectedQueue: DaemonJobQueue | null = null) {}
 
@@ -179,6 +183,18 @@ export class AppNodes {
             machine: machine.name,
             entry: entry.name,
         });
+    }
+
+    /**
+     * The app whose copies `appName` on `machine` are, for its page: which machine runs it.
+     * Null when it's an app of its own there.
+     */
+    static async copyOf(machine: Machine, appName: string): Promise<{ app: string; machineId: number; machine: string } | null> {
+        if (blank(config('daemon.multi_server_since'))) return null;
+        const row = await AppRemote.query().where('node_machine_id', machine.id).where('service', appName).with('machine').first();
+        const entry = row === null ? null : await row.related<Machine | null>('machine');
+
+        return entry === null ? null : { app: appName, machineId: entry.id, machine: entry.name };
     }
 
     /** The project the app belongs to on its machine, which its copies elsewhere share a network with. */
@@ -478,12 +494,13 @@ export class AppNodes {
         }
     }
 
-    /** A daemon job of a step finished: the rows waiting on it move on, each app's under its lock. */
+    /**
+     * A daemon job of a step finished: the rows waiting on it move on, each app's under its
+     * lock. The gateway calls this as it takes the job's answer, so it waits only INGEST_WAIT
+     * for the lock; an app whose lock is held then goes to the queue (FinishAppCopiesStep).
+     */
     async jobFinished(job: DaemonJob): Promise<void> {
         const machine = await job.related<Machine>('machine');
-        const user = (await job.related<User | null>('user')) ?? (await ownerOf(machine));
-        if (user === null) return;
-
         const apps = new Map<string, [Machine, string]>();
         const spec = isRecord(job.command) && isRecord(job.command.job) ? job.command.job : {};
         // The app's own machine deployed, rolled back, or took a list.
@@ -495,17 +512,38 @@ export class AppNodes {
             const key = `${row.machine_id}|${row.service}`;
             if (!apps.has(key)) apps.set(key, [await entryOf(row), row.service]);
         }
+        if (apps.size === 0 || (await AppNodes.userFor(job)) === null) return;
         for (const [entry, appName] of apps.values()) {
             try {
-                await AppNodes.locked(entry, appName, () => this.jobFinishedFor(job, entry, appName, user));
+                await AppNodes.locked(entry, appName, () => this.jobFinishedNow(job, entry, appName), Math.min(AppNodes.INGEST_WAIT, AppNodes.lockWait));
             } catch (e) {
                 if (!(e instanceof LockTimeoutException)) throw e;
-                report(e);
+                const { FinishAppCopiesStep } = await import('@/server/jobs/FinishAppCopiesStep');
+                await FinishAppCopiesStep.dispatch(job.id, entry.id, appName);
             }
         }
     }
 
-    private async jobFinishedFor(job: DaemonJob, entry: Machine, appName: string, user: User): Promise<void> {
+    /**
+     * jobFinished() for one app, waiting for its lock as long as any step does. One that
+     * can't be had in time is left to checkNodes(), which finds the step stuck.
+     */
+    async jobFinishedFor(job: DaemonJob, entry: Machine, appName: string): Promise<void> {
+        try {
+            await AppNodes.locked(entry, appName, () => this.jobFinishedNow(job, entry, appName));
+        } catch (e) {
+            if (!(e instanceof LockTimeoutException)) throw e;
+            report(e);
+        }
+    }
+
+    private static async userFor(job: DaemonJob): Promise<User | null> {
+        return (await job.related<User | null>('user')) ?? (await ownerOf(await job.related<Machine>('machine')));
+    }
+
+    private async jobFinishedNow(job: DaemonJob, entry: Machine, appName: string): Promise<void> {
+        const user = await AppNodes.userFor(job);
+        if (user === null) return;
         const own = job.machine_id === entry.id && job.service === appName;
         if (own && ['deploy', 'rollback'].includes(job.kind) && job.state === 'succeeded' && (await AppNodes.rows(entry, appName)).length > 0) {
             await this.roll(entry, appName, user);
@@ -679,7 +717,7 @@ export class AppNodes {
         }
         const rows = await AppRemote.query().whereNotIn('state', ['failed', 'lost']).with('machine.workspace.owner', 'node').get();
         if (await AppNodes.panelLate()) {
-            const why = ScalingReason.of('Holding steady: most machines went quiet at once, which points at the panel, not them. Their copies stay in the proxy until it hears from them again.');
+            const why = ScalingReason.of('Holding steady: the panel went a while without hearing from any machine, which points at the panel, not them. Their copies stay in the proxy until it hears from them again.');
             const seen = new Set<string>();
             for (const row of rows) {
                 if ((await nodeOf(row)).isReporting()) continue;
@@ -725,15 +763,52 @@ export class AppNodes {
         return changed;
     }
 
-    /** Whether the panel is the one that's late: no machine reported in LOST_AFTER, or more than LATE_SHARE of those that reported in the last hour went quiet at once. */
+    /**
+     * Whether the panel is the one that's late: it took no machine's report in INGEST_QUIET,
+     * or didn't within LOST_AFTER of reports coming back. Machines report every few seconds,
+     * so while any one gets through the panel's intake works, and a machine that's quiet then
+     * really is, however many others are. After a gap every machine gets LOST_AFTER from when
+     * reports came back (reported()) to be heard again before any is marked lost. A gap in
+     * these checks themselves (CHECKS_QUIET) counts as one too: the panel may have been down
+     * with them, and its first report back can hide that.
+     */
     static async panelLate(): Promise<boolean> {
-        const quietSince = now().subSeconds(AppNodes.LOST_AFTER);
-        if (!(await Machine.query().where('last_seen_at', '>=', quietSince).exists())) return true;
-        const recent = () => Machine.query().where('last_seen_at', '>=', now().subHours(1));
-        const all = await recent().count();
-        if (all < AppNodes.LATE_FLEET) return false;
+        const at = now().getTimestamp();
+        const checked = await Cache.get('app-nodes:checked-at');
+        await Cache.forever('app-nodes:checked-at', at);
+        if (Number.isInteger(checked) && at - (checked as number) > AppNodes.CHECKS_QUIET) {
+            await AppNodes.holdFromNow();
+        }
+        const newest = await Machine.query().whereNotNull('uid').max('last_seen_at');
+        if (newest === null || newest === undefined || Carbon.parse(newest as string).lt(now().subSeconds(AppNodes.INGEST_QUIET))) {
+            await AppNodes.holdFromNow();
 
-        return (await recent().where('last_seen_at', '<', quietSince).count()) / all > AppNodes.LATE_SHARE;
+            return true;
+        }
+
+        return Cache.has('app-nodes:panel-late');
+    }
+
+    /**
+     * A machine's report got through: when it's the first in over INGEST_QUIET from any
+     * machine, every machine gets LOST_AFTER from now to be heard again (panelLate()).
+     */
+    static async reported(): Promise<void> {
+        if (blank(config('daemon.multi_server_since'))) return;
+        const at = now().getTimestamp();
+        const last = await Cache.get('app-nodes:reported-at');
+        if (Number.isInteger(last) && at - (last as number) > AppNodes.INGEST_QUIET) {
+            await AppNodes.holdFromNow();
+        }
+        // Machines report every few seconds: noting it every few is enough.
+        if (!Number.isInteger(last) || at - (last as number) >= 5) {
+            await Cache.forever('app-nodes:reported-at', at);
+        }
+    }
+
+    /** Nothing is marked lost or stuck for LOST_AFTER from now. */
+    private static async holdFromNow(): Promise<void> {
+        await Cache.put('app-nodes:panel-late', now().getTimestamp(), AppNodes.LOST_AFTER);
     }
 
     /** One app's rows, read again under its lock. */
@@ -810,11 +885,32 @@ export class AppNodes {
             return await AppNodes.locked(entry, appName, async () => {
                 const row = await AppRemote.query().where('machine_id', entry.id).where('service', appName).where('node_machine_id', node.id).first();
                 if (row === null || row.busy()) throw changing();
-                if (row.state === 'lost') return this.setTargetNow(entry, appName, node, count, user);
+                if (['lost', 'failed'].includes(row.state)) return this.setTargetNow(entry, appName, node, count, user);
                 const job = await this.send(node, user, 'scale', { type: 'scale', service: appName, replicas: Math.trunc(row.replicas), drain_secs: AppScaling.DRAIN_SECS, elsewhere: true }, appName);
                 await row.forceFill({ state: 'starting', target: row.replicas, job_id: job.id, error: null }).save();
 
                 return job;
+            }, 10);
+        } catch (e) {
+            if (!(e instanceof LockTimeoutException)) throw e;
+            throw changing();
+        }
+    }
+
+    /**
+     * A machine marked lost reports again, but the app has the copies it needs: the ones
+     * still running there stop. Its proxy stopped sending to them already; they go the way of
+     * any copies taken away (`removing`, then a scale to 0 there), and the row with them.
+     *
+     * @throws RuntimeException when it can't be done now
+     */
+    async retireLost(entry: Machine, appName: string, node: Machine, user: User): Promise<void> {
+        const changing = () => new RuntimeException(ScalingReason.of(':app’s copies on :machine are still changing.', { app: appName, machine: node.name }).translated());
+        try {
+            await AppNodes.locked(entry, appName, async () => {
+                const row = await AppRemote.query().where('machine_id', entry.id).where('service', appName).where('node_machine_id', node.id).with('machine', 'node').first();
+                if (row === null || row.state !== 'lost' || row.proxy_owed || row.job_id !== null) throw changing();
+                await this.remove([row], entry, appName, user);
             }, 10);
         } catch (e) {
             if (!(e instanceof LockTimeoutException)) throw e;

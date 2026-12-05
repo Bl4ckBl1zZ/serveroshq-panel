@@ -213,6 +213,7 @@ CREATE TABLE `app_remotes` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `app_remotes_machine_id_service_node_machine_id_unique` (`machine_id`,`service`,`node_machine_id`),
   KEY `app_remotes_node_machine_id_index` (`node_machine_id`),
+  KEY `app_remotes_job_id_index` (`job_id`),
   CONSTRAINT `app_remotes_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE,
   CONSTRAINT `app_remotes_node_machine_id_foreign` FOREIGN KEY (`node_machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1089,6 +1090,7 @@ CREATE TABLE `machines` (
   `updates_count` int unsigned NOT NULL DEFAULT '0',
   `security_updates_count` int unsigned NOT NULL DEFAULT '0',
   `reboot_required` tinyint(1) NOT NULL DEFAULT '0',
+  `restarts` json DEFAULT NULL,
   `held_packages` json DEFAULT NULL,
   `os_release` json DEFAULT NULL,
   `updates_complete` tinyint(1) NOT NULL DEFAULT '1',

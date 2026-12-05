@@ -13,6 +13,7 @@ import { now } from '@/server/laravel/clock';
 import { Model } from '@/server/orm/Model';
 import { enumCast } from '@/server/orm/casts';
 import type { BelongsTo, HasMany, HasOne, MorphToMany } from '@/server/orm/relations';
+import type { MachineRestarts } from '@/server/support/Machines/StaleServices';
 import { MachineEnvironment } from '@/server/enums/MachineEnvironment';
 import { Backup } from './Backup';
 import { BackupDestination } from './BackupDestination';
@@ -99,8 +100,10 @@ export interface MachineAttributes {
     updates_count: number;
     /** of those, security updates */
     security_updates_count: number;
-    /** an installed update waits for a restart */
+    /** an installed update waits for a restart, as the machine itself says (yes for a new libc too) */
     reboot_required: boolean;
+    /** what still runs files an update replaced, from daemons that report it */
+    restarts: MachineRestarts | null;
     /** packages held at their version */
     held_packages: string[] | null;
     os_release: { id: string | null; version_id: string | null; pretty_name: string | null } | null;
@@ -179,6 +182,7 @@ export class Machine extends Model {
         region_manual: 'boolean',
         updates_checked_at: 'datetime',
         reboot_required: 'boolean',
+        restarts: 'array',
         held_packages: 'array',
         os_release: 'array',
         updates_complete: 'boolean',
@@ -271,6 +275,15 @@ export class Machine extends Model {
 
     inMaintenance(): boolean {
         return this.maintenance_until != null && this.maintenance_until.isFuture();
+    }
+
+    /**
+     * A reboot is what applies the waiting updates: a newer kernel or
+     * microcode. With a daemon that reports which services still run old
+     * files, restarting those covers the rest; an older one only says yes or no.
+     */
+    needsReboot(): boolean {
+        return this.restarts != null ? this.restarts.reboot.length > 0 : Boolean(this.reboot_required);
     }
 
     isOnline(): boolean {

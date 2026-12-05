@@ -176,7 +176,7 @@ async function overview(machine: Machine): Promise<Record<string, unknown>> {
             count: machine.updates_count ?? null,
             security: machine.security_updates_count ?? null,
             checkedAt: machine.updates_checked_at?.toIso8601String() ?? null,
-            rebootRequired: machine.reboot_required ?? null,
+            rebootRequired: machine.needsReboot(),
             packages: PackageUpdates.sorted(await PackageUpdates.stored(machine)).slice(0, 200),
         },
         backup: {
