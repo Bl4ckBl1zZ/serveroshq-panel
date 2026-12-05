@@ -503,6 +503,15 @@ export class Model {
         return this;
     }
 
+    /** syncOriginalAttribute(s): the original of these attributes becomes what they are now. */
+    syncOriginalAttribute(...keys: (string | string[])[]): this {
+        for (const key of keys.flat()) {
+            if (key in this.attributes) this.original[key] = this.attributes[key];
+            else delete this.original[key];
+        }
+        return this;
+    }
+
     syncChanges(): this {
         this.changes = this.getDirty();
         this.previous = Object.fromEntries(Object.keys(this.changes).filter((k) => k in this.original).map((k) => [k, this.original[k]]));

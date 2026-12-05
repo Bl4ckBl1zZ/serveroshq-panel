@@ -10,6 +10,7 @@ import type { Machine } from '@/server/models/Machine';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { AppSettings } from '@/server/support/Projects/AppSettings';
 import { AppDeploys } from './AppDeploys';
+import { AppNodes } from './AppNodes';
 import { AppReleases } from './AppReleases';
 import { AppSchedules } from './AppSchedules';
 import { BuildSettings } from './BuildSettings';
@@ -48,6 +49,8 @@ export const AppPage = {
             detectedPort: await detectedPort(machine, app),
             canDeployBuild: isNew,
             canScale: DaemonJobQueue.canScale(machine),
+            // Copies of another machine's app: that app's page scales them.
+            copyOf: await AppNodes.copyOf(machine, app),
             update: isNew
                 ? null
                 : `Update the ServerOS daemon on ${machine.name} to v${String(config('daemon.deploy_build_since') ?? '')} or later for Railpack, images, volumes, release commands and the rest of the build settings.`,

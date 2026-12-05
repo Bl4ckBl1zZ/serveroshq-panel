@@ -13,6 +13,7 @@
 import type { Migration } from 'kysely/migration';
 import { baseline } from './2027_01_01_000001_baseline';
 import { addAuthMountToOpenbaoIntegrations } from './2027_01_02_000000_add_auth_mount_to_openbao_integrations';
+import { indexAppRemotesJobId } from './2027_01_02_000100_index_app_remotes_job_id';
 import { addRestartsToMachines } from './2027_01_02_000200_add_restarts_to_machines';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
@@ -20,5 +21,6 @@ export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 export const migrations: Record<string, Migration> = {
     [BASELINE_MIGRATION]: baseline,
     '2027_01_02_000000_add_auth_mount_to_openbao_integrations': addAuthMountToOpenbaoIntegrations,
+    '2027_01_02_000100_index_app_remotes_job_id': indexAppRemotesJobId,
     '2027_01_02_000200_add_restarts_to_machines': addRestartsToMachines,
 };

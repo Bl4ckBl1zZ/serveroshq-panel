@@ -8,6 +8,7 @@ import { compileSchema, compileTable } from '@/server/db/migrations/blueprint';
 import { baselineTables, LARAVEL_MIGRATIONS, LATEST_LARAVEL_MIGRATION } from '@/server/db/migrations/baseline.tables';
 import { BASELINE_MIGRATION, migrations } from '@/server/db/migrations';
 import { addRestartsToMachines } from '@/server/db/migrations/2027_01_02_000200_add_restarts_to_machines';
+import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_index_app_remotes_job_id';
 import { columnListing } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -102,6 +103,25 @@ describe('baseline migration on sqlite', () => {
 
         await dropAllTables(db);
         expect(await listTables(db)).toEqual([]);
+    });
+});
+
+describe('after the baseline', () => {
+    const jobIdIndexes = async (db: Database) =>
+        (await sql<{ name: string }>`select name from sqlite_master where type = 'index' and tbl_name = 'app_remotes' and name = 'app_remotes_job_id_index'`.execute(db)).rows;
+
+    it('indexes app_remotes.job_id, and leaves an index a Laravel install already made', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await jobIdIndexes(db)).toHaveLength(1);
+
+        // An install that ran upstream's PHP migration has the index already: the migration does nothing.
+        await indexAppRemotesJobId.up(db);
+        expect(await jobIdIndexes(db)).toHaveLength(1);
+        await indexAppRemotesJobId.down!(db);
+        expect(await jobIdIndexes(db)).toHaveLength(0);
+        await indexAppRemotesJobId.up(db);
+        expect(await jobIdIndexes(db)).toHaveLength(1);
     });
 });
 

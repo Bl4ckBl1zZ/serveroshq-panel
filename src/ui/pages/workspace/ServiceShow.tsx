@@ -222,6 +222,11 @@ export default function ServiceShow(props: Props) {
     const serviceIconUrl = onWorkspace(updateIcon(serviceArgs)).url;
     const actionUrl = onWorkspace(machineServices.action(serviceArgs)).url;
 
+    /** The Scaling tab of the app a copy belongs to, on its own machine. */
+    function copyOfUrl(copyOf: { app: string; machineId: number }): string {
+        return `${onWorkspace(machineServices.show({ workspace: workspace.slug, machine: copyOf.machineId, service: `app:${copyOf.app}` })).url}/scaling`;
+    }
+
     function jobUrl(job: string): string {
         return onWorkspace(machinesRoutes.show(machineArgs, { query: { job } })).url;
     }
@@ -307,7 +312,7 @@ export default function ServiceShow(props: Props) {
                   label: trans('Settings'),
                   icon: 'settings-fill',
               },
-              ...(deployState.canScale
+              ...(deployState.canScale && !deployState.copyOf
                   ? [
                         {
                             key: 'scaling' as const,
@@ -1416,7 +1421,7 @@ export default function ServiceShow(props: Props) {
                 </div>
             );
         }
-        if (tab === 'scaling' && deployState?.canScale) {
+        if (tab === 'scaling' && deployState?.canScale && !deployState.copyOf) {
             return (
                 <div className="flex flex-col gap-3 px-6 py-4">
                     <AppScaling
@@ -1564,6 +1569,25 @@ export default function ServiceShow(props: Props) {
                             onDeployed={deployed}
                             onFinished={deployFinished}
                         />
+                    </div>
+                ) : null}
+
+                {deployState?.copyOf ? (
+                    <div className="flex flex-col gap-3 px-6 pt-4">
+                        <div className="dash-card flex flex-wrap items-center gap-4 px-[18px] py-3.5">
+                            <p className="min-w-0 grow text-[13px]/5 text-fg-primary">
+                                {trans('This is a copy of :app on :machine. That app scales it and keeps it in step.', {
+                                    app: deployState.copyOf.app,
+                                    machine: deployState.copyOf.machine,
+                                })}
+                            </p>
+                            <DashButton
+                                size="sm"
+                                variant="secondary"
+                                href={copyOfUrl(deployState.copyOf)}
+                                label={trans('Open :app on :machine', { app: deployState.copyOf.app, machine: deployState.copyOf.machine })}
+                            />
+                        </div>
                     </div>
                 ) : null}
 

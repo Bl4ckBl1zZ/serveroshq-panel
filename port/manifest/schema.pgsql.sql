@@ -6692,6 +6692,13 @@ CREATE INDEX app_installs_template_index ON public.app_installs USING btree (tem
 
 
 --
+-- Name: app_remotes_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_remotes_job_id_index ON public.app_remotes USING btree (job_id);
+
+
+--
 -- Name: app_remotes_node_machine_id_index; Type: INDEX; Schema: public; Owner: -
 --
 

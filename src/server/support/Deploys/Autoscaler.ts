@@ -231,7 +231,9 @@ export class Autoscaler {
         // Copies here that stopped are started again here, and copies elsewhere there.
         const stopped = Autoscaler.stopped(machine, await AppScaling.running(machine, appName), keys, changedAt);
         if (stopped !== null) return Autoscaler.restart(machine, appName, from, stopped);
-        const repair = await this.nodeRepair(machine, appName, setting);
+        // A machine back from being lost gets copies only as far as CPU needs them.
+        const cpuWanted = await Autoscaler.cpuWanted(machine, appName, setting, groups, from, at, changedAt);
+        const repair = await this.nodeRepair(machine, appName, setting, cpuWanted);
         if (repair !== null) return repair;
         const seen = groups.reduce((sum, group) => sum + group[1].length, 0);
         if (seen < from) {
@@ -351,12 +353,30 @@ export class Autoscaler {
         };
     }
 
-    /** Starts of stopped copies in the last half hour: on the app's own machine (`node` null), or on `node`. */
+    /**
+     * Starts of stopped copies in the last half hour: on the app's own machine (`node` null),
+     * or on `node`, where a scale up that put copies on it after they failed there counts too.
+     */
     private static async restarts(machine: Machine, appName: string, node: number | null): Promise<number> {
         const events = await AppScalingEvent.query().where('machine_id', machine.id).where('service', appName).where('action', 'up')
             .where('created_at', '>=', now().subMinutes(30)).select('metrics').get();
+        // (array) $metrics['retried'].
+        const retried = (value: unknown): unknown[] => (value === undefined || value === null ? [] : Array.isArray(value) || isRecord(value) ? valuesOf(value) : [value]);
 
-        return events.filter((e) => isRecord(e.metrics) && e.metrics.restart === true && (e.metrics.node ?? null) === node).length;
+        return events.filter((e) => isRecord(e.metrics) && ((e.metrics.restart === true && (e.metrics.node ?? null) === node)
+            || (node !== null && retried(e.metrics.retried).includes(node)))).length;
+    }
+
+    /**
+     * Whether copies that failed on another machine aren't to be started there yet: a minute
+     * after they failed, then 2, then 4, and not at all after RESTARTS starts in half an hour.
+     * Every start the autoscaler makes there keeps to it.
+     */
+    static async waiting(entry: Machine, appName: string, row: AppRemote): Promise<boolean> {
+        if (row.state !== 'failed') return false;
+        const tries = await Autoscaler.restarts(entry, appName, row.node_machine_id);
+
+        return tries >= Autoscaler.RESTARTS || now().getTimestamp() - (row.failed_at?.getTimestamp() ?? 0) < 60 * 2 ** tries;
     }
 
     /** For an app scaled by hand: copies that stopped are started again, the same way, here and on other machines. Null when nothing needs doing. */
@@ -374,29 +394,64 @@ export class Autoscaler {
             if (stopped !== null) return Autoscaler.restart(machine, appName, await AppScaling.total(machine, appName), stopped);
         }
 
-        return this.nodeRepair(machine, appName, await AppScaling.setting(machine, appName));
+        const setting = await AppScaling.setting(machine, appName);
+
+        return this.nodeRepair(machine, appName, setting, setting.replicas);
     }
 
     /**
-     * Copies on other machines that should run and don't: a machine marked lost that reports
-     * again gets its copies back; copies that stopped on a machine that kept reporting are
-     * started again there. Each machine RESTARTS times in half an hour at most.
+     * How many copies the app's CPU over the last two minutes asks for, within its minimum
+     * and maximum: as many as run when there's no usage.
      */
-    private async nodeRepair(entry: Machine, appName: string, setting: ScalingSetting): Promise<Decision | null> {
+    private static async cpuWanted(machine: Machine, appName: string, setting: ScalingSetting, groups: Group[], from: number, at: number, changedAt: number | null): Promise<number> {
+        const cpu = await Autoscaler.utilization(machine, appName, groups, Math.max(at - Autoscaler.UP_WINDOW, changedAt ?? 0));
+        const wanted = cpu === null ? from : Math.ceil((from * cpu) / setting.cpuTarget);
+
+        return Math.max(setting.min, Math.min(setting.max, wanted));
+    }
+
+    /**
+     * Copies on other machines that should run and don't, up to `wanted` copies in all (its
+     * number by hand, or what its CPU needs on auto).
+     *
+     * - A machine marked lost that reports again gets its copies back, as many as the app is
+     *   short of. When it isn't short, the copies still running there are stopped instead.
+     * - Copies that failed on a machine still picked are started again, a minute after they
+     *   failed, then 2, then 4.
+     * - Copies that stopped on a machine that kept reporting (missing from a list of services
+     *   it sent SETTLE after their last change) are started again there.
+     *
+     * Each machine RESTARTS times in half an hour at most, then it holds.
+     */
+    private async nodeRepair(entry: Machine, appName: string, setting: ScalingSetting, wanted: number): Promise<Decision | null> {
         const rows = await AppNodes.rows(entry, appName);
         if (rows.length === 0 || blank(config('daemon.multi_server_since'))) return null;
         const total = await AppScaling.total(entry, appName);
-        const wanted = Math.min(setting.mode === 'manual' ? setting.replicas : setting.max, await AppScaling.most(entry));
+        wanted = Math.min(wanted, await AppScaling.most(entry));
         for (const row of rows) {
             const node = await row.related<Machine>('node');
             if (!setting.nodes.includes(node.id) || node.workspace_id !== entry.workspace_id || !node.isReporting() || !DaemonJobQueue.canRunElsewhere(node)) continue;
-            if (row.state === 'lost') {
+            if (['lost', 'failed'].includes(row.state)) {
                 // Out of the proxy first, and only up to what the app wants.
-                const count = Math.min(Math.trunc(row.replicas), wanted - total);
-                if (row.proxy_owed || row.job_id !== null || count < 1 || (await this.queue.unavailable(node, 'deploy')) !== null) continue;
+                if (row.proxy_owed || row.job_id !== null) continue;
+                const count = Math.min(row.state === 'lost' ? Math.trunc(row.replicas) : Math.trunc(row.target), wanted - total);
+                if (count < 1 && row.state === 'lost' && (await this.queue.unavailable(node, 'scale')) === null) {
+                    return {
+                        action: 'down', from: total, to: total, metrics: { retire: true, node: node.id },
+                        reason: ScalingReason.of(':machine is reporting again, but :app has the copies it needs: its copies there are stopped.', { machine: node.name, app: appName }),
+                    };
+                }
+                if (count < 1 || (await this.queue.unavailable(node, 'deploy')) !== null) continue;
+                if (row.state === 'lost') {
+                    return this.restartOn(entry, appName, node, total, total + count, count,
+                        ScalingReason.of(':machine is reporting again: starting its copies there again.', { machine: node.name }));
+                }
+                const tries = await Autoscaler.restarts(entry, appName, node.id);
+                if (tries < Autoscaler.RESTARTS && now().getTimestamp() - (row.failed_at?.getTimestamp() ?? 0) < 60 * 2 ** tries) continue;
 
                 return this.restartOn(entry, appName, node, total, total + count, count,
-                    ScalingReason.of(':machine is reporting again: starting its copies there again.', { machine: node.name }));
+                    ScalingReason.of('Copies on :machine failed: starting them there again.', { machine: node.name }),
+                    ScalingReason.of('Holding steady: copies on :machine failed again after being started :count times in 30 minutes. Check the failed jobs and the app’s logs there.', { machine: node.name, count: tries }));
             }
             if (row.state !== 'serving' || row.replicas < 1 || (await this.queue.unavailable(node, 'scale')) !== null) continue;
             const stopped = await Autoscaler.stoppedThere(row);
@@ -424,12 +479,12 @@ export class Autoscaler {
     }
 
     /** Starts copies on another machine again, unless it did RESTARTS times in half an hour already. */
-    private async restartOn(entry: Machine, appName: string, node: Machine, from: number, to: number, copies: number, reason: ScalingReason): Promise<Decision> {
+    private async restartOn(entry: Machine, appName: string, node: Machine, from: number, to: number, copies: number, reason: ScalingReason, held: ScalingReason | null = null): Promise<Decision> {
         const tries = await Autoscaler.restarts(entry, appName, node.id);
         if (tries >= Autoscaler.RESTARTS) {
             return {
                 action: 'hold', from, to: from, metrics: null,
-                reason: ScalingReason.of('Holding steady: copies on :machine stopped again after being started :count times in 30 minutes. Check the app’s logs there.', { machine: node.name, count: tries }),
+                reason: held ?? ScalingReason.of('Holding steady: copies on :machine stopped again after being started :count times in 30 minutes. Check the app’s logs there.', { machine: node.name, count: tries }),
             };
         }
 
@@ -496,7 +551,11 @@ export class Autoscaler {
         }
         // Over several machines, as far as their memory goes together.
         const spread = (await AppScaling.setting(machine, appName)).nodes.length > 0 || (await AppNodes.rows(machine, appName)).length > 0;
-        const fits = spread ? Math.max(0, (await AppScaling.plan(machine, appName, to)).total - from) : AppScaling.fits(machine, appName, keys);
+        const plan = spread ? await AppScaling.plan(machine, appName, to, true) : null;
+        const fits = plan !== null ? Math.max(0, plan.total - from) : AppScaling.fits(machine, appName, keys);
+        if (plan !== null && fits === 0 && plan.waiting.length > 0) {
+            return { action: 'hold', from, to: from, reason: reason.andThen('Holding steady: copies on :machine failed, so it waits before starting more there.', { machine: plan.waiting[0] }), metrics };
+        }
         if (spread && fits === 0) {
             return { action: 'hold', from, to: from, reason: reason.andThen('Holding steady: none of its machines has the memory for another copy.'), metrics };
         }
@@ -610,7 +669,10 @@ export class Autoscaler {
         }
         const metrics = decision.metrics ?? {};
         try {
-            if (metrics.restart === true && Number.isInteger(metrics.node)) {
+            if (metrics.retire === true && Number.isInteger(metrics.node)) {
+                await AppNodes.make().retireLost(machine, appName, await Machine.query().findOrFail(metrics.node), user);
+                await AppScaling.record(machine, appName, 'down', decision.from, decision.to, decision.reason, decision.metrics);
+            } else if (metrics.restart === true && Number.isInteger(metrics.node)) {
                 const node = await Machine.query().findOrFail(metrics.node);
                 const job = await AppNodes.make().restartThere(machine, appName, node, Math.trunc(Number(metrics.copies ?? 1)), user);
                 await AppScaling.record(machine, appName, 'up', decision.from, decision.to, decision.reason, decision.metrics, job);
