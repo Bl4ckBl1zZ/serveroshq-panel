@@ -1,5 +1,5 @@
 /** resources/js/components/apps/AppDeployHistory.vue */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { DeployRow } from '@/ui/components/apps/appTypes';
 import { messageFor, rowStatus, seconds, sendJson, shortSha, triggerLabel } from '@/ui/components/apps/appTypes';
 import DashButton from '@/ui/components/dash/DashButton';
@@ -41,7 +41,11 @@ export default function AppDeployHistory({ rows, messages, workspaceSlug, machin
     const [error, setError] = useState<string | null>(null);
     const [filter, setFilter] = useState<'all' | 'failed'>('all');
 
+    // The rows as they are now, for a load that finishes after they changed.
+    const rowsNow = useRef(rows);
+
     useWatch(rows, (fresh) => {
+        rowsNow.current = fresh;
         if (!fresh) return;
         const kept = older.filter((row) => !fresh.some((r) => r.id === row.id));
         setOlder(kept);
@@ -92,7 +96,11 @@ export default function AppDeployHistory({ rows, messages, workspaceSlug, machin
                 return;
             }
             const fetched = (answer.body.deploys ?? []) as DeployRow[];
-            setOlder([...older, ...fetched.filter((row) => !all.some((r) => r.id === row.id))]);
+            setOlder((current) => {
+                const seen = new Set([...(rowsNow.current ?? []), ...current].map((row) => row.id));
+
+                return [...current, ...fetched.filter((row) => !seen.has(row.id))];
+            });
             setMore(answer.body.more === true);
         } catch (cause) {
             setError(errorMessage(cause));

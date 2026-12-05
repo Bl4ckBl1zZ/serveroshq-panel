@@ -71,7 +71,15 @@ type GroupEntry = {
 
 type Row = { type: 'service'; id: string; service: WorkspaceService } | ({ type: 'group' } & GroupEntry);
 
-type PendingAdopt = { jobId: string; toast: string | number; name: string };
+type PendingAdopt = { jobId: string; toast: string | number; name: string; seen: boolean; since: number };
+
+// An adopt job never seen in `adopts` by then is taken as gone.
+const ADOPT_UNSEEN_MS = 60_000;
+
+/** A pending adopt missing from `adopts`: the server only lists recent ones, so one that dropped out is done. */
+export function adoptGone(pending: Pick<PendingAdopt, 'seen' | 'since'>, now: number): boolean {
+    return pending.seen || now - pending.since > ADOPT_UNSEEN_MS;
+}
 
 const tabIcons: Record<StatusFilter, StatusTabIcon> = {
     all: 'layers-fill',
@@ -472,6 +480,8 @@ export default function Services({ workspace, services, groups, machines, templa
                         }),
                     ),
                     name,
+                    seen: false,
+                    since: clockNow(),
                 },
             };
             live.current.pendingAdopts = pending;
@@ -489,7 +499,17 @@ export default function Services({ workspace, services, groups, machines, templa
         const next = { ...live.current.pendingAdopts };
         for (const [key, pending] of Object.entries(next)) {
             const job = jobs.find((j) => j.id === pending.jobId);
-            if (!job || moving.includes(job.state)) continue;
+            if (!job) {
+                if (adoptGone(pending, clockNow())) {
+                    toast.dismiss(pending.toast);
+                    delete next[key];
+                }
+                continue;
+            }
+            if (moving.includes(job.state)) {
+                if (!pending.seen) next[key] = { ...pending, seen: true };
+                continue;
+            }
 
             if (job.state === 'succeeded') {
                 toast.success(

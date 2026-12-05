@@ -276,13 +276,13 @@ export const destroy: Handler = async (req) => {
     }
 
     const machines = await integration.servers().whereNotNull('machine_id').count();
+    const done = await provider.disconnectWith(integration, chosen);
+    await integration.delete();
     await Activity.record(workspace, 'integration.disconnect', integration.label, null, req.user<User>(), {
         provider: provider.name(),
         machines,
         ...(chosen.length === 0 ? {} : { also: chosen.join(',') }),
     });
-    const done = await provider.disconnectWith(integration, chosen);
-    await integration.delete();
 
     Inertia.flash('toast', { type: 'success', message: done ?? __('Disconnected :name. Nothing changed at :provider.', { name: integration.label, provider: provider.name() }) });
 

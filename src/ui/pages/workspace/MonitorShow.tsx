@@ -74,7 +74,7 @@ export default function MonitorShow(props: Props) {
 
     // 0 until mounted: times are worked out in the browser, in the viewer's time zone.
     const [now, setNow] = useState(0);
-    const [busy, setBusy] = useState<'check' | 'pause' | null>(null);
+    const [busy, setBusy] = useState<'check' | 'pause' | 'remove' | null>(null);
     const [editing, setEditing] = useState(false);
     const [removing, setRemoving] = useState(false);
     const [allIncidents, setAllIncidents] = useState(false);
@@ -219,7 +219,9 @@ export default function MonitorShow(props: Props) {
     }
 
     function remove(): void {
-        router.delete(onWorkspace(monitorsRoutes.destroy(route)).url);
+        if (busy === 'remove') return;
+        setBusy('remove');
+        router.delete(onWorkspace(monitorsRoutes.destroy(route)).url, { onFinish: () => setBusy(null) });
     }
 
     const muteOptions = [
@@ -429,7 +431,7 @@ export default function MonitorShow(props: Props) {
                     </div>
                     <div className="dash-card-footer gap-2">
                         <DashButton label={trans('Cancel')} onClick={() => setRemoving(false)} />
-                        <DashButton variant="danger" label={trans('Delete monitor')} onClick={remove} />
+                        <DashButton variant="danger" label={trans('Delete monitor')} loading={busy === 'remove'} onClick={remove} />
                     </div>
                 </DialogContent>
             </Dialog>

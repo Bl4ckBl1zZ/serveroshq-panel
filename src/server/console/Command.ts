@@ -187,7 +187,8 @@ export function parseInput(definition: CommandDefinition, input: CommandInput = 
         }
         if (opt.array) {
             const list = Array.isArray(options[opt.name]) ? (options[opt.name] as string[]) : [];
-            const values = Array.isArray(value) ? value.map(String) : [String(value)];
+            // A bare `--name` (no value) adds nothing rather than the string 'null'.
+            const values = (Array.isArray(value) ? value : [value]).filter((v) => v !== null && v !== undefined).map(String);
             options[opt.name] = [...list, ...values];
             return;
         }

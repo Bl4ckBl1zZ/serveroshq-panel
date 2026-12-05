@@ -1,5 +1,5 @@
 /** resources/js/components/machines/server/SnapshotsDialog.vue */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import type { MachineCloudServer, Snapshot } from '@/ui/components/integrations/integrations';
 import { sendJson } from '@/ui/components/integrations/integrations';
@@ -54,9 +54,13 @@ export default function SnapshotsDialog({ machine, cloud, open = false, onOpenCh
         return `${machine.name} ${new Date().toISOString().slice(0, 10)}`;
     }
 
+    const asked = useRef(0);
+
     async function load(): Promise<void> {
+        const ticket = ++asked.current;
         setLoadError('');
         const result = await sendJson<{ snapshots: Snapshot[] }>('GET', onWorkspace(serverRoutes.snapshots(args)).url);
+        if (ticket !== asked.current) return;
         if (!result.ok) {
             setLoadError(result.message || trans('Snapshots couldn’t be loaded. Try again.'));
 
@@ -66,7 +70,11 @@ export default function SnapshotsDialog({ machine, cloud, open = false, onOpenCh
     }
 
     useWatch(open, (shown) => {
-        if (!shown) return;
+        if (!shown) {
+            asked.current++;
+
+            return;
+        }
         setSnapshots(null);
         setError('');
         setConfirming(null);

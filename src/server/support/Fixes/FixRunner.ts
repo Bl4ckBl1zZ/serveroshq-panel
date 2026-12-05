@@ -49,24 +49,36 @@ export class FixRunner {
         }
         await fix.refresh();
         await Activity.record(fix.workspace_id, 'fix.approve', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, user, { fix: fix.id, steps: (fix.actions ?? []).length });
-        await this.next(fix, user);
+        try {
+            await this.next(fix.id, user);
+        } catch (e) {
+            // Running with no step on the way could never be approved, declined or finished.
+            await AgentFix.query().whereKey(fix.id).where('state', 'running').update({ state: 'failed', finished_at: now() });
+            await fix.refresh();
+            throw e;
+        }
+        await fix.refresh();
     }
 
     async decline(fix: AgentFix, user: User): Promise<void> {
-        if (fix.state !== 'needs_approval') {
+        const won = await AgentFix.query()
+            .whereKey(fix.id)
+            .where('state', 'needs_approval')
+            .update({ state: 'declined', decided_by: user.id, decided_at: now(), finished_at: now() });
+        if (won === 0) {
             throw new CodedRuntimeException('This fix isn’t waiting for approval any more.');
         }
-        await fix.forceFill({ state: 'declined', decided_by: user.id, decided_at: now(), finished_at: now() }).save();
+        await fix.refresh();
         await Activity.record(fix.workspace_id, 'fix.decline', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, user, { fix: fix.id });
     }
 
     async jobFinished(job: DaemonJob): Promise<void> {
-        await transaction(async () => {
+        const done = await transaction(async (): Promise<AgentFix | null> => {
             const fix = await AgentFix.query().lockForUpdate().find(job.agent_fix_id);
-            if (fix === null || fix.state !== 'running') return;
+            if (fix === null || fix.state !== 'running') return null;
             const results: Result[] = [...(fix.results ?? [])];
             const i = results.findIndex((r) => isArr(r) && r.job === job.id);
-            if (i === -1 || results[i].state !== 'running') return;
+            if (i === -1 || results[i].state !== 'running') return null;
             const resultBag = (isArr(job.result) ? job.result : {}) as Record<string, unknown>;
             const exit = resultBag.exit_code ?? null;
             const ok = job.state === 'succeeded' && (exit === null || toInt(exit) === 0);
@@ -92,53 +104,77 @@ export class FixRunner {
                 await fix.forceFill({ state: 'failed', finished_at: now() }).save();
                 await Activity.system(fix.workspace_id, 'fix.failed', fix.title ?? 'A fix', machine, { fix: fix.id });
 
-                return;
+                return null;
             }
             await fix.save();
-            await this.next(fix, await fix.related<User | null>('decider'));
+
+            return fix;
         });
+        // The next step goes out once this one is committed, so the gateway can see it.
+        if (done !== null) {
+            await this.next(done.id, await done.related<User | null>('decider'));
+        }
     }
 
-    private async next(fix: AgentFix, user: User | null): Promise<void> {
-        const results: Result[] = [...(fix.results ?? [])];
-        const i = results.length;
-        const steps = fix.actions ?? [];
-        const machine = (await fix.related<Machine>('machine')) as Machine;
-        if (i >= steps.length) {
-            await fix.forceFill({ state: 'fixed', finished_at: now() }).save();
-            await Activity.system(fix.workspace_id, 'fix.done', fix.title ?? 'A fix', machine, { fix: fix.id });
+    /**
+     * Queues the fix's next step. The job is linked to the fix and recorded in its results
+     * before it's sent, so a step that finishes at once still finds its fix.
+     */
+    private async next(fixId: number, user: User | null): Promise<void> {
+        let sent: DaemonJob | null = null;
+        await DaemonJobQueue.afterCommit(() =>
+            transaction(async () => {
+                const fix = await AgentFix.query().lockForUpdate().find(fixId);
+                if (fix === null || fix.state !== 'running') return;
+                const results: Result[] = [...(fix.results ?? [])];
+                if (results.some((r) => isArr(r) && r.state === 'running')) return;
+                const i = results.length;
+                const steps = fix.actions ?? [];
+                const machine = (await fix.related<Machine>('machine')) as Machine;
+                if (i >= steps.length) {
+                    await fix.forceFill({ state: 'fixed', finished_at: now() }).save();
+                    await Activity.system(fix.workspace_id, 'fix.done', fix.title ?? 'A fix', machine, { fix: fix.id });
 
-            return;
-        }
-        const step = FixActions.clean([steps[i]], machine)[0] ?? null;
-        const workspace = (await fix.related<Workspace>('workspace')) as Workspace;
-        const allowed = user !== null && (await workspace.allows(user, WorkspacePermission.ManageMachines)) && user.hasEnabledTwoFactorAuthentication();
-        if (!allowed || step === null || machine.workspace_id !== fix.workspace_id) {
-            results.push({
-                state: 'failed',
-                message: !allowed
-                    ? 'Whoever approved it can’t act on the machine any more.'
-                    : step === null
-                      ? 'That service isn’t on the machine, or isn’t managed by ServerOS, any more.'
-                      : 'The machine moved to another workspace.',
-            });
-            await fix.forceFill({ results, state: 'failed', finished_at: now() }).save();
+                    return;
+                }
+                const step = FixActions.clean([steps[i]], machine)[0] ?? null;
+                const workspace = (await fix.related<Workspace>('workspace')) as Workspace;
+                const allowed = user !== null && (await workspace.allows(user, WorkspacePermission.ManageMachines)) && user.hasEnabledTwoFactorAuthentication();
+                if (!allowed || step === null || machine.workspace_id !== fix.workspace_id) {
+                    results.push({
+                        state: 'failed',
+                        message: !allowed
+                            ? 'Whoever approved it can’t act on the machine any more.'
+                            : step === null
+                              ? 'That service isn’t on the machine, or isn’t managed by ServerOS, any more.'
+                              : 'The machine moved to another workspace.',
+                    });
+                    await fix.forceFill({ results, state: 'failed', finished_at: now() }).save();
 
-            return;
-        }
-        const [kind, job] = FixActions.job(step as unknown as Record<string, unknown>);
-        let record: DaemonJob;
-        try {
-            record = await this.queue.queue(machine, user, kind, job, step.service);
-        } catch (e) {
-            if (!(e instanceof RuntimeException)) throw e;
-            results.push({ state: 'failed', message: e.message });
-            await fix.forceFill({ results, state: 'failed', finished_at: now() }).save();
+                    return;
+                }
+                const [kind, job] = FixActions.job(step as unknown as Record<string, unknown>);
+                let record: DaemonJob;
+                try {
+                    // Recorded now, sent once this transaction commits.
+                    record = await this.queue.queue(machine, user, kind, job, step.service);
+                } catch (e) {
+                    if (!(e instanceof RuntimeException)) throw e;
+                    results.push({ state: 'failed', message: e.message });
+                    await fix.forceFill({ results, state: 'failed', finished_at: now() }).save();
 
-            return;
+                    return;
+                }
+                await record.forceFill({ agent_fix_id: fix.id }).save();
+                results.push({ state: 'running', job: record.id });
+                await fix.forceFill({ results }).save();
+                sent = record;
+            }),
+        );
+        // One the gateway refused is marked refused as it's sent: that step failed.
+        const record = sent as DaemonJob | null;
+        if (record !== null && record.state === 'refused') {
+            await this.jobFinished(record);
         }
-        await record.forceFill({ agent_fix_id: fix.id }).save();
-        results.push({ state: 'running', job: record.id });
-        await fix.forceFill({ results }).save();
     }
 }

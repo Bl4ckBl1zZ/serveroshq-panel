@@ -69,7 +69,9 @@ export default function OAuthAuthorize(props: Props) {
 
     const wantsWrite = requested?.includes(writeScope) ?? false;
     const wantsCommands = requested?.includes('workspace:commands') ?? false;
-    const [write, setWrite] = useState(wantsWrite && canChange);
+    const [wantWrite, setWrite] = useState(wantsWrite && canChange);
+    // The box is ticked per workspace: a read-only role can't carry it over from another one.
+    const write = wantWrite && canChange;
     const [commands, setCommands] = useState(false);
     const [code, setCode] = useState('');
 

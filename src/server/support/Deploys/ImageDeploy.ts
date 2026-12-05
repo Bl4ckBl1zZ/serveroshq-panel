@@ -115,7 +115,8 @@ export const ImageDeploy = {
             if (at === -1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
                 throw ValidationException.withMessages({ [field]: [__('Line :line should look like KEY=value.', { line: number + 1 })] });
             }
-            env[key] = line.slice(at + 1).trim();
+            // An own key, so a setting named `__proto__` is kept like any other.
+            Object.defineProperty(env, key, { value: line.slice(at + 1).trim(), writable: true, enumerable: true, configurable: true });
         });
 
         return env;

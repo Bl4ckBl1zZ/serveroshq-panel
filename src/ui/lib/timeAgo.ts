@@ -29,5 +29,5 @@ export function shortDate(iso: string | null | undefined): string {
               month: 'short',
               year: 'numeric',
           })
-        : '—';
+        : '–';
 }

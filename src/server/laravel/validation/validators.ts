@@ -8,7 +8,7 @@ import { sql } from 'kysely';
 import { db } from '@/server/db';
 import { check as hashCheck } from '@/server/laravel/hash';
 import { of as bigOf, compare as bigCompare, isMultipleOf } from './bignum';
-import { checkdate, createFromFormat, dateParse, formatDate, parseDateTime, strtotime } from './dates';
+import { checkdate, createFromFormat, createFromFormatParsed, dateParse, formatDate, parseDateTime, strtotime } from './dates';
 import { pregMatch } from './pcre';
 import { Exists, Unique, type QueryCondition } from './Rules';
 import {
@@ -662,8 +662,8 @@ export const validators: Record<string, RuleFn> = {
         if (!strOrNumeric(value)) return false;
         const s = phpString(value);
         for (const format of parameters) {
-            const date = createFromFormat(`!${format}`, s);
-            if (date !== null && looseEquals(formatDate(date, format), s)) return true;
+            const date = createFromFormatParsed(`!${format}`, s);
+            if (date !== null && looseEquals(formatDate(date.seconds, format, date.zone, date.micros), s)) return true;
         }
         return false;
     },

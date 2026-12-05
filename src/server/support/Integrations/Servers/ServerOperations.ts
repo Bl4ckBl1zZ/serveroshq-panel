@@ -17,6 +17,7 @@ import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
 import { decryptString, encryptString } from '@/server/laravel/encrypter';
 import { __, type Replace } from '@/server/laravel/translator';
+import { Log, report } from '@/server/log';
 import type { Integration } from '@/server/models/Integration';
 import { IntegrationOperation } from '@/server/models/IntegrationOperation';
 import { IntegrationServer } from '@/server/models/IntegrationServer';
@@ -135,35 +136,47 @@ export class ServerOperations {
             throw e;
         }
 
-        await integration.servers().updateOrCreate(
-            { server_id: started.server.id },
-            {
-                name: started.server.name,
-                details: started.server.toArray(),
-                daemon_enrolment_id: joined.enrolment.id,
-                synced_at: now(),
-            },
-        );
-        await integration.forceFill({ meta: { ...(integration.meta ?? {}), servers: Math.trunc(Number((integration.meta ?? {}).servers ?? 0) || 0) + 1 } }).save();
+        let operation: IntegrationOperation;
+        try {
+            await integration.servers().updateOrCreate(
+                { server_id: started.server.id },
+                {
+                    name: started.server.name,
+                    details: started.server.toArray(),
+                    daemon_enrolment_id: joined.enrolment.id,
+                    synced_at: now(),
+                },
+            );
+            await integration.forceFill({ meta: { ...(integration.meta ?? {}), servers: Math.trunc(Number((integration.meta ?? {}).servers ?? 0) || 0) + 1 } }).save();
 
-        const input: Record<string, unknown> = { ...{ name: spec.name, location: spec.location, type: spec.type, image: spec.image }, ...spec.toArray() };
-        if (spec.size !== null) {
-            input.type_label = spec.size.label();
+            const input: Record<string, unknown> = { ...{ name: spec.name, location: spec.location, type: spec.type, image: spec.image }, ...spec.toArray() };
+            if (spec.size !== null) {
+                input.type_label = spec.size.label();
+            }
+            if (implementsContract(manager, 'RunsCommands')) {
+                input.install = encryptString(CloudInit.script(joined.command));
+                input.command = encryptString(CloudInit.oneLine(joined.command));
+            }
+            operation = await integration.operations().create({
+                kind: ServerOperations.CREATE,
+                user_id: user.id,
+                server_id: started.server.id,
+                state: 'running',
+                step: implementsContract(manager, 'PreparesServers') ? 'create' : 'boot',
+                action_id: started.actionId,
+                step_started_at: now(),
+                input,
+            });
+        } catch (e) {
+            // The server exists at the provider but nothing here follows it: say which one, and close its join command.
+            Log.error('Server made but not tracked', { integration: integration.id, server: started.server.id, error: e instanceof Error ? e.message : String(e) });
+            try {
+                await joined.enrolment.update({ expires_at: now() });
+            } catch (expire) {
+                report(expire);
+            }
+            throw e;
         }
-        if (implementsContract(manager, 'RunsCommands')) {
-            input.install = encryptString(CloudInit.script(joined.command));
-            input.command = encryptString(CloudInit.oneLine(joined.command));
-        }
-        const operation = await integration.operations().create({
-            kind: ServerOperations.CREATE,
-            user_id: user.id,
-            server_id: started.server.id,
-            state: 'running',
-            step: implementsContract(manager, 'PreparesServers') ? 'create' : 'boot',
-            action_id: started.actionId,
-            step_started_at: now(),
-            input,
-        });
         await dispatchAdvance(operation.id, WAIT);
 
         return operation;

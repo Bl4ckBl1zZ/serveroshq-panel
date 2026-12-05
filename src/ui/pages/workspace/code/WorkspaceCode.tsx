@@ -257,8 +257,8 @@ export default function WorkspaceCode({ workspace, code, github, repository, def
 
                             {needsLook.length ? (
                                 <RailSection title={trans('Needs a look')} aside={<span className="text-[12px]/4 font-medium text-[#c27c12] dark:text-[#f5a833]">{needsLook.length}</span>}>
-                                    {shownNeedsLook.map((item) => (
-                                        <button key={item.title} type="button" className="text-left" onClick={() => lookAt(item.path)}>
+                                    {shownNeedsLook.map((item, index) => (
+                                        <button key={`${index}-${item.title}`} type="button" className="text-left" onClick={() => lookAt(item.path)}>
                                             <RailNote icon={item.icon} title={item.title} amber>
                                                 {item.body}
                                             </RailNote>

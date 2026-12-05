@@ -75,7 +75,8 @@ export class RunBackup extends Tool {
         }
         await context.record('backup.run', machine.name, machine, { services: started });
 
-        const backups = await this.settle(await Backup.query().where('machine_id', machine.id).where('id', '>', from).get(), wait);
+        // Only the ones this call started, not scheduled or workflow backups made at the same time.
+        const backups = await this.settle(await Backup.query().where('machine_id', machine.id).where('id', '>', from).where('trigger', 'manual').get(), wait);
 
         return {
             machine: { id: machine.id, name: machine.name },
@@ -134,6 +135,7 @@ export class RunBackup extends Tool {
                     done.map((d) => d.id),
                 )
                 .where('id', '>', from)
+                .where('trigger', 'manual')
                 .get(),
             wait,
         );

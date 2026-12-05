@@ -37,10 +37,12 @@ function toUploadedFile(file: File): UploadedFile {
 export function setNested(target: Bag, key: string, value: unknown): void {
     const m = /^([^[]+)((?:\[[^\]]*\])*)$/.exec(key);
     if (!m || !m[2]) {
-        target[key] = value;
+        if (key !== '__proto__') target[key] = value;
         return;
     }
     const parts = [m[1], ...[...m[2].matchAll(/\[([^\]]*)\]/g)].map((x) => x[1])];
+    // `__proto__` would reach Object.prototype; other names are only walked when they are own properties.
+    if (parts.includes('__proto__')) return;
     let cur: Bag | unknown[] = target;
     parts.forEach((part, i) => {
         const last = i === parts.length - 1;
@@ -50,7 +52,7 @@ export function setNested(target: Bag, key: string, value: unknown): void {
             (container as Bag)[k] = value;
             return;
         }
-        if ((container as Bag)[k] === undefined || typeof (container as Bag)[k] !== 'object') {
+        if (!Object.hasOwn(container, k) || (container as Bag)[k] === null || typeof (container as Bag)[k] !== 'object') {
             (container as Bag)[k] = parts[i + 1] === '' ? [] : {};
         }
         cur = (container as Bag)[k] as Bag;
@@ -58,10 +60,10 @@ export function setNested(target: Bag, key: string, value: unknown): void {
 }
 
 function dataGet(target: unknown, key: string): unknown {
-    if (target && typeof target === 'object' && key in (target as Bag)) return (target as Bag)[key];
+    if (target && typeof target === 'object' && Object.hasOwn(target, key)) return (target as Bag)[key];
     let cur: unknown = target;
     for (const part of key.split('.')) {
-        if (cur === null || typeof cur !== 'object' || !(part in (cur as Bag))) return undefined;
+        if (cur === null || typeof cur !== 'object' || !Object.hasOwn(cur, part)) return undefined;
         cur = (cur as Bag)[part];
     }
     return cur;
@@ -188,7 +190,12 @@ export class Request {
 
     path(): string {
         const p = this.url.pathname.replace(/^\/+|\/+$/g, '');
-        return p === '' ? '/' : decodeURIComponent(p);
+        if (p === '') return '/';
+        try {
+            return decodeURIComponent(p);
+        } catch {
+            return p;
+        }
     }
 
     pathInfo(): string {

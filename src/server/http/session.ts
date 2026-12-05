@@ -62,10 +62,10 @@ export class ArraySessionHandler implements SessionHandler {
 type Bag = Record<string, unknown>;
 
 function dataGet(target: unknown, key: string): unknown {
-    if (target && typeof target === 'object' && key in (target as Bag)) return (target as Bag)[key];
+    if (target && typeof target === 'object' && Object.hasOwn(target, key)) return (target as Bag)[key];
     let cur: unknown = target;
     for (const part of key.split('.')) {
-        if (cur === null || typeof cur !== 'object' || !(part in (cur as Bag))) return undefined;
+        if (cur === null || typeof cur !== 'object' || !Object.hasOwn(cur, part)) return undefined;
         cur = (cur as Bag)[part];
     }
     return cur;
@@ -73,23 +73,25 @@ function dataGet(target: unknown, key: string): unknown {
 
 function dataSet(target: Bag, key: string, value: unknown): void {
     const parts = key.split('.');
+    // `__proto__` would reach Object.prototype; other names are only walked when they are own properties.
+    if (parts.includes('__proto__')) return;
     let cur = target;
     for (const part of parts.slice(0, -1)) {
-        if (cur[part] === null || typeof cur[part] !== 'object') cur[part] = {};
+        if (!Object.hasOwn(cur, part) || cur[part] === null || typeof cur[part] !== 'object') cur[part] = {};
         cur = cur[part] as Bag;
     }
     cur[parts[parts.length - 1]] = value;
 }
 
 function dataForget(target: Bag, key: string): void {
-    if (key in target) {
+    if (Object.hasOwn(target, key)) {
         delete target[key];
         return;
     }
     const parts = key.split('.');
     let cur: unknown = target;
     for (const part of parts.slice(0, -1)) {
-        if (cur === null || typeof cur !== 'object') return;
+        if (cur === null || typeof cur !== 'object' || !Object.hasOwn(cur, part)) return;
         cur = (cur as Bag)[part];
     }
     if (cur && typeof cur === 'object') delete (cur as Bag)[parts[parts.length - 1]];

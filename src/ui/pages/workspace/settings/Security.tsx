@@ -315,6 +315,8 @@ export default function Security(props: Props) {
                         options={{ preserveScroll: true }}
                         resetOnSuccess
                         resetOnError={['password', 'password_confirmation', 'current_password']}
+                        onSuccess={() => setPassword('')}
+                        onError={() => setPassword('')}
                         className="grid gap-x-8 gap-y-6 md:grid-cols-2"
                     >
                         {({ errors, processing, recentlySuccessful }) => (

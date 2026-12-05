@@ -24,6 +24,12 @@ async function start(): Promise<PostHog | null> {
         return client;
     }
     loading ??= import('posthog-js').then(({ default: posthog }) => {
+        // Consent can be withdrawn while the script loads.
+        if (!hasConsent('analytics')) {
+            loading = null;
+            queued.length = 0;
+            return null;
+        }
         posthog.init(KEY, {
             api_host: clientEnv().VITE_POSTHOG_HOST ?? 'https://eu.i.posthog.com',
             ui_host: clientEnv().VITE_POSTHOG_UI_HOST ?? 'https://eu.posthog.com',
@@ -52,6 +58,7 @@ async function start(): Promise<PostHog | null> {
 }
 
 function stop(): void {
+    queued.length = 0;
     if (!client) return;
     client.opt_out_capturing();
     client.reset();

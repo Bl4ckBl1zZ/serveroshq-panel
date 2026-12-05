@@ -21,12 +21,12 @@ export type Period = string;
 
 /** Concerns\HasPeriod::periodAsInterval. */
 export function periodAsInterval(period: Period | null): Interval {
-    return hours({ '6_hours': 6, '24_hours': 24, '7_days': 168 }[period ?? ''] ?? 1);
+    return hours(new Map([['6_hours', 6], ['24_hours', 24], ['7_days', 168]]).get(period ?? '') ?? 1);
 }
 
 /** Concerns\HasPeriod::periodForHumans. */
 export function periodForHumans(period: Period | null): string {
-    return { '6_hours': '6 hours', '24_hours': '24 hours', '7_days': '7 days' }[period ?? ''] ?? 'hour';
+    return new Map([['6_hours', '6 hours'], ['24_hours', '24 hours'], ['7_days', '7 days']]).get(period ?? '') ?? 'hour';
 }
 
 function recorder(name: string): Record<string, unknown> {

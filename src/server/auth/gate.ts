@@ -167,11 +167,13 @@ export class UserGate {
         if (policy) {
             const method = typeof policy[ability] === 'function' ? ability : camel(ability);
             const guests = (policy.allowGuests ?? []).includes(method);
-            if (typeof policy.before === 'function' && (user !== null || (policy.allowGuests ?? []).includes('before'))) {
-                const before = toResponse(await policy.before(user, ability, ...args));
-                if (before) return before;
-            }
+            // Like Laravel's resolvePolicyCallback: the policy (and its `before`) only answers
+            // abilities it has a method for; others fall through to Gate.define.
             if (typeof policy[method] === 'function') {
+                if (typeof policy.before === 'function' && (user !== null || (policy.allowGuests ?? []).includes('before'))) {
+                    const before = toResponse(await policy.before(user, ability, ...args));
+                    if (before) return before;
+                }
                 if (user === null && !guests) return null;
                 // A class (not instance) as the first argument only selects the policy.
                 const rest = typeof args[0] === 'function' || typeof args[0] === 'string' ? args.slice(1) : args;

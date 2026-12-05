@@ -45,6 +45,16 @@ async function copy(text: string): Promise<void> {
     }
 }
 
+/** Jobs being followed, so a tray mounted again joins a follow that outlived the last one. */
+const following = new Map<string, Promise<void>>();
+
+/** Which way a finished tunnel job went: the one sent, or for an unknown one, the tunnel it left behind. */
+export function finishedDirection(action: 'up' | 'down' | null, job: { tunnel?: { state?: string } | null }): 'up' | 'down' {
+    if (action) return action;
+
+    return job.tunnel?.state === 'connected' ? 'up' : 'down';
+}
+
 export default function TunnelSettings({ machineId, machineName, tunnel, canManage }: Props) {
     const page = usePage<{ workspace: { slug: string } }>();
     const slug = page.props.workspace.slug;
@@ -55,6 +65,7 @@ export default function TunnelSettings({ machineId, machineName, tunnel, canMana
     const [error, setError] = useState<string | null>(null);
     const [editing, setEditing] = useState(false);
     const poll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const mounted = useRef(false);
 
     function setBusy(value: 'up' | 'down' | null): void {
         busyNow.current = value;
@@ -69,10 +80,13 @@ export default function TunnelSettings({ machineId, machineName, tunnel, canMana
     const connected = tunnel.current?.state === 'connected';
     const showForm = canManage && (!connected || editing);
 
-    function follow(jobId: string, action: 'up' | 'down'): Promise<void> {
+    /** `action` is null for a job found on mount: its direction is read from the tunnel it left. */
+    function follow(jobId: string, action: 'up' | 'down' | null): Promise<void> {
+        const running = following.get(jobId);
+        if (running) return running;
         let tries = 0;
 
-        return new Promise((resolve, reject) => {
+        const followed = new Promise<void>((resolve, reject) => {
             const check = async () => {
                 try {
                     const response = await fetch(
@@ -91,10 +105,15 @@ export default function TunnelSettings({ machineId, machineName, tunnel, canMana
                     const job = await response.json();
                     if (job.state === 'succeeded') {
                         toast.success(
-                            action === 'up'
+                            finishedDirection(action, job) === 'up'
                                 ? trans(':name is connected to the tunnel. Its apps answer over plain HTTP, and Cloudflare does HTTPS.', { name: live.current.machineName })
                                 : trans('The tunnel is off :name. Its apps get their own certificates again.', { name: live.current.machineName }),
                         );
+                        if (!mounted.current) {
+                            resolve();
+
+                            return;
+                        }
                         router.reload({
                             only: ['tunnel'],
                             onFinish: () => resolve(),
@@ -120,6 +139,17 @@ export default function TunnelSettings({ machineId, machineName, tunnel, canMana
             };
             poll.current = setTimeout(check, 1000);
         });
+        following.set(jobId, followed);
+        const done = () => following.delete(jobId);
+        followed.then(done, done);
+
+        return followed;
+    }
+
+    /** A failure shows in the tray, or as a toast once the tray is gone. */
+    function failed(e: unknown): void {
+        if (!mounted.current) toast.error(errorMessage(e));
+        setError(errorMessage(e));
     }
 
     async function send(action: 'up' | 'down'): Promise<void> {
@@ -150,25 +180,27 @@ export default function TunnelSettings({ machineId, machineName, tunnel, canMana
             setToken('');
             setEditing(false);
         } catch (e) {
-            setError(errorMessage(e));
+            failed(e);
         } finally {
             setBusy(null);
         }
     }
 
-    // Vue's onMounted / onBeforeUnmount.
+    // Vue's onMounted / onBeforeUnmount. Leaving keeps following a change the
+    // machine is making, so its result still shows.
     useEffect(() => {
+        mounted.current = true;
         const start = setTimeout(() => {
             if (!tunnel.changing) return;
             setBusy('up');
-            follow(tunnel.changing, tunnel.current?.state === 'connected' ? 'down' : 'up')
-                .catch((e) => setError(errorMessage(e)))
+            follow(tunnel.changing, null)
+                .catch(failed)
                 .finally(() => setBusy(null));
         }, 0);
 
         return () => {
+            mounted.current = false;
             clearTimeout(start);
-            clearTimeout(poll.current);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

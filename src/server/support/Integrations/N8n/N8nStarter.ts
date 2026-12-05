@@ -136,8 +136,7 @@ export class N8nStarter {
             const made = await client.post('credentials', { name: credentialName, type: 'httpHeaderAuth', data: { name: 'Authorization', value: 'Bearer ' + secret } });
             credential = ['string', 'number', 'boolean'].includes(typeof made.id) ? String(made.id) : null;
         } catch (e) {
-            if (!(e instanceof IntegrationFailed)) throw e;
-            if (e.reason !== IntegrationFailed.PERMISSION) {
+            if (!(e instanceof IntegrationFailed) || e.reason !== IntegrationFailed.PERMISSION) {
                 await key.revoke();
                 throw e;
             }

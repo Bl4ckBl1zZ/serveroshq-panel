@@ -209,7 +209,7 @@ export const addFile: Handler = async (req) => {
     await Gate.authorize('manageMachines', workspace);
     const data = await req.validate({
         name: ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9][A-Za-z0-9 ._-]*$/'],
-        path: ['required', 'string', 'max:500', 'regex:/^\\/[^\\0]*$/', 'not_regex:/^\\/(proc|sys|dev)(\\/|$)/'],
+        path: ['required', 'string', 'max:500', 'regex:/^\\/[^\\0]*$/', 'not_regex:/^\\/+(proc|sys|dev)(\\/|$)|\\/\\.\\.?(\\/|$)/'],
     });
     if (!DaemonJobQueue.canCountAnySite(machine)) return json({ error: ExistingSites.updateNote(machine) }, 409);
 

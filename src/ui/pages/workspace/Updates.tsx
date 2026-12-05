@@ -1,6 +1,6 @@
 /** resources/js/pages/workspace/Updates.vue */
 import { Check } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashHeader from '@/ui/components/dash/DashHeader';
@@ -166,6 +166,15 @@ export default function Updates(props: Props) {
     }
 
     const [holding, setHolding] = useState(false);
+    // followHolds stops once the page is gone, so it never reloads the next one.
+    const alive = useRef(true);
+    useEffect(() => {
+        alive.current = true;
+
+        return () => {
+            alive.current = false;
+        };
+    }, []);
     async function hold(on: boolean): Promise<void> {
         const machineIds = [...new Set(selectedPackages.flatMap((p) => (on ? p.machineIds : p.heldOn)))];
         if (!machineIds.length || holding) return;
@@ -199,6 +208,7 @@ export default function Updates(props: Props) {
         let waiting = [...jobs];
         for (let round = 0; round < 20 && waiting.length; round++) {
             await new Promise((resolve) => setTimeout(resolve, 2000));
+            if (!alive.current) return;
             const next: typeof waiting = [];
             for (const job of waiting) {
                 try {
@@ -206,6 +216,7 @@ export default function Updates(props: Props) {
                         'GET',
                         onWorkspace(machineUpdatesRoutes.show({ workspace: workspace.slug, machine: job.machineId, job: job.jobId })).url,
                     );
+                    if (!alive.current) return;
                     if (['queued', 'running'].includes(status.state)) {
                         next.push(job);
                     } else if (status.state !== 'succeeded') {
@@ -217,7 +228,7 @@ export default function Updates(props: Props) {
             }
             waiting = next;
         }
-        reload();
+        if (alive.current) reload();
     }
 
     const [machineDialog, setMachineDialog] = useState<UpdatesMachine | null>(null);

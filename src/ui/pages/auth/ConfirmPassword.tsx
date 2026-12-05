@@ -41,7 +41,7 @@ export default function ConfirmPassword() {
                 }}
                 label={trans('Confirm with passkey')}
                 loadingLabel={trans('Confirming...')}
-                separator="Or confirm with password"
+                separator={trans('Or confirm with password')}
             />
 
             <Form {...store.form()} resetOnSuccess>

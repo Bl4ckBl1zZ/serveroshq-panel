@@ -514,29 +514,33 @@ export default function MachineOverview({
                 : trans('Up to date'),
             tab: 'updates',
         },
-        // What this machine has been saying, and what was done to it.
-        {
-            key: 'logs',
-            icon: 'file-fill',
-            label: trans('Logs'),
-            detail: '',
-            href: onWorkspace(
-                logsRoutes.index(workspaceSlug, {
-                    query: { machine: String(machine.id) },
-                }),
-            ).url,
-        },
-        {
-            key: 'activity',
-            icon: 'activity-fill',
-            label: trans('Activity'),
-            detail: '',
-            href: onWorkspace(
-                activityRoutes.index(workspaceSlug, {
-                    query: { machine: String(machine.id) },
-                }),
-            ).url,
-        },
+        // What this machine has been saying, and what was done to it (demo machines have no id).
+        ...(machine.id
+            ? [
+                  {
+                      key: 'logs',
+                      icon: 'file-fill' as const,
+                      label: trans('Logs'),
+                      detail: '',
+                      href: onWorkspace(
+                          logsRoutes.index(workspaceSlug, {
+                              query: { machine: String(machine.id) },
+                          }),
+                      ).url,
+                  },
+                  {
+                      key: 'activity',
+                      icon: 'activity-fill' as const,
+                      label: trans('Activity'),
+                      detail: '',
+                      href: onWorkspace(
+                          activityRoutes.index(workspaceSlug, {
+                              query: { machine: String(machine.id) },
+                          }),
+                      ).url,
+                  },
+              ]
+            : []),
     ];
 
     const backupRuns = (() => {
@@ -893,10 +897,12 @@ export default function MachineOverview({
                 <section className="flex flex-col gap-3">
                     <div className="flex items-center gap-2">
                         <h2 className="flex-1 text-[13px]/5 font-medium tracking-[-0.01em] text-fg-tertiary">{trans('Usage')}</h2>
-                        <button type="button" className={smallButton} onClick={resize}>
-                            {trans('Resize')}
-                            <FilledIcon name="chevron-right" className="text-fg-muted" />
-                        </button>
+                        {canManage ? (
+                            <button type="button" className={smallButton} onClick={resize}>
+                                {trans('Resize')}
+                                <FilledIcon name="chevron-right" className="text-fg-muted" />
+                            </button>
+                        ) : null}
                     </div>
                     {usage.map((item) => (
                         <div key={item.key} className="flex items-start gap-3" title={item.hint}>

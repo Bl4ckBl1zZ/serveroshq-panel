@@ -91,12 +91,12 @@ export class UpdateBackupSettings extends Tool {
             backup_schedule: schedule,
         });
         const changed = machine.isDirty(['backup_destination_id', 'backup_schedule']);
+        await machine.save();
         if (changed) {
             await context.record('backups.schedule', machine.name, machine, { schedule, destination: destination?.name ?? null });
         } else {
             AuditContext.nothingChanged();
         }
-        await machine.save();
         machine.setRelation('backupDestination', destination);
 
         return {

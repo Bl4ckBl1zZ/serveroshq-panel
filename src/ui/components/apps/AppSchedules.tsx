@@ -178,6 +178,8 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
 
                 return {};
             }
+            setNeeds(null);
+            retry.current = null;
             if (answer.status === 422) return fieldErrors(answer.body);
             toast.error(describe(answer.status, answer.body));
 
@@ -210,6 +212,9 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
                 if (errors === null) {
                     setEditOpen(false);
                     toast.success(trans('Scheduled commands saved.'));
+                } else if (!needsNow.current) {
+                    const index = editing.id ? pendingList.findIndex((d) => d.id === editing.id) : pendingList.length - 1;
+                    showEditErrors(errors, index);
                 }
             }
         } catch (cause) {
@@ -250,7 +255,10 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
         setEditOpenState(true);
     }
 
-    const editIndex = editing.id ? list.findIndex((s) => s.id === editing.id) : list.length;
+    function showEditErrors(errors: Record<string, string>, index: number): void {
+        const prefix = `schedules.${index}.`;
+        setEditErrors(Object.fromEntries(Object.entries(errors).map(([key, message]) => [key.startsWith(prefix) ? key.slice(prefix.length) : 'form', message])));
+    }
 
     async function saveEdit(): Promise<void> {
         const next = list.map(draftOf);
@@ -261,8 +269,9 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
             cron: editing.cron.trim(),
             timeout: Number(editing.timeout) || 300,
         };
-        if (draft.id) next[editIndex] = draft;
-        else next.push(draft);
+        const found = draft.id ? next.findIndex((d) => d.id === draft.id) : -1;
+        const editIndex = found === -1 ? next.length : found;
+        next[editIndex] = draft;
         setEditErrors({});
         const errors = await put(next);
         if (errors === null) {
@@ -271,8 +280,7 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
 
             return;
         }
-        const prefix = `schedules.${editIndex}.`;
-        setEditErrors(Object.fromEntries(Object.entries(errors).map(([key, message]) => [key.startsWith(prefix) ? key.slice(prefix.length) : 'form', message])));
+        showEditErrors(errors, editIndex);
     }
 
     async function toggle(schedule: Schedule, on: boolean): Promise<void> {
@@ -297,6 +305,8 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
             setRemoving(null);
         } else if (needsNow.current) {
             setRemoving(null);
+            setEditing(draftOf(target));
+            setEditErrors({});
             setEditOpenState(true);
         }
     }

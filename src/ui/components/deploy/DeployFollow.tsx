@@ -12,7 +12,7 @@ import { SolarCopy as Copy } from '@/ui/lib/solarIcons';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import appsRoutes from '@/ui/routes/workspace/apps';
 import jobsRoutes from '@/ui/routes/workspace/machines/jobs';
-import DockerInstall from './DockerInstall';
+import DockerInstall, { pollGivesUp } from './DockerInstall';
 import { iconButton } from './styles';
 
 export type Explanation = {
@@ -130,6 +130,7 @@ export default function DeployFollow({
                     callbacks.current.onUpdate?.(current);
                 } else {
                     setLoadError(describe(response.status, body));
+                    if (pollGivesUp(response.status)) return;
                 }
             } catch (cause) {
                 if (alive) setLoadError(errorMessage(cause));

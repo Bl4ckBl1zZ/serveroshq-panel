@@ -314,12 +314,12 @@ export const hold: Handler = async (req) => {
     const machines = await workspace
         .machines()
         .whereNotNull('uid')
-        .whereIn('id', (data.machines as unknown[]).map(Number))
+        .whereIn('id', Object.values(data.machines as object).map(Number))
         .orderBy('name')
         .get();
     abortIf(machines.length === 0, 404);
 
-    const result = await new PackageHolds().apply(workspace, user, machines, [...new Set((data.packages as unknown[]).map(String))], phpBool(data.hold));
+    const result = await new PackageHolds().apply(workspace, user, machines, [...new Set(Object.values(data.packages as object).map(String))], phpBool(data.hold));
 
     return json(result, result.queued.length === 0 ? 409 : 202);
 };

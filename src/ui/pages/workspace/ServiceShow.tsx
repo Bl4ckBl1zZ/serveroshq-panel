@@ -388,8 +388,12 @@ export default function ServiceShow(props: Props) {
         latest.current = { activeJob, awaitingScan, hasDeploy: !!deployState };
     });
 
+    // Reloads still in flight at unmount call poll from onFinish; this stops them re-arming.
+    const alive = useRef(true);
+
     function poll(): void {
         clearTimeout(timer.current);
+        if (!alive.current) return;
         const now = latest.current;
         timer.current = setTimeout(
             () =>
@@ -643,6 +647,8 @@ export default function ServiceShow(props: Props) {
                 ),
             });
             router.reload({ only: ['jobs'], onFinish: poll });
+        } catch (cause) {
+            setRollbackError(errorMessage(cause));
         } finally {
             setRollbackBusy(false);
         }
@@ -1131,9 +1137,13 @@ export default function ServiceShow(props: Props) {
 
     const startPolling = useEffectEvent(() => poll());
     useEffect(() => {
+        alive.current = true;
         startPolling();
 
-        return () => clearTimeout(timer.current);
+        return () => {
+            alive.current = false;
+            clearTimeout(timer.current);
+        };
     }, []);
 
     const actions = (
@@ -1819,7 +1829,7 @@ export default function ServiceShow(props: Props) {
                                 </AppButton>
                                 <SubmitButton
                                     label={!app.domains.length ? trans('Add domain') : movingAway ? trans('Change domain') : trans('Save')}
-                                    busyLabel="Starting…"
+                                    busyLabel={trans('Starting…')}
                                     processing={moveBusy}
                                     disabled={!newDomain.trim() || (!domainsChanged && !newOther.trim())}
                                 />
@@ -1873,7 +1883,7 @@ export default function ServiceShow(props: Props) {
                                 <AppButton size="sm" onClick={() => setRenaming(false)}>
                                     {trans('Cancel')}
                                 </AppButton>
-                                <SubmitButton label={trans('Save')} busyLabel="Saving…" processing={renameBusy} />
+                                <SubmitButton label={trans('Save')} busyLabel={trans('Saving…')} processing={renameBusy} />
                             </div>
                         </div>
                     </form>
@@ -1946,7 +1956,7 @@ export default function ServiceShow(props: Props) {
                             <AppButton size="sm" onClick={() => setRollbackOpen(false)}>
                                 {trans('Cancel')}
                             </AppButton>
-                            <DangerButton label={trans('Roll back')} busyLabel="Starting…" processing={rollbackBusy} disabled={!rollbackBusy && rollbackConfirm !== app?.service} />
+                            <DangerButton label={trans('Roll back')} busyLabel={trans('Starting…')} processing={rollbackBusy} disabled={!rollbackBusy && rollbackConfirm !== app?.service} />
                         </div>
                     </form>
                 </DialogContent>
@@ -2048,7 +2058,7 @@ export default function ServiceShow(props: Props) {
                             </AppButton>
                             <DangerButton
                                 label={trans('Remove service')}
-                                busyLabel="Removing…"
+                                busyLabel={trans('Removing…')}
                                 processing={removeBusy}
                                 disabled={!removeBusy && (removeConfirm !== service.name || (removeAdopted && removeData && !removeDataSure))}
                                 error={removeError}

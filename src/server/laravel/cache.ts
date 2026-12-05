@@ -478,8 +478,7 @@ export class FileStore implements Store {
             return null;
         }
         const expire = Number.parseInt(contents.slice(0, 10), 10);
-        if (!Number.isFinite(expire)) return null;
-        if (time() >= expire) {
+        if (!Number.isFinite(expire) || time() >= expire) {
             void this.forget(key);
             return null;
         }
@@ -520,14 +519,19 @@ export class FileStore implements Store {
     async add(key: string, value: Value, seconds: number): Promise<boolean> {
         const file = this.path(key);
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        // FileStore::add takes an exclusive lock on the file; creating it exclusively is the same race guard.
+        // FileStore::add takes an exclusive lock on the file. Here the full file is written to a temp
+        // path and hard-linked into place, which fails when the target exists, so a live file is never
+        // replaced. payload() has already removed an expired or unreadable file.
         if (this.payload(key) !== null) return false;
+        const tmp = `${file}.${process.pid}.${Str.random(8)}`;
         try {
-            fs.rmSync(file, { force: true });
-            fs.writeFileSync(file, String(this.expiration(seconds)).padStart(10, '0') + serialize(value), { flag: 'wx' });
+            fs.writeFileSync(tmp, String(this.expiration(seconds)).padStart(10, '0') + serialize(value));
+            fs.linkSync(tmp, file);
             return true;
         } catch {
             return false;
+        } finally {
+            fs.rmSync(tmp, { force: true });
         }
     }
     async increment(key: string, value = 1): Promise<number | false> {
@@ -595,7 +599,13 @@ export class FailoverStore implements Store {
     many(keys: string[]) { return this.attempt((s) => s.many(keys)); }
     put(key: string, value: Value, seconds: number) { return this.attempt((s) => s.put(key, value, seconds)); }
     putMany(values: Record<string, Value>, seconds: number) { return this.attempt((s) => s.putMany(values, seconds)); }
-    add(key: string, value: Value, seconds: number) { return this.attempt((s) => (s.add ? s.add(key, value, seconds) : new CacheLock(s, key, seconds).acquire())); }
+    add(key: string, value: Value, seconds: number) {
+        return this.attempt(async (s) => {
+            if (s.add) return s.add(key, value, seconds);
+            if ((await s.get(key)) !== null) return false;
+            return seconds > 0 ? s.put(key, value, seconds) : s.forever(key, value);
+        });
+    }
     increment(key: string, value?: number) { return this.attempt((s) => s.increment(key, value)); }
     decrement(key: string, value?: number) { return this.attempt((s) => s.decrement(key, value)); }
     forever(key: string, value: Value) { return this.attempt((s) => s.forever(key, value)); }

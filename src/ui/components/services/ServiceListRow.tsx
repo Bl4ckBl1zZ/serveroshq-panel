@@ -1,5 +1,6 @@
 /** resources/js/components/services/ServiceListRow.vue */
 import { Ellipsis } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashButton from '@/ui/components/dash/DashButton';
@@ -45,7 +46,14 @@ export default function ServiceListRow({
     const offline = machine?.connection === 'offline';
     const managed = isManaged(service);
     const name = displayName(service, guides.length > 0);
-    const status = serviceStatus(service, offline);
+    // Read the clock after mount, so the server and the first browser render agree.
+    const [now, setNow] = useState<number | null>(null);
+    useEffect(() => {
+        const start = setTimeout(() => setNow(Date.now()));
+
+        return () => clearTimeout(start);
+    }, []);
+    const status = serviceStatus(service, offline, now);
     const cpu = offline ? null : cpuOf([service.stat]);
     const memory = offline ? null : memoryOf([service.stat], machine?.memoryBytes ?? null);
     const ports = portsLabel(service.ports, 3);

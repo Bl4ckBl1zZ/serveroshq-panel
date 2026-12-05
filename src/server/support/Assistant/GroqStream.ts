@@ -5,6 +5,7 @@
  */
 import { ConnectionException, Http, type Response } from '@/server/httpClient';
 import { config } from '@/server/laravel/config';
+import { __ } from '@/server/laravel/translator';
 import { report } from '@/server/log';
 import { type HttpResponse, json, StreamedResponse } from '@/server/http/responses';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
@@ -64,6 +65,7 @@ export class GroqStream {
 
         const body = response.stream();
         const encoder = new TextEncoder();
+        let cancelled = false;
         const stream = new ReadableStream<Uint8Array>({
             async start(controller) {
                 let buffer = '';
@@ -93,18 +95,38 @@ export class GroqStream {
                     }
                 };
                 const decoder = new TextDecoder();
-                for await (const part of body) {
-                    buffer += typeof part === 'string' ? part : decoder.decode(Buffer.from(part), { stream: true });
-                    let end: number;
-                    while ((end = buffer.indexOf('\n')) !== -1) {
-                        const line = buffer.slice(0, end);
-                        buffer = buffer.slice(end + 1);
-                        take(line);
+                try {
+                    for await (const part of body) {
+                        buffer += typeof part === 'string' ? part : decoder.decode(Buffer.from(part), { stream: true });
+                        let end: number;
+                        while ((end = buffer.indexOf('\n')) !== -1) {
+                            const line = buffer.slice(0, end);
+                            buffer = buffer.slice(end + 1);
+                            take(line);
+                        }
                     }
+                } catch (e) {
+                    if (cancelled) return;
+                    report(e);
+                    trace.fail('stream');
+                    controller.enqueue(encoder.encode((answer === '' ? '' : '\n\n') + __('The answer stopped early. Try again in a moment.')));
+                    controller.close();
+                    return;
                 }
+                if (cancelled) return;
                 trace.finish(answer, model, usage, finish);
-                if (done !== null) await done(answer);
+                try {
+                    if (done !== null) await done(answer);
+                } catch (e) {
+                    report(e);
+                }
                 controller.close();
+            },
+            cancel() {
+                // The person went away: stop reading Groq's answer.
+                cancelled = true;
+                trace.fail('cancelled');
+                body.destroy();
             },
         });
 

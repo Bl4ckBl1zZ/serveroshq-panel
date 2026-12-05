@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { applyTestEnv } from '../tests/harness/env';
 
 applyTestEnv();
@@ -27,7 +28,9 @@ async function moduleStatus(rel: string, exportName?: string): Promise<'ported' 
     if (!exists(rel)) return 'missing';
     const { isNotPorted } = await import('../src/server/http/types');
     try {
-        const mod = (await import(path.join(root, rel))) as Record<string, unknown>;
+        // A file URL with the extension: the ESM loader rejects a bare `D:\...` path on Windows.
+        const file = ['.ts', '.tsx'].map((ext) => path.join(root, rel + ext)).find((f) => fs.existsSync(f))!;
+        const mod = (await import(pathToFileURL(file).href)) as Record<string, unknown>;
         const values = exportName ? [mod[exportName]] : Object.values(mod);
         if (exportName && values[0] === undefined) return 'not_ported';
         // Marked when the export, or any static or instance method of an exported class, is notPorted(...).

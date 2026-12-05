@@ -84,10 +84,13 @@ function text(value: string): string | null {
     return trimmed === '' ? null : trimmed;
 }
 
-function number(value: string): number | null {
+/** A number when the text parses as one; otherwise the text, so the server's integer rule answers. */
+function number(value: string): number | string | null {
     const trimmed = value.trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed);
 
-    return trimmed === '' ? null : Number(trimmed);
+    return Number.isNaN(parsed) ? trimmed : parsed;
 }
 
 /* The failure banner asks for a setting. */

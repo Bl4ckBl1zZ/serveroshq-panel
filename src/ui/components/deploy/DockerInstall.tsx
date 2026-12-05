@@ -20,6 +20,11 @@ type Install = {
     log: string[];
 };
 
+/** A job poll that got this status won't do better by asking again: gone, forbidden or signed out. */
+export function pollGivesUp(status: number): boolean {
+    return status >= 400 && status < 500 && status !== 429;
+}
+
 function csrf(): string {
     return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 }
@@ -98,6 +103,12 @@ export default function DockerInstall({
                 if (next?.ok) {
                     current = (await next.json()) as Install;
                     setJob(current);
+                } else if (next && pollGivesUp(next.status)) {
+                    if (!alive.current) return;
+                    setFailure(describe(next.status, await next.json().catch(() => ({}))));
+                    setPhase('failed');
+
+                    return;
                 }
             }
             if (!alive.current || !current) return;

@@ -15,10 +15,10 @@ export type Props = {
     id?: string;
 };
 
-const handleDelete = (id: number, onError: () => void) => {
+const handleDelete = (id: number, onFinish: () => void) => {
     router.delete(destroy.url(id), {
         preserveScroll: true,
-        onError,
+        onFinish,
     });
 };
 

@@ -79,7 +79,9 @@ export function nodeLogo(node: ProjectNode): string {
 
 export function version(image: string | null): string | null {
     if (!image || image.startsWith('serveros/')) return null;
-    const tag = image.split(':')[1] ?? '';
+    // The tag follows the last ':' of the last path part, so a registry port (host:5000/...) and a digest are skipped.
+    const name = image.replace(/@sha256:[0-9a-f]+$/i, '').split('/').pop() ?? '';
+    const tag = name.includes(':') ? name.slice(name.lastIndexOf(':') + 1) : '';
     const match = tag.match(/^v?(\d+(?:\.\d+)?)(?:[.-]|$)/);
 
     return match ? match[1] : null;

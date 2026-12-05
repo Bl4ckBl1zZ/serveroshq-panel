@@ -156,7 +156,7 @@ export default function MachineServicesTab({
     })();
 
     function serviceUrl(key: string): string {
-        return workspacePath(`/machines/${machine.id}/services/${key}`);
+        return workspacePath(`/machines/${machine.id}/services/${encodeURIComponent(key)}`);
     }
 
     return (

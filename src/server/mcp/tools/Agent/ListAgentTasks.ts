@@ -40,15 +40,22 @@ export class ListAgentTasks extends Tool {
             limit: ['sometimes', 'integer', 'min:1', 'max:100'],
         });
         const limit = Math.trunc(Number(data.limit ?? 20));
-        const list = (await AgentTask.query()
-            .where('workspace_id', context.workspace.id)
-            .with('machine', 'user')
-            .latest('updated_at')
-            .limit(data.status !== undefined && data.status !== null ? 200 : limit)
-            .get()) as AgentTask[];
-        let rows = (await AgentTasks.make().rows(list)) as Row[];
-        if (data.status !== undefined && data.status !== null) {
-            rows = rows.filter((r) => r.status === data.status);
+        const filtering = data.status !== undefined && data.status !== null;
+        // A task's status is worked out from its runs, so a status filter pages through them all.
+        const batch = filtering ? 200 : limit;
+        let rows: Row[] = [];
+        for (let offset = 0; rows.length < limit; offset += batch) {
+            const list = (await AgentTask.query()
+                .where('workspace_id', context.workspace.id)
+                .with('machine', 'user')
+                .latest('updated_at')
+                .orderByDesc('id')
+                .offset(offset)
+                .limit(batch)
+                .get()) as AgentTask[];
+            const found = (await AgentTasks.make().rows(list)) as Row[];
+            rows.push(...(filtering ? found.filter((r) => r.status === data.status) : found));
+            if (!filtering || list.length < batch) break;
         }
         rows = rows.slice(0, limit);
 

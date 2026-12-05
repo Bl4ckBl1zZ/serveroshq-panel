@@ -186,21 +186,21 @@ function Palette({ close }: { close: () => void }) {
         setQuery(value);
         setActiveIndex(0);
         clearTimeout(searchTimer.current);
+        // Answers for an earlier query are dropped, and its results go.
+        const seq = ++searchSeq.current;
+        setFound({});
         const needle = value.trim();
-        if (needle.length < 2 || !page.props.workspace) {
-            setFound({});
-
-            return;
-        }
+        if (needle.length < 2 || !page.props.workspace) return;
         const slug = page.props.workspace.slug;
         searchTimer.current = setTimeout(async () => {
-            const seq = ++searchSeq.current;
             try {
                 const response = await fetch(onWorkspace(search(slug, { query: { q: needle } })).url, {
                     headers: { Accept: 'application/json' },
                     credentials: 'same-origin',
                 });
-                if (response.ok && seq === searchSeq.current) setFound(await response.json());
+                if (!response.ok || seq !== searchSeq.current) return;
+                const body = await response.json();
+                if (seq === searchSeq.current) setFound(body);
             } catch {}
         }, 150);
     }

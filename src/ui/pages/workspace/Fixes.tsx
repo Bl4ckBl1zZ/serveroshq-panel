@@ -216,6 +216,12 @@ export default function Fixes({ fixes, selected, machines, can, twoFactor, planA
     const [deciding, setDeciding] = useState(false);
     const [decideError, setDecideError] = useState<string | null>(null);
     const [content, setContent] = useState<HTMLElement | null>(null);
+    // preserveState keeps the error across fixes: drop it when another fix is opened.
+    const [errorFor, setErrorFor] = useState(selected?.id);
+    if (errorFor !== selected?.id) {
+        setErrorFor(selected?.id);
+        setDecideError(null);
+    }
     function approve(event: MouseEvent<HTMLButtonElement>): void {
         if (!selected || deciding) return;
         setDeciding(true);
@@ -242,7 +248,9 @@ export default function Fixes({ fixes, selected, machines, can, twoFactor, planA
         );
     }
     function decline(): void {
-        if (!selected) return;
+        if (!selected || deciding) return;
+        setDeciding(true);
+        setDecideError(null);
         router.post(
             onWorkspace(
                 fixesRoutes.decline({
@@ -251,7 +259,11 @@ export default function Fixes({ fixes, selected, machines, can, twoFactor, planA
                 }),
             ).url,
             {},
-            { preserveScroll: true, preserveState: true },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => setDeciding(false),
+            },
         );
     }
 
@@ -322,7 +334,7 @@ export default function Fixes({ fixes, selected, machines, can, twoFactor, planA
     const [showDiagnosis, setShowDiagnosis] = useState(true);
     const [showEvidence, setShowEvidence] = useState(false);
     // renderMarkdown sanitises in the browser only (DOMPurify): rendered once mounted.
-    const explanation = selected?.explanation && mounted ? renderMarkdown(selected.explanation) : '';
+    const explanation = selected?.explanation && mounted ? renderMarkdown(selected.explanation, true) : '';
 
     return (
         <>
@@ -371,7 +383,7 @@ export default function Fixes({ fixes, selected, machines, can, twoFactor, planA
                                     ? trans('Nothing yet. When something looks wrong on a machine, ask the agent to look into it.')
                                     : planAllows
                                       ? trans('Nothing yet.')
-                                      : trans('The server agent comes with Pro.')}
+                                      : trans('The server agent isn’t available on this workspace.')}
                             </p>
                         ) : null}
 

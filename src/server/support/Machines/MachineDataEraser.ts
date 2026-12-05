@@ -59,9 +59,18 @@ const int = (v: unknown): number => {
     return Number.isFinite(n) ? n : 0;
 };
 
-/** PHP catches QueryException|PDOException here; anything a database driver threw. */
-function isDatabaseError(e: unknown): boolean {
-    return !(e instanceof RuntimeException);
+/**
+ * PHP catches QueryException|PDOException here: what a database driver threw (pg, mysql2,
+ * better-sqlite3) or a failed connection to it. Anything else, like a TypeError, is a bug.
+ */
+export function isDatabaseError(e: unknown): boolean {
+    if (!(e instanceof Error)) return false;
+    const err = e as Error & { code?: unknown; severity?: unknown; sqlState?: unknown; syscall?: unknown };
+    if (e.name === 'SqliteError') return true;
+    if (typeof err.severity === 'string' && typeof err.code === 'string') return true;
+    if (typeof err.sqlState === 'string') return true;
+    if (typeof err.syscall === 'string') return true;
+    return /^(Connection terminated|timeout exceeded when trying to connect|Client has encountered a connection error)/.test(e.message);
 }
 
 async function countsAggregate(connection: string, machineId: number, services: string[] | null, fn: 'min' | 'max'): Promise<number | null> {

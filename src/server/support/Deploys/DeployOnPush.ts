@@ -208,8 +208,14 @@ export const DeployOnPush = {
             spec = { ...spec, commit: commit.toLowerCase() };
             const deploySpec = spec;
             const deployer = user;
+            let duplicate = false;
             try {
                 [reason, job] = await locked(machine, app, async (): Promise<[string | null, DaemonJob | null]> => {
+                    // Again under the lock: a delivery for the same commit may have queued it meanwhile.
+                    if (await DeployOnPush.alreadyDeploying(machine, app, commit, again)) {
+                        duplicate = true;
+                        return [null, null];
+                    }
                     let hold = false;
                     if (setting.onlyNewest) {
                         await replaceWaiting(machine, app, commit, branch);
@@ -226,6 +232,7 @@ export const DeployOnPush = {
                 if (!(e instanceof LockTimeoutException)) throw e;
                 reason = 'another push to it was being handled at the same moment';
             }
+            if (duplicate) return { started: false, reason: null, job: null };
             if (reason === null) return { started: true, reason: null, job };
         }
 
@@ -245,6 +252,8 @@ export const DeployOnPush = {
 
         try {
             return await locked(machine, app, async (): Promise<string | null> => {
+                // A delivery for the same commit may have queued it since the caller checked.
+                if (commit !== '' && (await DeployOnPush.alreadyDeploying(machine, app, commit))) return null;
                 let hold = false;
                 if (onlyNewest) {
                     await replaceWaiting(machine, app, commit, branch);

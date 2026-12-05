@@ -5,7 +5,7 @@ import { LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AppButton from '@/ui/components/workspace/AppButton';
 import TickBox from '@/ui/components/workspace/TickBox';
-import { errorMessage, failIfBad } from '@/ui/lib/errors';
+import { errorMessage, failIfBad, responseError } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
 import { SolarBox as Box } from '@/ui/lib/solarIcons';
 import { timeAgo } from '@/ui/lib/timeAgo';
@@ -55,6 +55,8 @@ type Pruned = {
     reclaimed: number;
     skipped: { name: string; reason: string }[];
 };
+
+const POLL_LIMIT_MS = 10 * 60_000;
 
 const sum = (list: { size: number | null }[]) => list.reduce((total, item) => total + (item.size ?? 0), 0);
 
@@ -165,14 +167,21 @@ export default function DockerPanel({ machineId, canManage, online }: Props) {
     }
 
     function follow<T extends { finished: boolean; state: string; error: string | null }>(jobId: string, done: (status: T) => void, failed: (message: string) => void): void {
+        const startedAt = Date.now();
         const tick = async () => {
             if (!active.current) return;
+            if (Date.now() - startedAt > POLL_LIMIT_MS) {
+                return failed(trans('The machine is taking too long. Try again.'));
+            }
             try {
                 const response = await fetch(workspacePath(`/machines/${machineId}/docker/${jobId}`), {
                     credentials: 'same-origin',
                     headers: { Accept: 'application/json' },
                     cache: 'no-store',
                 });
+                if (!response.ok && response.status < 500) {
+                    return failed(await responseError(response));
+                }
                 const status = (await response.json()) as T;
                 if (status.state === 'stale') {
                     return failed(trans('The machine stopped answering. Check it’s online and try again.'));

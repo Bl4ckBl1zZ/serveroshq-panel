@@ -935,7 +935,7 @@ export default function FileBrowser(props: Props) {
                             <InputError message={unlockError.value ?? undefined} />
                             <div className="flex gap-2">
                                 <AppButton onClick={() => assign(pending, null)}>{trans('Cancel')}</AppButton>
-                                <SubmitButton label={trans('Unlock')} busyLabel="Checking…" processing={unlocking.value} disabled={unlockCode.value.length !== 6} />
+                                <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking.value} disabled={unlockCode.value.length !== 6} />
                             </div>
                         </form>
                     )}

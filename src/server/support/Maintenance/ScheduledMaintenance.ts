@@ -27,6 +27,7 @@ type Bag = Record<string, unknown>;
 
 const UPDATES_TIMEOUT = 1800;
 const REBOOT_PATIENCE_MINUTES = 15;
+const FAILED_JOB_STATES = ['failed', 'timed_out', 'refused', 'cancelled'];
 
 /** PHP's (bool) cast of a decoded JSON value. */
 function phpBool(value: unknown): boolean {
@@ -171,7 +172,7 @@ export class ScheduledMaintenance {
 
                 return true;
             }
-            if (job.state === 'failed' || job.isStale()) {
+            if (FAILED_JOB_STATES.includes(job.state) || job.isStale()) {
                 await window.forceFill({ phase: null, outcome: 'The updates didn’t finish: ' + (ScheduledMaintenance.jobError(job) || 'the job stopped answering') + '.' }).save();
 
                 return true;
@@ -180,7 +181,7 @@ export class ScheduledMaintenance {
 
         if (window.phase === 'rebooting' && job !== null) {
             const machine = (await window.related<Machine>('machine'))!;
-            if (job.state === 'failed') {
+            if (FAILED_JOB_STATES.includes(job.state)) {
                 await window.forceFill({ phase: null, outcome: 'The restart didn’t start: ' + (ScheduledMaintenance.jobError(job) || 'the daemon refused it') + '.' }).save();
 
                 return true;

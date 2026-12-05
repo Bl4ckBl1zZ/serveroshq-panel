@@ -1,13 +1,14 @@
 /** resources/js/lib/planLocks.ts */
 import { trans } from '@/ui/lib/i18n';
+import { translated } from '@/ui/lib/translated';
 export type LockedPlan = 'pro' | 'business';
 export type PlanKey = 'starter' | LockedPlan;
 
-export const planNames: Record<PlanKey, string> = {
+export const planNames = translated((): Record<PlanKey, string> => ({
     starter: trans('Essential'),
     pro: trans('Pro'),
     business: trans('Scale'),
-};
+}));
 
 export type Pricing = {
     currency: string;
@@ -33,7 +34,7 @@ export function monthlyPrice(
     );
 }
 
-export const planRows: { label: string; values: Record<PlanKey, string> }[] = [
+export const planRows = translated((): { label: string; values: Record<PlanKey, string> }[] => [
     {
         label: trans('Machines'),
         values: {
@@ -60,7 +61,11 @@ export const planRows: { label: string; values: Record<PlanKey, string> }[] = [
     },
     {
         label: trans('Logs kept'),
-        values: { starter: '3 days', pro: '14 days', business: '30 days' },
+        values: {
+            starter: trans(':count days', { count: 3 }),
+            pro: trans(':count days', { count: 14 }),
+            business: trans(':count days', { count: 30 }),
+        },
     },
     {
         label: trans('Uptime monitors'),
@@ -82,4 +87,4 @@ export const planRows: { label: string; values: Record<PlanKey, string> }[] = [
             business: trans('SAML and OIDC'),
         },
     },
-];
+]);

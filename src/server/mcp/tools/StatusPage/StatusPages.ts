@@ -390,7 +390,7 @@ export const StatusPages = {
 
         if (data.enabled && !workspace.hasStatusPages()) {
             throw new ToolError(
-                'Status pages come with Pro. Choose Pro or Scale to turn one on.' + (page.enabled ? ' (This page is still switched on from before: set enabled to false to switch it off.)' : ''),
+                'Status pages aren’t included in this workspace’s plan. Choose a plan that includes them to turn one on.' + (page.enabled ? ' (This page is still switched on from before: set enabled to false to switch it off.)' : ''),
             );
         }
 

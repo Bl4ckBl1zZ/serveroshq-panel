@@ -118,7 +118,7 @@ export class DeployHooks {
                 const next = isRecord(change) && isRecord(change.new) ? change.new : null;
                 const hash = next !== null && isRecord(next.target) ? (next.target.hash ?? null) : null;
                 if (next !== null && next.type === 'branch' && typeof next.name === 'string' && typeof hash === 'string' && pregMatch(DeployRequest.COMMIT_PATTERN, hash)) {
-                    pushes[next.name] = hash.toLowerCase();
+                    Object.defineProperty(pushes, next.name, { value: hash.toLowerCase(), writable: true, enumerable: true, configurable: true });
                 }
             }
 
@@ -157,7 +157,7 @@ export class DeployHooks {
         const image = AppDeploys.isImage(spec);
         let commit: string;
         if (asked.pushes !== null) {
-            if (!(branch in asked.pushes)) return ignored(`only pushes to ${branch} deploy ${app}`);
+            if (!Object.hasOwn(asked.pushes, branch)) return ignored(`only pushes to ${branch} deploy ${app}`);
             commit = asked.pushes[branch];
         } else if (image) {
             commit = String(spec.commit);

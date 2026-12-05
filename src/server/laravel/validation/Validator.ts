@@ -132,7 +132,11 @@ function replacePlaceholders(data: unknown): unknown {
     return out;
 }
 
+/** Bounded: rule strings can carry ids (`unique:...,5`), so the oldest entries are dropped. */
 const parseCache = new Map<string, [string, string[]]>();
+export const PARSE_CACHE_LIMIT = 1000;
+/** The number of cached rule strings (tests). */
+export const parseCacheSize = (): number => parseCache.size;
 
 /** ValidationRuleParser::parse for strings. */
 function parseStringRule(rule: string): [string, string[]] {
@@ -147,6 +151,7 @@ function parseStringRule(rule: string): [string, string[]] {
         parameters = ['regex', 'not_regex', 'notregex'].includes(name.toLowerCase()) ? [parameter] : strGetcsv(parameter);
     }
     const result: [string, string[]] = [normaliseRule(studly(phpTrim(name))), parameters];
+    if (parseCache.size >= PARSE_CACHE_LIMIT) parseCache.delete(parseCache.keys().next().value!);
     parseCache.set(rule, result);
     return result;
 }

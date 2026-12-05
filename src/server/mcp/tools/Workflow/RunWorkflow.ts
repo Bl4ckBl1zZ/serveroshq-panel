@@ -69,7 +69,7 @@ export class RunWorkflow extends Tool {
         const workspace = context.workspace;
         const workflow = await Workflows.find(context, data.workflow);
         if (!workspace.hasAutomations()) {
-            throw new ToolError('Workflows come with Pro.');
+            throw new ToolError('Workflows aren’t included in this workspace’s plan.');
         }
         const graph = WorkflowSteps.clean(workflow.graph);
         const problems = await WorkflowSteps.problems(graph, workspace);

@@ -20,6 +20,7 @@ export default function BranchPicker({ repo, branch, onPick, trigger }: { repo: 
     const input = useRef<HTMLInputElement>(null);
     const [branches, setBranches] = useState<{ repo: string; names: string[] } | null>(null);
     const [loading, setLoading] = useState(false);
+    const inFlight = useRef<string | null>(null);
     const repoRef = useRef(repo);
     useEffect(() => {
         repoRef.current = repo;
@@ -28,9 +29,10 @@ export default function BranchPicker({ repo, branch, onPick, trigger }: { repo: 
     async function load(): Promise<void> {
         const [owner, name] = repo.split('/');
         if (!page.props.githubApp || !owner || !name) return;
-        if (branches?.repo === repo) return;
+        if (branches?.repo === repo || inFlight.current === repo) return;
         setLoading(true);
         const asked = repo;
+        inFlight.current = asked;
         try {
             const response = await fetch(
                 onWorkspace(
@@ -53,7 +55,10 @@ export default function BranchPicker({ repo, branch, onPick, trigger }: { repo: 
         } catch {
             // Typed branches still work.
         } finally {
-            setLoading(false);
+            if (inFlight.current === asked) {
+                inFlight.current = null;
+                setLoading(false);
+            }
         }
     }
 

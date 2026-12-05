@@ -104,7 +104,7 @@ export const statusTone: Record<
 };
 
 export function timeAgo(iso: string | null): string {
-    if (!iso) return 'never';
+    if (!iso) return trans('never');
 
     const seconds = Math.max(
         0,
@@ -116,9 +116,9 @@ export function timeAgo(iso: string | null): string {
         return trans(':floor min ago', {
             floor: String(Math.floor(seconds / 60)),
         });
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+    if (seconds < 86400) return trans(':count h ago', { count: String(Math.floor(seconds / 3600)) });
 
-    return `${Math.floor(seconds / 86400)} d ago`;
+    return trans(':count d ago', { count: String(Math.floor(seconds / 86400)) });
 }
 
 export function maintenanceWhen(startsAt: string, endsAt: string): string {

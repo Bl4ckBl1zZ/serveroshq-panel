@@ -125,7 +125,8 @@ export default function TailscaleDevices({ account, integrationId, disabled = fa
     const [tags, setTags] = useState(tagsFromAccount);
     const [savingTags, setSavingTags] = useState(false);
     const [tagsError, setTagsError] = useState<string | null>(null);
-    useWatch(account?.tags, (next) => setTags((next ?? []).join(', ')));
+    // Watch the joined string: every reload sends a new array with the same tags.
+    useWatch(tagsFromAccount, setTags);
 
     async function saveTags(): Promise<void> {
         if (savingTags) return;

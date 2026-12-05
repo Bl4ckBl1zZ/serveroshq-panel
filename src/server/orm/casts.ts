@@ -112,7 +112,7 @@ export function castGet(model: unknown, key: string, cast: CastType, raw: unknow
     switch (cast.startsWith('encrypted') ? cast : name) {
         case 'int':
         case 'integer':
-            return typeof raw === 'number' ? Math.trunc(raw) : Number.parseInt(String(raw), 10);
+            return typeof raw === 'number' ? Math.trunc(raw) : Number.parseInt(String(raw), 10) || 0;
         case 'float':
         case 'double':
         case 'real':
@@ -171,6 +171,7 @@ export function castSet(model: unknown, key: string, cast: CastType, value: unkn
             return fromDateTime(value, dateFormatOf(model));
         case 'bool':
         case 'boolean':
+            if (typeof value === 'string') return !['', '0', 'false', 'f', 'off', 'no'].includes(value.trim().toLowerCase());
             return Boolean(value);
         case 'encrypted':
             return encryptString(String(value));

@@ -26,7 +26,7 @@ export class RoleChoice {
         const m = /^custom:(\d+)$/.exec(input);
         if (m !== null) {
             if (!workspace.hasCustomRoles()) {
-                return Edition.selfHosted() ? 'Custom roles need a ServerOS license.' : 'Custom roles are on Scale.';
+                return Edition.selfHosted() ? 'Custom roles need a ServerOS license.' : 'Custom roles aren’t included in this workspace’s plan.';
             }
             const custom = (await workspace.customRoles().find(Number(m[1]))) as WorkspaceCustomRole | null;
 
@@ -38,7 +38,7 @@ export class RoleChoice {
             return 'Pick a role.';
         }
         if (WorkspaceRole.isStaffRole(role) && !workspace.hasStaffRoles()) {
-            return 'Member and Viewer roles are on Pro and Scale.';
+            return 'Member and Viewer roles aren’t included in this workspace’s plan.';
         }
 
         return new RoleChoice(role, null);

@@ -140,7 +140,8 @@ export default function AssistantPanel({ onClose, ref }: Props) {
             try {
                 const image = await imageForAi(file);
                 count++;
-                setAttachments((list) => [...list, image]);
+                // Another paste or drop may have filled the list while this one was shrinking.
+                setAttachments((list) => (list.length >= MAX_IMAGES ? list : [...list, image]));
             } catch {
                 setAttachNote(trans('That image couldn’t be read.'));
             }
@@ -424,7 +425,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                         <div
                                             className="assistant-prose text-[13px]/[1.6] text-(--ds-text-secondary)"
                                             onClick={onProseClick}
-                                            dangerouslySetInnerHTML={{ __html: renderMarkdown(item.text) }}
+                                            dangerouslySetInnerHTML={{ __html: renderMarkdown(item.text, true) }}
                                         />
                                         {!(streaming && index === items.length - 1) ? (
                                             <div className="mt-1 -ml-1.5 flex items-center">

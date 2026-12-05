@@ -384,8 +384,14 @@ export function resetScheduleWarnings(): void {
 
 /** Run one event now (Event::run): locks, then the command or closure. Never throws. */
 export async function runEvent(event: ScheduledEvent, at: Date = new Date(nowMs())): Promise<RunOutcome> {
-    if (event.onOneServerFlag && !(await SchedulingMutex.create(event, at))) return { event, status: 'skipped-other-server' };
-    if (event.withoutOverlappingFlag && !(await EventMutex.create(event))) return { event, status: 'skipped-overlapping' };
+    try {
+        if (event.onOneServerFlag && !(await SchedulingMutex.create(event, at))) return { event, status: 'skipped-other-server' };
+        if (event.withoutOverlappingFlag && !(await EventMutex.create(event))) return { event, status: 'skipped-overlapping' };
+    } catch (e) {
+        // The cache is down: skip the event this time rather than fail the whole tick.
+        report(e);
+        return { event, status: 'failed', error: e };
+    }
     try {
         if (event.callback) {
             await event.callback();

@@ -141,8 +141,30 @@ function parse(source: string[]): Bag | unknown[] | null {
         return null;
     }
     if (parsed === null || parsed === undefined) return {};
+    if (!isArr(parsed) || expandedSize(parsed, new Map(), new Set()) > MAX_EXPANDED) return null;
 
-    return isArr(parsed) ? parsed : null;
+    return parsed;
+}
+
+/** How big a parsed file is once its aliases are spelled out; aliases share one object, so nested ones can grow it exponentially. */
+const MAX_EXPANDED = 1_000_000;
+
+function expandedSize(value: unknown, sizes: Map<object, number>, open: Set<object>): number {
+    if (typeof value === 'string') return 1 + value.length;
+    if (value === null || typeof value !== 'object') return 1;
+    const known = sizes.get(value);
+    if (known !== undefined) return known;
+    if (open.has(value)) return Infinity;
+    open.add(value);
+    let size = 1;
+    for (const [key, child] of Object.entries(value)) {
+        size += key.length + expandedSize(child, sizes, open);
+        if (size > MAX_EXPANDED) break;
+    }
+    open.delete(value);
+    sizes.set(value, size);
+
+    return size;
 }
 
 function basenameWithoutExtension(path: string): string {

@@ -261,16 +261,18 @@ export default function JobLogDialog({
                 return;
             }
 
+            let installed = false;
             for (let checks = 0; checks < 300; checks++) {
                 await new Promise((resolve) => window.setTimeout(resolve, 2000));
                 const status = await fetch(workspacePath(`/machines/${machineId}/updates/${body.jobId}`), {
                     credentials: 'same-origin',
                     headers: { Accept: 'application/json' },
                 })
-                    .then((r) => r.json())
+                    .then((r) => (r.ok ? r.json() : null))
                     .catch(() => null);
 
                 if (status?.state === 'succeeded') {
+                    installed = true;
                     break;
                 }
                 if (['failed', 'refused', 'timed_out', 'cancelled', 'stale'].includes(status?.state)) {
@@ -284,6 +286,12 @@ export default function JobLogDialog({
 
                     return;
                 }
+            }
+
+            if (!installed) {
+                setError(trans('The install is still running, or its status couldn’t be read. Retry the deploy once it finishes.'));
+
+                return;
             }
 
             setInstalling('retrying');
@@ -394,8 +402,14 @@ export default function JobLogDialog({
                                         <p>{job.explanation.fix}</p>
                                         {job.explanation.install && canManage ? (
                                             <div className="flex items-center gap-2">
-                                                {/* Vue passed slot text here, but SubmitButton has no slot, so it shows its own labels. */}
-                                                <SubmitButton size="sm" processing={installing !== null} onClick={() => void installAndRetry()} />
+                                                <SubmitButton
+                                                    type="button"
+                                                    size="sm"
+                                                    label={trans(':label and retry', { label: String(job.explanation.install.label) })}
+                                                    busyLabel={installing === 'retrying' ? trans('Retrying the deploy…') : trans('Installing…')}
+                                                    processing={installing !== null}
+                                                    onClick={() => void installAndRetry()}
+                                                />
                                                 {installing === 'installing' ? (
                                                     <span className="text-xs/4 text-(--ds-text-muted)">{' ' + trans('Usually a minute or two.') + ' '}</span>
                                                 ) : null}
@@ -473,7 +487,7 @@ export default function JobLogDialog({
                         <AppButton size="sm" variant="quiet" onClick={() => onOpenChange?.(false)}>
                             {' ' + trans('Close') + ' '}
                         </AppButton>
-                        {canRetry ? <SubmitButton label={retryLabel} busyLabel="Queuing…" processing={busy === 'retry'} disabled={busy === 'stop'} /> : null}
+                        {canRetry ? <SubmitButton label={retryLabel} busyLabel={trans('Queuing…')} processing={busy === 'retry'} disabled={busy === 'stop'} /> : null}
                     </form>
                 </DialogContent>
             ) : null}

@@ -24,7 +24,7 @@ export class ListStatusPages extends Tool {
     description(): string {
         return (
             'Lists the workspace’s status pages: for each machine (by name), whether it has a page (`exists`), whether it’s switched on (`enabled`) and actually served (`live`: on, on a plan that has status pages), public or members-only, its address (slug, URL, badge and JSON URLs), title, how many services and monitors it shows and its headline right now; ' +
-            'and the workspace’s fleet page, one page with a section per machine (Scale). Machines without a page are listed with exists false. ' +
+            'and the workspace’s fleet page, one page with a section per machine (on plans that include it). Machines without a page are listed with exists false. ' +
             'Use get_status_page for one machine’s page in full and get_fleet_status_page for the fleet page.'
         );
     }
@@ -118,7 +118,7 @@ export class ListStatusPages extends Tool {
                               ? 'No fleet page yet: update_fleet_status_page makes one.'
                               : Edition.selfHosted()
                                 ? 'One status page for every machine needs a ServerOS license (Settings › License).'
-                                : 'One status page for every machine comes with Scale.',
+                                : 'One status page for every machine isn’t included in this workspace’s plan.',
                           settingsUrl: context.url('/settings/status-page'),
                       }
                     : {

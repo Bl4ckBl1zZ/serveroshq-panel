@@ -30,6 +30,51 @@ export function shouldReport(error: unknown): boolean {
 
 type SentryNode = typeof import('@sentry/node');
 
+type Bag = Record<string, unknown>;
+
+const SECRET_KEY = /pass|secret|token|key|auth|cookie|session|dsn|signature|bindings/i;
+const QUERY_KEY = /(^|\.)query(_string)?$/i;
+
+/** A URL's query string goes, like the request URL Scrub keeps; the rest is masked by Scrub. */
+function spanText(text: string): string {
+    return Scrub.text(text.replace(/((?:\bhttps?:\/\/|(?<![\w/])\/)[^\s?#]*)\?[^\s#]*/g, '$1'));
+}
+
+function spanData(data: unknown): unknown {
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) return data;
+    const clean: Bag = {};
+    for (const [key, value] of Object.entries(data as Bag)) {
+        if (SECRET_KEY.test(key) || QUERY_KEY.test(key)) clean[key] = '[filtered]';
+        else if (typeof value === 'string') clean[key] = spanText(value);
+        else if (Array.isArray(value)) clean[key] = value.map((v) => (typeof v === 'string' ? spanText(v) : v));
+        else clean[key] = value;
+    }
+    return clean;
+}
+
+/** Scrub.beforeSend, then the span descriptions and attributes auto-instrumentation records (full URLs, SQL). */
+export function scrubTransaction<E extends SentryEvent>(event: E): E {
+    const result = Scrub.beforeSend(event);
+    const scrubbed = result as Bag;
+    if (typeof scrubbed.transaction === 'string') scrubbed.transaction = spanText(scrubbed.transaction);
+    const spans = scrubbed.spans;
+    if (Array.isArray(spans)) {
+        scrubbed.spans = spans.map((span: unknown) => {
+            if (span === null || typeof span !== 'object') return span;
+            const s = { ...(span as Bag) };
+            if (typeof s.description === 'string') s.description = spanText(s.description);
+            if (s.data !== undefined) s.data = spanData(s.data);
+            return s;
+        });
+    }
+    const contexts = scrubbed.contexts as Bag | undefined;
+    const trace = contexts?.trace as Bag | undefined;
+    if (contexts && trace && typeof trace === 'object') {
+        scrubbed.contexts = { ...contexts, trace: { ...trace, ...(trace.data !== undefined ? { data: spanData(trace.data) } : {}) } };
+    }
+    return result;
+}
+
 // Next bundles the server more than once (proxy, route handler, pages): the SDK starts once
 // per process (global), and each copy of the log module gets its own report() hook.
 const KEY = Symbol.for('serveros.sentry');
@@ -59,7 +104,7 @@ export function sentryOptions(): Record<string, unknown> | null {
             : {
                   traceLifecycle: 'static',
                   ignoreTransactions: (config('sentry.ignore_transactions') as string[] | null) ?? [],
-                  beforeSendTransaction: (event: SentryEvent) => Scrub.beforeSend(event),
+                  beforeSendTransaction: (event: SentryEvent) => scrubTransaction(event),
                   tracesSampler: (context: { parentSampled?: boolean; name?: string }) => Scrub.tracesSampler(context),
               }),
     };

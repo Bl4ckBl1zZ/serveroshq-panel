@@ -46,8 +46,10 @@ export class LocalDisk {
     ) {}
 
     path(p = ''): string {
-        const full = path.resolve(this.root, p.replace(/^\/+/, ''));
-        if (!full.startsWith(path.resolve(this.root))) throw new Error(`Path is outside of the disk root: ${p}`);
+        const root = path.resolve(this.root);
+        const full = path.resolve(root, p.replace(/^\/+/, ''));
+        const rel = path.relative(root, full);
+        if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) throw new Error(`Path is outside of the disk root: ${p}`);
         return full;
     }
 

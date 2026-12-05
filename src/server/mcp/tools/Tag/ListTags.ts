@@ -1,5 +1,6 @@
 /** App\Mcp\Tools\Tag\ListTags (list_tags): the workspace's tags, with how much carries each. */
 import type { Tag } from '@/server/models/Tag';
+import { Tags } from '@/server/support/Tags/Tags';
 import type { McpContext } from '../../McpContext';
 import { Schema, type JsonSchema } from '../../Schema';
 import { Tool } from '../../Tool';
@@ -29,8 +30,24 @@ export class ListTags extends Tool {
     async handle(context: McpContext, args: Record<string, unknown>): Promise<Record<string, unknown>> {
         const members = Boolean(args.with_members ?? false);
         const tags: Record<string, unknown>[] = [];
-        for (const tag of (await context.workspace.tags().get()) as Tag[]) {
-            tags.push(await TagRefs.present(tag, context, members));
+        if (members) {
+            for (const tag of (await context.workspace.tags().get()) as Tag[]) {
+                tags.push(await TagRefs.present(tag, context, true));
+            }
+        } else {
+            // One query for every tag's counts, not two per tag.
+            const usage = await Tags.usage(context.workspace);
+            for (const tag of (await context.workspace.tags().get()) as Tag[]) {
+                tags.push({
+                    id: tag.id,
+                    name: tag.name,
+                    scope: tag.scope(),
+                    color: tag.color,
+                    description: tag.description ?? null,
+                    machineCount: usage[tag.id]?.machines ?? 0,
+                    projectCount: usage[tag.id]?.projects ?? 0,
+                });
+            }
         }
 
         return { tags, url: context.url('/settings/tags') };

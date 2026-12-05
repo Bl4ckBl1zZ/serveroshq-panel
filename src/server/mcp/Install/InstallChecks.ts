@@ -295,7 +295,11 @@ export class InstallChecks {
     }
 
     static publicIp(ip: string): boolean {
-        return filterIp(ip, { noPriv: true, noRes: true }) && !checkIp(ip, ['100.64.0.0/10', '192.0.0.0/24', '198.18.0.0/15']);
+        // The IPv6 ranges can wrap an IPv4 address (NAT64, 6to4, IPv4-compatible), or are multicast.
+        return (
+            filterIp(ip, { noPriv: true, noRes: true }) &&
+            !checkIp(ip, ['100.64.0.0/10', '192.0.0.0/24', '198.18.0.0/15', '64:ff9b::/96', '64:ff9b:1::/48', '2002::/16', '::/96', 'ff00::/8'])
+        );
     }
 
     private async publicAddress(host: string): Promise<string | null> {

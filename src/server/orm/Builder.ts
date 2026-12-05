@@ -126,6 +126,7 @@ export class Builder<M extends Model> {
         }
         const col = String(column);
         if (val === null || val === undefined) {
+            if (!['=', '!=', '<>', 'is', 'is not'].includes(op)) throw new Error('Illegal operator and value combination.');
             const isNot = op === '!=' || op === '<>' || op === 'is not';
             return (eb) => eb(ref(col), isNot ? 'is not' : 'is', null);
         }
@@ -660,6 +661,7 @@ export class Builder<M extends Model> {
      * model's $dateFormat when it sets one (freshTimestampString).
      */
     async update(values: Record<string, unknown>): Promise<number> {
+        this.assertMassWritable('update');
         const set: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(values)) set[k] = normaliseWriteValue(v);
         if (this.model.timestamps && this.model.UPDATED_AT && !(this.model.UPDATED_AT in set)) {
@@ -681,8 +683,16 @@ export class Builder<M extends Model> {
         return this.update({ ...extra, [column]: sql`${sql.ref(column)} - ${amount}` });
     }
 
+    /** update()/delete() only compile the wheres, so refuse rather than touch more rows than asked. */
+    protected assertMassWritable(action: string): void {
+        if (this.limitValue !== null || this.offsetValue !== null || this.modifiers.length) {
+            throw new Error(`Mass ${action}() does not support limit(), offset() or joins.`);
+        }
+    }
+
     /** Mass delete (no model events). */
     async delete(): Promise<number> {
+        this.assertMassWritable('delete');
         const result = await this.conn()
             .deleteFrom(this.table)
             .where((eb) => this.compileWheres(eb as AnyEB) ?? sql<SqlBool>`1 = 1`)
@@ -711,6 +721,7 @@ export class Builder<M extends Model> {
         });
         let columns = update ?? Object.keys(list[0]).filter((c) => !uniqueBy.includes(c));
         if (this.model.CREATED_AT && update === undefined) columns = columns.filter((c) => c !== this.model.CREATED_AT);
+        if (update !== undefined && this.model.timestamps && this.model.UPDATED_AT && !columns.includes(this.model.UPDATED_AT)) columns = [...columns, this.model.UPDATED_AT];
         const d = this.driverName();
         const q = this.conn().insertInto(this.table).values(list as never);
         const result =

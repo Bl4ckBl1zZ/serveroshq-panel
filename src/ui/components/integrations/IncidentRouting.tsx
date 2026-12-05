@@ -1,5 +1,5 @@
 /** resources/js/components/integrations/IncidentRouting.vue */
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashCheckbox from '@/ui/components/dash/DashCheckbox';
 import DashSwitch from '@/ui/components/dash/DashSwitch';
@@ -83,15 +83,19 @@ export default function IncidentRouting({ provider, routing, workspaceSlug, inte
     const [optionsError, setOptionsError] = useState<string | null>(null);
     const [loadingOptions, setLoadingOptions] = useState(false);
 
+    const optionsAsked = useRef(0);
+
     async function loadOptions(team: string): Promise<void> {
+        const ticket = ++optionsAsked.current;
         setLoadingOptions(true);
         setOptionsError(null);
         try {
-            setOptions(await getJson<LinearOptions>(onWorkspace(integrationRoutes.options(args, { query: team ? { team } : {} })).url));
+            const loaded = await getJson<LinearOptions>(onWorkspace(integrationRoutes.options(args, { query: team ? { team } : {} })).url);
+            if (ticket === optionsAsked.current) setOptions(loaded);
         } catch (e) {
-            setOptionsError(e instanceof Error ? e.message : String(e));
+            if (ticket === optionsAsked.current) setOptionsError(e instanceof Error ? e.message : String(e));
         } finally {
-            setLoadingOptions(false);
+            if (ticket === optionsAsked.current) setLoadingOptions(false);
         }
     }
 

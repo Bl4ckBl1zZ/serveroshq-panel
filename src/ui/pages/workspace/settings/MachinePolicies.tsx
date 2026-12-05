@@ -60,6 +60,7 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [rules, setRules] = useState<PolicyRule[]>([]);
+    const [confirmDelete, setConfirmDelete] = useState(false);
 
     const logsGoingOff = editing !== null && editing.logs && !settings.logs;
     const maskingGoingOn = editing !== null && settings.logs && editing.log_ip_masking === 'off' && settings.log_ip_masking !== 'off';
@@ -72,6 +73,7 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
         setSettings(start ? policySettings(start) : { ...policyBaseline });
         setRules([]);
         setClearLogs(false);
+        setConfirmDelete(false);
         setErrors({});
         setOpen(true);
     }
@@ -82,6 +84,7 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
         setSettings(policySettings(policy));
         setRules((policy.appliesTo ?? []).map((rule) => ({ ...rule })));
         setClearLogs(false);
+        setConfirmDelete(false);
         setErrors({});
         setOpen(true);
     }
@@ -456,9 +459,25 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 border-t border-(--ds-border) px-4 py-3">
-                            {editing && !editing.isDefault ? (
+                            {editing && !editing.isDefault && confirmDelete ? (
                                 <>
+                                    <span className="text-[13px]/5 text-(--ds-text-secondary)">
+                                        {editing.machines === 0
+                                            ? trans('Delete this policy?')
+                                            : editing.machines === 1
+                                              ? trans('Delete this policy? 1 machine follows it and will switch to another policy.')
+                                              : trans('Delete this policy? :count machines follow it and will switch to another policy.', { count: String(editing.machines) })}
+                                    </span>
+                                    <AppButton size="sm" variant="quiet" disabled={saving} onClick={() => setConfirmDelete(false)}>
+                                        {trans('Keep it')}
+                                    </AppButton>
                                     <AppButton size="sm" variant="quiet" className="text-(--ds-red)" disabled={saving} onClick={() => remove(editing)}>
+                                        {trans('Delete policy')}
+                                    </AppButton>
+                                </>
+                            ) : editing && !editing.isDefault ? (
+                                <>
+                                    <AppButton size="sm" variant="quiet" className="text-(--ds-red)" disabled={saving} onClick={() => setConfirmDelete(true)}>
                                         {trans('Delete')}
                                     </AppButton>
                                     <AppButton size="sm" variant="quiet" disabled={saving} onClick={() => makeDefault(editing)}>

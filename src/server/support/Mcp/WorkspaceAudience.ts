@@ -147,9 +147,10 @@ export class WorkspaceAudience extends OAuthAudience {
             return back().withErrors({ workspace: `${workspace.name} asks you to sign in with Google using your company account.` });
         }
 
+        const { WorkspacePermission } = await import('@/server/enums/WorkspacePermission');
         const asked = (pending.scopes ?? []) as string[];
         const scopes = [READ];
-        if (truthy(choices.write) && asked.includes(WRITE)) {
+        if (truthy(choices.write) && asked.includes(WRITE) && (await workspace.allows(user, WorkspacePermission.ManageMachines))) {
             scopes.push(WRITE);
             if (truthy(choices.commands) && asked.includes(COMMANDS)) {
                 if (!user.hasEnabledTwoFactorAuthentication()) {

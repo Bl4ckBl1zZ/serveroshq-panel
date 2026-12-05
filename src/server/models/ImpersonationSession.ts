@@ -82,7 +82,7 @@ export class ImpersonationSession extends Model {
         const views = await ImpersonationView.query().where('created_at', '<', cutoff).delete();
 
         const sessions = ImpersonationSession.query().where('ended_at', '<', cutoff);
-        for (const table of ['activities', 'admin_actions', 'account_events', 'daemon_jobs', 'workflow_runs', 'workspace_invitations']) {
+        for (const table of ['activities', 'admin_actions', 'account_events', 'daemon_enrolments', 'daemon_jobs', 'workflow_runs', 'workspace_invitations']) {
             sessions.whereNotExists((eb: AnyEB) =>
                 eb
                     .selectFrom(table)

@@ -1,5 +1,6 @@
 /** resources/js/components/machines/serviceFilters.ts */
 import { trans } from '@/ui/lib/i18n';
+import { translated } from '@/ui/lib/translated';
 import { passes } from '@/ui/components/machines/serviceFormat';
 import type {
     Service,
@@ -33,9 +34,9 @@ export function statusTabs(
     }));
 }
 
-export const serviceSortOptions: { value: ServiceSortKey; label: string }[] = [
+export const serviceSortOptions = translated((): { value: ServiceSortKey; label: string }[] => [
     { value: 'cpu', label: trans('CPU usage') },
     { value: 'memory', label: trans('Memory') },
     { value: 'uptime', label: trans('Uptime') },
     { value: 'name', label: trans('Name') },
-];
+]);

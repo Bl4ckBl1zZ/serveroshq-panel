@@ -6,7 +6,7 @@
  *   mail = Unsubscribes.attach(mail, link, 'Stop alert emails from this workspace');
  *   if (await Unsubscribes.has(email)) return;
  */
-import { db } from '@/server/db';
+import { db, driver } from '@/server/db';
 import { config } from '@/server/laravel/config';
 import { now } from '@/server/laravel/clock';
 import { signedRoute } from '@/server/laravel/url';
@@ -41,11 +41,10 @@ export const Unsubscribes = {
 
     async add(email: string): Promise<void> {
         const normalised = Unsubscribes.normalise(email);
-        await db()
+        const q = db()
             .insertInto('email_unsubscribes')
-            .values({ email: normalised, created_at: now(), updated_at: now() } as never)
-            .onConflict((oc) => oc.doNothing())
-            .execute();
+            .values({ email: normalised, created_at: now(), updated_at: now() } as never);
+        await (driver() === 'pgsql' ? q.onConflict((oc) => oc.doNothing()) : driver() === 'sqlite' ? q.orIgnore() : q.ignore()).execute();
         const { event, EmailUnsubscribed } = await import('@/server/events');
         await event(new EmailUnsubscribed(normalised));
     },

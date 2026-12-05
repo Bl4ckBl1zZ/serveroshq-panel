@@ -81,6 +81,13 @@ const impactDot: Record<Incident['impact'], string> = {
     major: 'bg-status-down',
 };
 
+/** The monitors a bulk action runs on: picked ones on screen, and no paused ones for a check. */
+export function bulkTargets<T extends { id: number; paused: boolean }>(shown: T[], picked: Record<number, boolean>, action: 'check' | 'pause' | 'resume'): T[] {
+    const selected = shown.filter((m) => picked[m.id]);
+
+    return action === 'check' ? selected.filter((m) => !m.paused) : selected;
+}
+
 /** Date.now() for the relative times; only effects and timers call it. */
 function clockNow(): number {
     return Date.now();
@@ -104,6 +111,7 @@ export default function Monitors({ workspace, monitors, uptime, machines, limit,
     const [editing, setEditing] = useState<MonitorRow | null>(null);
     const [editOpen, setEditOpen] = useState(false);
     const [removing, setRemoving] = useState<MonitorRow | null>(null);
+    const [removeBusy, setRemoveBusy] = useState(false);
     const [alertsOpen, setAlertsOpen] = useState(false);
     const [incidentOpen, setIncidentOpen] = useState(false);
     const [incidentShown, setIncidentShown] = useState<Incident | null>(null);
@@ -159,7 +167,8 @@ export default function Monitors({ workspace, monitors, uptime, machines, limit,
             .sort(byUrgency);
     })();
 
-    const selected = monitors.filter((m) => picked[m.id]);
+    // Only rows on screen count, so bulk actions never reach monitors the filters hide.
+    const selected = shown.filter((m) => picked[m.id]);
     const allPicked = shown.length > 0 && shown.every((m) => picked[m.id]);
     function setAllPicked(on: boolean): void {
         const next = { ...picked };
@@ -310,15 +319,19 @@ export default function Monitors({ workspace, monitors, uptime, machines, limit,
 
     function remove(): void {
         const m = removing;
-        if (!m) return;
+        if (!m || removeBusy) return;
+        setRemoveBusy(true);
         router.delete(workspacePath(`/monitors/${m.id}`), {
             preserveScroll: true,
-            onFinish: () => setRemoving(null),
+            onFinish: () => {
+                setRemoveBusy(false);
+                setRemoving(null);
+            },
         });
     }
 
     function bulk(action: 'check' | 'pause' | 'resume'): void {
-        const queue = [...selected];
+        const queue = bulkTargets(shown, picked, action);
         setBulkBusy(true);
         const next = (): void => {
             const m = queue.shift();
@@ -811,7 +824,7 @@ export default function Monitors({ workspace, monitors, uptime, machines, limit,
                     </div>
                     <div className="dash-card-footer gap-2">
                         <DashButton label={trans('Cancel')} onClick={() => setRemoving(null)} />
-                        <DashButton variant="danger" label={trans('Delete monitor')} onClick={remove} />
+                        <DashButton variant="danger" label={trans('Delete monitor')} loading={removeBusy} onClick={remove} />
                     </div>
                 </DialogContent>
             </Dialog>

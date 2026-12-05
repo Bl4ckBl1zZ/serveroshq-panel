@@ -60,7 +60,7 @@ export default function ConnectedAccounts({ accounts, hasPassword, id }: Props) 
                             <p className="text-[13.5px]/5 font-medium">{account.label}</p>
                             {/* The date is in the browser's locale, so it can differ from the server render. */}
                             <p className="truncate text-[12.5px]/4.5 text-(--ds-text-muted)" suppressHydrationWarning>
-                                {account.connected ? `${account.email ?? 'Connected'} · since ${since(account.connectedAt)}` : trans('Not connected')}
+                                {account.connected ? trans(':email · since :date', { email: account.email ?? trans('Connected'), date: since(account.connectedAt) }) : trans('Not connected')}
                             </p>
                         </div>
                         {!account.connected ? (

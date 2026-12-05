@@ -54,6 +54,43 @@ function throwOnError(error: unknown, results: MigrationResult[]): void {
  * new batch, so `migrate:rollback` takes them back. Returns the names that ran.
  */
 export async function migrateAll(db: AnyDb, packaged: Record<string, LaravelMigration> = {}): Promise<string[]> {
+    return withMigrationLock(db, () => runPending(db, packaged));
+}
+
+/** pg_advisory_lock key for `migrate` ('srvosmig' as bytes). */
+const PG_MIGRATE_LOCK = 0x7372766f736d6967n;
+const MYSQL_MIGRATE_LOCK_TIMEOUT = 600;
+
+/**
+ * Runs `fn` while holding a database-wide lock, so two `migrate` runs at once (two containers
+ * starting together) don't both run the same Laravel or package migration. Kysely's own lock
+ * only covers the port's migrations. The lock is a session lock held on one pooled connection;
+ * `fn` uses the others. SQLite needs none: a second writer waits on the file lock.
+ */
+export async function withMigrationLock<T>(db: AnyDb, fn: () => Promise<T>): Promise<T> {
+    const dialect = dialectOf(db);
+    if (dialect === 'sqlite') return fn();
+    return db.connection().execute(async (conn) => {
+        if (dialect === 'pgsql') {
+            await sql`select pg_advisory_lock(${sql.lit(PG_MIGRATE_LOCK.toString())}::bigint)`.execute(conn);
+            try {
+                return await fn();
+            } finally {
+                await sql`select pg_advisory_unlock(${sql.lit(PG_MIGRATE_LOCK.toString())}::bigint)`.execute(conn);
+            }
+        }
+        const name = sql`concat('serveros_migrate:', database())`;
+        const got = await sql<{ got: number | null }>`select get_lock(${name}, ${sql.lit(MYSQL_MIGRATE_LOCK_TIMEOUT)}) as got`.execute(conn);
+        if (Number(got.rows[0]?.got) !== 1) throw new Error('Another migrate run holds the migration lock.');
+        try {
+            return await fn();
+        } finally {
+            await sql`select release_lock(${name})`.execute(conn);
+        }
+    });
+}
+
+async function runPending(db: AnyDb, packaged: Record<string, LaravelMigration>): Promise<string[]> {
     const migrator = createMigrator(db);
     const ran: string[] = [];
     const upTo = async (name: string) => {
@@ -134,11 +171,12 @@ export async function dropAllTables(db: AnyDb): Promise<void> {
             }
             return;
         }
+        const before = await sql<{ checks: number | string }>`select @@foreign_key_checks as checks`.execute(conn);
         await sql`set foreign_key_checks = 0`.execute(conn);
         try {
             await sql`drop table ${sql.join(tables.map((t) => sql.table(t)))}`.execute(conn);
         } finally {
-            await sql`set foreign_key_checks = 1`.execute(conn);
+            if (Number(before.rows[0]?.checks) === 1) await sql`set foreign_key_checks = 1`.execute(conn);
         }
     });
 }

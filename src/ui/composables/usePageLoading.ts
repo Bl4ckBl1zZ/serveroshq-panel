@@ -85,11 +85,15 @@ export function usePageLoading(): State {
     );
 }
 
+/** Prefetches, async and partial reloads (polling) never start or end the page skeleton. */
+export function isBackgroundVisit(visit: { prefetch: boolean; async: boolean; only: string[]; except: string[] }): boolean {
+    return visit.prefetch || visit.async || visit.only.length > 0 || visit.except.length > 0;
+}
+
 if (typeof window !== 'undefined') {
     router.on('start', (event) => {
         const visit = event.detail.visit;
-        if (visit.method !== 'get' || visit.prefetch || visit.async) return;
-        if (visit.only.length || visit.except.length) return;
+        if (visit.method !== 'get' || isBackgroundVisit(visit)) return;
         if (visit.url.origin !== window.location.origin) return;
         if (visit.url.pathname === window.location.pathname) return;
 
@@ -110,5 +114,8 @@ if (typeof window !== 'undefined') {
             set({ loading: true });
         }, DELAY_MS);
     });
-    router.on('finish', stop);
+    router.on('finish', (event) => {
+        if (isBackgroundVisit(event.detail.visit)) return;
+        stop();
+    });
 }

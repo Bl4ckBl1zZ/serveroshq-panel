@@ -65,13 +65,23 @@ export function envBool(key: string, fallback: boolean): boolean {
 export function parseDotenv(source: string, lookup: (k: string) => string | undefined = (k) => process.env[k]): Record<string, string> {
     const out: Record<string, string> = {};
     const resolve = (v: string) => v.replace(/\$\{([A-Z0-9_]+)\}/gi, (_, name: string) => out[name] ?? lookup(name) ?? '');
-    for (const line of source.split(/\r?\n/)) {
-        const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*(.*)?$/.exec(line);
+    const lines = source.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+        const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*(.*)?$/.exec(lines[i]);
         if (!m) continue;
         let value = (m[2] ?? '').trim();
         if (value.startsWith('"')) {
-            const end = value.indexOf('"', 1);
-            value = resolve(value.slice(1, end === -1 ? undefined : end)).replace(/\\n/g, '\n');
+            // A double-quoted value ends at the first unescaped quote and may span lines.
+            let raw = value.slice(1);
+            let end = closingQuote(raw);
+            while (end === -1 && i + 1 < lines.length) {
+                raw += '\n' + lines[++i];
+                end = closingQuote(raw);
+            }
+            value = (end === -1 ? raw : raw.slice(0, end)).replace(/\\(["\\n$])|\$\{([A-Z0-9_]+)\}/gi, (whole: string, escaped: string | undefined) => {
+                if (escaped !== undefined) return escaped === 'n' ? '\n' : escaped;
+                return resolve(whole);
+            });
         } else if (value.startsWith("'")) {
             const end = value.indexOf("'", 1);
             value = value.slice(1, end === -1 ? undefined : end);
@@ -81,6 +91,15 @@ export function parseDotenv(source: string, lookup: (k: string) => string | unde
         out[m[1]] = value;
     }
     return out;
+}
+
+/** Index of the first `"` not escaped by a backslash, or -1. */
+function closingQuote(raw: string): number {
+    for (let i = 0; i < raw.length; i++) {
+        if (raw[i] === '\\') i++;
+        else if (raw[i] === '"') return i;
+    }
+    return -1;
 }
 
 let loaded = false;

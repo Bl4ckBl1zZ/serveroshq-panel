@@ -405,7 +405,7 @@ test('update_status_page checks settings as the dashboard does', async () => {
 test('status pages are a Pro feature', async () => {
     const [workspace, machine, key] = await statusToolsSetup(Plan.Essential);
 
-    expect((await mcpCall(workspace, key, 'update_status_page', { machine: 'web-1', enabled: true })).text).toContain('Status pages come with Pro');
+    expect((await mcpCall(workspace, key, 'update_status_page', { machine: 'web-1', enabled: true })).text).toContain('Status pages aren’t included in this workspace’s plan.');
     expect(await StatusPage.query().count()).toBe(0);
 
     const result = await mcpCall(workspace, key, 'update_status_page', { machine: 'web-1', title: 'Later' });
@@ -666,7 +666,7 @@ test('arrange_status_page works on a plan without status pages, but says the pag
     expect(await ServiceGroup.query().count()).toBe(1);
 
     await machine.statusPage().update({ enabled: true });
-    expect((await mcpCall(workspace, key, 'arrange_status_page', { machine: 'web-1', sections: [{ name: 'Data', services: ['postgres'] }] })).text).toContain('Status pages come with Pro');
+    expect((await mcpCall(workspace, key, 'arrange_status_page', { machine: 'web-1', sections: [{ name: 'Data', services: ['postgres'] }] })).text).toContain('Status pages aren’t included in this workspace’s plan.');
     expect(await ServiceGroup.query().count()).toBe(1);
 });
 

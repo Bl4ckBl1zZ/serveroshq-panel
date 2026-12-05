@@ -5,6 +5,7 @@ import type { ImportSetup } from '@/ui/components/imports/types';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { Input } from '@/ui/components/ui/input';
 import { SelectMenu } from '@/ui/components/ui/select';
+import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { Link, router } from '@/ui/lib/inertia';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
@@ -15,6 +16,8 @@ const statusLabel: Record<string, string> = {
     ready: 'Ready to review',
     failed: 'Couldn’t read it',
 };
+
+const fields = ['url', 'api_key', 'file', 'passphrase', 'machine'];
 
 export default function DokployImportDialog({
     workspaceSlug,
@@ -53,6 +56,17 @@ export default function DokployImportDialog({
     ];
 
     const ready = source === 'api' ? url.trim() !== '' && apiKey.trim() !== '' : file !== null && passphrase.length > 0;
+    // An error that isn't about one field, such as an import that is still being read.
+    const formError = Object.entries(errors).find(([key]) => !fields.includes(key))?.[1];
+
+    // Secrets typed for one read are not kept for the next.
+    useWatch(open, (isOpen) => {
+        if (isOpen) return;
+        setApiKey('');
+        setPassphrase('');
+        setFile(null);
+        setErrors({});
+    });
 
     function pickSource(value: 'api' | 'file'): void {
         // The file input is rebuilt when its tab comes back, empty: so is the file.
@@ -193,6 +207,12 @@ export default function DokployImportDialog({
                         />
                         {errors.machine ? <span className="text-[12px]/4 text-(--ds-red)">{errors.machine}</span> : null}
                     </div>
+
+                    {formError ? (
+                        <span className="text-[12px]/4 text-(--ds-red)" role="alert">
+                            {formError}
+                        </span>
+                    ) : null}
 
                     <div className="flex justify-end gap-2">
                         <DashButton label={trans('Cancel')} onClick={() => onOpenChange(false)} />

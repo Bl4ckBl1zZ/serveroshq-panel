@@ -61,10 +61,10 @@ export class UpdateMachineGroup extends Tool {
         const removed = (await MachineGroups.machines(context, (data.remove as unknown[] | undefined) ?? [])).map((m) => m.id);
         const ids = [...new Set([...listed, ...added])].filter((id) => !removed.includes(id));
 
+        const policy = Object.hasOwn(data, 'policy') ? await MachineGroups.policy(context, data.policy) : false;
         const before = tag.name;
         const renamed = isSet(data, 'name') && (await Tags.update(tag, { name: data.name })).length > 0;
         const policyBefore = (await MachineGroups.policyOf(tag))?.id ?? null;
-        const policy = Object.hasOwn(data, 'policy') ? await MachineGroups.policy(context, data.policy) : false;
         await MachineGroups.save(context, tag, ids, policy);
 
         const sorted = (list: number[]) => JSON.stringify([...list].map(Number).sort((a, b) => a - b));

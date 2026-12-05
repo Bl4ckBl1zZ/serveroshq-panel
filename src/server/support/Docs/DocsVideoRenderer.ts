@@ -31,9 +31,14 @@ export const DocsVideoRenderer = {
     },
 };
 
-/** League\CommonMark RegexHelper::isLinkPotentiallyUnsafe. */
+/**
+ * League\CommonMark RegexHelper::isLinkPotentiallyUnsafe, on the URL as a browser reads it:
+ * leading spaces and control characters dropped, tabs and line breaks removed anywhere.
+ */
 export function isLinkPotentiallyUnsafe(url: string): boolean {
-    return /^(?:javascript|vbscript|file|data):/i.test(url) && !/^data:image\/(?:png|gif|jpeg|webp)/i.test(url);
+    const read = url.replace(/^[\x00-\x20]+/, '').replace(/[\t\n\r]/g, '');
+
+    return /^(?:javascript|vbscript|file|data):/i.test(read) && !/^data:image\/(?:png|gif|jpeg|webp)/i.test(read);
 }
 
 /** League\CommonMark Xml::escape for attribute values. */

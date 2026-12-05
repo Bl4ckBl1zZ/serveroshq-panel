@@ -61,7 +61,7 @@ export const AppEdits = {
         const values = AppEdits.ownValues(spec, current);
         const managed = await AppSettings.managedNames(machine, app);
         if (replace) {
-            const dropped = Object.keys(values).filter((name) => !(name in set) && !(name in managed) && name !== 'PORT' && name !== 'DOCKER_BRIDGE');
+            const dropped = Object.keys(values).filter((name) => !Object.hasOwn(set, name) && !Object.hasOwn(managed, name) && name !== 'PORT' && name !== 'DOCKER_BRIDGE');
             remove = [...new Set([...remove, ...dropped])];
         }
 
@@ -69,7 +69,7 @@ export const AppEdits = {
             if (!pregMatch(EnvFile.NAME_PATTERN, name)) {
                 throw ValidationException.withMessages({ set: [`${name} isn’t a setting name: use letters, digits and underscores, not starting with a digit.`] });
             }
-            if (name in managed) {
+            if (Object.hasOwn(managed, name)) {
                 throw ValidationException.withMessages({ set: [`${name} comes from the connection to ${managed[name]}. Disconnect it to change it yourself.`] });
             }
         }
@@ -84,11 +84,11 @@ export const AppEdits = {
         const changed = [
             ...new Set([
                 ...Object.entries(set)
-                    .filter(([name, value]) => (values[name] ?? null) !== value)
+                    .filter(([name, value]) => (Object.hasOwn(values, name) ? values[name] : null) !== value)
                     .map(([name]) => name),
-                ...remove.filter((name) => name in values),
+                ...remove.filter((name) => Object.hasOwn(values, name)),
                 ...Object.entries(settings.flags)
-                    .filter(([name, f]) => name in current.flags && !sameValue(current.flags[name], f))
+                    .filter(([name, f]) => Object.hasOwn(current.flags, name) && !sameValue(current.flags[name], f))
                     .map(([name]) => name),
             ]),
         ];

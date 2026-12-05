@@ -28,6 +28,11 @@ export function loadPage(name: string): Promise<PageComponent> {
         const loader = pages[name] ?? packagePage(name);
         p = loader ? loader().then((m) => m.default as unknown as PageComponent) : Promise.resolve(notPortedFor(name));
         loaded.set(name, p);
+        // A failed chunk load is not kept, so the next visit tries again.
+        const pending = p;
+        pending.catch(() => {
+            if (loaded.get(name) === pending) loaded.delete(name);
+        });
     }
     return p;
 }

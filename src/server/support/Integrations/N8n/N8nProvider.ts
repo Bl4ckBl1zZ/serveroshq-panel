@@ -151,7 +151,7 @@ export class N8nProvider extends Provider implements HasAccountPage {
         const instance = N8nWorkflows.instance(integration);
         const workspace = await workspaceOf(integration);
         const users = await N8nWorkflows.users(workspace, integration);
-        const byWorkflow: Record<string, { id: number; name: string; enabled: boolean; href: string }[]> = {};
+        const byWorkflow: Record<string, { id: number; name: string; enabled: boolean; href: string }[]> = Object.create(null);
         for (const user of users) {
             for (const id of user.n8n) {
                 (byWorkflow[id] ??= []).push({ id: user.id, name: user.name, enabled: user.enabled, href: '/workflows/' + user.id });

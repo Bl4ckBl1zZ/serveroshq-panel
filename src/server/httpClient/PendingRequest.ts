@@ -56,6 +56,14 @@ function isPhpArray(value: unknown): value is Options {
     return value !== null && typeof value === 'object' && !Buffer.isBuffer(value) && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 }
 
+/** Guzzle's UriComparator::isCrossOrigin: another host, scheme or (effective) port. */
+function isCrossOrigin(from: string, to: string): boolean {
+    const a = parseUri(from);
+    const b = parseUri(to);
+    const port = (p: typeof a) => p.port ?? (p.scheme === 'https' ? 443 : p.scheme === 'http' ? 80 : null);
+    return a.host !== b.host || a.scheme !== b.scheme || port(a) !== port(b);
+}
+
 /** PHP array_merge_recursive for two arrays. */
 function arrayMergeRecursive(a: Options, b: Options): Options {
     if (Array.isArray(a) && Array.isArray(b)) return [...a, ...b];
@@ -254,7 +262,7 @@ export class PendingRequest {
     }
 
     withUserAgent(userAgent: string | false): this {
-        this.options.headers = { ...(this.options.headers ?? {}), 'User-Agent': String(userAgent).trim() };
+        this.options.headers = { ...(this.options.headers ?? {}), 'User-Agent': userAgent === false ? '' : String(userAgent).trim() };
         return this;
     }
 
@@ -642,7 +650,7 @@ export class PendingRequest {
                 body = '';
                 headers = headers.remove('Content-Length').remove('Content-Type');
             }
-            if (parseUri(next).host !== parseUri(current.url()).host) headers.remove('Authorization').remove('Cookie');
+            if (isCrossOrigin(current.url(), next)) headers.remove('Authorization').remove('Cookie');
             headers.set('Host', hostHeader(next));
             current = new Request(method, next, headers, body, options.laravel_data ?? []);
         }

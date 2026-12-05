@@ -109,8 +109,6 @@ export class RepositoryDetector {
 
     private static readonly GITHUB_PATTERN = '#^(?:https?://)?(?:www\\.)?github\\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:\\.git)?(?:/tree/([^?\\#]+))?/?$#';
 
-    private token: string | null = null;
-
     /** app(RepositoryDetector::class): a test can bind a fake under the PHP class name. */
     static make(): RepositoryDetector {
         return app.make<RepositoryDetector>(RepositoryDetector.phpClass, () => new RepositoryDetector());
@@ -124,23 +122,24 @@ export class RepositoryDetector {
         }
 
         const [owner, name, tree] = this.parse(url);
-        this.token = workspace === null ? null : await GitHubApp.make().tokenFor(workspace, owner, name);
+        // The detector is shared by the whole process, so the workspace's token stays with this call.
+        const token = workspace === null ? null : await GitHubApp.make().tokenFor(workspace, owner, name);
 
-        const repo = await this.api(`repos/${owner}/${name}`);
-        if (repo === null || (this.token === null && !RepositoryDetector.isPublic(assoc(repo)))) {
+        const repo = await this.api(token, `repos/${owner}/${name}`);
+        if (repo === null || (token === null && !RepositoryDetector.isPublic(assoc(repo)))) {
             throw ValidationException.withMessages({ repository: await RepositoryDetector.notFound(workspace, owner) });
         }
 
-        const [branch, baseDir, commit] = await this.branchAndFolder(owner, name, tree, String(assoc(repo).default_branch ?? ''));
+        const [branch, baseDir, commit] = await this.branchAndFolder(token, owner, name, tree, String(assoc(repo).default_branch ?? ''));
         const sha = String(commit.sha ?? '');
 
         let files: string[];
         if (baseDir === null) {
-            const listing = assoc((await this.api(`repos/${owner}/${name}/git/trees/${sha}`)) ?? { tree: [] });
+            const listing = assoc((await this.api(token, `repos/${owner}/${name}/git/trees/${sha}`)) ?? { tree: [] });
             const tree = Array.isArray(listing.tree) ? listing.tree : isRecord(listing.tree) ? Object.values(listing.tree) : [];
             files = tree.filter(isRecord).filter((entry) => 'path' in entry).map((entry) => entry.path as string);
         } else {
-            const listing = await this.api(`repos/${owner}/${name}/contents/${baseDir.split('/').map(rawurlencode).join('/')}?ref=${sha}`);
+            const listing = await this.api(token, `repos/${owner}/${name}/contents/${baseDir.split('/').map(rawurlencode).join('/')}?ref=${sha}`);
             if (!Array.isArray(listing)) {
                 throw ValidationException.withMessages({ repository: `Couldn’t find the folder ${baseDir} on the ${branch} branch.` });
             }
@@ -150,7 +149,7 @@ export class RepositoryDetector {
         const contents: Contents = {};
         for (const manifest of [...RepositoryDetector.MANIFESTS, ...RepositoryDetector.HINTS, ...RepositoryDetector.ENV_EXAMPLES]) {
             if (files.includes(manifest)) {
-                contents[manifest] = await this.raw(owner, name, sha, baseDir === null ? manifest : `${baseDir}/${manifest}`);
+                contents[manifest] = await this.raw(token, owner, name, sha, baseDir === null ? manifest : `${baseDir}/${manifest}`);
             }
         }
 
@@ -623,10 +622,10 @@ export class RepositoryDetector {
      * The branch and folder a /tree/ link points at. Branch names can have slashes too, so the
      * shortest prefix GitHub knows as a branch (or tag or commit) wins, and the rest is the folder.
      */
-    private async branchAndFolder(owner: string, name: string, tree: string | null, fallback: string): Promise<[string, string | null, Bag]> {
+    private async branchAndFolder(token: string | null, owner: string, name: string, tree: string | null, fallback: string): Promise<[string, string | null, Bag]> {
         const parts = tree === null ? [] : tree.split('/').filter((p) => p !== '');
         if (parts.length === 0) {
-            const commit = await this.api(`repos/${owner}/${name}/commits/${rawurlencode(fallback)}`);
+            const commit = await this.api(token, `repos/${owner}/${name}/commits/${rawurlencode(fallback)}`);
             if (commit === null) throw ValidationException.withMessages({ repository: `Couldn’t find the ${fallback} branch.` });
 
             return [fallback, null, assoc(commit)];
@@ -634,7 +633,7 @@ export class RepositoryDetector {
 
         for (let i = 1; i <= Math.min(parts.length, 4); i++) {
             const branch = parts.slice(0, i).join('/');
-            const commit = await this.api(`repos/${owner}/${name}/commits/${rawurlencode(branch)}`);
+            const commit = await this.api(token, `repos/${owner}/${name}/commits/${rawurlencode(branch)}`);
             if (commit === null) continue;
             const folder = parts.slice(i).join('/');
             if (folder !== '' && !pregMatch(RepositoryDetector.BASE_DIR_PATTERN, folder)) {
@@ -665,10 +664,10 @@ export class RepositoryDetector {
     }
 
     /** An object, or a list for a folder's contents; null when GitHub doesn't have it. */
-    private async api(path: string): Promise<Bag | unknown[] | null> {
+    private async api(token: string | null, path: string): Promise<Bag | unknown[] | null> {
         let response;
         try {
-            response = await this.client().get(`https://api.github.com/${path}`);
+            response = await this.client(token).get(`https://api.github.com/${path}`);
         } catch (e) {
             if (e instanceof ConnectionException) throw ValidationException.withMessages({ repository: 'Couldn’t reach GitHub. Try again in a moment.' });
             throw e;
@@ -684,9 +683,9 @@ export class RepositoryDetector {
         return data !== null && typeof data === 'object' ? (data as Bag | unknown[]) : null;
     }
 
-    private async raw(owner: string, name: string, sha: string, file: string): Promise<string | null> {
+    private async raw(token: string | null, owner: string, name: string, sha: string, file: string): Promise<string | null> {
         try {
-            const response = await this.client().get(`https://raw.githubusercontent.com/${owner}/${name}/${sha}/${file}`);
+            const response = await this.client(token).get(`https://raw.githubusercontent.com/${owner}/${name}/${sha}/${file}`);
             return response.successful() ? response.body() : null;
         } catch (e) {
             if (e instanceof ConnectionException) return null;
@@ -709,10 +708,10 @@ export class RepositoryDetector {
         return (repo.private ?? false) === false && (repo.visibility ?? 'public') === 'public';
     }
 
-    private client(): PendingRequest {
-        const token = this.token ?? config('services.github.token');
+    private client(token: string | null): PendingRequest {
+        const bearer = token ?? config('services.github.token');
         let client = Http.timeout(8).withHeaders({ Accept: 'application/vnd.github+json', 'User-Agent': 'ServerOS' });
-        if (typeof token === 'string' && token !== '') client = client.withToken(token);
+        if (typeof bearer === 'string' && bearer !== '') client = client.withToken(bearer);
 
         return client;
     }

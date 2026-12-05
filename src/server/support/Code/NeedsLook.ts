@@ -36,6 +36,11 @@ function join(list: string[]): string {
     return list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
 }
 
+/** join() for a YAML comment: control characters and line breaks become spaces, so a name can't end the comment. */
+function commentJoin(list: string[]): string {
+    return join(list).replace(/[\x00-\x1F\x7F\x85\u2028\u2029]/g, ' ');
+}
+
 export const NeedsLook = {
     async items(machines: Machine[], machinePaths: Map<number, string>, projects: Project[], projectPaths: Record<string, string>): Promise<NeedsLookItem[]> {
         const items: NeedsLookItem[] = [];
@@ -56,7 +61,7 @@ export const NeedsLook = {
                         : __('ServerOS found :names but doesn’t control them, so :path only lists them.', { names: join(list), path }),
                     icon: 'machines-fill',
                     path,
-                    comment: [`# Needs a look: ServerOS found ${join(list)} but doesn’t control ${one ? 'it' : 'them'}, so this file only lists ${one ? 'it' : 'them'}.`],
+                    comment: [`# Needs a look: ServerOS found ${commentJoin(list)} but doesn’t control ${one ? 'it' : 'them'}, so this file only lists ${one ? 'it' : 'them'}.`],
                 });
             }
 
@@ -76,7 +81,7 @@ export const NeedsLook = {
                     body: one ? __(':path only says how it runs, not what it is.', { path }) : __(':path only says how :names run, not what they are.', { names: join(list), path }),
                     icon: 'circle-help',
                     path,
-                    comment: [`# Needs a look: this file only says how ${join(list)} ${one ? 'runs' : 'run'}, not what ${one ? 'it is' : 'they are'}.`],
+                    comment: [`# Needs a look: this file only says how ${commentJoin(list)} ${one ? 'runs' : 'run'}, not what ${one ? 'it is' : 'they are'}.`],
                 });
             }
         }
@@ -99,7 +104,7 @@ export const NeedsLook = {
                     : __(':names weren’t deployed from a GitHub repository, so :path can’t say where their code comes from.', { names: join(apps), path }),
                 icon: 'branch-fill',
                 path,
-                comment: [`# Needs a look: ${join(apps)} ${one ? 'wasn’t' : 'weren’t'} deployed from a GitHub repository, so this file can’t say where ${one ? 'its' : 'their'} code comes from.`],
+                comment: [`# Needs a look: ${commentJoin(apps)} ${one ? 'wasn’t' : 'weren’t'} deployed from a GitHub repository, so this file can’t say where ${one ? 'its' : 'their'} code comes from.`],
             });
         }
 

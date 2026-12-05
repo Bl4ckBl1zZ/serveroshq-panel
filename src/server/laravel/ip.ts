@@ -109,6 +109,7 @@ export function checkIp(ip: string, ranges: readonly string[]): boolean {
             const want = parseIpv6(ip);
             const net = parseIpv6(address);
             if (want === null || net === null) continue;
+            if (maskText !== undefined && !/^\d+$/.test(maskText)) continue;
             const bits = maskText === undefined ? 128 : Number(maskText);
             if (!Number.isInteger(bits) || bits < 0 || bits > 128) continue;
             if (inSubnet(bytes(want), bytes(net), bits)) return true;
@@ -116,6 +117,7 @@ export function checkIp(ip: string, ranges: readonly string[]): boolean {
             const want = parseIpv4(ip);
             const net = parseIpv4(address);
             if (want === null || net === null) continue;
+            if (maskText !== undefined && !/^\d+$/.test(maskText)) continue;
             const bits = maskText === undefined ? 32 : Number(maskText);
             if (!Number.isInteger(bits) || bits < 0 || bits > 32) continue;
             if (inSubnet(want, net, bits)) return true;
