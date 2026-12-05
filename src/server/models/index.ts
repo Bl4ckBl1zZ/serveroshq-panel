@@ -28,6 +28,8 @@ import { DaemonRelease } from './DaemonRelease';
 import { DatabaseNotification } from './DatabaseNotification';
 import { DeploySource } from './DeploySource';
 import { DockerHubApp } from './DockerHubApp';
+import { ExternalService } from './ExternalService';
+import { ExternalServiceLink } from './ExternalServiceLink';
 import { GitHubAppSetting } from './GitHubAppSetting';
 import { GitHubInstallation } from './GitHubInstallation';
 import { GitLabProjectHook } from './GitLabProjectHook';
@@ -126,6 +128,8 @@ export {
     DatabaseNotification,
     DeploySource,
     DockerHubApp,
+    ExternalService,
+    ExternalServiceLink,
     GitHubAppSetting,
     GitHubInstallation,
     GitLabProjectHook,
@@ -224,6 +228,8 @@ export type { DaemonReleaseAttributes } from './DaemonRelease';
 export type { DatabaseNotificationAttributes } from './DatabaseNotification';
 export type { DeploySourceAttributes } from './DeploySource';
 export type { DockerHubAppAttributes } from './DockerHubApp';
+export type { ExternalServiceAttributes } from './ExternalService';
+export type { ExternalServiceLinkAttributes } from './ExternalServiceLink';
 export type { GitHubAppSettingAttributes } from './GitHubAppSetting';
 export type { GitHubInstallationAttributes } from './GitHubInstallation';
 export type { GitLabProjectHookAttributes } from './GitLabProjectHook';
@@ -329,6 +335,8 @@ export const allModels: ModelClass[] = [
     DatabaseNotification,
     DeploySource,
     DockerHubApp,
+    ExternalService,
+    ExternalServiceLink,
     GitHubAppSetting,
     GitHubInstallation,
     GitLabProjectHook,

@@ -1358,6 +1358,110 @@
         ]
     },
     {
+        "class": "App\\Models\\ExternalService",
+        "file": "src/server/models/ExternalService.ts",
+        "table": "external_services",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [],
+        "soft_deletes": false,
+        "prunable": false,
+        "casts": {
+            "id": "int"
+        },
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/ExternalService.ts",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "monitor",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/ExternalService.ts",
+                "related": "App\\Models\\Monitor",
+                "foreignKeyName": "monitor_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/ExternalService.ts",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "links",
+                "type": "HasMany",
+                "declared_in": "src/server/models/ExternalService.ts",
+                "related": "App\\Models\\ExternalServiceLink",
+                "foreignKeyName": "external_service_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ExternalServiceLink",
+        "file": "src/server/models/ExternalServiceLink.ts",
+        "table": "external_service_links",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [],
+        "soft_deletes": false,
+        "prunable": false,
+        "casts": {
+            "id": "int"
+        },
+        "relations": [
+            {
+                "name": "externalService",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/ExternalServiceLink.ts",
+                "related": "App\\Models\\ExternalService",
+                "foreignKeyName": "external_service_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/ExternalServiceLink.ts",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
         "class": "App\\Models\\GitHubAppSetting",
         "file": "app/Models/GitHubAppSetting.php:27",
         "table": "github_app_settings",

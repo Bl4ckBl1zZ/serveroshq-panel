@@ -954,6 +954,81 @@ ALTER SEQUENCE public.email_unsubscribes_id_seq OWNED BY public.email_unsubscrib
 
 
 --
+-- Name: external_service_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.external_service_links (
+    id bigint NOT NULL,
+    external_service_id bigint NOT NULL,
+    machine_id bigint NOT NULL,
+    service character varying(255) NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: external_service_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.external_service_links_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: external_service_links_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.external_service_links_id_seq OWNED BY public.external_service_links.id;
+
+
+--
+-- Name: external_services; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.external_services (
+    id bigint NOT NULL,
+    workspace_id bigint NOT NULL,
+    name character varying(80) NOT NULL,
+    kind character varying(20) NOT NULL,
+    provider character varying(80),
+    logo character varying(60),
+    icon_path character varying(255),
+    url character varying(2048),
+    notes text,
+    monitor_id bigint,
+    integration_id bigint,
+    resource character varying(255),
+    created_by bigint,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: external_services_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.external_services_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: external_services_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.external_services_id_seq OWNED BY public.external_services.id;
+
+
+--
 -- Name: failed_jobs; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1652,6 +1727,26 @@ CREATE SEQUENCE public.jobs_id_seq
 --
 
 ALTER SEQUENCE public.jobs_id_seq OWNED BY public.jobs.id;
+
+
+--
+-- Name: kysely_migration; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.kysely_migration (
+    name character varying(255) NOT NULL,
+    "timestamp" character varying(255) NOT NULL
+);
+
+
+--
+-- Name: kysely_migration_lock; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.kysely_migration_lock (
+    id character varying(255) NOT NULL,
+    is_locked integer DEFAULT 0 NOT NULL
+);
 
 
 --
@@ -4470,6 +4565,20 @@ ALTER TABLE ONLY public.email_unsubscribes ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
+-- Name: external_service_links id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_service_links ALTER COLUMN id SET DEFAULT nextval('public.external_service_links_id_seq'::regclass);
+
+
+--
+-- Name: external_services id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_services ALTER COLUMN id SET DEFAULT nextval('public.external_services_id_seq'::regclass);
+
+
+--
 -- Name: failed_jobs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5364,6 +5473,38 @@ ALTER TABLE ONLY public.email_unsubscribes
 
 
 --
+-- Name: external_service_links external_service_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_service_links
+    ADD CONSTRAINT external_service_links_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: external_service_links external_service_links_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_service_links
+    ADD CONSTRAINT external_service_links_unique UNIQUE (external_service_id, machine_id, service);
+
+
+--
+-- Name: external_services external_services_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_services
+    ADD CONSTRAINT external_services_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: external_services external_services_workspace_id_name_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_services
+    ADD CONSTRAINT external_services_workspace_id_name_unique UNIQUE (workspace_id, name);
+
+
+--
 -- Name: failed_jobs failed_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5617,6 +5758,22 @@ ALTER TABLE ONLY public.job_batches
 
 ALTER TABLE ONLY public.jobs
     ADD CONSTRAINT jobs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: kysely_migration_lock kysely_migration_lock_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.kysely_migration_lock
+    ADD CONSTRAINT kysely_migration_lock_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: kysely_migration kysely_migration_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.kysely_migration
+    ADD CONSTRAINT kysely_migration_pkey PRIMARY KEY (name);
 
 
 --
@@ -6804,6 +6961,13 @@ CREATE INDEX daemon_jobs_mcp_call_id_index ON public.daemon_jobs USING btree (mc
 
 
 --
+-- Name: external_service_links_machine_id_service_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX external_service_links_machine_id_service_index ON public.external_service_links USING btree (machine_id, service);
+
+
+--
 -- Name: failed_jobs_connection_queue_failed_at_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7857,6 +8021,54 @@ ALTER TABLE ONLY public.docker_hub_apps
 
 ALTER TABLE ONLY public.docker_hub_apps
     ADD CONSTRAINT docker_hub_apps_push_user_id_foreign FOREIGN KEY (push_user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: external_service_links external_service_links_external_service_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_service_links
+    ADD CONSTRAINT external_service_links_external_service_id_foreign FOREIGN KEY (external_service_id) REFERENCES public.external_services(id) ON DELETE CASCADE;
+
+
+--
+-- Name: external_service_links external_service_links_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_service_links
+    ADD CONSTRAINT external_service_links_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE CASCADE;
+
+
+--
+-- Name: external_services external_services_created_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_services
+    ADD CONSTRAINT external_services_created_by_foreign FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: external_services external_services_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_services
+    ADD CONSTRAINT external_services_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE SET NULL;
+
+
+--
+-- Name: external_services external_services_monitor_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_services
+    ADD CONSTRAINT external_services_monitor_id_foreign FOREIGN KEY (monitor_id) REFERENCES public.monitors(id) ON DELETE SET NULL;
+
+
+--
+-- Name: external_services external_services_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_services
+    ADD CONSTRAINT external_services_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --

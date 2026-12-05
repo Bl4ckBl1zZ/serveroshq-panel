@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
+import ExternalLogo from '@/ui/components/externalServices/ExternalLogo';
+import { kindLabel } from '@/ui/components/externalServices/externalServices';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { ReadmeChip, ReadmeFacts } from '@/ui/components/machines/readme/readme';
 import { trans } from '@/ui/lib/i18n';
@@ -30,8 +32,8 @@ export default function ReadmeWiring({ facts, label }: { facts: ReadmeFacts; lab
 
     const entry = facts.wiring.entry;
     const apps = facts.wiring.apps;
-    const local = facts.wiring.deps.filter((dep) => dep.machine === null);
-    const remote = facts.wiring.deps.filter((dep) => dep.machine !== null);
+    const local = facts.wiring.deps.filter((dep) => dep.machine === null && !dep.external);
+    const remote = facts.wiring.deps.filter((dep) => dep.machine !== null || !!dep.external);
     const empty = !entry && apps.length === 0;
 
     const factsRef = useRef(facts);
@@ -198,13 +200,26 @@ export default function ReadmeWiring({ facts, label }: { facts: ReadmeFacts; lab
 
                 {remote.length ? (
                     <div className="ml-[28px] flex flex-col justify-center gap-[25px] pt-[42px] pb-[21px]">
-                        {remote.map((dep) => (
-                            <span key={dep.id} data-chip={dep.id} className={chipClass}>
-                                <BrandLogo name={dep.logo} size={14} />
-                                <span className="text-[12px]/4 font-medium text-fg-primary">{dep.name}</span>
-                                <span className="font-ui-mono text-[11px]/[14px] text-fg-muted">{dep.machine?.name}</span>
-                            </span>
-                        ))}
+                        {remote.map((dep) =>
+                            dep.external ? (
+                                <a
+                                    key={dep.id}
+                                    data-chip={dep.id}
+                                    href={dep.external.href}
+                                    className={cn(chipClass, 'hover:border-[#bdbdbd] focus-visible:outline-2 focus-visible:outline-(--ds-ring) dark:hover:border-[#555]')}
+                                >
+                                    <ExternalLogo logo={dep.logo} iconUrl={dep.external.iconUrl} kind={dep.external.kind} size={14} />
+                                    <span className="text-[12px]/4 font-medium text-fg-primary">{dep.name}</span>
+                                    <span className="text-[11px]/[14px] text-fg-muted">{dep.external.provider ?? kindLabel(dep.external.kind)}</span>
+                                </a>
+                            ) : (
+                                <span key={dep.id} data-chip={dep.id} className={chipClass}>
+                                    <BrandLogo name={dep.logo} size={14} />
+                                    <span className="text-[12px]/4 font-medium text-fg-primary">{dep.name}</span>
+                                    <span className="font-ui-mono text-[11px]/[14px] text-fg-muted">{dep.machine?.name}</span>
+                                </span>
+                            ),
+                        )}
                     </div>
                 ) : null}
             </div>

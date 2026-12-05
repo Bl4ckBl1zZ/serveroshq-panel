@@ -37,6 +37,8 @@ export const controllerModules: Record<string, () => Promise<unknown>> = {
     "App\\Http\\Controllers\\DockerHubController": () => import("./controllers/DockerHubController"),
     "App\\Http\\Controllers\\DockerHubWebhookController": () => import("./controllers/DockerHubWebhookController"),
     "App\\Http\\Controllers\\DomainCheckController": () => import("./controllers/DomainCheckController"),
+    "App\\Http\\Controllers\\ExternalServiceController": () => import("./controllers/ExternalServiceController"),
+    "App\\Http\\Controllers\\ExternalServiceLinkController": () => import("./controllers/ExternalServiceLinkController"),
     "App\\Http\\Controllers\\FixController": () => import("./controllers/FixController"),
     "App\\Http\\Controllers\\GitHubAppSetupController": () => import("./controllers/GitHubAppSetupController"),
     "App\\Http\\Controllers\\GitHubConnectionController": () => import("./controllers/GitHubConnectionController"),

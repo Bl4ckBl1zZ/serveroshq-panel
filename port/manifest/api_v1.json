@@ -1,6 +1,6 @@
 {
     "note": "REST routes under /api/v1 generated from MCP tools (app/Api/ApiRoutes.php); route:list shows them as Closure. Also: GET /api/v1/openapi.json, GET /api/v1/, GET /api/v1/tools, POST /api/v1/tools/{name}. Auth: Bearer sos_ key with audience=api (AuthenticateApiKey).",
-    "count": 162,
+    "count": 169,
     "routes": [
         {
             "method": "GET",
@@ -711,6 +711,69 @@
             "tag": "Service groups",
             "url": "/api/v1/machines/{machine}/service-groups/{group}/icon",
             "tool_class": "App\\Mcp\\Tools\\Service\\RemoveServiceGroupIcon",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "external-services",
+            "tool": "list_external_services",
+            "tag": "External services",
+            "url": "/api/v1/external-services",
+            "tool_class": "App\\Mcp\\Tools\\ExternalService\\ListExternalServices",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "external-services",
+            "tool": "create_external_service",
+            "tag": "External services",
+            "url": "/api/v1/external-services",
+            "tool_class": "App\\Mcp\\Tools\\ExternalService\\CreateExternalService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "external-services/{external_service}",
+            "tool": "get_external_service",
+            "tag": "External services",
+            "url": "/api/v1/external-services/{external_service}",
+            "tool_class": "App\\Mcp\\Tools\\ExternalService\\GetExternalService",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PATCH",
+            "path": "external-services/{external_service}",
+            "tool": "update_external_service",
+            "tag": "External services",
+            "url": "/api/v1/external-services/{external_service}",
+            "tool_class": "App\\Mcp\\Tools\\ExternalService\\UpdateExternalService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "external-services/{external_service}",
+            "tool": "delete_external_service",
+            "tag": "External services",
+            "url": "/api/v1/external-services/{external_service}",
+            "tool_class": "App\\Mcp\\Tools\\ExternalService\\DeleteExternalService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "external-services/{external_service}/links",
+            "tool": "link_external_service",
+            "tag": "External services",
+            "url": "/api/v1/external-services/{external_service}/links",
+            "tool_class": "App\\Mcp\\Tools\\ExternalService\\LinkExternalService",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "external-services/{external_service}/links/{link}",
+            "tool": "unlink_external_service",
+            "tag": "External services",
+            "url": "/api/v1/external-services/{external_service}/links/{link}",
+            "tool_class": "App\\Mcp\\Tools\\ExternalService\\UnlinkExternalService",
             "scope": "workspace:write"
         },
         {

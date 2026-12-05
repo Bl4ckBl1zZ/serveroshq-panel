@@ -143,6 +143,33 @@ export interface ServiceGroupsTable {
     icon_path: string | null;
 }
 
+export interface ExternalServicesTable {
+    id: Generated<number>;
+    workspace_id: number;
+    name: string;
+    kind: string;
+    provider: string | null;
+    logo: string | null;
+    icon_path: string | null;
+    url: string | null;
+    notes: string | null;
+    monitor_id: number | null;
+    integration_id: number | null;
+    resource: string | null;
+    created_by: number | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface ExternalServiceLinksTable {
+    id: Generated<number>;
+    external_service_id: number;
+    machine_id: number;
+    service: string;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
 export interface BackupDestinationsTable {
     id: Generated<number>;
     workspace_id: number;
@@ -1781,6 +1808,8 @@ export interface DB {
     passkeys: PasskeysTable;
     service_samples: ServiceSamplesTable;
     service_groups: ServiceGroupsTable;
+    external_services: ExternalServicesTable;
+    external_service_links: ExternalServiceLinksTable;
     backup_destinations: BackupDestinationsTable;
     backups: BackupsTable;
     log_entries: LogEntriesTable;

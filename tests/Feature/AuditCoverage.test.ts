@@ -59,7 +59,7 @@ test('the not audited list stays short', async () => {
     const skipped = values.filter(([action, d]) => d?.kind === 'notAudited' && action.startsWith('App\\')).length;
 
     expect(audited).toBeGreaterThan(notAudited);
-    expect(skipped, 'A new #[NotAudited] write? Record it instead if you can; if not, raise this on purpose.').toBeLessThanOrEqual(41);
+    expect(skipped, 'A new #[NotAudited] write? Record it instead if you can; if not, raise this on purpose.').toBeLessThanOrEqual(42);
 });
 
 test('every MCP tool that can change things records it, unless it says why not', async () => {

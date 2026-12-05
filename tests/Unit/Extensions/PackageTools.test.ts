@@ -101,6 +101,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_02_000000_add_auth_mount_to_openbao_integrations',
                 'Migrated  2027_01_02_000100_index_app_remotes_job_id',
                 'Migrated  2027_01_02_000200_add_restarts_to_machines',
+                'Migrated  2027_01_03_000000_create_external_services',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

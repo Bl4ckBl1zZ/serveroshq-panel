@@ -18,6 +18,8 @@ import { dropAllTables, laravelInstallState, listTables, migrateFresh, migrateTo
 const repo = path.resolve(__dirname, '..', '..', '..');
 const schemaSql = fs.readFileSync(path.join(repo, 'port/manifest/schema.sql'), 'utf8');
 const laravelTables = [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS "(\w+)"/gm)].map((m) => m[1]);
+/** The tables migrations made after the port add to schema.sql; the baseline has only Laravel's. */
+const PORT_TABLES = ['external_service_links', 'external_services'];
 
 const open: Database[] = [];
 
@@ -34,16 +36,17 @@ afterEach(async () => {
 });
 
 describe('baseline migration on sqlite', () => {
-    it('creates every one of the 113 Laravel tables, and only those', async () => {
+    it('creates every table in schema.sql, the 113 Laravel ones and the port’s own, and only those', async () => {
         const { db } = memoryDb();
         const results = await migrateToLatest(db);
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(113);
+        expect(laravelTables).toHaveLength(115);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
-        expect(baselineTables.map((t) => t.name).sort()).toEqual([...laravelTables].sort());
+        expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
+        expect(baselineTables).toHaveLength(113);
     });
 
     it('records every Laravel migration in the migrations table, like php artisan migrate', async () => {
@@ -97,7 +100,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(113);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(115);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 

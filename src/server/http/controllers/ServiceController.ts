@@ -1,6 +1,7 @@
 /**
  * App\Http\Controllers\ServiceController (app/Http/Controllers/ServiceController.php): the
- * workspace's Services page: every machine's services, groups, deploys and adoptions under way.
+ * workspace's Services page: every machine's services, groups, deploys and adoptions under way,
+ * then the external services (ones that don't run on a machine).
  *
  *   index  GET {workspace}/services
  */
@@ -13,6 +14,7 @@ import { ServiceGroup } from '@/server/models/ServiceGroup';
 import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { AppReleases } from '@/server/support/Deploys/AppReleases';
+import { ExternalServices } from '@/server/support/ExternalServices/ExternalServices';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
 import { inertia } from '../inertia';
 import { MachineResource } from '../resources/MachineResource';
@@ -111,6 +113,7 @@ export const index: Handler = async (req) => {
             state: job.state,
             error: isRecord(job.error) ? Object.fromEntries(['message', 'next_step'].filter((k) => k in (job.error as Bag)).map((k) => [k, (job.error as Bag)[k]])) : null,
         })),
+        externals: await ExternalServices.rows(workspace),
         templates: () => templates.toPageProps(),
         deployEnabled: Boolean(config('daemon.commands_enabled')) && !blank(config('daemon.gateway_internal_url')),
     });

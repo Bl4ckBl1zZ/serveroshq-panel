@@ -18,6 +18,7 @@ const TAGS: Record<string, string> = {
     "Machine groups": "Deprecated: machine groups are tags now. These work on tags and go away in a later release.",
     "Services": "What runs on a machine: containers and systemd units, their lifecycle, logs and commands.",
     "Service groups": "Groups of services on one machine.",
+    "External services": "Services your apps use that don’t run on your machines, like a managed database, and which services use them.",
     "Jobs": "Work on a machine runs as a job. Follow it until it’s finished.",
     "Apps and deploys": "Deploy one-click templates or your own code, ship new versions, roll back and set domains.",
     "Monitors": "Uptime checks for sites, ports and machines.",
@@ -124,6 +125,15 @@ const TABLE: Record<string, [string, string, string][]> = {
         ["DELETE", "machines/{machine}/service-groups/{group}", "delete_service_group"],
         ["PUT", "machines/{machine}/service-groups/{group}/icon", "set_service_group_icon"],
         ["DELETE", "machines/{machine}/service-groups/{group}/icon", "remove_service_group_icon"],
+    ],
+    "External services": [
+        ["GET", "external-services", "list_external_services"],
+        ["POST", "external-services", "create_external_service"],
+        ["GET", "external-services/{external_service}", "get_external_service"],
+        ["PATCH", "external-services/{external_service}", "update_external_service"],
+        ["DELETE", "external-services/{external_service}", "delete_external_service"],
+        ["POST", "external-services/{external_service}/links", "link_external_service"],
+        ["DELETE", "external-services/{external_service}/links/{link}", "unlink_external_service"],
     ],
     "Jobs": [
         ["GET", "jobs", "list_jobs"],

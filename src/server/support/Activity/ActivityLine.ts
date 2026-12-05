@@ -469,6 +469,11 @@ export const ActivityLine = {
                 else set('moved the service group', s('inside') === '' ? t('to the top level') : t('into :name', { name: s('inside') }));
                 break;
             case 'service_group.delete': set('deleted the service group', null, 'warn'); break;
+            case 'external_service.add': set('added the external service'); break;
+            case 'external_service.update': set(has('from') ? 'renamed an external service to' : 'changed the external service', wasName()); break;
+            case 'external_service.remove': set('deleted the external service', null, 'warn'); break;
+            case 'external_service.link': set('linked the external service', has('service') ? t('to :service', { service: s('service') }) : null); break;
+            case 'external_service.unlink': set('unlinked the external service', has('service') ? t('from :service', { service: s('service') }) : null); break;
             case 'billing.receipts': set('changed where billing receipts go'); break;
             case 'cloud.order': set('ordered the Cloud server', has('size') ? t('(:size)', { size: s('size') }) : null); break;
             case 'cloud.delete': set('deleted the Cloud server', null, 'warn'); break;

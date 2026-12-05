@@ -1955,6 +1955,27 @@
           ]
         }
       ]
+    },
+    {
+      "component": "workspace/ExternalServiceShow",
+      "file": "src/ui/pages/workspace/ExternalServiceShow.tsx",
+      "references": [],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/external-services/{externalService}",
+          "name": "workspace.external-services.show",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\ExternalServiceController@show",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -113,6 +113,7 @@ export class ReadmeWords {
                     withoutNulls({
                         name: d.name,
                         on_machine: d.machine?.name ?? null,
+                        outside_your_machines: d.external === undefined ? null : (d.external.provider ?? d.external.kind),
                         over_private_network: d.private || null,
                         used_by: d.from.map((id) => facts.wiring.apps.find((a) => a.id === id)?.name ?? id),
                     }),
@@ -241,6 +242,7 @@ Rules:
         for (const dep of facts.wiring.deps) {
             names.push(dep.name);
             if (dep.machine !== null) names.push(dep.machine.name);
+            if (dep.external?.provider) names.push(dep.external.provider);
         }
 
         return { text, numbers: [...new Set(numbers)], names: [...new Set(names.map(asciiLower))] };
@@ -328,13 +330,15 @@ Rules:
                     : t('Requests come in through :entry, which passes them to :apps.', { entry: entry.name, apps: ReadmeFacts.list(routed.map((a) => a.name)) }),
             );
         }
-        const local = facts.wiring.deps.filter((d) => d.machine === null);
+        const local = facts.wiring.deps.filter((d) => d.machine === null && d.external === undefined);
         if (local.length > 0) wiring.push(t('On this machine they use :deps.', { deps: ReadmeFacts.list(local.map((d) => d.name)) }));
         if (remote.length > 0) {
             const everyPrivate = remote.every((d) => d.private);
             const list = ReadmeFacts.list(remote.map((d) => t(':name on :machine', { name: d.name, machine: d.machine?.name ?? '' })));
             wiring.push(everyPrivate ? t('They reach :list over the private network.', { list }) : t('They reach :list.', { list }));
         }
+        const outside = facts.wiring.deps.filter((d) => d.external !== undefined);
+        if (outside.length > 0) wiring.push(t('Outside your machines they use :deps.', { deps: ReadmeFacts.list(outside.map((d) => d.name)) }));
         if (facts.open !== null && facts.open.length > 0) wiring.push(t('Open to the internet: :ports.', { ports: ReadmeFacts.list(facts.open.map(String)) }));
         if (wiring.length === 0) wiring.push(t('Nothing on :name takes web traffic that ServerOS can see.', { name: m.name }));
 

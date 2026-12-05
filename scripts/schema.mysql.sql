@@ -522,6 +522,45 @@ CREATE TABLE `email_unsubscribes` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `email_unsubscribes_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `external_services` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `workspace_id` bigint unsigned NOT NULL,
+  `name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `logo` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `icon_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `url` varchar(2048) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `notes` text COLLATE utf8mb4_unicode_ci,
+  `monitor_id` bigint unsigned DEFAULT NULL,
+  `integration_id` bigint unsigned DEFAULT NULL,
+  `resource` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `external_services_workspace_id_name_unique` (`workspace_id`,`name`),
+  KEY `external_services_monitor_id_foreign` (`monitor_id`),
+  KEY `external_services_integration_id_foreign` (`integration_id`),
+  KEY `external_services_created_by_foreign` (`created_by`),
+  CONSTRAINT `external_services_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `external_services_integration_id_foreign` FOREIGN KEY (`integration_id`) REFERENCES `integrations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `external_services_monitor_id_foreign` FOREIGN KEY (`monitor_id`) REFERENCES `monitors` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `external_services_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `external_service_links` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `external_service_id` bigint unsigned NOT NULL,
+  `machine_id` bigint unsigned NOT NULL,
+  `service` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `external_service_links_unique` (`external_service_id`,`machine_id`,`service`),
+  KEY `external_service_links_machine_id_service_index` (`machine_id`,`service`),
+  CONSTRAINT `external_service_links_external_service_id_foreign` FOREIGN KEY (`external_service_id`) REFERENCES `external_services` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `external_service_links_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `failed_jobs` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `uuid` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,

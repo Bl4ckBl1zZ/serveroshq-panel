@@ -9,6 +9,7 @@ const mcpConfig = (): Cfg => ({
         'App\\Mcp\\Tools\\MachineTools',
         'App\\Mcp\\Tools\\TagTools',
         'App\\Mcp\\Tools\\ServiceTools',
+        'App\\Mcp\\Tools\\ExternalServiceTools',
         'App\\Mcp\\Tools\\DeployTools',
         'App\\Mcp\\Tools\\ProjectTools',
         'App\\Mcp\\Tools\\ImportTools',

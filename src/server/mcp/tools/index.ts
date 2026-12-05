@@ -18,6 +18,7 @@ export const toolGroupModules: Record<string, () => Promise<Record<string, unkno
     'App\\Mcp\\Tools\\DeployTools': () => import('./DeployTools'),
     'App\\Mcp\\Tools\\ProjectTools': () => import('./ProjectTools'),
     'App\\Mcp\\Tools\\ServiceTools': () => import('./ServiceTools'),
+    'App\\Mcp\\Tools\\ExternalServiceTools': () => import('./ExternalServiceTools'),
     'App\\Mcp\\Tools\\ImportTools': () => import('./ImportTools'),
     'App\\Mcp\\Tools\\WorkflowTools': () => import('./WorkflowTools'),
     'App\\Mcp\\Tools\\AgentTools': () => import('./AgentTools'),
