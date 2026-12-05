@@ -42,7 +42,7 @@ This repo is the panel, the web app you and your team work in. Each server runs 
 
 ## Self-hosting
 
-You need a Linux server with Docker, ports 80, 443 and 8443 open, and a domain like `panel.example.com` with two A records pointing at the server: one for `panel.example.com` and one for `*.panel.example.com`.
+You need a Linux server with Docker, ports 80, 443 and 8443 open, and a domain like `panel.example.com` with an A record pointing at the server. No domain yet? Press Enter when it asks and the panel answers on a name made from the server's IP address; `serveros-panel domain panel.example.com` moves it to your own later.
 
 Then run this on the server:
 

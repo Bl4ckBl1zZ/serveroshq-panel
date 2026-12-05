@@ -16,11 +16,17 @@
 # paid features on. --image runs another, like a community edition you
 # built from source (docs/self-hosting.md, "Editions").
 #
-# The panel answers on the domain and each workspace on a subdomain of it,
-# so before you start point both at this server: an A (or AAAA) record for
-# panel.example.com and one for *.panel.example.com. Ports 80 and 443 (the
-# panel, with free Let's Encrypt certificates) and 8443 (where your
+# The panel answers on the domain, and each workspace at a path on it
+# (panel.example.com/acme), so before you start point one record at this
+# server: an A (or AAAA) record for panel.example.com. Ports 80 and 443
+# (the panel, with free Let's Encrypt certificates) and 8443 (where your
 # machines connect) must be open.
+#
+# No domain yet? Leave --domain out where nobody can be asked (a server
+# template's first boot, say), press Enter when it asks, or give the
+# server's IP address. The panel then answers on a name made from the
+# address, like 203-0-113-10.sslip.io, which always points at it. Move to
+# your own domain later with: serveros-panel domain panel.example.com
 #
 # Behind a Cloudflare Tunnel instead (--tunnel-token), ports 80 and 443
 # stay closed: cloudflared carries the panel's traffic and Cloudflare does
@@ -28,9 +34,10 @@
 # own that points at this server, DNS only (--gateway-host), port 8443.
 #
 # Options:
-#   --domain=NAME      the panel's address (required)
-#   --email=ADDRESS    for Let's Encrypt's expiry notices (required, unless
-#                      behind a tunnel)
+#   --domain=NAME      the panel's address (without one, a name made from
+#                      the server's IP address)
+#   --email=ADDRESS    for Let's Encrypt's expiry notices (required with a
+#                      domain of your own, unless behind a tunnel)
 #   --tunnel-token=TOKEN
 #                      run behind this Cloudflare Tunnel (the token from the
 #                      tunnel's install command in Cloudflare, Networking > Tunnels)
@@ -78,7 +85,7 @@ for arg in "$@"; do
         --gateway-host=*) GATEWAY_HOST="${arg#--gateway-host=}" ;;
         --local) LOCAL=1 ;;
         --check) CHECK=1 ;;
-        -h|--help) sed -n '2,49p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,56p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) fail "unknown option $arg (see --help)" ;;
     esac
 done
@@ -186,7 +193,7 @@ fi
 ask() {
     # ask VAR "Question": from the terminal, even when piped from curl.
     local answer=""
-    if [ -r /dev/tty ]; then
+    if (: < /dev/tty) 2>/dev/null; then
         read -r -p "$2 " answer < /dev/tty || true
     fi
     printf -v "$1" '%s' "$answer"
@@ -205,12 +212,30 @@ TUNNEL_TOKEN="$(printf '%s' "$TUNNEL_TOKEN" | awk '{print $NF}')"
 TUNNEL=0
 [ -z "$TUNNEL_TOKEN" ] || TUNNEL=1
 
+# An IPv4 address, and the name sslip.io answers for one (or for an IPv6
+# address): 203.0.113.10 is 203-0-113-10.sslip.io.
+is_ipv4() { printf '%s' "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; }
+ip_domain() { printf '%s.sslip.io' "$(printf '%s' "$1" | tr '.:' '--')"; }
+
 is_domain() { printf '%s' "$1" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'; }
 bare() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E -e 's#^https?://##' -e 's#/.*$##' -e 's#:[0-9]*$##'; }
 
 [ "$LOCAL" = 0 ] || [ -n "$DOMAIN" ] || DOMAIN=serveros.localhost
-[ -n "$DOMAIN" ] || ask DOMAIN "The panel's domain (like panel.example.com):"
+[ -n "$DOMAIN" ] || ask DOMAIN "The panel's domain (like panel.example.com), or press Enter to use this server's IP address for now:"
 DOMAIN="$(bare "$DOMAIN")"
+# No domain, or an IP address: a name made from the address, which needs no
+# DNS. Behind a tunnel the names are Cloudflare's, so that needs a domain.
+IP_DOMAIN=0
+if [ "$LOCAL" = 0 ] && [ "$TUNNEL" = 0 ] && { [ -z "$DOMAIN" ] || is_ipv4 "$DOMAIN"; }; then
+    address="$DOMAIN"
+    [ -n "$address" ] || address="$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || true)"
+    [ -n "$address" ] || address="$(curl -fsS6 --max-time 5 https://api6.ipify.org 2>/dev/null || true)"
+    [ -n "$address" ] || fail "couldn't find this server's public address. Give the panel a domain with --domain=panel.example.com"
+    DOMAIN="$(ip_domain "$address")"
+    IP_DOMAIN=1
+    say "No domain given: the panel will answer on $DOMAIN"
+fi
+case "$DOMAIN" in *.sslip.io) IP_DOMAIN=1 ;; esac
 is_domain "$DOMAIN" || fail "\"$DOMAIN\" isn't a domain name. Use --domain=panel.example.com"
 if [ "$LOCAL" = 1 ]; then
     [ "$TUNNEL" = 0 ] || fail "--local and --tunnel-token don't go together: a tunnel is for a server on the internet."
@@ -227,7 +252,9 @@ elif [ "$TUNNEL" = 1 ]; then
     [ "$GATEWAY_HOST" != "$DOMAIN" ] || fail "machines can't connect through the tunnel, so the gateway needs a name of its own, not $DOMAIN (like gateway.example.com)."
 else
     [ -n "$EMAIL" ] || ask EMAIL "Your email, for Let's Encrypt:"
-    printf '%s' "$EMAIL" | grep -q '@' || fail "give an email address with --email=you@example.com"
+    # On the server's own address there may be nobody to ask yet: the
+    # certificate needs no email, only its expiry notices do.
+    [ "$IP_DOMAIN" = 1 ] && [ -z "$EMAIL" ] || printf '%s' "$EMAIL" | grep -q '@' || fail "give an email address with --email=you@example.com"
 fi
 
 # Docker, with Compose.
@@ -272,9 +299,10 @@ elif [ "$TUNNEL" = 1 ]; then
     # The panel's names come from the tunnel's routes (set up
     # below); the gateway's must point here without Cloudflare's proxy.
     check_dns "$GATEWAY_HOST"
+elif [ "$IP_DOMAIN" = 1 ]; then
+    : # Made from the server's address, so it already points here.
 else
     check_dns "$DOMAIN"
-    check_dns "serveros-check-$RANDOM.$DOMAIN"
 fi
 
 mkdir -p "$DIR"
@@ -470,6 +498,20 @@ EOF
     exit 0
 fi
 
+# What to check afterwards, on the server's own address or a domain.
+if [ "$IP_DOMAIN" = 1 ]; then
+    direct_note="  $DOMAIN is made from this server's address, so it needs
+  no DNS. Make sure ports 80, 443 and 8443 are open to the internet.
+
+  To use your own domain, point an A record for it at this server, then
+  (best before you connect machines):
+
+      serveros-panel domain panel.example.com you@example.com"
+else
+    direct_note="  Make sure DNS has $DOMAIN pointing here, and that ports 80, 443 and
+  8443 are open to the internet."
+fi
+
 cat <<EOF
 
   ServerOS is running.
@@ -478,19 +520,17 @@ cat <<EOF
 
 $(if [ "$TUNNEL" = 1 ]; then cat <<TUNNEL_EOF
   In Cloudflare (Networking > Tunnels > your tunnel > Routes), add a
-  published application for each of these, with the service URL
+  published application for this name, with the service URL
   http://web:80:
 
       $DOMAIN
-      *.$DOMAIN
 
   Machines connect to $GATEWAY_HOST:8443 directly: give it an A record
   pointing at ${public_ip:-this server}, DNS only (grey cloud), and keep
   port 8443 open. Ports 80 and 443 can stay closed.
 TUNNEL_EOF
 else cat <<DIRECT_EOF
-  Make sure DNS has both $DOMAIN and *.$DOMAIN pointing here, and that
-  ports 80, 443 and 8443 are open to the internet.
+$direct_note
 DIRECT_EOF
 fi)
 

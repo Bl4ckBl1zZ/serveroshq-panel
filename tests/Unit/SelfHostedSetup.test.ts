@@ -1,4 +1,5 @@
 /** tests/Unit/SelfHostedSetupTest.php */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import yaml from 'js-yaml';
 import { expect, test } from 'vitest';
@@ -48,4 +49,44 @@ test('the plain-server steps keep the code out of the web server user’s hands'
     expect(docs).not.toContain('sudo -u www-data npm');
     expect(docs).not.toContain('chown -R www-data:www-data .\n');
     expect(fs.readFileSync(basePath('.npmrc'), 'utf8')).toContain('ignore-scripts=true');
+});
+
+test('a self-hosted panel needs one DNS record, and nothing asks for a wildcard', () => {
+    const script = selfHostedFile('docker/self-hosted/install.sh');
+
+    expect(script).not.toContain('*.$DOMAIN');
+    expect(script).not.toContain('*.panel.example.com');
+    expect(script).not.toContain('serveros-check-');
+    expect(selfHostedFile('README.md')).not.toContain('*.panel.example.com');
+    expect(selfHostedFile('docs/self-hosting.md')).toContain("there's no wildcard record to add");
+});
+
+test('without a domain the installer uses a name made from the server’s address', () => {
+    const script = selfHostedFile('docker/self-hosted/install.sh');
+    const functions = script.match(/^(?:is_ipv4|ip_domain)\(\) .*$/gm) ?? [];
+    expect(functions).toHaveLength(2);
+
+    const run = (call: string): string => {
+        try {
+            return execFileSync('bash', ['-c', functions.join('\n') + '\n' + call], { encoding: 'utf8' }).trim();
+        } catch (e) {
+            return String((e as { stdout?: string }).stdout ?? '').trim();
+        }
+    };
+
+    expect(run('ip_domain 203.0.113.10')).toBe('203-0-113-10.sslip.io');
+    expect(run('ip_domain 2a01:4f8:c17:b8f::2')).toBe('2a01-4f8-c17-b8f--2.sslip.io');
+    expect(run('is_ipv4 203.0.113.10 && echo yes')).toBe('yes');
+    expect(run('is_ipv4 panel.example.com || echo no')).toBe('no');
+    expect(script).toContain('[ "$IP_DOMAIN" = 1 ] && [ -z "$EMAIL" ]');
+    expect(script).toContain('serveros-panel domain panel.example.com');
+});
+
+test('the panel command moves an install to another domain', () => {
+    const panel = selfHostedFile('docker/self-hosted/serveros-panel');
+
+    expect(panel).toContain('domain) domain "$@" ;;');
+    expect(panel).toContain('set_env SERVEROS_DOMAIN "$name"');
+    expect(panel).toContain('serveros-panel domain <name> [email]');
+    expect(selfHostedFile('docs/self-hosting.md')).toContain('serveros-panel domain panel.example.com you@example.com');
 });
