@@ -15,10 +15,11 @@ export class CreateServiceGroup extends ServiceTool {
     async handle(context: McpContext, args: Bag): Promise<Bag> {
         const data = await this.validate(args, ServiceGroups.rules(true) as never);
         const machine = await context.machine(data.machine);
+        const parent = await ServiceGroups.parentFor(machine, null, data.parent);
         const members = await ServiceGroups.members(context, machine, Array.isArray(data.services) ? data.services : []);
         const moved = await ServiceGroups.losing(machine, null, members);
-        const group = await ServiceGroup.put(machine, new ServiceGroup(), phpTrim(String(data.name)), members);
-        await context.record('service_group.create', group.name, machine, { services: members.length });
+        const group = await ServiceGroup.put(machine, new ServiceGroup(), phpTrim(String(data.name)), members, parent);
+        await context.record('service_group.create', group.name, machine, parent ? { services: members.length, inside: parent.name } : { services: members.length });
 
         return {
             group: await ServiceGroups.present(context, machine, group),

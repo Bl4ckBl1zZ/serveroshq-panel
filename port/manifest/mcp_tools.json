@@ -3228,7 +3228,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/ListServiceGroups.php:10",
         "title": "List a machine’s service groups",
-        "description": "Lists the service groups on a machine: named sets of its services, shown as one row that opens up on the machine’s page, and used as the sections of the machine’s status page. A service is in one group at most. Each group has its id, name, icon and services (key, name, status); missing lists keys of services it holds that the latest scan didn’t find. stacks are Compose projects with several containers that no group has claimed, which the page shows together on their own; create_service_group can keep one as a group. ungrouped counts the services in neither.",
+        "description": "Lists the service groups on a machine: named sets of its services, shown as one row that opens up on the machine’s page, and used as the sections of the machine’s status page. A service is in one group at most. Groups can sit inside other groups, like folders. Each group has its id, name, icon, parent (the group it sits in, or null at the top), groups (the groups directly inside it) and services (key, name, status; only those directly in it); missing lists keys of services it holds that the latest scan didn’t find. stacks are Compose projects with several containers that no group has claimed, which the page shows together on their own; create_service_group can keep one as a group. ungrouped counts the services in neither.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -3256,7 +3256,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/CreateServiceGroup.php:11",
         "title": "Create a service group",
-        "description": "Creates a service group on a machine: a name (up to 60 characters) for a set of its services, shown as one row on the machine’s page and as a section of its status page. A service is in one group at most, so services already in another group move to this one (movedFrom says which). Name services by key, name, label or a deployed app’s name; an app stays in the group across redeploys. Nothing on the machine changes. Returns the group.",
+        "description": "Creates a service group on a machine: a name (up to 60 characters) for a set of its services, shown as one row on the machine’s page and as a section of its status page. A service is in one group at most, so services already in another group move to this one (movedFrom says which). Name services by key, name, label or a deployed app’s name; an app stays in the group across redeploys. Pass parent to make it inside another group, like a folder in a folder. Nothing on the machine changes. Returns the group.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3275,6 +3275,11 @@
                     "type": "string",
                     "description": "The group’s name, like “Website” or “Data”.",
                     "maxLength": 60
+                },
+                "parent": {
+                    "type": "string",
+                    "description": "The group to put it inside: its id or name (as list_service_groups shows). Left out: it goes at the top.",
+                    "maxLength": 120
                 },
                 "services": {
                     "type": "array",
@@ -3300,7 +3305,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/UpdateServiceGroup.php:14",
         "title": "Change a service group",
-        "description": "Renames a service group on a machine and/or changes its services. services replaces the whole set; add and remove change it a few at a time (services is applied first). Services added that are in another group move to this one (movedFrom says which), since a service is in one group at most. Name services by key, name, label or a deployed app’s name; remove also takes a key listed under missing in list_service_groups. Nothing on the machine changes. Returns the group as it is now.",
+        "description": "Renames a service group on a machine, changes its services and/or moves it inside another group (parent). services replaces the whole set; add and remove change it a few at a time (services is applied first). Services added that are in another group move to this one (movedFrom says which), since a service is in one group at most. Name services by key, name, label or a deployed app’s name; remove also takes a key listed under missing in list_service_groups. Nothing on the machine changes. Returns the group as it is now.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3324,6 +3329,11 @@
                     "type": "string",
                     "description": "A new name (up to 60 characters).",
                     "maxLength": 60
+                },
+                "parent": {
+                    "type": "string",
+                    "description": "Move it inside this group: its id or name (as list_service_groups shows). An empty string moves it to the top. Not inside itself or a group inside it.",
+                    "maxLength": 120
                 },
                 "services": {
                     "type": "array",
@@ -3369,7 +3379,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/DeleteServiceGroup.php:11",
         "title": "Delete a service group",
-        "description": "Deletes a service group on a machine, and its icon. Its services stay, back in the main list; nothing on the machine changes. The group is also a section of the machine’s status page, which then lists those services without it. Ask the person before deleting, then pass confirm set to the group’s name exactly.",
+        "description": "Deletes a service group on a machine, and its icon. Its services stay: what it held, services and groups, moves up into the group it sat in; at the top, its services go back to the main list and the groups inside it move to the top. Nothing on the machine changes. The group is also a section of the machine’s status page, which then lists those services without it. Ask the person before deleting, then pass confirm set to the group’s name exactly.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
