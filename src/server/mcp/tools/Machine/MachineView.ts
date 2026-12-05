@@ -63,7 +63,8 @@ export const MachineView = {
             checkedAt: checked?.toIso8601String() ?? null,
             waiting: checked === null ? null : machine.updates_count,
             security: checked === null ? null : machine.security_updates_count,
-            rebootRequired: machine.reboot_required,
+            rebootRequired: machine.needsReboot(),
+            servicesToRestart: (machine.restarts?.services ?? []).map((s) => s.unit),
             held: machine.held_packages ?? [],
             complete: machine.updates_complete,
         };
@@ -116,13 +117,14 @@ export const MachineView = {
         const result = isBag(job.result) ? (job.result as Bag) : Array.isArray(job.result) ? {} : {};
         let report: Bag | null = null;
         if (['package_updates', 'package_install', 'package_install_versions'].includes(job.kind) && Object.keys(result).length > 0) {
-            const packages = updatesReport(result).packages;
+            const normal = updatesReport(result);
+            const packages = normal.packages;
             report = {
                 manager: result.manager ?? null,
                 total: packages.length,
                 securityCount: packages.filter((p) => p.security).length,
                 packages: packages.slice(0, 500),
-                rebootRequired: phpBool(result.reboot_required ?? false),
+                rebootRequired: normal.rebootRequired,
                 applied: phpBool(result.applied ?? false),
                 held: list(Array.isArray(result.held) || isBag(result.held) ? result.held : []).filter((h): h is string => typeof h === 'string'),
             };

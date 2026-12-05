@@ -1,6 +1,7 @@
 /** resources/js/components/machines/UpdatesDialog.vue */
 import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import StaleServicesNote, { type Restarts } from '@/ui/components/machines/StaleServicesNote';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import AppButton from '@/ui/components/workspace/AppButton';
 import TickBox from '@/ui/components/workspace/TickBox';
@@ -28,6 +29,7 @@ type Report = {
     manager: string | null;
     packages: Package[];
     rebootRequired: boolean;
+    restarts?: Restarts | null;
     applied: boolean;
     held?: string[];
 };
@@ -35,6 +37,7 @@ type Snapshot = {
     checkedAt: string | null;
     complete: boolean;
     rebootRequired: boolean;
+    restarts: Restarts | null;
     held: string[];
     packages: Package[];
     canPick: boolean;
@@ -46,6 +49,10 @@ type JobStatus = {
     log: string[];
     error: { message?: string; next_step?: string } | null;
     report: Report | null;
+    restarts: {
+        failed: { unit: string; message: string | null }[];
+        after: Restarts | null;
+    } | null;
 };
 
 type Step = 'checking' | 'ready' | 'installing' | 'done' | 'failed' | 'rebooting';
@@ -85,6 +92,7 @@ export default function UpdatesDialog({
     const [log, setLog] = useState<string[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [installedSecurityOnly, setInstalledSecurityOnly] = useState(false);
+    const [doing, setDoing] = useState<'install' | 'restart'>('install');
     const [refreshing, setRefreshing, refreshingLive] = useLive(false);
     const [checkedAt, setCheckedAt] = useState<string | null>(null);
     const [held, setHeld, heldLive] = useLive<string[]>([]);
@@ -193,6 +201,7 @@ export default function UpdatesDialog({
                 manager: null,
                 packages: kept.packages,
                 rebootRequired: kept.rebootRequired,
+                restarts: kept.restarts,
                 applied: false,
             });
             pickAll(true, kept.packages);
@@ -239,6 +248,7 @@ export default function UpdatesDialog({
         const onlySecurity =
             packages !== null && security.length > 0 && packages.length === security.length && security.every((p) => packages.includes(p.name));
         setStep('installing');
+        setDoing('install');
         setInstalledSecurityOnly(onlySecurity);
         setError(null);
         setLog([]);
@@ -257,6 +267,49 @@ export default function UpdatesDialog({
         } catch (cause) {
             if (!active.current) return;
             setError(errorMessage(cause));
+            setStep('failed');
+        }
+    }
+
+    async function restartServices(): Promise<void> {
+        const before = report;
+        setStep('installing');
+        setDoing('restart');
+        setError(null);
+        setLog([]);
+        try {
+            const jobId = await post(updatesRoutes.restart(machineArgs()));
+            if (!jobId) throw new Error('Couldn’t start the restart.');
+            const status = await follow(jobId, (s) => setLog(s.log));
+            const after = status.restarts?.after ?? null;
+            const failed = status.restarts?.failed ?? [];
+            if (status.state !== 'succeeded') {
+                // A restart that failed part way still says what's left and what didn't come back.
+                if (before && after) {
+                    setReport({ ...before, restarts: after, rebootRequired: after.reboot.length > 0 });
+                }
+                throw new Error(
+                    failed.length
+                        ? `${failure(status)} ${trans('These didn’t come back up: :units', { units: failed.map((f) => f.unit).join(', ') })}`
+                        : failure(status),
+                );
+            }
+            if (before) {
+                setReport({ ...before, restarts: after, rebootRequired: after ? after.reboot.length > 0 : before.rebootRequired });
+            }
+            setStep('done');
+            if (failed.length) {
+                toast.error(trans('These didn’t come back up: :units', { units: failed.map((f) => f.unit).join(', ') }));
+            } else {
+                toast.success(
+                    trans('Services restarted on :machineName.', {
+                        machineName: String(machineName),
+                    }),
+                );
+            }
+        } catch (cause) {
+            if (!active.current) return;
+            setError((cause as Error).message);
             setStep('failed');
         }
     }
@@ -428,7 +481,9 @@ export default function UpdatesDialog({
                                 })}
                             </p>
                         ) : null}
-                        {report.rebootRequired ? (
+                        {report.restarts ? (
+                            <StaleServicesNote restarts={report.restarts} busy={refreshing} onRestart={() => void restartServices()} />
+                        ) : report.rebootRequired ? (
                             <p className="text-[13px]/5 text-(--ds-amber)">{' ' + trans('An earlier update is waiting for a restart to finish.') + ' '}</p>
                         ) : null}
                         {!canPick && total > 1 ? (
@@ -476,7 +531,15 @@ export default function UpdatesDialog({
                                 <span className="size-2 rounded-full bg-(--ds-green)" aria-hidden="true" />
                             )}
                             <span className="font-medium">
-                                {step === 'installing' ? (installedSecurityOnly ? trans('Installing security updates…') : 'Installing updates…') : trans('Updates installed')}
+                                {doing === 'restart'
+                                    ? step === 'installing'
+                                        ? trans('Restarting services…')
+                                        : trans('Services restarted')
+                                    : step === 'installing'
+                                      ? installedSecurityOnly
+                                          ? trans('Installing security updates…')
+                                          : 'Installing updates…'
+                                      : trans('Updates installed')}
                             </span>
                             {step === 'installing' ? <span className="text-(--ds-text-muted)">{trans('You can close this; it keeps going.')}</span> : null}
                         </p>
@@ -486,7 +549,9 @@ export default function UpdatesDialog({
                         >
                             {log.join('\n') || trans('Starting…')}
                         </pre>
-                        {step === 'done' && report?.rebootRequired ? (
+                        {step === 'done' && report?.restarts ? (
+                            <StaleServicesNote restarts={report.restarts} onRestart={() => void restartServices()} />
+                        ) : step === 'done' && report?.rebootRequired ? (
                             <p className="text-[13px]/5 text-(--ds-amber)">
                                 {' ' +
                                     trans(

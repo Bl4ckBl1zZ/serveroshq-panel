@@ -98,6 +98,7 @@ describe('migrations', () => {
             expect(lines).toEqual([
                 'Migrated  2027_01_01_000001_baseline',
                 'Migrated  2026_06_01_000000_create_ledger_entries',
+                'Migrated  2027_01_02_000200_add_restarts_to_machines',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createSqliteDbFromHandle, type Database } from '@/server/db';
 import { compileSchema, compileTable } from '@/server/db/migrations/blueprint';
 import { baselineTables, LARAVEL_MIGRATIONS, LATEST_LARAVEL_MIGRATION } from '@/server/db/migrations/baseline.tables';
-import { BASELINE_MIGRATION } from '@/server/db/migrations';
+import { BASELINE_MIGRATION, migrations } from '@/server/db/migrations';
+import { addRestartsToMachines } from '@/server/db/migrations/2027_01_02_000200_add_restarts_to_machines';
+import { columnListing } from '@/server/db/migrations/alter';
 import { dropAllTables, laravelInstallState, listTables, migrateFresh, migrateToLatest, MigrationError, migrationStatus } from '@/server/db/migrator';
 
 const repo = path.resolve(__dirname, '..', '..', '..');
@@ -14,6 +16,7 @@ const schemaSql = fs.readFileSync(path.join(repo, 'port/manifest/schema.sql'), '
 const laravelTables = [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS "(\w+)"/gm)].map((m) => m[1]);
 
 const open: Database[] = [];
+const RESTARTS_MIGRATION = '2027_01_02_000200_add_restarts_to_machines';
 
 function memoryDb(): { handle: BetterSqlite3.Database; db: Database } {
     const handle = new BetterSqlite3(':memory:');
@@ -32,7 +35,10 @@ describe('baseline migration on sqlite', () => {
         const { db } = memoryDb();
         const results = await migrateToLatest(db);
 
-        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual([
+            [BASELINE_MIGRATION, 'Success'],
+            [RESTARTS_MIGRATION, 'Success'],
+        ]);
         expect(laravelTables).toHaveLength(113);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
@@ -57,7 +63,10 @@ describe('baseline migration on sqlite', () => {
         const { db } = memoryDb();
         await migrateToLatest(db);
         expect(await migrateToLatest(db)).toEqual([]);
-        expect(await migrationStatus(db)).toEqual([{ name: BASELINE_MIGRATION, ran: true, executedAt: expect.any(Date) }]);
+        expect(await migrationStatus(db)).toEqual([
+            { name: BASELINE_MIGRATION, ran: true, executedAt: expect.any(Date) },
+            { name: RESTARTS_MIGRATION, ran: true, executedAt: expect.any(Date) },
+        ]);
     });
 
     it('enforces foreign keys and their delete actions', async () => {
@@ -118,7 +127,10 @@ describe('existing Laravel installs', () => {
 
         const results = await migrateToLatest(db);
 
-        expect(results.map((r) => [r.migrationName, r.status])).toEqual([[BASELINE_MIGRATION, 'Success']]);
+        expect(results.map((r) => [r.migrationName, r.status])).toEqual([
+            [BASELINE_MIGRATION, 'Success'],
+            [RESTARTS_MIGRATION, 'Success'],
+        ]);
         expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toEqual(['migrations', 'users']);
         expect(handle.prepare('select migration, batch from migrations order by id').all()).toEqual([
             { migration: '0001_01_01_000000_create_users_table', batch: 1 },
@@ -144,6 +156,24 @@ describe('existing Laravel installs', () => {
     it('treats a database without a migrations table as a fresh install', async () => {
         const { db } = memoryDb();
         expect(await laravelInstallState(db)).toBe('none');
+    });
+});
+
+describe('migrations after the baseline', () => {
+    it('adds restarts to machines, and leaves it alone when the PHP migration already did', async () => {
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+        expect(await columnListing(db, 'machines')).not.toContain('restarts');
+
+        await addRestartsToMachines.up(db);
+        expect((await columnListing(db, 'machines')).filter((c) => c === 'restarts')).toHaveLength(1);
+
+        // An install that ran database/migrations/2026_12_31_005800_add_restarts_to_machines.php.
+        await addRestartsToMachines.up(db);
+        expect((await columnListing(db, 'machines')).filter((c) => c === 'restarts')).toHaveLength(1);
+
+        await addRestartsToMachines.down!(db);
+        expect(await columnListing(db, 'machines')).not.toContain('restarts');
     });
 });
 

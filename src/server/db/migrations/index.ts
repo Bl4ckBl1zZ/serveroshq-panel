@@ -12,9 +12,11 @@
  */
 import type { Migration } from 'kysely/migration';
 import { baseline } from './2027_01_01_000001_baseline';
+import { addRestartsToMachines } from './2027_01_02_000200_add_restarts_to_machines';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
 export const migrations: Record<string, Migration> = {
     [BASELINE_MIGRATION]: baseline,
+    '2027_01_02_000200_add_restarts_to_machines': addRestartsToMachines,
 };

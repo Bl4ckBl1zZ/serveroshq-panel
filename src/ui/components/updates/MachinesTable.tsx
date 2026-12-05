@@ -104,6 +104,17 @@ export default function MachinesTable({
                                 <RotateCw className="size-[13px] text-status-pending" strokeWidth={2.2} aria-hidden="true" />
                                 <span className="font-medium text-status-pending">{trans('Restart needed')}</span>
                             </>
+                        ) : machine.staleServices ? (
+                            <>
+                                <RotateCw className="size-[13px] text-status-pending" strokeWidth={2.2} aria-hidden="true" />
+                                <span className="font-medium text-status-pending">
+                                    {machine.staleServices === 1
+                                        ? trans('1 service to restart')
+                                        : trans(':count services to restart', {
+                                              count: String(machine.staleServices),
+                                          })}
+                                </span>
+                            </>
                         ) : (
                             <>
                                 <span className={cn('size-1.5 shrink-0 rounded-full', machineOnline(machine) ? 'bg-status-live' : 'bg-fg-muted')} aria-hidden="true" />

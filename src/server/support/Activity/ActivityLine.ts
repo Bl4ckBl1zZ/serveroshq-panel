@@ -180,6 +180,12 @@ export const ActivityLine = {
                     'warn',
                 );
                 break;
+            case 'machine.restart_services': {
+                const raw = meta.services ?? [];
+                const list = (Array.isArray(raw) ? raw : raw !== null && typeof raw === 'object' ? Object.values(raw as object) : [raw]).map(strval).slice(0, 6);
+                set(t('restarted :services on', { services: list.join(', ') }), null, 'warn');
+                break;
+            }
             case 'machine.firewall':
                 set(t(was('action', 'open') ? 'opened port :port on' : 'closed port :port on', { port: s('port') }), null, was('action', 'open') ? 'warn' : 'neutral');
                 break;

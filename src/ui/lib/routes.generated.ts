@@ -254,6 +254,7 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.machines.disk-usage.show": {"uri":"{workspace:slug}/machines/{machine}/disk-usage/{job}","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.updates.check": {"uri":"{workspace:slug}/machines/{machine}/updates/check","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.updates.install": {"uri":"{workspace:slug}/machines/{machine}/updates","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.updates.restart": {"uri":"{workspace:slug}/machines/{machine}/updates/restart","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.updates.snapshot": {"uri":"{workspace:slug}/machines/{machine}/updates","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.updates.show": {"uri":"{workspace:slug}/machines/{machine}/updates/{job}","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.docker.store": {"uri":"{workspace:slug}/machines/{machine}/docker","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},

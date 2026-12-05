@@ -81,7 +81,8 @@ describe('migrate command', () => {
             process.env = saved;
             fs.rmSync(dir, { recursive: true, force: true });
         }
-        expect(lines.filter((l) => l.startsWith('Migrated'))).toHaveLength(2);
+        // Two fresh runs, each migrating the baseline and 2027_01_02_000200_add_restarts_to_machines.
+        expect(lines.filter((l) => l.startsWith('Migrated'))).toHaveLength(4);
         expect(lines).toContain('Nothing to migrate.');
     });
 });
