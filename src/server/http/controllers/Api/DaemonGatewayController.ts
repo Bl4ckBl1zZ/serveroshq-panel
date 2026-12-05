@@ -490,6 +490,7 @@ export const ingest: Handler = async (req) => {
                 }
                 const scannedAt = payload.scanned_at ?? 0;
                 if (Number(scannedAt) >= (machine.inventory_scanned_at == null ? 0 : machine.inventory_scanned_at.getTimestamp())) {
+                    await ServiceLabels.followGroups(machine, changes.inventory ?? machine.inventory, payload);
                     changes.inventory = payload;
                     changes.inventory_scanned_at = now().setTimestamp(int(payload.scanned_at ?? Math.floor(Date.now() / 1000)));
                     changes.rescan_wanted_at = null;
