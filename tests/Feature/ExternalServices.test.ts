@@ -1,0 +1,721 @@
+/** External services: what a workspace uses that doesn't run on its machines, and the services on its machines that use them. */
+import { expect, test } from "vitest";
+import { now } from "@/server/laravel/clock";
+import { Activity } from "@/server/models/Activity";
+import { ExternalService } from "@/server/models/ExternalService";
+import { ExternalServiceLink } from "@/server/models/ExternalServiceLink";
+import type { Machine } from "@/server/models/Machine";
+import { Monitor } from "@/server/models/Monitor";
+import { User } from "@/server/models/User";
+import type { Workspace } from "@/server/models/Workspace";
+import { ActivityLine } from "@/server/support/Activity/ActivityLine";
+import { ExternalServices } from "@/server/support/ExternalServices/ExternalServices";
+import { ReadmeFacts } from "@/server/support/Machines/Readme/ReadmeFacts";
+import { ReadmeMarkdown } from "@/server/support/Machines/Readme/ReadmeMarkdown";
+import { ReadmeWords } from "@/server/support/Machines/Readme/ReadmeWords";
+import {
+    MachineFactory,
+    UserFactory,
+    WorkspaceFactory,
+} from "@tests/factories";
+import { actingAs, mcpCall, mcpKey } from "@tests/harness";
+
+type Row = {
+    id: number;
+    name: string;
+    status: string;
+    source: string;
+    links: {
+        id: number;
+        service: string;
+        name: string;
+        present: boolean;
+        machine: { name: string };
+    }[];
+};
+
+function inventory(redisKey = "docker:aaa111") {
+    return {
+        scanned_at: now().getTimestamp(),
+        complete: true,
+        services: [
+            {
+                key: "systemd:nginx.service",
+                name: "nginx",
+                kind: "proxy",
+                manager: "systemd",
+                status: "running",
+                ports: [80, 443],
+                confidence: 95,
+                details: {},
+            },
+            {
+                key: redisKey,
+                name: "shop-redis-1",
+                kind: "container",
+                manager: "docker",
+                status: "running",
+                ports: [6379],
+                confidence: 95,
+                details: { image: "redis:7" },
+            },
+        ],
+    };
+}
+
+async function setUp(): Promise<{
+    workspace: Workspace;
+    machine: Machine;
+    owner: User;
+    base: string;
+}> {
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await MachineFactory.new()
+        .for(workspace)
+        .create({ name: "web-1" });
+    await machine.forceFill({ inventory: inventory() }).save();
+    const owner = (await workspace.related<User>("owner"))!;
+
+    return {
+        workspace,
+        machine,
+        owner,
+        base: `${workspace.url()}/external-services`,
+    };
+}
+
+const named = (name: string) =>
+    ExternalService.query().where("name", name).sole();
+
+test("an external service is added, changed and deleted, with activity", async () => {
+    const { workspace, owner, base } = await setUp();
+
+    (
+        await actingAs(owner).post(base, {
+            name: " Main database ",
+            kind: "database",
+            provider: "Example Cloud",
+            logo: "mysql",
+            url: "db.example.com:3306",
+            notes: "",
+        })
+    ).assertRedirect();
+    const service = await named("Main database");
+    expect(service.toArray()).toMatchObject({
+        workspace_id: workspace.id,
+        kind: "database",
+        provider: "Example Cloud",
+        logo: "mysql",
+        url: "db.example.com:3306",
+        notes: null,
+        created_by: owner.id,
+    });
+    expect(service.source()).toBe("placeholder");
+
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Orders database",
+            kind: "database",
+            provider: "Example Cloud",
+            logo: "mysql",
+            url: "https://console.example.com",
+            notes: "Primary in eu-west",
+        })
+    ).assertRedirect();
+    expect((await service.fresh())!.toArray()).toMatchObject({
+        name: "Orders database",
+        url: "https://console.example.com",
+        notes: "Primary in eu-west",
+    });
+
+    (await actingAs(owner).delete(`${base}/${service.id}`)).assertRedirect(
+        `${workspace.url()}/services`,
+    );
+    expect(await ExternalService.query().count()).toBe(0);
+
+    const actions = await Activity.query()
+        .where("workspace_id", workspace.id)
+        .orderBy("id")
+        .get();
+    expect(actions.map((a) => [a.action, a.subject])).toEqual([
+        ["external_service.add", "Main database"],
+        ["external_service.update", "Orders database"],
+        ["external_service.remove", "Orders database"],
+    ]);
+    expect(ActivityLine.describe(actions[1], false)).toMatchObject({
+        verb: "renamed an external service to",
+        subject: "Orders database",
+    });
+});
+
+test("saving without a change records nothing", async () => {
+    const { owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
+    ).assertRedirect();
+    const service = await named("Bucket");
+
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Bucket",
+            kind: "storage",
+        })
+    ).assertRedirect();
+
+    expect(
+        await Activity.query()
+            .where("action", "external_service.update")
+            .count(),
+    ).toBe(0);
+});
+
+test("a name is unique in the workspace, and the kind, logo and address are checked", async () => {
+    const { owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
+    ).assertRedirect();
+
+    (
+        await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
+    ).assertSessionHasErrors("name");
+    (
+        await actingAs(owner).post(base, { name: "Other", kind: "spaceship" })
+    ).assertSessionHasErrors("kind");
+    (
+        await actingAs(owner).post(base, {
+            name: "Other",
+            kind: "api",
+            url: "not an address",
+        })
+    ).assertSessionHasErrors("url");
+    (
+        await actingAs(owner).post(base, {
+            name: "Other",
+            kind: "api",
+            url: "javascript:alert(1)",
+        })
+    ).assertSessionHasErrors("url");
+    (
+        await actingAs(owner).post(base, {
+            name: "Other",
+            kind: "api",
+            logo: "../x",
+        })
+    ).assertSessionHasErrors("logo");
+    expect(await ExternalService.query().count()).toBe(1);
+
+    // Another workspace can use the same name.
+    const other = await WorkspaceFactory.new().create();
+    const otherOwner = (await other.related<User>("owner"))!;
+    (
+        await actingAs(otherOwner).post(`${other.url()}/external-services`, {
+            name: "Bucket",
+            kind: "storage",
+        })
+    ).assertRedirect();
+    expect(await ExternalService.query().count()).toBe(2);
+});
+
+test("someone who can’t manage machines sees external services but can’t change them", async () => {
+    const { workspace, owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
+    ).assertRedirect();
+    const service = await named("Bucket");
+    const viewer = await UserFactory.new().create();
+    await workspace.members().attach(viewer, { role: "viewer" });
+
+    (await actingAs(viewer).get(`${workspace.url()}/services`))
+        .assertOk()
+        .assertInertia((page) => page.where("externals.0.name", "Bucket"));
+    (await actingAs(viewer).get(`${base}/${service.id}`))
+        .assertOk()
+        .assertInertia((page) =>
+            page
+                .component("workspace/ExternalServiceShow")
+                .where("service.name", "Bucket"),
+        );
+
+    (
+        await actingAs(viewer).post(base, { name: "Other", kind: "api" })
+    ).assertForbidden();
+    (
+        await actingAs(viewer).put(`${base}/${service.id}`, {
+            name: "Renamed",
+            kind: "api",
+        })
+    ).assertForbidden();
+    (await actingAs(viewer).delete(`${base}/${service.id}`)).assertForbidden();
+    expect((await service.fresh())!.name).toBe("Bucket");
+});
+
+test("another workspace’s external service is not found", async () => {
+    const { workspace, owner } = await setUp();
+    const other = await WorkspaceFactory.new().create();
+    const theirs = await ExternalService.forceCreate({
+        workspace_id: other.id,
+        name: "Theirs",
+        kind: "api",
+    });
+
+    (
+        await actingAs(owner).get(
+            `${workspace.url()}/external-services/${theirs.id}`,
+        )
+    ).assertNotFound();
+    (
+        await actingAs(owner).put(
+            `${workspace.url()}/external-services/${theirs.id}`,
+            { name: "Mine", kind: "api" },
+        )
+    ).assertNotFound();
+    (
+        await actingAs(owner).delete(
+            `${workspace.url()}/external-services/${theirs.id}`,
+        )
+    ).assertNotFound();
+    expect((await theirs.fresh())!.name).toBe("Theirs");
+});
+
+test("a service on a machine is linked by its identity, so the link survives the container being made again", async () => {
+    const { workspace, machine, owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, {
+            name: "Cache",
+            kind: "cache",
+            provider: "Example Cloud",
+        })
+    ).assertRedirect();
+    const cache = await named("Cache");
+
+    (
+        await actingAs(owner).post(`${base}/${cache.id}/links`, {
+            machine_id: machine.id,
+            service: "container:shop-redis-1",
+        })
+    ).assertRedirect();
+    // Linking twice does nothing.
+    (
+        await actingAs(owner).post(`${base}/${cache.id}/links`, {
+            machine_id: machine.id,
+            service: "container:shop-redis-1",
+        })
+    ).assertRedirect();
+    expect(await ExternalServiceLink.query().count()).toBe(1);
+
+    // The container is made again: a new key, the same name.
+    await machine.forceFill({ inventory: inventory("docker:ccc333") }).save();
+    const [row] = (await ExternalServices.rows(workspace)) as unknown as Row[];
+    expect(row.links).toMatchObject([
+        {
+            service: "container:shop-redis-1",
+            name: "shop-redis-1",
+            present: true,
+            machine: { name: "web-1" },
+        },
+    ]);
+
+    // It shows on the machine's page, and only there.
+    const props = (
+        await actingAs(owner).get(`${workspace.url()}/machines/${machine.id}`)
+    )
+        .assertOk()
+        .inertiaProps("externalServices") as {
+        linked: Row[];
+        options: unknown[];
+        services: { id: string }[];
+    };
+    expect(props.linked.map((r) => r.name)).toEqual(["Cache"]);
+    expect(props.services.map((s) => s.id)).toEqual([
+        "systemd:nginx.service",
+        "container:shop-redis-1",
+    ]);
+    const second = await MachineFactory.new()
+        .for(workspace)
+        .create({ name: "web-2" });
+    expect(
+        (
+            (
+                await actingAs(owner).get(
+                    `${workspace.url()}/machines/${second.id}`,
+                )
+            ).inertiaProps("externalServices") as { linked: Row[] }
+        ).linked,
+    ).toEqual([]);
+
+    const link = await ExternalServiceLink.query().sole();
+    (
+        await actingAs(owner).delete(`${base}/${cache.id}/links/${link.id}`)
+    ).assertRedirect();
+    expect(await ExternalServiceLink.query().count()).toBe(0);
+
+    const actions = await Activity.query()
+        .where("action", "like", "external_service.%link")
+        .orderBy("id")
+        .get();
+    expect(
+        actions.map((a) => [
+            a.action,
+            a.subject,
+            a.machine_id,
+            (a.meta as Record<string, unknown>).service,
+        ]),
+    ).toEqual([
+        ["external_service.link", "Cache", machine.id, "shop-redis-1"],
+        ["external_service.unlink", "Cache", machine.id, "shop-redis-1"],
+    ]);
+    expect(ActivityLine.describe(actions[0], false)).toMatchObject({
+        verb: "linked the external service",
+        subject: "Cache",
+        after: "to shop-redis-1",
+    });
+});
+
+test("only a service the machine runs can be linked", async () => {
+    const { workspace, machine, owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, { name: "Cache", kind: "cache" })
+    ).assertRedirect();
+    const cache = await named("Cache");
+    const elsewhere = await MachineFactory.new()
+        .for(await WorkspaceFactory.new().create())
+        .create();
+
+    (
+        await actingAs(owner).post(`${base}/${cache.id}/links`, {
+            machine_id: machine.id,
+            service: "container:nope",
+        })
+    ).assertSessionHasErrors("service");
+    (
+        await actingAs(owner).post(`${base}/${cache.id}/links`, {
+            machine_id: elsewhere.id,
+            service: "container:shop-redis-1",
+        })
+    ).assertSessionHasErrors("machine_id");
+    (
+        await actingAs(owner).put(
+            `${workspace.url()}/machines/${machine.id}/external-links`,
+            { service: "container:nope", external_services: [cache.id] },
+        )
+    ).assertSessionHasErrors("service");
+    expect(await ExternalServiceLink.query().count()).toBe(0);
+});
+
+test("the readme’s dialog sets every external service one service uses", async () => {
+    const { workspace, machine, owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, { name: "Cache", kind: "cache" })
+    ).assertRedirect();
+    (
+        await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
+    ).assertRedirect();
+    const [cache, bucket] = [await named("Cache"), await named("Bucket")];
+    const theirs = await ExternalService.forceCreate({
+        workspace_id: (await WorkspaceFactory.new().create()).id,
+        name: "Theirs",
+        kind: "api",
+    });
+    const sync = (ids: number[]) =>
+        actingAs(owner).put(
+            `${workspace.url()}/machines/${machine.id}/external-links`,
+            { service: "container:shop-redis-1", external_services: ids },
+        );
+
+    (await sync([cache.id, bucket.id])).assertRedirect();
+    expect(
+        (
+            await ExternalServiceLink.query()
+                .orderBy("external_service_id")
+                .pluck<number>("external_service_id")
+        ).sort(),
+    ).toEqual([cache.id, bucket.id].sort());
+
+    (await sync([bucket.id])).assertRedirect();
+    expect(
+        await ExternalServiceLink.query().pluck<number>("external_service_id"),
+    ).toEqual([bucket.id]);
+
+    (await sync([theirs.id])).assertSessionHasErrors("external_services.0");
+
+    // A service that went away can still lose its links.
+    await machine
+        .forceFill({ inventory: { ...inventory(), services: [] } })
+        .save();
+    (await sync([])).assertRedirect();
+    expect(await ExternalServiceLink.query().count()).toBe(0);
+    expect(
+        await Activity.query().where("action", "external_service.link").count(),
+    ).toBe(2);
+    expect(
+        await Activity.query()
+            .where("action", "external_service.unlink")
+            .count(),
+    ).toBe(2);
+});
+
+test("deleting an external service or a machine takes its links with it", async () => {
+    const { workspace, machine, owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, { name: "Cache", kind: "cache" })
+    ).assertRedirect();
+    (
+        await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
+    ).assertRedirect();
+    const [cache, bucket] = [await named("Cache"), await named("Bucket")];
+    await ExternalServiceLink.forceCreate({
+        external_service_id: cache.id,
+        machine_id: machine.id,
+        service: "container:shop-redis-1",
+    });
+    await ExternalServiceLink.forceCreate({
+        external_service_id: bucket.id,
+        machine_id: machine.id,
+        service: "systemd:nginx.service",
+    });
+
+    (await actingAs(owner).delete(`${base}/${cache.id}`)).assertRedirect(
+        `${workspace.url()}/services`,
+    );
+    expect(
+        await ExternalServiceLink.query().pluck<number>("external_service_id"),
+    ).toEqual([bucket.id]);
+
+    await machine.delete();
+    expect(await ExternalServiceLink.query().count()).toBe(0);
+    expect(await ExternalService.query().count()).toBe(1);
+});
+
+test("the status follows a monitor when one is attached", async () => {
+    const { workspace } = await setUp();
+    const service = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "API",
+        kind: "api",
+    });
+    expect(await ExternalServices.status(service)).toBe("unknown");
+
+    const monitor = await Monitor.forceCreate({
+        workspace_id: workspace.id,
+        name: "API",
+        type: "http",
+        url: "https://api.example.com",
+        status: "down",
+    });
+    await service.forceFill({ monitor_id: monitor.id }).save();
+    expect(service.source()).toBe("monitored");
+    expect(await ExternalServices.status(service)).toBe("down");
+
+    await monitor.forceFill({ paused: true }).save();
+    expect(await ExternalServices.status((await service.fresh())!)).toBe(
+        "paused",
+    );
+});
+
+test("the readme draws a linked external service on the right of the wiring, and the markdown lists it", async () => {
+    const { workspace, machine } = await setUp();
+    const cache = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Cache",
+        kind: "cache",
+        provider: "Example Cloud",
+    });
+    const bucket = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Bucket",
+        kind: "storage",
+    });
+    await ExternalServiceLink.forceCreate({
+        external_service_id: cache.id,
+        machine_id: machine.id,
+        service: "container:shop-redis-1",
+    });
+    await ExternalServiceLink.forceCreate({
+        external_service_id: bucket.id,
+        machine_id: machine.id,
+        service: "container:shop-redis-1",
+    });
+    // A link for a service that isn't running is left out.
+    await ExternalServiceLink.forceCreate({
+        external_service_id: bucket.id,
+        machine_id: machine.id,
+        service: "container:gone",
+    });
+
+    const facts = await new ReadmeFacts().build(
+        (await machine.fresh()) as Machine,
+    );
+    const outside = facts.wiring.deps.filter((d) => d.external !== undefined);
+    expect(
+        outside.map((d) => [
+            d.id,
+            d.name,
+            d.machine,
+            d.external!.provider,
+            d.external!.kind,
+        ]),
+    ).toEqual([
+        [`external:${bucket.id}`, "Bucket", null, null, "storage"],
+        [`external:${cache.id}`, "Cache", null, "Example Cloud", "cache"],
+    ]);
+
+    const words = ReadmeWords.panel(facts);
+    expect(words.wiring).toContain("Outside your machines they use");
+    const markdown = ReadmeMarkdown.render(facts, words, null);
+    expect(markdown).toContain("Bucket (outside your machines)");
+    expect(markdown).toContain("Cache (Example Cloud, outside your machines)");
+});
+
+test("the Services page lists external services after the machines’ services", async () => {
+    const { workspace, owner, machine } = await setUp();
+    const cache = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Cache",
+        kind: "cache",
+    });
+    await ExternalServiceLink.forceCreate({
+        external_service_id: cache.id,
+        machine_id: machine.id,
+        service: "container:shop-redis-1",
+    });
+
+    const externals = (await actingAs(owner).get(`${workspace.url()}/services`))
+        .assertOk()
+        .inertiaProps("externals") as Row[];
+    expect(externals).toMatchObject([
+        {
+            id: cache.id,
+            name: "Cache",
+            status: "unknown",
+            source: "placeholder",
+            links: [{ name: "shop-redis-1", present: true }],
+        },
+    ]);
+});
+
+test("MCP lists, adds, links, unlinks, changes and deletes external services", async () => {
+    const { workspace, machine } = await setUp();
+    const key = await mcpKey(workspace);
+
+    const created = await mcpCall(workspace, key, "create_external_service", {
+        name: "Orders DB",
+        kind: "database",
+        provider: "Example Cloud",
+    });
+    expect(created.error).toBe(false);
+    const id = (created.data as { externalService: { id: number } })
+        .externalService.id;
+
+    const linked = await mcpCall(workspace, key, "link_external_service", {
+        external_service: "orders db",
+        machine: "web-1",
+        service: "shop-redis-1",
+    });
+    expect(linked.data).toMatchObject({
+        changed: true,
+        externalService: {
+            usedBy: [
+                {
+                    machine: { name: "web-1" },
+                    service: "shop-redis-1",
+                    key: "container:shop-redis-1",
+                    runningNow: true,
+                },
+            ],
+        },
+    });
+    expect(
+        (
+            await mcpCall(workspace, key, "link_external_service", {
+                external_service: id,
+                machine: machine.id,
+                service: "container:shop-redis-1",
+            })
+        ).data,
+    ).toMatchObject({ changed: false });
+
+    const list = await mcpCall(workspace, key, "list_external_services");
+    expect(list.data).toMatchObject({
+        externalServices: [
+            { id, name: "Orders DB", status: "unknown", source: "placeholder" },
+        ],
+    });
+
+    const got = await mcpCall(workspace, key, "get_external_service", {
+        external_service: id,
+    });
+    const link = (
+        got.data as { externalService: { usedBy: { link: number }[] } }
+    ).externalService.usedBy[0].link;
+    expect(
+        (
+            await mcpCall(workspace, key, "unlink_external_service", {
+                external_service: id,
+                link,
+            })
+        ).data,
+    ).toMatchObject({ externalService: { usedBy: [] } });
+
+    const updated = await mcpCall(workspace, key, "update_external_service", {
+        external_service: id,
+        name: "Orders",
+        provider: "",
+    });
+    expect(updated.data).toMatchObject({
+        changed: true,
+        externalService: { name: "Orders", provider: null, kind: "database" },
+    });
+    expect(
+        (
+            await mcpCall(workspace, key, "update_external_service", {
+                external_service: id,
+                url: "nope nope",
+            })
+        ).error,
+    ).toBe(true);
+
+    expect(
+        (
+            await mcpCall(workspace, key, "delete_external_service", {
+                external_service: id,
+                confirm: "Wrong",
+            })
+        ).error,
+    ).toBe(true);
+    expect(
+        (
+            await mcpCall(workspace, key, "delete_external_service", {
+                external_service: id,
+                confirm: "Orders",
+            })
+        ).error,
+    ).toBe(false);
+    expect(await ExternalService.query().count()).toBe(0);
+
+    const vias = (
+        await Activity.query()
+            .where("workspace_id", workspace.id)
+            .where("action", "like", "external_service.%")
+            .get()
+    ).map((a) => (a.meta as Record<string, unknown>).via);
+    expect(vias.length).toBe(5);
+    expect(new Set(vias)).toEqual(new Set(["mcp"]));
+});
+
+test("MCP needs a key that can make changes to change external services", async () => {
+    const { workspace } = await setUp();
+    const key = await mcpKey(workspace, null, ["workspace:read"]);
+
+    expect(
+        (await mcpCall(workspace, key, "list_external_services")).error,
+    ).toBe(false);
+    expect(
+        (
+            await mcpCall(workspace, key, "create_external_service", {
+                name: "X",
+                kind: "api",
+            })
+        ).error,
+    ).toBe(true);
+    expect(await ExternalService.query().count()).toBe(0);
+});

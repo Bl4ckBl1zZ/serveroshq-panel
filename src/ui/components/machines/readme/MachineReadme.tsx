@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashTray from '@/ui/components/dash/DashTray';
+import type { MachineExternals } from '@/ui/components/externalServices/externalServices';
+import LinkExternalDialog from '@/ui/components/externalServices/LinkExternalDialog';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { bytesLabel } from '@/ui/components/machines/machineFormat';
 import ArrowUpCircleFill from '@/ui/components/machines/readme/ArrowUpCircleFill';
@@ -20,6 +22,8 @@ import readmeRoutes from '@/ui/routes/workspace/machines/readme';
 
 type Props = {
     readme: MachineReadmeData | undefined;
+    /** The machine's external services, for the wiring's Link dialog. */
+    externals?: MachineExternals;
     machineId: number;
     machineName: string;
     workspaceSlug: string;
@@ -70,13 +74,14 @@ const dataDot: Record<string, string> = {
     none: 'bg-[#737373]',
 };
 
-export default function MachineReadme({ readme, machineId, machineName, workspaceSlug, canManage, onUpdates, className }: Props) {
+export default function MachineReadme({ readme, externals, machineId, machineName, workspaceSlug, canManage, onUpdates, className }: Props) {
     const facts = readme?.facts ?? null;
     const words = readme?.words ?? null;
     const writing = readme?.writing ?? false;
     const [requested, setRequested] = useState(false);
     const [committing, setCommitting] = useState(false);
     const [question, setQuestion] = useState('');
+    const [linkOpen, setLinkOpen] = useState(false);
     const [active, setActive] = useState<string>(SECTIONS[0].id);
     // Re-renders every 30 seconds so "updated :ago" stays fresh.
     const [, setNow] = useState(0);
@@ -319,7 +324,13 @@ export default function MachineReadme({ readme, machineId, machineName, workspac
                             )}
                         </section>
 
-                        <DashTray id="readme-wiring" className="scroll-mt-4" icon="branch-fill" title={trans('How it’s wired')}>
+                        <DashTray
+                            id="readme-wiring"
+                            className="scroll-mt-4"
+                            icon="branch-fill"
+                            title={trans('How it’s wired')}
+                            actions={canManage && externals ? <DashButton size="sm" icon="globe-fill" label={trans('Link external service')} onClick={() => setLinkOpen(true)} /> : undefined}
+                        >
                             <ReadmeWiring facts={facts} label={label} />
                             <p className={cn('border-t-[0.5px] border-edge-tray-panel px-4 pt-3 pb-3.5 text-[12px]/[18px]', words ? 'text-fg-muted' : 'animate-pulse text-fg-faint')}>
                                 {words ? <ReadmeText text={words.wiring} /> : trans('Writing…')}
@@ -538,6 +549,10 @@ export default function MachineReadme({ readme, machineId, machineName, workspac
                     </nav>
                 </aside>
             </div>
+
+            {externals ? (
+                <LinkExternalDialog open={linkOpen} onOpenChange={setLinkOpen} workspaceSlug={workspaceSlug} machineId={machineId} machineName={machineName} externals={externals} />
+            ) : null}
         </div>
     );
 }

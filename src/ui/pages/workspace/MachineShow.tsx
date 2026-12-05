@@ -32,6 +32,7 @@ import type { Machine } from '@/ui/components/machines/machines';
 import MachineServicesTab from '@/ui/components/machines/MachineServicesTab';
 import type { ScheduledTask } from '@/ui/components/machines/MachineServicesTab';
 import MachineUpdatesTab from '@/ui/components/machines/MachineUpdatesTab';
+import type { MachineExternals } from '@/ui/components/externalServices/externalServices';
 import MachineReadme from '@/ui/components/machines/readme/MachineReadme';
 import type { MachineReadmeData } from '@/ui/components/machines/readme/readme';
 import SecurityScan from '@/ui/components/machines/SecurityScan';
@@ -73,6 +74,7 @@ type Props = {
     deployWorkflows: { available: boolean; count: number };
     templates?: ServiceTemplate[];
     serviceGroups: ServiceGroup[];
+    externalServices?: MachineExternals;
     scheduled: ScheduledTask[];
     recent: UsagePoint[];
     day: UsagePoint[];
@@ -152,6 +154,7 @@ export default function MachineShow(props: Props) {
         deployWorkflows,
         templates,
         serviceGroups,
+        externalServices,
         scheduled,
         day,
         live,
@@ -741,6 +744,7 @@ export default function MachineShow(props: Props) {
                         machineName={machine.name}
                         workspaceSlug={workspace.slug}
                         canManage={canManage}
+                        externals={externalServices}
                         onUpdates={() => setUpdatesOpen(true)}
                     />
                 ) : current === 'services' ? (
@@ -750,6 +754,7 @@ export default function MachineShow(props: Props) {
                         building={building}
                         jobs={jobs}
                         serviceGroups={serviceGroups}
+                        externals={externalServices?.linked ?? []}
                         scheduled={scheduled}
                         deployEnabled={deployEnabled}
                         deployWorkflows={deployWorkflows}

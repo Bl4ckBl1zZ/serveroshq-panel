@@ -15,6 +15,9 @@ export type ReadmeDep = ReadmeChip & {
     machine: { id: number; name: string } | null;
     from: string[];
     private: boolean;
+    /** A service outside the workspace's machines, linked by hand. */
+    /** Only on an external service. */
+    external?: { id: number; kind: string; provider: string | null; iconUrl: string | null; href: string };
 };
 
 export type ReadmeService = {

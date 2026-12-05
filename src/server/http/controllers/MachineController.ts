@@ -24,6 +24,7 @@ import { ProjectNode } from '@/server/models/ProjectNode';
 import type { ServiceGroup } from '@/server/models/ServiceGroup';
 import type { User } from '@/server/models/User';
 import { ConsoleLock } from '@/server/support/ConsoleLock';
+import { ExternalServices } from '@/server/support/ExternalServices/ExternalServices';
 import { FileJobs } from '@/server/support/Files/FileJobs';
 import { Firewall } from '@/server/support/Firewall';
 import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
@@ -115,6 +116,12 @@ export const show: Handler = async (req) => {
         tailnet: () => (seesConsole ? TailscaleDevices.machineProps(machine) : null),
         dokploy: async () => (await Gate.allows('manageSettings', workspace)) && DokployInstalls.on(machine),
         serviceGroups: async () => (await machine.serviceGroups().orderBy('name').get()).map((group: ServiceGroup) => group.toPageProps()),
+        // The external services this machine's services use, and what the readme's Link dialog offers.
+        externalServices: async () => ({
+            linked: await ExternalServices.forMachine(machine),
+            options: await ExternalServices.options(workspace),
+            services: await ExternalServices.linkable(machine),
+        }),
         templates: Inertia.defer(() => new ServiceTemplateCatalog().toPageProps(machine)),
         deployEnabled: Boolean(config('daemon.commands_enabled')) && !blank(config('daemon.gateway_internal_url')),
         deployWorkflows: async () => ({

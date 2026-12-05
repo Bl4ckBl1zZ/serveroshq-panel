@@ -12,6 +12,8 @@ import ToolbarButton from '@/ui/components/dash/ToolbarButton';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { BuildingService } from '@/ui/components/machines/buildingServices';
 import DeployWorkflowsMenu from '@/ui/components/machines/DeployWorkflowsMenu';
+import type { ExternalServiceRow } from '@/ui/components/externalServices/externalServices';
+import MachineExternalServices from '@/ui/components/externalServices/MachineExternalServices';
 import type { DaemonJob } from '@/ui/components/machines/JobLogDialog';
 import type { Machine } from '@/ui/components/machines/machines';
 import ServicesTable from '@/ui/components/machines/ServicesTable';
@@ -95,6 +97,7 @@ export default function MachineServicesTab({
     building,
     jobs,
     serviceGroups,
+    externals = [],
     scheduled,
     deployEnabled,
     deployWorkflows,
@@ -108,6 +111,7 @@ export default function MachineServicesTab({
     building: BuildingService[];
     jobs: DaemonJob[];
     serviceGroups: ServiceGroup[];
+    externals?: ExternalServiceRow[];
     scheduled: ScheduledTask[];
     deployEnabled: boolean;
     deployWorkflows: { available: boolean; count: number };
@@ -195,6 +199,8 @@ export default function MachineServicesTab({
                     </p>
                 )}
             </section>
+
+            <MachineExternalServices services={externals} />
 
             <section id="deployments" className="flex flex-col gap-3" aria-label={trans('Deployments')}>
                 <div className="flex flex-wrap items-center gap-2">

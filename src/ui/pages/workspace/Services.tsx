@@ -11,6 +11,10 @@ import SearchWell from '@/ui/components/dash/SearchWell';
 import type { SearchWellHandle } from '@/ui/components/dash/SearchWell';
 import TablePagination from '@/ui/components/dash/TablePagination';
 import ToolbarButton from '@/ui/components/dash/ToolbarButton';
+import ExternalServiceDialog from '@/ui/components/externalServices/ExternalServiceDialog';
+import ExternalServiceRows from '@/ui/components/externalServices/ExternalServiceRows';
+import { kindLabel } from '@/ui/components/externalServices/externalServices';
+import type { ExternalServiceRow } from '@/ui/components/externalServices/externalServices';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { buildingServices } from '@/ui/components/machines/buildingServices';
 import type { DeployJob } from '@/ui/components/machines/buildingServices';
@@ -55,6 +59,7 @@ type Props = {
     deployEnabled: boolean;
     deploys: (DeployJob & { machineId: number })[];
     adopts: AdoptJob[];
+    externals: ExternalServiceRow[];
 };
 
 type GroupEntry = {
@@ -82,7 +87,23 @@ const tabIcons: Record<StatusFilter, StatusTabIcon> = {
 };
 
 const closedKey = 'serveros:services:closed-groups';
-const reloadOnly = ['services', 'groups', 'machines', 'deploys', 'adopts'];
+const reloadOnly = ['services', 'groups', 'machines', 'deploys', 'adopts', 'externals'];
+
+/** Which status tab an external service counts under: only what a monitor says is up or down. */
+function externalPasses(service: ExternalServiceRow, filter: StatusFilter): boolean {
+    switch (filter) {
+        case 'all':
+            return true;
+        case 'running':
+            return service.status === 'up';
+        case 'stopped':
+            return service.status === 'paused';
+        case 'problems':
+            return service.status === 'down';
+        default:
+            return false;
+    }
+}
 const moving = ['queued', 'accepted', 'running'];
 
 function noSubscription(): () => void {
@@ -109,7 +130,7 @@ function clockNow(): number {
     return Date.now();
 }
 
-export default function Services({ workspace, services, groups, machines, templates, deployEnabled, deploys, adopts }: Props) {
+export default function Services({ workspace, services, groups, machines, templates, deployEnabled, deploys, adopts, externals = [] }: Props) {
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
     const canManage = page.props.workspaceAccess?.permissions.includes('manage-machines') ?? false;
 
@@ -122,6 +143,7 @@ export default function Services({ workspace, services, groups, machines, templa
     const [aboutOpen, setAboutOpen] = useState(false);
     const [deployOpen, setDeployOpen] = useState(false);
     const [deployMachine, setDeployMachine] = useState<number | null>(null);
+    const [addExternalOpen, setAddExternalOpen] = useState(false);
 
     function deployTo(id: number): void {
         setDeployMachine(id);
@@ -131,7 +153,8 @@ export default function Services({ workspace, services, groups, machines, templa
     const [filter, setFilter] = useState<StatusFilter>('all');
     const [search, setSearch] = useState('');
     const [sort, setSort] = useState<ServiceSortKey>('cpu');
-    const [machineFilter, setMachineFilter] = useState<number | null>(null);
+    /** A machine's id, 'external' for the services that aren't on one, or null for all. */
+    const [machineFilter, setMachineFilter] = useState<number | 'external' | null>(null);
     const [grouping, setGrouping] = useState<'groups' | 'none'>('groups');
     const searchWell = useRef<SearchWellHandle>(null);
 
@@ -144,13 +167,13 @@ export default function Services({ workspace, services, groups, machines, templa
 
     const shown = useMemo(() => (showHidden ? services : services.filter((service) => !service.hidden)), [showHidden, services]);
 
-    const tabs = statusTabs(shown);
+    const tabs = statusTabs(shown).map((tab) => ({ ...tab, count: tab.count + externals.filter((service) => externalPasses(service, tab.value)).length }));
 
     const sortLabel = serviceSortOptions.find((o) => o.value === sort)?.label ?? '';
 
     const machineOptions = machines.filter((m) => services.some((s) => s.machine.id === m.id));
 
-    const filterLabel = machines.find((m) => m.id === machineFilter)?.name ?? trans('Filter');
+    const filterLabel = machineFilter === 'external' ? trans('External') : (machines.find((m) => m.id === machineFilter)?.name ?? trans('Filter'));
 
     const groupingLabels = {
         groups: trans('Groups'),
@@ -190,6 +213,15 @@ export default function Services({ workspace, services, groups, machines, templa
             )
             .sort((a, b) => (sort === 'name' ? displayName(a).localeCompare(displayName(b)) : value(b) - value(a)));
     }, [shown, filter, machineFilter, needle, sort, machineById, sortNow]);
+
+    const visibleExternals = useMemo(
+        () =>
+            externals
+                .filter((service) => externalPasses(service, filter))
+                .filter(() => machineFilter === null || machineFilter === 'external')
+                .filter((service) => !needle || [service.name, service.provider ?? '', service.kind, kindLabel(service.kind), service.url ?? ''].join(' ').toLowerCase().includes(needle)),
+        [externals, filter, machineFilter, needle],
+    );
 
     const building = useMemo(
         () =>
@@ -363,6 +395,15 @@ export default function Services({ workspace, services, groups, machines, templa
             return;
         }
         router.visit(serviceUrl(service));
+    }
+
+    function openExternal(service: ExternalServiceRow, event: MouseEvent): void {
+        if (event.metaKey || event.ctrlKey) {
+            window.open(service.href, '_blank');
+
+            return;
+        }
+        router.visit(service.href);
     }
 
     const updatedAt = useRef(0);
@@ -634,8 +675,10 @@ export default function Services({ workspace, services, groups, machines, templa
             <DashHeader
                 crumbs={[{ label: trans('Services') }]}
                 actions={
-                    machines.length ? (
-                        deployTargets.length > 1 ? (
+                    machines.length || canManage ? (
+                        <>
+                            {canManage ? <DashButton icon="globe-fill" label={trans('Add external service')} onClick={() => setAddExternalOpen(true)} /> : null}
+                            {!machines.length ? null : deployTargets.length > 1 ? (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <DashButton variant="primary" icon={Plus} label={trans('Deploy service')} />
@@ -660,12 +703,13 @@ export default function Services({ workspace, services, groups, machines, templa
                                     if (deployTargets[0]) deployTo(deployTargets[0].id);
                                 }}
                             />
-                        )
+                            )}
+                        </>
                     ) : undefined
                 }
             />
 
-            {machines.length === 0 ? (
+            {machines.length === 0 && externals.length === 0 ? (
                 <div className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center">
                     <EmptyArt kind="drop" />
                     <h2 className="mt-6 text-[15px]/6 font-medium tracking-[-0.01em] text-fg-primary">{trans('No services yet')}</h2>
@@ -674,7 +718,7 @@ export default function Services({ workspace, services, groups, machines, templa
                     </p>
                     <ConnectMachineButton className="mt-5" />
                 </div>
-            ) : services.length === 0 && building.length === 0 ? (
+            ) : services.length === 0 && building.length === 0 && externals.length === 0 ? (
                 <div className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center">
                     <EmptyArt kind="drop" />
                     <h2 className="mt-6 text-[15px]/6 font-medium tracking-[-0.01em] text-fg-primary">{waitingForScan ? trans('Looking for services') : trans('Nothing running yet')}</h2>
@@ -712,6 +756,12 @@ export default function Services({ workspace, services, groups, machines, templa
                                     {trans('All machines')}
                                     {machineFilter === null ? <Check className="ml-auto size-3.5" /> : null}
                                 </DropdownMenuItem>
+                                {externals.length ? (
+                                    <DropdownMenuItem onSelect={() => setMachineFilter('external')}>
+                                        {trans('External')}
+                                        {machineFilter === 'external' ? <Check className="ml-auto size-3.5" /> : null}
+                                    </DropdownMenuItem>
+                                ) : null}
                                 {machineOptions.length ? <DropdownMenuSeparator /> : null}
                                 {machineOptions.map((option) => (
                                     <DropdownMenuItem key={option.id} onSelect={() => setMachineFilter(option.id)}>
@@ -812,10 +862,14 @@ export default function Services({ workspace, services, groups, machines, templa
                                 renderGroup(row, [], [])
                             ),
                         )}
+
+                        {tablePage === pages ? (
+                            <ExternalServiceRows services={visibleExternals} open={isOpen('external')} onToggle={() => toggle('external')} onOpen={openExternal} />
+                        ) : null}
                     </DashTable>
                     <TablePagination page={tablePage} onPageChange={setTablePage} pageSize={pageSize} onPageSizeChange={setPageSize} total={rowCount} pages={pages} />
 
-                    {visible.length === 0 && building.length === 0 ? <p className="px-5 py-10 text-center text-[13px]/5 text-fg-muted">{trans('No services match these filters.')}</p> : null}
+                    {visible.length === 0 && building.length === 0 && visibleExternals.length === 0 ? <p className="px-5 py-10 text-center text-[13px]/5 text-fg-muted">{trans('No services match these filters.')}</p> : null}
                 </>
             )}
 
@@ -845,6 +899,8 @@ export default function Services({ workspace, services, groups, machines, templa
                     </ul>
                 </DialogContent>
             </Dialog>
+
+            <ExternalServiceDialog open={addExternalOpen} onOpenChange={setAddExternalOpen} workspaceSlug={workspace.slug} onSaved={refresh} />
 
             {deployMachine !== null ? (
                 <Suspense fallback={null}>

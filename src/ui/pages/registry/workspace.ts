@@ -11,6 +11,7 @@ export const workspacePages: PageLoaders = {
     'workspace/IntegrationShow': () => import('../workspace/IntegrationShow'),
     'workspace/Services': () => import('../workspace/Services'),
     'workspace/ServiceShow': () => import('../workspace/ServiceShow'),
+    'workspace/ExternalServiceShow': () => import('../workspace/ExternalServiceShow'),
     'workspace/Projects': () => import('../workspace/Projects'),
     'workspace/ProjectShow': () => import('../workspace/ProjectShow'),
     'workspace/code/WorkspaceCode': () => import('../workspace/code/WorkspaceCode'),

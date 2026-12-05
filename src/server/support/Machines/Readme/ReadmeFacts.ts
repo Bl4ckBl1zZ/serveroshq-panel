@@ -13,6 +13,8 @@ import { AgentFix } from '@/server/models/AgentFix';
 import { Backup } from '@/server/models/Backup';
 import type { BackupDestination } from '@/server/models/BackupDestination';
 import { DaemonJob } from '@/server/models/DaemonJob';
+import { ExternalService } from '@/server/models/ExternalService';
+import { ExternalServiceLink } from '@/server/models/ExternalServiceLink';
 import { Machine } from '@/server/models/Machine';
 import { MachineSshAccess } from '@/server/models/MachineSshAccess';
 import { MachineVulnerability } from '@/server/models/MachineVulnerability';
@@ -74,6 +76,15 @@ export interface WiredApp {
     routed: boolean;
 }
 
+/** A service outside the workspace's machines that a service here was linked to by hand. */
+export interface OutsideDep {
+    id: number;
+    kind: string;
+    provider: string | null;
+    iconUrl: string | null;
+    href: string;
+}
+
 export interface Dep {
     id: string;
     name: string;
@@ -83,6 +94,8 @@ export interface Dep {
     machine: { id: number; name: string } | null;
     from: string[];
     private: boolean;
+    /** Only on an external service: deps without it keep the shape PHP wrote (and the readme's hash). */
+    external?: OutsideDep;
 }
 
 export interface Wiring {
@@ -441,7 +454,8 @@ export class ReadmeFacts {
         }
 
         const links = await this.links(machine);
-        const linkedApps = unique(links.map((link) => link.app));
+        const outside = await this.outside(machine, byId);
+        const linkedApps = unique([...links.map((link) => link.app), ...outside.map((link) => link.app)]);
         for (const service of services) {
             if (entry !== null && service.id === entry.id) continue;
             const isRouted = routed.has(service.id);
@@ -478,7 +492,15 @@ export class ReadmeFacts {
                 private: link.private,
             });
         }
-        const sortedDeps = [...deps.values()].sort((a, b) => spaceship([a.machine === null ? 0 : 1, a.name], [b.machine === null ? 0 : 1, b.name]));
+        for (const link of outside) {
+            if (!appIds.includes(link.app)) continue;
+            const known = deps.get(link.dep.id);
+            if (known !== undefined) known.from.push(link.app);
+            else deps.set(link.dep.id, { ...link.dep, from: [link.app] });
+        }
+        // This machine's own, then other machines', then the ones outside every machine.
+        const place = (dep: Dep): number => (dep.external !== undefined ? 2 : dep.machine === null ? 0 : 1);
+        const sortedDeps = [...deps.values()].sort((a, b) => spaceship([place(a), a.name], [place(b), b.name]));
 
         let state = 'live';
         if (entry !== null && entry.status !== 'running') state = 'down';
@@ -534,6 +556,47 @@ export class ReadmeFacts {
                     !here &&
                     networks.some((m) => m.project_id === link.project_id && m.machine_id === machine.id) &&
                     networks.some((m) => m.project_id === link.project_id && m.machine_id === resource.machine_id),
+            });
+        }
+
+        return found;
+    }
+
+    /** The external services that services here were linked to (by hand), for the services still running. */
+    private async outside(machine: Machine, byId: Map<string, ReadmeService>): Promise<{ app: string; dep: Omit<Dep, 'from'> }[]> {
+        const links = await ExternalServiceLink.query().where('machine_id', machine.id).orderBy('id').get();
+        if (links.length === 0) return [];
+        const services = new Map(
+            (
+                await ExternalService.query()
+                    .where('workspace_id', machine.workspace_id)
+                    .whereIn('id', unique(links.map((link) => link.external_service_id)))
+                    .get()
+            ).map((service) => [service.id, service]),
+        );
+        const workspace = await machine.related<Workspace>('workspace');
+        const found: { app: string; dep: Omit<Dep, 'from'> }[] = [];
+        for (const link of links) {
+            const service = services.get(link.external_service_id);
+            if (service === undefined || !byId.has(link.service)) continue;
+            found.push({
+                app: link.service,
+                dep: {
+                    id: `external:${service.id}`,
+                    name: service.name,
+                    logo: service.logo,
+                    port: null,
+                    note: null,
+                    machine: null,
+                    private: false,
+                    external: {
+                        id: service.id,
+                        kind: service.kind,
+                        provider: service.provider,
+                        iconUrl: service.iconUrl(),
+                        href: workspace.url(`/external-services/${service.id}`),
+                    },
+                },
             });
         }
 

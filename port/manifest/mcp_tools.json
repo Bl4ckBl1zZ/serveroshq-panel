@@ -3679,6 +3679,293 @@
         }
     },
     {
+        "name": "list_external_services",
+        "class": "App\\Mcp\\Tools\\ExternalService\\ListExternalServices",
+        "group": "App\\Mcp\\Tools\\ExternalServiceTools",
+        "file": "src/server/mcp/tools/ExternalService/ListExternalServices.ts",
+        "title": "List external services",
+        "description": "Lists the workspace’s external services: things its apps use that don’t run on its machines, like a managed database or object storage. Each has its id, name, kind, provider, address, status (unknown when nothing checks it) and which services on which machines use it. They show at the end of the Services page and in each machine readme’s wiring.",
+        "scope": "workspace:read",
+        "permission": null,
+        "enabled": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        }
+    },
+    {
+        "name": "get_external_service",
+        "class": "App\\Mcp\\Tools\\ExternalService\\GetExternalService",
+        "group": "App\\Mcp\\Tools\\ExternalServiceTools",
+        "file": "src/server/mcp/tools/ExternalService/GetExternalService.ts",
+        "title": "Get an external service",
+        "description": "One external service: its kind, provider, address, notes, status, and which services on which machines use it (with the link ids unlink_external_service takes).",
+        "scope": "workspace:read",
+        "permission": null,
+        "enabled": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "external_service": {
+                    "type": "string",
+                    "description": "The external service: its id or name (as list_external_services shows).",
+                    "maxLength": 80
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "external_service"
+            ]
+        }
+    },
+    {
+        "name": "create_external_service",
+        "class": "App\\Mcp\\Tools\\ExternalService\\CreateExternalService",
+        "group": "App\\Mcp\\Tools\\ExternalServiceTools",
+        "file": "src/server/mcp/tools/ExternalService/CreateExternalService.ts",
+        "title": "Add an external service",
+        "description": "Adds an external service: something the workspace’s apps use that doesn’t run on its machines. A name (unique in the workspace, up to 80 characters) and a kind; a provider, logo, address and notes are optional. ServerOS doesn’t connect to it. Use link_external_service to say which services use it.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Its name, like Main database.",
+                    "maxLength": 80
+                },
+                "kind": {
+                    "type": "string",
+                    "description": "What it is.",
+                    "enum": [
+                        "database",
+                        "storage",
+                        "cache",
+                        "queue",
+                        "email",
+                        "cdn",
+                        "auth",
+                        "api",
+                        "other"
+                    ]
+                },
+                "provider": {
+                    "type": "string",
+                    "description": "Who runs it, like Cloudflare R2 or PlanetScale.",
+                    "maxLength": 80
+                },
+                "logo": {
+                    "type": "string",
+                    "description": "A brand logo by its simple-icons slug, like planetscale or cloudflare. Without one, the kind’s icon shows.",
+                    "maxLength": 60
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Its address: a URL or a host like db.example.com:5432. Only shown, ServerOS doesn’t connect to it. Never put passwords or keys in it.",
+                    "maxLength": 2048
+                },
+                "notes": {
+                    "type": "string",
+                    "description": "Notes for people (up to 2000 characters). Never put passwords or keys in them.",
+                    "maxLength": 2000
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "name",
+                "kind"
+            ]
+        }
+    },
+    {
+        "name": "update_external_service",
+        "class": "App\\Mcp\\Tools\\ExternalService\\UpdateExternalService",
+        "group": "App\\Mcp\\Tools\\ExternalServiceTools",
+        "file": "src/server/mcp/tools/ExternalService/UpdateExternalService.ts",
+        "title": "Change an external service",
+        "description": "Changes an external service’s name, kind, provider, logo, address or notes. Give only what changes; an empty string clears an optional field.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "external_service": {
+                    "type": "string",
+                    "description": "The external service: its id or name (as list_external_services shows).",
+                    "maxLength": 80
+                },
+                "name": {
+                    "type": "string",
+                    "description": "A new name.",
+                    "maxLength": 80
+                },
+                "kind": {
+                    "type": "string",
+                    "description": "What it is.",
+                    "enum": [
+                        "database",
+                        "storage",
+                        "cache",
+                        "queue",
+                        "email",
+                        "cdn",
+                        "auth",
+                        "api",
+                        "other"
+                    ]
+                },
+                "provider": {
+                    "type": "string",
+                    "description": "Who runs it, like Cloudflare R2 or PlanetScale.",
+                    "maxLength": 80
+                },
+                "logo": {
+                    "type": "string",
+                    "description": "A brand logo by its simple-icons slug, like planetscale or cloudflare. Without one, the kind’s icon shows.",
+                    "maxLength": 60
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Its address: a URL or a host like db.example.com:5432. Only shown, ServerOS doesn’t connect to it. Never put passwords or keys in it.",
+                    "maxLength": 2048
+                },
+                "notes": {
+                    "type": "string",
+                    "description": "Notes for people (up to 2000 characters). Never put passwords or keys in them.",
+                    "maxLength": 2000
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "external_service"
+            ]
+        }
+    },
+    {
+        "name": "delete_external_service",
+        "class": "App\\Mcp\\Tools\\ExternalService\\DeleteExternalService",
+        "group": "App\\Mcp\\Tools\\ExternalServiceTools",
+        "file": "src/server/mcp/tools/ExternalService/DeleteExternalService.ts",
+        "title": "Delete an external service",
+        "description": "Deletes an external service from ServerOS, with its links: it leaves the Services page and every machine readme’s wiring. Nothing changes at the service itself. Ask the person first, then pass confirm set to its name exactly.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": true,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "external_service": {
+                    "type": "string",
+                    "description": "The external service: its id or name (as list_external_services shows).",
+                    "maxLength": 80
+                },
+                "confirm": {
+                    "type": "string",
+                    "description": "Type the external service’s name exactly, to confirm. Ask the person first: this can’t be undone.",
+                    "maxLength": 200
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "external_service",
+                "confirm"
+            ]
+        }
+    },
+    {
+        "name": "link_external_service",
+        "class": "App\\Mcp\\Tools\\ExternalService\\LinkExternalService",
+        "group": "App\\Mcp\\Tools\\ExternalServiceTools",
+        "file": "src/server/mcp/tools/ExternalService/LinkExternalService.ts",
+        "title": "Link a service to an external service",
+        "description": "Says that a service on a machine uses an external service. The machine’s readme draws it in its wiring, and the machine’s Services tab lists the external service. The link follows the service when its container is recreated. Linking twice does nothing.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "external_service": {
+                    "type": "string",
+                    "description": "The external service: its id or name (as list_external_services shows).",
+                    "maxLength": 80
+                },
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "service": {
+                    "type": "string",
+                    "description": "The service: its key (like docker:4f2a… or nginx.service), its name, or the label it was given in ServerOS (as list_services shows).",
+                    "maxLength": 300
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "external_service",
+                "machine",
+                "service"
+            ]
+        }
+    },
+    {
+        "name": "unlink_external_service",
+        "class": "App\\Mcp\\Tools\\ExternalService\\UnlinkExternalService",
+        "group": "App\\Mcp\\Tools\\ExternalServiceTools",
+        "file": "src/server/mcp/tools/ExternalService/UnlinkExternalService.ts",
+        "title": "Unlink a service from an external service",
+        "description": "Removes a link between a service on a machine and an external service: give the link id (get_external_service lists them under usedBy), which also works for a service that is gone. Nothing changes on the machine or at the external service.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "external_service": {
+                    "type": "string",
+                    "description": "The external service: its id or name (as list_external_services shows).",
+                    "maxLength": 80
+                },
+                "link": {
+                    "type": "integer",
+                    "description": "The link’s id, from usedBy in get_external_service.",
+                    "minimum": 1
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "external_service",
+                "link"
+            ]
+        }
+    },
+    {
         "name": "list_templates",
         "class": "App\\Mcp\\Tools\\Deploy\\ListTemplates",
         "group": "App\\Mcp\\Tools\\DeployTools",

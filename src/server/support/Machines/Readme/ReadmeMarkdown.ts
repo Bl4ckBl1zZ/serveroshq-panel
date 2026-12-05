@@ -57,7 +57,9 @@ export class ReadmeMarkdown {
                                 ReadmeMarkdown.chip(d) +
                                 (d.machine !== null
                                     ? ` ${d.private ? t('on :machine, over the private network', { machine: d.machine.name }) : t('on :machine', { machine: d.machine.name })}`
-                                    : ''),
+                                    : d.external !== undefined
+                                      ? ` (${d.external.provider === null ? t('outside your machines') : t(':provider, outside your machines', { provider: d.external.provider })})`
+                                      : ''),
                         )
                         .join(', ')}`,
                 );

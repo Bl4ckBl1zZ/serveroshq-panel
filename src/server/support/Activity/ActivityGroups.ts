@@ -14,7 +14,7 @@ type Group = readonly [label: string, patterns: readonly string[], except?: read
 
 const GROUPS = {
     deploys: ['Deploys and apps', ['service.deploy', 'service.rollback', 'app.', 'github.', 'registry.', 'project.', 'import.']],
-    services: ['Services', ['service.', 'service_group.'], ['service.deploy', 'service.rollback']],
+    services: ['Services', ['service.', 'service_group.', 'external_service.'], ['service.deploy', 'service.rollback']],
     machines: ['Machines and console', ['machine.', 'machines.', 'cloud.', 'machine_group.', 'tag.', 'tags.', 'machine_policy.', 'updates.', 'daemon.', 'console.', 'file.', 'job.']],
     monitors: ['Monitors and alerts', ['monitor.', 'alerts.', 'issues.', 'status_page.']],
     backups: ['Backups', ['backup.', 'backups.', 'backup_destination.']],
