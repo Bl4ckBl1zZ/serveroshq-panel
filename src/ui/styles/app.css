@@ -3291,6 +3291,9 @@ html.dark
     box-shadow: var(--ds-menu-shadow);
     color: var(--ds-text);
     font-family: var(--font-ui);
+    /* Menus are portalled outside .ds-root, so they take its scrollbar here. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-scrollbar) transparent;
 }
 
 :is(
@@ -3312,6 +3315,11 @@ html.dark
     & > :first-child > svg {
         width: 16px;
         height: 16px;
+    }
+
+    /* A brand logo (BrandLogo, ExternalLogo) keeps its own colours. */
+    & > svg:first-child:not([data-brand]),
+    & > :first-child > svg:not([data-brand]) {
         color: var(--ds-menu-icon);
     }
 
