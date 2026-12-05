@@ -12,9 +12,9 @@ import { HttpException, response } from '../responses';
 import type { Handler } from '../types';
 
 export const __invoke: Handler = async () => {
-    let script: Buffer;
+    let script: string;
     try {
-        script = readFileSync(basePath('docker/self-hosted/install.sh'));
+        script = readFileSync(basePath('docker/self-hosted/install.sh'), 'utf8');
     } catch {
         throw new HttpException(404);
     }
