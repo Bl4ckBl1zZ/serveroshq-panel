@@ -1,4 +1,5 @@
 /** App\Mcp\Tools\Service\DeleteServiceGroup (delete_service_group). */
+import { ServiceGroup } from '@/server/models/ServiceGroup';
 import { Storage } from '@/server/storage';
 import type { McpContext } from '../../McpContext';
 import { ServiceGroups } from './ServiceGroups';
@@ -21,12 +22,12 @@ export class DeleteServiceGroup extends ServiceTool {
         const group = await ServiceGroups.find(machine, data.group);
         ServiceWork.confirm(data, [group.name], 'group');
         if (group.icon_path !== null && group.icon_path !== undefined) await Storage.disk('public').delete(group.icon_path);
-        await group.delete();
+        await ServiceGroup.remove(machine, group);
         await context.record('service_group.delete', group.name, machine);
 
         return {
             deleted: { id: group.id, name: group.name, machine: { id: machine.id, name: machine.name } },
-            servicesUngrouped: (group.services ?? []).length,
+            servicesUngrouped: group.memberServices().length,
         };
     }
 }

@@ -66,7 +66,7 @@ export class ServiceGroups {
             machine: { id: machine.id, name: machine.name },
             icon: group.icon_path === null || group.icon_path === undefined ? null : Storage.disk('public').url(group.icon_path),
             services: inside.map((s) => ({ key: s.key, name: s.display, status: s.status ?? 'unknown' })),
-            missing: (group.services ?? []).filter((key) => !found.includes(key)),
+            missing: group.memberServices().filter((key) => !found.includes(key)),
             url: context.url(`/machines/${machine.id}`),
         };
     }

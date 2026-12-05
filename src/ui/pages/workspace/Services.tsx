@@ -1,7 +1,7 @@
 /** resources/js/pages/workspace/Services.vue */
 import { Check, Plus } from 'lucide-react';
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashHeader from '@/ui/components/dash/DashHeader';
 import DashTable from '@/ui/components/dash/DashTable';
@@ -18,6 +18,7 @@ import { serviceSortOptions, statusTabs } from '@/ui/components/machines/service
 import type { ServiceSortKey, StatusFilter, WorkspaceService } from '@/ui/components/machines/serviceFilters';
 import { passes } from '@/ui/components/machines/serviceFormat';
 import type { ServiceGroup } from '@/ui/components/machines/ServicesTable';
+import { groupParents } from '@/ui/components/services/groupTree';
 import ServiceListBuildingRow from '@/ui/components/services/ServiceListBuildingRow';
 import ServiceListGroupRow from '@/ui/components/services/ServiceListGroupRow';
 import ServiceListRow from '@/ui/components/services/ServiceListRow';
@@ -25,6 +26,7 @@ import { displayName, imageLabel } from '@/ui/components/services/serviceList';
 import type { AdoptJob, ListMachine } from '@/ui/components/services/serviceList';
 import StatusTab from '@/ui/components/services/StatusTab';
 import type { StatusTabIcon } from '@/ui/components/services/StatusTab';
+import type { Guide } from '@/ui/components/services/TreeGuide';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import ConnectMachineButton from '@/ui/components/workspace/ConnectMachineButton';
@@ -61,7 +63,10 @@ type GroupEntry = {
     name: string;
     iconUrl: string | null;
     machineId: number;
+    /** Every service in the group, the groups inside it included. */
     services: WorkspaceService[];
+    /** What sits directly inside, in list order: services and groups. */
+    items: Row[];
 };
 
 type Row = { type: 'service'; id: string; service: WorkspaceService } | ({ type: 'group' } & GroupEntry);
@@ -214,24 +219,59 @@ export default function Services({ workspace, services, groups, machines, templa
             }));
         }
 
-        const owner = new Map<WorkspaceService, string>();
-        const found = new Map<string, GroupEntry>();
+        const groupKey = (machineId: number, id: number): string => `${machineId}:g:${id}`;
+        const meta = new Map(groups.map((group) => [groupKey(group.machineId, group.id), group]));
+        const parents = new Map<string, string>();
+        for (const [child, parent] of groupParents(groups)) {
+            const group = groups.find((g) => g.id === child)!;
+            parents.set(groupKey(group.machineId, child), groupKey(group.machineId, parent));
+        }
+        const chain = (id: string): string[] => {
+            const ids = [id];
+            for (let at = parents.get(id); at !== undefined && !ids.includes(at); at = parents.get(at)) ids.push(at);
+            return ids;
+        };
 
+        // The group a service sits in directly, then every group around that one.
+        const owner = new Map<WorkspaceService, string>();
         for (const group of groups) {
-            const id = `${group.machineId}:g:${group.id}`;
-            const inside = visible.filter((s) => s.machine.id === group.machineId && !owner.has(s) && (group.services.includes(s.key) || (!!s.app && group.services.includes(`app:${s.app}`))));
-            inside.forEach((s) => owner.set(s, id));
-            if (inside.length) {
-                found.set(id, {
-                    id,
-                    kind: 'group',
-                    name: group.name,
-                    iconUrl: group.iconUrl ?? null,
-                    machineId: group.machineId,
-                    services: inside,
-                });
+            const id = groupKey(group.machineId, group.id);
+            for (const s of visible) {
+                if (s.machine.id === group.machineId && !owner.has(s) && (group.services.includes(s.key) || (!!s.app && group.services.includes(`app:${s.app}`)))) {
+                    owner.set(s, id);
+                }
             }
         }
+        const inside = new Map<string, WorkspaceService[]>();
+        for (const s of visible) {
+            const id = owner.get(s);
+            if (id === undefined) continue;
+            for (const at of chain(id)) inside.set(at, [...(inside.get(at) ?? []), s]);
+        }
+
+        const serviceRow = (service: WorkspaceService): Row => ({ type: 'service', id: `${service.machine.id}:${service.key}`, service });
+
+        const groupRow = (id: string): Row => {
+            const group = meta.get(id)!;
+            const services = inside.get(id) ?? [];
+            const items: Row[] = [];
+            const placed = new Set<string>();
+            for (const service of services) {
+                const path = chain(owner.get(service)!);
+                const at = path.indexOf(id);
+                if (at === 0) {
+                    items.push(serviceRow(service));
+                } else if (!placed.has(path[at - 1])) {
+                    placed.add(path[at - 1]);
+                    items.push(groupRow(path[at - 1]));
+                }
+            }
+
+            return { type: 'group', id, kind: 'group', name: group.name, iconUrl: group.iconUrl ?? null, machineId: group.machineId, services, items };
+        };
+
+        const top = new Map<WorkspaceService, string>();
+        for (const [s, id] of owner) top.set(s, chain(id).at(-1)!);
 
         const stacks = new Map<string, WorkspaceService[]>();
         for (const s of visible) {
@@ -240,32 +280,31 @@ export default function Services({ workspace, services, groups, machines, templa
             const id = `${s.machine.id}:s:${project}`;
             stacks.set(id, [...(stacks.get(id) ?? []), s]);
         }
-        for (const [id, inside] of stacks) {
-            if (inside.length < 2) continue;
-            inside.forEach((s) => owner.set(s, id));
+        const found = new Map<string, Row>();
+        for (const [id, list] of stacks) {
+            if (list.length < 2) continue;
+            list.forEach((s) => top.set(s, id));
             found.set(id, {
+                type: 'group',
                 id,
                 kind: 'stack',
-                name: String(inside[0].details?.compose_project).replace(/^serveros-/, ''),
+                name: String(list[0].details?.compose_project).replace(/^serveros-/, ''),
                 iconUrl: null,
-                machineId: inside[0].machine.id,
-                services: inside,
+                machineId: list[0].machine.id,
+                services: list,
+                items: list.map(serviceRow),
             });
         }
 
         const result: Row[] = [];
         const placed = new Set<string>();
         for (const service of visible) {
-            const id = owner.get(service);
+            const id = top.get(service);
             if (id === undefined) {
-                result.push({
-                    type: 'service',
-                    id: `${service.machine.id}:${service.key}`,
-                    service,
-                });
+                result.push(serviceRow(service));
             } else if (!placed.has(id)) {
                 placed.add(id);
-                result.push({ type: 'group', ...found.get(id)! });
+                result.push(found.get(id) ?? groupRow(id));
             }
         }
 
@@ -532,6 +571,52 @@ export default function Services({ workspace, services, groups, machines, templa
         };
     }, [whenVisible]);
 
+    function renderService(service: WorkspaceService, guides: Guide[]): ReactNode {
+        return (
+            <ServiceListRow
+                key={`${service.machine.id}:${service.key}`}
+                service={service}
+                machine={machineById.get(service.machine.id)}
+                href={serviceUrl(service)}
+                guides={guides}
+                canManage={canManage}
+                adopting={isAdopting(service)}
+                onOpen={(event) => open(service, event)}
+                onAdopt={() => void adopt(service)}
+                onHide={(hidden) => setHidden(service, hidden)}
+            />
+        );
+    }
+
+    // `guides` are the group row's own tree lines; `trail` carries the outer groups' lines down past what it holds.
+    function renderGroup(row: { type: 'group' } & GroupEntry, guides: Guide[], trail: Guide[]): ReactNode {
+        const expanded = isOpen(row.id);
+
+        return (
+            <Fragment key={row.id}>
+                <ServiceListGroupRow
+                    name={row.name}
+                    kind={row.kind}
+                    iconUrl={row.iconUrl}
+                    services={row.services}
+                    groups={row.items.filter((item) => item.type === 'group').length}
+                    machine={machineById.get(row.machineId)}
+                    open={expanded}
+                    guides={guides}
+                    onToggle={() => toggle(row.id)}
+                />
+                {expanded
+                    ? row.items.map((item, index) => {
+                          const last = index === row.items.length - 1;
+                          const own: Guide[] = [...trail, last ? 'last' : 'middle'];
+
+                          return item.type === 'service' ? renderService(item.service, own) : renderGroup(item, own, [...trail, last ? 'none' : 'pass']);
+                      })
+                    : null}
+            </Fragment>
+        );
+    }
+
     const learnMore = (
         <button
             type="button"
@@ -722,37 +807,9 @@ export default function Services({ workspace, services, groups, machines, templa
 
                         {pagedRows.map((row) =>
                             row.type === 'service' ? (
-                                <ServiceListRow
-                                    key={row.id}
-                                    service={row.service}
-                                    machine={machineById.get(row.service.machine.id)}
-                                    href={serviceUrl(row.service)}
-                                    canManage={canManage}
-                                    adopting={isAdopting(row.service)}
-                                    onOpen={(event) => open(row.service, event)}
-                                    onAdopt={() => void adopt(row.service)}
-                                    onHide={(hidden) => setHidden(row.service, hidden)}
-                                />
+                                renderService(row.service, [])
                             ) : (
-                                <Fragment key={row.id}>
-                                    <ServiceListGroupRow name={row.name} kind={row.kind} iconUrl={row.iconUrl} services={row.services} machine={machineById.get(row.machineId)} open={isOpen(row.id)} onToggle={() => toggle(row.id)} />
-                                    {isOpen(row.id)
-                                        ? row.services.map((service, index) => (
-                                              <ServiceListRow
-                                                  key={service.key}
-                                                  service={service}
-                                                  machine={machineById.get(service.machine.id)}
-                                                  href={serviceUrl(service)}
-                                                  guide={index === row.services.length - 1 ? 'last' : 'middle'}
-                                                  canManage={canManage}
-                                                  adopting={isAdopting(service)}
-                                                  onOpen={(event) => open(service, event)}
-                                                  onAdopt={() => void adopt(service)}
-                                                  onHide={(hidden) => setHidden(service, hidden)}
-                                              />
-                                          ))
-                                        : null}
-                                </Fragment>
+                                renderGroup(row, [], [])
                             ),
                         )}
                     </DashTable>

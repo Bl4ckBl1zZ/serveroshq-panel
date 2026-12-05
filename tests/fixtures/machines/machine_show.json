@@ -2399,6 +2399,7 @@
                 "systemd:nginx.service",
                 "docker:aaa"
             ],
+            "groups": [],
             "iconUrl": null
         }
     ],

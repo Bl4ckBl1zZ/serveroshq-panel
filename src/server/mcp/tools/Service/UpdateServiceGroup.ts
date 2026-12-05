@@ -33,7 +33,7 @@ export class UpdateServiceGroup extends ServiceTool {
 
         const machine = await context.machine(data.machine);
         const group = await ServiceGroups.find(machine, data.group);
-        let members = given(data, 'services') ? await ServiceGroups.members(context, machine, data.services as unknown[]) : [...(group.services ?? [])];
+        let members = given(data, 'services') ? await ServiceGroups.members(context, machine, data.services as unknown[]) : group.memberServices();
         if (given(data, 'add')) members = [...members, ...(await ServiceGroups.members(context, machine, data.add as unknown[]))];
         for (const reference of (given(data, 'remove') ? (data.remove as unknown[]) : [])) {
             const drop = await this.keysOf(context, machine, members, String(reference));
@@ -41,7 +41,7 @@ export class UpdateServiceGroup extends ServiceTool {
         }
         members = [...new Set(members)];
         const moved = await ServiceGroups.losing(machine, group, members);
-        const before = { name: group.name, services: [...(group.services ?? [])] };
+        const before = { name: group.name, services: group.memberServices() };
 
         await ServiceGroup.put(machine, group, given(data, 'name') ? phpTrim(String(data.name)) : group.name, members);
         const renamed = before.name !== group.name;

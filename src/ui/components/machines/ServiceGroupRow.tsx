@@ -8,7 +8,7 @@ import type { Service, ServiceStat } from '@/ui/components/machines/serviceForma
 import ServiceLogo from '@/ui/components/machines/ServiceLogo';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { trans } from '@/ui/lib/i18n';
-import { SolarFolder as Folder, SolarPencil as Pencil, SolarTrash2 as Trash2 } from '@/ui/lib/solarIcons';
+import { SolarFolder as Folder, SolarFolderPlus as FolderPlus, SolarPencil as Pencil, SolarTrash2 as Trash2 } from '@/ui/lib/solarIcons';
 import { cn } from '@/ui/lib/utils';
 
 export default function ServiceGroupRow({
@@ -19,10 +19,13 @@ export default function ServiceGroupRow({
     expanded,
     canManage,
     iconUrl,
+    groups = 0,
     machineName,
+    depth = 0,
     onToggle,
     onEdit,
     onDelete,
+    onAddInside,
     onKeep,
 }: {
     name: string;
@@ -32,10 +35,15 @@ export default function ServiceGroupRow({
     expanded: boolean;
     canManage: boolean;
     iconUrl?: string | null;
+    /** How many groups sit directly inside this one. */
+    groups?: number;
     machineName?: string;
+    /** How many groups deep the row sits. */
+    depth?: number;
     onToggle?: () => void;
     onEdit?: () => void;
     onDelete?: () => void;
+    onAddInside?: () => void;
     onKeep?: () => void;
 }) {
     const panelId = `group-${kind}-${name.replace(/\W+/g, '-')}`;
@@ -106,7 +114,7 @@ export default function ServiceGroupRow({
                 }
             }}
         >
-            <span className="flex min-w-0 items-center gap-2" role="cell">
+            <span className="flex min-w-0 items-center gap-2" style={depth > 0 ? { paddingLeft: 22 * depth } : undefined} role="cell">
                 <ChevronRight className={cn('-ml-1 size-3.5 shrink-0 text-(--ds-text-muted) transition-transform duration-200', expanded && 'rotate-90')} aria-hidden="true" />
                 <TooltipPrimitive.Provider delayDuration={250} disableHoverableContent>
                     <TooltipPrimitive.Root>
@@ -130,6 +138,7 @@ export default function ServiceGroupRow({
                                     <span className="truncate font-medium">{name}</span>
                                     <span className="truncate text-xs text-(--ds-text-muted)">
                                         {services.length} {services.length === 1 ? trans('service') : trans('services')} · {kind === 'stack' ? trans('Compose stack') : 'group'}
+                                        {groups > 0 ? ` · ${groups === 1 ? trans('1 group') : trans(':count groups', { count: String(groups) })}` : null}
                                     </span>
                                 </span>
                             </span>
@@ -228,6 +237,12 @@ export default function ServiceGroupRow({
                                         <Pencil className="size-4" strokeWidth={1.75} />
                                         {trans('Edit group') + ' '}
                                     </DropdownMenuItem>
+                                    {onAddInside ? (
+                                        <DropdownMenuItem onSelect={() => onAddInside()}>
+                                            <FolderPlus className="size-4" strokeWidth={1.75} />
+                                            {trans('New group inside')}
+                                        </DropdownMenuItem>
+                                    ) : null}
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem className="text-(--ds-red) focus:bg-(--ds-red)/10 focus:text-(--ds-red)" onSelect={() => onDelete?.()}>
                                         <Trash2 className="size-4 text-current" strokeWidth={1.75} />

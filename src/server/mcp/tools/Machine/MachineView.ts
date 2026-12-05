@@ -91,7 +91,7 @@ export const MachineView = {
             facts: MachineView.facts(machine, facts),
             usage: MachineView.usage(machine, facts),
             services: await MachineView.services(machine, context),
-            serviceGroups: groups.map((g: ServiceGroup) => ({ id: g.id, name: g.name, services: list(g.services ?? []).length })),
+            serviceGroups: groups.map((g: ServiceGroup) => ({ id: g.id, name: g.name, services: g.memberServices().length })),
             backups: await MachineView.backups(machine),
             statusPage: await MachineView.statusPage(machine, context),
             updates: await MachineView.lastUpdates(machine),

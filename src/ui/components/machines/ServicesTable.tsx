@@ -1,14 +1,17 @@
 /** resources/js/components/machines/ServicesTable.vue */
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import BuildingServiceRow from '@/ui/components/machines/BuildingServiceRow';
 import type { BuildingService } from '@/ui/components/machines/buildingServices';
 import { passes, serviceColumns } from '@/ui/components/machines/serviceFormat';
 import type { Service, ServiceFilter, ServiceStat } from '@/ui/components/machines/serviceFormat';
 import ServiceGroupRow from '@/ui/components/machines/ServiceGroupRow';
 import ServiceRow from '@/ui/components/machines/ServiceRow';
+import InputError from '@/ui/components/InputError';
+import { descendants, groupParents, groupPath } from '@/ui/components/services/groupTree';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
+import { SelectMenu } from '@/ui/components/ui/select';
 import GroupDialog from '@/ui/components/workspace/GroupDialog';
 import type { GroupDialogItem } from '@/ui/components/workspace/GroupDialog';
 import ImageUploadField from '@/ui/components/workspace/ImageUploadField';
@@ -28,11 +31,13 @@ export type ServiceGroup = {
     id: number;
     name: string;
     services: string[];
+    /** The ids of the groups directly inside this one. */
+    groups?: number[];
     iconUrl?: string | null;
 };
 
 export type ServicesTableHandle = {
-    startNew: (name?: string, keys?: string[]) => void;
+    startNew: (name?: string, keys?: string[], parent?: number | null) => void;
 };
 
 type StatusFilter = ServiceFilter;
@@ -43,7 +48,11 @@ type Entry = {
     kind: 'group' | 'stack';
     name: string;
     group: ServiceGroup | null;
+    /** Every service in it, the groups inside it included. */
     services: Service[];
+    /** The services directly in it. */
+    direct: Service[];
+    children: Entry[];
 };
 
 const EMPTY_GROUPS: ServiceGroup[] = [];
@@ -182,18 +191,17 @@ export default function ServicesTable({
         byKey.set(memberKey(service), service);
     }
 
+    const parents = groupParents(groups);
+
     const grouping = (() => {
-        const entries: Omit<Entry, 'services'>[] = [];
-        const members = new Map<string, Service[]>();
+        const direct = new Map<number, Service[]>();
         const taken = new Set<string>();
 
         for (const group of groups) {
-            const id = `g:${group.id}`;
             const inside = group.services.map((key) => byKey.get(key)).filter((service): service is Service => !!service);
 
             inside.forEach((service) => taken.add(service.key));
-            entries.push({ id, kind: 'group', name: group.name, group });
-            members.set(id, inside);
+            direct.set(group.id, inside);
         }
 
         const stacks = new Map<string, Service[]>();
@@ -203,40 +211,65 @@ export default function ServicesTable({
                 stacks.set(project, [...(stacks.get(project) ?? []), service]);
             }
         }
+        const stackEntries: Omit<Entry, 'services' | 'direct' | 'children'>[] = [];
+        const stackMembers = new Map<string, Service[]>();
         for (const [project, inside] of stacks) {
             if (inside.length < 2) continue;
 
             const id = `s:${project}`;
             inside.forEach((service) => taken.add(service.key));
-            entries.push({
-                id,
-                kind: 'stack',
-                name: project.replace(/^serveros-/, ''),
-                group: null,
-            });
-            members.set(id, inside);
+            stackEntries.push({ id, kind: 'stack', name: project.replace(/^serveros-/, ''), group: null });
+            stackMembers.set(id, inside);
         }
 
-        return { entries, members, taken };
+        return { direct, stackEntries, stackMembers, taken };
     })();
 
-    const groupRows: Entry[] = grouping.entries
-        .map((entry) => {
-            const all = grouping.members.get(entry.id) ?? [];
-            const nameHit = !!needle && entry.name.toLowerCase().includes(needle);
+    const byService = (a: Service, b: Service) => compare({ name: a.name, services: [a] }, { name: b.name, services: [b] });
 
-            return {
-                ...entry,
-                services: (nameHit ? all.filter((s) => passes(s, filter)) : all.filter(matches)).sort((a, b) => compare({ name: a.name, services: [a] }, { name: b.name, services: [b] })),
-            };
-        })
-        .filter((entry) => entry.services.length > 0 || (entry.kind === 'group' && !needle && filter === 'all'))
+    // A group shows what matches, and everything when its name (or an outer group's) does.
+    function groupEntry(group: ServiceGroup, shown: boolean): Entry {
+        const all = grouping.direct.get(group.id) ?? [];
+        const hit = shown || (!!needle && group.name.toLowerCase().includes(needle));
+        const children = groups
+            .filter((child) => parents.get(child.id) === group.id)
+            .map((child) => groupEntry(child, hit))
+            .filter(visibleEntry)
+            .sort(compare);
+        const direct = (hit ? all.filter((s) => passes(s, filter)) : all.filter(matches)).sort(byService);
+
+        return {
+            id: `g:${group.id}`,
+            kind: 'group',
+            name: group.name,
+            group,
+            direct,
+            children,
+            services: [...children.flatMap((child) => child.services), ...direct],
+        };
+    }
+
+    function visibleEntry(entry: Entry): boolean {
+        return entry.services.length > 0 || (entry.kind === 'group' && !needle && filter === 'all');
+    }
+
+    const groupRows: Entry[] = [
+        ...groups.filter((group) => !parents.has(group.id)).map((group) => groupEntry(group, false)),
+        ...grouping.stackEntries.map((entry): Entry => {
+            const all = grouping.stackMembers.get(entry.id) ?? [];
+            const nameHit = !!needle && entry.name.toLowerCase().includes(needle);
+            const direct = (nameHit ? all.filter((s) => passes(s, filter)) : all.filter(matches)).sort(byService);
+
+            return { ...entry, direct, children: [], services: direct };
+        }),
+    ]
+        .filter(visibleEntry)
         .sort(compare);
 
     const loose = services
         .filter((service) => !grouping.taken.has(service.key))
         .filter(matches)
-        .sort((a, b) => compare({ name: a.name, services: [a] }, { name: b.name, services: [b] }));
+        .sort(byService);
 
     const empty = groupRows.length === 0 && loose.length === 0 && building.length === 0;
 
@@ -285,6 +318,7 @@ export default function ServicesTable({
     const editingNow = groups.find((group) => group.id === editing?.id) ?? editing;
     const [initialName, setInitialName] = useState('');
     const [initialSelected, setInitialSelected] = useState<string[]>([]);
+    const [parent, setParent] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [justCreated, setJustCreated] = useState<string | null>(null);
@@ -319,10 +353,11 @@ export default function ServicesTable({
             }));
     })();
 
-    function startNew(name = '', keys: string[] = []): void {
+    function startNew(name = '', keys: string[] = [], inside: number | null = null): void {
         setEditing(null);
         setInitialName(name);
         setInitialSelected(keys);
+        setParent(inside);
         setErrors({});
         setDialogOpen(true);
     }
@@ -332,6 +367,7 @@ export default function ServicesTable({
     function startEdit(group: ServiceGroup): void {
         setEditing(group);
         setInitialName(group.name);
+        setParent(parents.get(group.id) ?? null);
         setInitialSelected(
             group.services.map((key) => {
                 const service = byKey.get(key);
@@ -356,7 +392,7 @@ export default function ServicesTable({
 
     function save({ name, ids }: { name: string; ids: string[] }): void {
         const group = editing;
-        const payload = { name, services: ids };
+        const payload = { name, services: ids, parent };
         const options = {
             preserveScroll: true,
             preserveState: true,
@@ -394,8 +430,82 @@ export default function ServicesTable({
         });
     }
 
+    // A group can go inside any other, but not inside itself or a group already inside it.
+    const parentOptions = (() => {
+        const blocked = editing ? new Set([editing.id, ...descendants(parents, editing.id)]) : new Set<number>();
+
+        return [
+            { value: 0, label: trans('Top level') },
+            ...groups
+                .filter((group) => !blocked.has(group.id))
+                .map((group) => ({ value: group.id, label: groupPath(groups, parents, group.id) }))
+                .sort((a, b) => a.label.localeCompare(b.label)),
+        ];
+    })();
+
     function keepStack(entry: Entry): void {
-        startNew(entry.name, grouping.members.get(entry.id)?.map(memberKey) ?? []);
+        startNew(entry.name, grouping.stackMembers.get(entry.id)?.map(memberKey) ?? []);
+    }
+
+    function renderEntry(entry: Entry, depth: number): ReactNode {
+        const expanded = isOpen(entry);
+
+        return (
+            <>
+                <ServiceGroupRow
+                    name={entry.name}
+                    kind={entry.kind}
+                    services={entry.services}
+                    stats={stats}
+                    expanded={expanded}
+                    canManage={canManage}
+                    iconUrl={entry.group?.iconUrl}
+                    groups={entry.children.length}
+                    depth={depth}
+                    onToggle={() => toggle(entry)}
+                    onEdit={() => entry.group && startEdit(entry.group)}
+                    onDelete={() => entry.group && remove(entry.group)}
+                    onAddInside={() => entry.group && startNew('', [], entry.group.id)}
+                    onKeep={() => keepStack(entry)}
+                />
+                {expanded ? (
+                    <div id={`group-${entry.kind}-${entry.name.replace(/\W+/g, '-')}`} className="border-t border-(--ds-divider) bg-(--ds-subtle)/40">
+                        {entry.children.map((child) => (
+                            <div key={child.id} className="border-b border-(--ds-divider)">
+                                {renderEntry(child, depth + 1)}
+                            </div>
+                        ))}
+                        {entry.direct.map((service) => (
+                            <ServiceRow
+                                key={service.key}
+                                service={service}
+                                stat={statFor(service)}
+                                machineId={machineId}
+                                selectable={canManage}
+                                selected={selected.includes(service.key)}
+                                depth={depth + 1}
+                                onToggle={() => toggleSelected(service)}
+                                className="border-b border-(--ds-divider) last:border-b-0"
+                            />
+                        ))}
+                        {entry.services.length === 0 && entry.children.length === 0 ? (
+                            <p className="py-3 pr-4 text-[13px]/5 text-(--ds-text-muted)" style={{ paddingLeft: 44 + 22 * depth }}>
+                                {' ' + trans('Nothing in this group is running on the machine right now.')}
+                                {canManage && entry.group ? (
+                                    <button
+                                        type="button"
+                                        className="cursor-pointer font-medium text-(--ds-blue) hover:underline hover:underline-offset-4"
+                                        onClick={() => entry.group && startEdit(entry.group)}
+                                    >
+                                        {' ' + trans('Edit group') + ' '}
+                                    </button>
+                                ) : null}
+                            </p>
+                        ) : null}
+                    </div>
+                ) : null}
+            </>
+        );
     }
 
     return (
@@ -503,50 +613,7 @@ export default function ServicesTable({
 
                 {groupRows.map((entry) => (
                     <div key={entry.id} className="border-b border-(--ds-divider) last:border-b-0" role="rowgroup">
-                        <ServiceGroupRow
-                            name={entry.name}
-                            kind={entry.kind}
-                            services={entry.services}
-                            stats={stats}
-                            expanded={isOpen(entry)}
-                            canManage={canManage}
-                            iconUrl={entry.group?.iconUrl}
-                            onToggle={() => toggle(entry)}
-                            onEdit={() => entry.group && startEdit(entry.group)}
-                            onDelete={() => entry.group && remove(entry.group)}
-                            onKeep={() => keepStack(entry)}
-                        />
-                        {isOpen(entry) ? (
-                            <div id={`group-${entry.kind}-${entry.name.replace(/\W+/g, '-')}`} className="border-t border-(--ds-divider) bg-(--ds-subtle)/40">
-                                {entry.services.map((service) => (
-                                    <ServiceRow
-                                        key={service.key}
-                                        service={service}
-                                        stat={statFor(service)}
-                                        machineId={machineId}
-                                        selectable={canManage}
-                                        selected={selected.includes(service.key)}
-                                        nested
-                                        onToggle={() => toggleSelected(service)}
-                                        className="border-b border-(--ds-divider) last:border-b-0"
-                                    />
-                                ))}
-                                {entry.services.length === 0 ? (
-                                    <p className="py-3 pr-4 pl-11 text-[13px]/5 text-(--ds-text-muted)">
-                                        {' ' + trans('Nothing in this group is running on the machine right now.')}
-                                        {canManage && entry.group ? (
-                                            <button
-                                                type="button"
-                                                className="cursor-pointer font-medium text-(--ds-blue) hover:underline hover:underline-offset-4"
-                                                onClick={() => entry.group && startEdit(entry.group)}
-                                            >
-                                                {' ' + trans('Edit group') + ' '}
-                                            </button>
-                                        ) : null}
-                                    </p>
-                                ) : null}
-                            </div>
-                        ) : null}
+                        {renderEntry(entry, 0)}
                     </div>
                 ))}
 
@@ -579,17 +646,32 @@ export default function ServicesTable({
                 onSave={save}
                 onDelete={() => editing && remove(editing)}
                 extra={
-                    editingNow ? (
-                        <ImageUploadField
-                            field="icon"
-                            maxSize="2 MB"
-                            label={trans('Icon')}
-                            imageUrl={editingNow.iconUrl ?? null}
-                            fallback={editingNow.name.charAt(0).toUpperCase()}
-                            uploadUrl={groupIconUrl(editingNow.id)}
-                            removeUrl={groupIconUrl(editingNow.id)}
-                        />
-                    ) : undefined
+                    <>
+                        {groups.length > (editing ? 1 : 0) ? (
+                            <div className="flex flex-col gap-1.5">
+                                <span className="text-[13px]/5 font-medium text-(--ds-text-muted)">{trans('Inside')}</span>
+                                <SelectMenu<number>
+                                    value={parent ?? 0}
+                                    options={parentOptions}
+                                    className="ds-raised-button h-9 w-full text-[13px]"
+                                    aria-label={trans('Inside')}
+                                    onValueChange={(value) => setParent(value || null)}
+                                />
+                                <InputError message={errors.parent} />
+                            </div>
+                        ) : null}
+                        {editingNow ? (
+                            <ImageUploadField
+                                field="icon"
+                                maxSize="2 MB"
+                                label={trans('Icon')}
+                                imageUrl={editingNow.iconUrl ?? null}
+                                fallback={editingNow.name.charAt(0).toUpperCase()}
+                                uploadUrl={groupIconUrl(editingNow.id)}
+                                removeUrl={groupIconUrl(editingNow.id)}
+                            />
+                        ) : null}
+                    </>
                 }
             />
         </div>

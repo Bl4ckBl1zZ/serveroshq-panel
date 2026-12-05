@@ -81,7 +81,8 @@ export default function GroupDialog<Id extends string | number>({
         });
     }
 
-    const itemsError = Object.entries(errors ?? {}).find(([key]) => key !== 'name')?.[1];
+    // `parent` belongs to a field the caller adds in `extra`, which shows its own error.
+    const itemsError = Object.entries(errors ?? {}).find(([key]) => key !== 'name' && key !== 'parent')?.[1];
 
     return (
         <Dialog open={open} onOpenChange={(value) => onOpenChange?.(value)}>
