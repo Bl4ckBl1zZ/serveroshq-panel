@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Install ServerOS on your own server, with Docker:
 #
-#   curl -fsSL https://raw.githubusercontent.com/serveroshq/panel/main/docker/self-hosted/install.sh | sudo bash -s -- --domain=panel.example.com --email=you@example.com
+#   curl -fsSL https://serveros.com/panel.sh | sudo bash
+#
+# It asks for the domain and your email, or takes them as options:
+#
+#   curl -fsSL https://serveros.com/panel.sh | sudo bash -s -- --domain=panel.example.com --email=you@example.com
 #
 # or from a checkout: sudo bash docker/self-hosted/install.sh --domain=... --email=...
 #
@@ -74,7 +78,7 @@ for arg in "$@"; do
         --gateway-host=*) GATEWAY_HOST="${arg#--gateway-host=}" ;;
         --local) LOCAL=1 ;;
         --check) CHECK=1 ;;
-        -h|--help) sed -n '2,45p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,49p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) fail "unknown option $arg (see --help)" ;;
     esac
 done

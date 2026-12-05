@@ -449,6 +449,7 @@ export const routes: Record<string, ClientRoute> = {
     "domains.handoff": {"uri":"_domain/handoff/{token}","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "home": {"uri":"/","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "daemon.install-script": {"uri":"install.sh","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
+    "panel.install-script": {"uri":"panel.sh","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "robots": {"uri":"robots.txt","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "locale.update": {"uri":"locale","methods":["POST"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "status.show": {"uri":"status/{slug}","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},

@@ -47,10 +47,10 @@ You need a Linux server with Docker, ports 80, 443 and 8443 open, and a domain l
 Then run this on the server:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/serveroshq/panel/main/docker/self-hosted/install.sh | sudo bash -s -- --domain=panel.example.com --email=you@example.com
+curl -fsSL https://serveros.com/panel.sh | sudo bash
 ```
 
-It installs Docker if it's missing, runs the official image (`ghcr.io/serveroshq/panel`) and prints a setup code. Open `https://panel.example.com`, enter it, and the installer walks you through email and your first account. `serveros-panel setup-code` shows the code again if you lose it.
+It asks for the domain and your email (or pass them: `sudo bash -s -- --domain=panel.example.com --email=you@example.com`), installs Docker if it's missing, runs the official image (`ghcr.io/serveroshq/panel`) and prints a setup code. Open `https://panel.example.com`, enter it, and the installer walks you through email and your first account. `serveros-panel setup-code` shows the code again if you lose it.
 
 Then connect your servers from Machines › Connect machine. Each one runs [serverosd](https://github.com/serveroshq/daemon), the open source daemon, which connects out to your panel on port 8443.
 

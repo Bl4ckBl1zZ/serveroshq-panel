@@ -1,6 +1,6 @@
 {
     "edition": "self-hosted",
-    "count": 710,
+    "count": 711,
     "routes": [
         {
             "order": 0,
@@ -13526,6 +13526,23 @@
             "domain": null,
             "name": "daemon.install-script",
             "action": "App\\Http\\Controllers\\DaemonInstallScriptController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 637.5,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "panel.sh",
+            "domain": null,
+            "name": "panel.install-script",
+            "action": "App\\Http\\Controllers\\PanelInstallScriptController",
             "wheres": {},
             "binding_fields": {},
             "defaults": {},

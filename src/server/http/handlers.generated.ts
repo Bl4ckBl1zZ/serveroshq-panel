@@ -87,6 +87,7 @@ export const controllerModules: Record<string, () => Promise<unknown>> = {
     "App\\Http\\Controllers\\N8nCallbackController": () => import("./controllers/N8nCallbackController"),
     "App\\Http\\Controllers\\N8nController": () => import("./controllers/N8nController"),
     "App\\Http\\Controllers\\PanelBackupController": () => import("./controllers/PanelBackupController"),
+    "App\\Http\\Controllers\\PanelInstallScriptController": () => import("./controllers/PanelInstallScriptController"),
     "App\\Http\\Controllers\\PanelUpdateController": () => import("./controllers/PanelUpdateController"),
     "App\\Http\\Controllers\\PanelVersionController": () => import("./controllers/PanelVersionController"),
     "App\\Http\\Controllers\\ProjectController": () => import("./controllers/ProjectController"),
