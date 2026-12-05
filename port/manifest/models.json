@@ -2463,6 +2463,7 @@
             "region_manual": "boolean",
             "updates_checked_at": "datetime",
             "reboot_required": "boolean",
+            "restarts": "array",
             "held_packages": "array",
             "os_release": "array",
             "updates_complete": "boolean",

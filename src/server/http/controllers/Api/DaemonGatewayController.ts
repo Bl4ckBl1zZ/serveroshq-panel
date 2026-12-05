@@ -55,6 +55,7 @@ import { MachineVitals, type Reading } from '@/server/support/Machines/MachineVi
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { MachineReadmes } from '@/server/support/Machines/Readme/MachineReadmes';
 import { SshAccess } from '@/server/support/Machines/SshAccess';
+import { StaleServices } from '@/server/support/Machines/StaleServices';
 import { ProjectData } from '@/server/support/Projects/ProjectData';
 import { ProjectLinks } from '@/server/support/Projects/ProjectLinks';
 import { ProjectNetwork } from '@/server/support/Projects/ProjectNetwork';
@@ -546,6 +547,7 @@ export const ingest: Handler = async (req) => {
                     if (job.kind === SshAccess.KIND) {
                         await SshAccess.finished(job);
                     }
+                    await StaleServices.ingest(job);
                 }
 
                 if (job.kind === 'backup_to') {

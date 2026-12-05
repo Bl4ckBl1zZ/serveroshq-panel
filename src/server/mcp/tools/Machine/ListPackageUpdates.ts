@@ -79,7 +79,7 @@ export class ListPackageUpdates extends Tool {
                 machinesWithUpdates: new Set(rows.map((row) => row.machine_id)).size,
                 machines: machines.length,
                 neverChecked: machines.length - checked.length,
-                rebootRequired: machines.filter((m) => m.reboot_required === true).length,
+                rebootRequired: machines.filter((m) => m.needsReboot()).length,
                 oldestCheck: oldest?.toIso8601String() ?? null,
             },
             total: packages.length,

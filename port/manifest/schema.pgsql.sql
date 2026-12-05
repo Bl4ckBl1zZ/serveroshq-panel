@@ -2025,7 +2025,8 @@ CREATE TABLE public.machines (
     net_tx_rate bigint,
     net_rx_bytes bigint,
     net_tx_bytes bigint,
-    telemetry_ts bigint
+    telemetry_ts bigint,
+    restarts json
 );
 
 

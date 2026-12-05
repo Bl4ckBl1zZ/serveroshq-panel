@@ -7,6 +7,8 @@ import { createSqliteDbFromHandle, type Database } from '@/server/db';
 import { compileSchema, compileTable } from '@/server/db/migrations/blueprint';
 import { baselineTables, LARAVEL_MIGRATIONS, LATEST_LARAVEL_MIGRATION } from '@/server/db/migrations/baseline.tables';
 import { BASELINE_MIGRATION, migrations } from '@/server/db/migrations';
+import { addRestartsToMachines } from '@/server/db/migrations/2027_01_02_000200_add_restarts_to_machines';
+import { columnListing } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
 const ALL_MIGRATIONS = Object.keys(migrations).sort();
@@ -149,6 +151,24 @@ describe('existing Laravel installs', () => {
     it('treats a database without a migrations table as a fresh install', async () => {
         const { db } = memoryDb();
         expect(await laravelInstallState(db)).toBe('none');
+    });
+});
+
+describe('migrations after the baseline', () => {
+    it('adds restarts to machines, and leaves it alone when the PHP migration already did', async () => {
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+        expect(await columnListing(db, 'machines')).not.toContain('restarts');
+
+        await addRestartsToMachines.up(db);
+        expect((await columnListing(db, 'machines')).filter((c) => c === 'restarts')).toHaveLength(1);
+
+        // An install that ran database/migrations/2026_12_31_005800_add_restarts_to_machines.php.
+        await addRestartsToMachines.up(db);
+        expect((await columnListing(db, 'machines')).filter((c) => c === 'restarts')).toHaveLength(1);
+
+        await addRestartsToMachines.down!(db);
+        expect(await columnListing(db, 'machines')).not.toContain('restarts');
     });
 });
 

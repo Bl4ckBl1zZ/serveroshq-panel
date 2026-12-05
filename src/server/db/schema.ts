@@ -1731,6 +1731,7 @@ export interface MachinesTable {
     updates_count: Generated<number>;
     security_updates_count: Generated<number>;
     reboot_required: Generated<Bool>;
+    restarts: string | null;
     held_packages: string | null;
     os_release: string | null;
     updates_complete: Generated<Bool>;

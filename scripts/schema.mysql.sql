@@ -1089,6 +1089,7 @@ CREATE TABLE `machines` (
   `updates_count` int unsigned NOT NULL DEFAULT '0',
   `security_updates_count` int unsigned NOT NULL DEFAULT '0',
   `reboot_required` tinyint(1) NOT NULL DEFAULT '0',
+  `restarts` json DEFAULT NULL,
   `held_packages` json DEFAULT NULL,
   `os_release` json DEFAULT NULL,
   `updates_complete` tinyint(1) NOT NULL DEFAULT '1',

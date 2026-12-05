@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildSchemaDatabase, openTestDatabase, schemaImage, type TestDatabase } from '@/server/db/testing';
 import { run } from '@/server/db/cli';
+import { migrations } from '@/server/db/migrations';
 
 const opened: TestDatabase[] = [];
 afterEach(() => {
@@ -81,7 +82,8 @@ describe('migrate command', () => {
             process.env = saved;
             fs.rmSync(dir, { recursive: true, force: true });
         }
-        expect(lines.filter((l) => l.startsWith('Migrated'))).toHaveLength(2);
+        // Two fresh runs, each migrating every migration (the baseline and the ones made after it).
+        expect(lines.filter((l) => l.startsWith('Migrated'))).toHaveLength(2 * Object.keys(migrations).length);
         expect(lines).toContain('Nothing to migrate.');
     });
 });
