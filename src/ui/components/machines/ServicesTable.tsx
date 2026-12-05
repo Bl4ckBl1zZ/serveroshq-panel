@@ -58,6 +58,13 @@ type Entry = {
 const EMPTY_GROUPS: ServiceGroup[] = [];
 const EMPTY_BUILDING: BuildingService[] = [];
 
+/** The group just created: the newest one with that name that wasn't there before. */
+export function createdGroup<T extends { id: number; name: string }>(groups: T[], created: { name: string; before: number[] }): T | null {
+    return groups
+        .filter((g) => g.name === created.name && !created.before.includes(g.id))
+        .reduce<T | null>((newest, g) => (newest && newest.id > g.id ? newest : g), null);
+}
+
 function memberKey(service: Service): string {
     return service.app ? `app:${service.app}` : service.key;
 }
@@ -321,11 +328,12 @@ export default function ServicesTable({
     const [parent, setParent] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const [justCreated, setJustCreated] = useState<string | null>(null);
+    // The new group's name, and the ids of the groups that were there before it.
+    const [justCreated, setJustCreated] = useState<{ name: string; before: number[] } | null>(null);
 
     useEffect(() => {
         if (justCreated === null) return;
-        const created = groups.find((g) => g.name === justCreated && !open.has(`g:${g.id}`));
+        const created = createdGroup(groups, justCreated);
         if (!created) return;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- once, when the created group arrives in the props
         setJustCreated(null);
@@ -402,7 +410,7 @@ export default function ServicesTable({
             onSuccess: () => {
                 setDialogOpen(false);
                 // The new group reaches the props on the next render; open it then.
-                if (!group) setJustCreated(name);
+                if (!group) setJustCreated({ name, before: groups.map((g) => g.id) });
             },
         };
 

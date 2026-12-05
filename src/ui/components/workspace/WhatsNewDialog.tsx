@@ -48,7 +48,7 @@ export default function WhatsNewDialog() {
                                 <p className="text-[13px]/5 text-(--ds-text-muted)">{entry.summary}</p>
                                 <div className="mt-1 flex flex-wrap items-center gap-3">
                                     {entry.linkUrl ? (
-                                        entry.linkUrl.startsWith('/') ? (
+                                        /^\/(?![/\\])/.test(entry.linkUrl) ? (
                                             <Link
                                                 href={entry.linkUrl}
                                                 className={cn('ds-raised-button cursor-pointer text-[12.5px]!', focusRing)}

@@ -13,6 +13,8 @@ import { Currency } from '@/server/enums/Currency';
 import { Plan } from '@/server/enums/Plan';
 import { ConnectionException } from '@/server/httpClient/exceptions';
 import { config } from '@/server/laravel/config';
+import { report } from '@/server/log';
+import { isRuntimeException } from '@/server/support/Deploys/php';
 import { Rule } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
@@ -160,10 +162,11 @@ export const card: Handler = async (req) => {
     abortUnless(welcoming(req, workspace) && (await trialCards().needsCard(workspace)), 403);
     const data = await savePlan(req, workspace);
 
+    const cards = trialCards();
+    if (!cards.checkout) return json({ message: 'Adding a card isn’t set up here.' }, 503);
+
     let checkoutUrl: string;
     try {
-        const cards = trialCards();
-        if (!cards.checkout) throw new Error('Adding a card isn’t set up here.');
         checkoutUrl = await cards.checkout(
             await workspace.refresh(),
             data.plan as Plan,
@@ -175,10 +178,12 @@ export const card: Handler = async (req) => {
         if (e instanceof ConnectionException) {
             return json({ message: 'Unable to reach checkout right now. Please try again.' }, 503);
         }
-        if (e instanceof Error) {
+        if (isRuntimeException(e)) {
             return json({ message: e.message }, 503);
         }
-        throw e;
+        report(e);
+
+        return json({ message: 'Unable to start checkout right now. Please try again.' }, 503);
     }
 
     return json({ checkoutUrl });

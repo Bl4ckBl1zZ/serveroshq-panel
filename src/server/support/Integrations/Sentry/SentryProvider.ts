@@ -13,7 +13,6 @@ import { ConnectedAccount } from '../ConnectedAccount';
 import { ConnectField } from '../ConnectField';
 import type { DeliversEvents } from '../Incidents/DeliversEvents';
 import { IntegrationFailed } from '../IntegrationFailed';
-import { parseUrl } from '../php';
 import { Provider, type ProviderContract } from '../Provider';
 import { SentryClient } from './SentryClient';
 
@@ -234,7 +233,15 @@ export class SentryProvider extends Provider implements DeliversEvents {
 
     // The token only ever goes to Sentry's own hosts, whatever a response says.
     private static region(url: unknown, fallback: string | null = SentryClient.URL): string | null {
-        const host = typeof url === 'string' && url.startsWith('https://') ? (parseUrl(url)?.host ?? '').toLowerCase() : '';
+        // Parsed as the HTTP client parses it, so a `\` can't hide another host behind sentry.io.
+        let host = '';
+        if (typeof url === 'string' && url.startsWith('https://')) {
+            try {
+                host = new URL(url).hostname.toLowerCase();
+            } catch {
+                host = '';
+            }
+        }
 
         return host === 'sentry.io' || host.endsWith('.sentry.io') ? (url as string).replace(/\/+$/, '') : fallback;
     }

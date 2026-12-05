@@ -13,6 +13,7 @@ import { trans } from '@/ui/lib/i18n';
 import { Head, router, useForm } from '@/ui/lib/inertia';
 import { SolarImagePlus, SolarLayers } from '@/ui/lib/solarIcons';
 import { STANDARD_PREVIEW } from '@/ui/lib/themePreview';
+import { toast } from '@/ui/lib/toast';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import { setThemePreview } from '@/ui/lib/workspaceTheme';
@@ -69,6 +70,18 @@ function shortDate(iso: string | null): string {
               year: 'numeric',
           })
         : '';
+}
+
+async function copyText(text: string): Promise<boolean> {
+    try {
+        await navigator.clipboard.writeText(text);
+
+        return true;
+    } catch {
+        toast.error(trans("Couldn't copy it. Your browser didn't allow it."));
+
+        return false;
+    }
 }
 
 const th = 'px-3 py-2.5 text-left text-[12px]/4 font-medium';
@@ -194,7 +207,7 @@ export default function Theme({ workspace, css, publishedCss, hasDraft, template
     }
 
     async function copy(image: Image): Promise<void> {
-        await navigator.clipboard.writeText(`url(${image.url})`);
+        if (!(await copyText(`url(${image.url})`))) return;
         setCopied(image.name);
         setTimeout(() => setCopied((current) => (current === image.name ? null : current)), 1600);
     }
@@ -226,7 +239,7 @@ export default function Theme({ workspace, css, publishedCss, hasDraft, template
     }
 
     async function copyLink(url: string): Promise<void> {
-        await navigator.clipboard.writeText(url);
+        if (!(await copyText(url))) return;
         setCopiedLink(url);
         setTimeout(() => setCopiedLink((current) => (current === url ? null : current)), 1600);
     }
@@ -236,7 +249,17 @@ export default function Theme({ workspace, css, publishedCss, hasDraft, template
         link.href = URL.createObjectURL(new Blob([form.data.css], { type: 'text/css' }));
         link.download = `${workspace.slug}-theme.css`;
         link.click();
-        URL.revokeObjectURL(link.href);
+        // Some browsers start the download after click() returns.
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    // An import replaces the draft, so the editor takes it even over unsaved edits.
+    function imported(page: { props: Record<string, unknown> }): void {
+        importForm.reset();
+        const next = typeof page.props.css === 'string' ? page.props.css : latestCss.current;
+        form.setDefaults({ css: next });
+        form.setData({ css: next });
+        setThemePreview(null);
     }
 
     function importLink(e: FormEvent): void {
@@ -244,7 +267,7 @@ export default function Theme({ workspace, css, publishedCss, hasDraft, template
         importForm.setData('file', null);
         importForm.post(onWorkspace(themeRoutes.import(workspace.slug)).url, {
             preserveScroll: true,
-            onSuccess: () => importForm.reset(),
+            onSuccess: imported,
         });
     }
 
@@ -258,7 +281,7 @@ export default function Theme({ workspace, css, publishedCss, hasDraft, template
         importForm.post(onWorkspace(themeRoutes.import(workspace.slug)).url, {
             preserveScroll: true,
             forceFormData: true,
-            onSuccess: () => importForm.reset(),
+            onSuccess: imported,
         });
     }
 

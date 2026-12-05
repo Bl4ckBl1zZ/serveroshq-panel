@@ -215,9 +215,17 @@ export class DatabaseSetup {
     async use(settings: DatabaseSettings): Promise<void> {
         const cfg = this.connectionConfig(settings);
         setConfig({ [`database.connections.${CONNECTION}`]: cfg, 'database.default': CONNECTION });
-        setDb((await DatabaseSetup.open(cfg)) as never, String(cfg.driver) as Driver);
+        const previous = DatabaseSetup.opened;
+        DatabaseSetup.opened = await DatabaseSetup.open(cfg);
+        setDb(DatabaseSetup.opened as never, String(cfg.driver) as Driver);
         app.instance(LIVE_KEY, CONNECTION);
+        // Close the connection an earlier switch opened, so its pool doesn't stay open. The one the
+        // panel booted with isn't ours to close.
+        await previous?.destroy().catch(() => undefined);
     }
+
+    /** The connection the last use() opened. */
+    private static opened: AnyDb | null = null;
 
     static envValues(settings: DatabaseSettings): Record<string, string> {
         if (settings.driver === 'sqlite') {

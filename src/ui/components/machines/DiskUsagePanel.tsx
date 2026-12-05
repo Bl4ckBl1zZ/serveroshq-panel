@@ -2,7 +2,7 @@
 import { Check, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AppButton from '@/ui/components/workspace/AppButton';
-import { errorMessage, failIfBad, jobReason } from '@/ui/lib/errors';
+import { errorMessage, failIfBad, jobReason, responseError } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
 import { SolarCopy as Copy, SolarHardDrive as HardDrive } from '@/ui/lib/solarIcons';
 import { workspacePath } from '@/ui/lib/workspaceRoute';
@@ -18,6 +18,9 @@ type Scan = {
     dirs: { path: string; bytes: number }[];
     suggestions: { title: string; detail: string; command: string | null }[];
 };
+
+// The machine gives up on the scan after 45 seconds; this leaves room for a slow queue.
+const POLL_LIMIT_MS = 5 * 60_000;
 
 function bytes(value: number | null): string {
     if (value === null) return trans('Unknown');
@@ -65,7 +68,9 @@ export default function DiskUsagePanel({ machineId, canManage, online }: { machi
             });
             await failIfBad(response);
             const json = await response.json().catch(() => ({}));
-            follow((json as Scan).jobId);
+            const jobId = (json as Partial<Scan>).jobId;
+            if (!jobId) throw new Error(trans('The scan didn’t start. Try again.'));
+            follow(jobId);
         } catch (e) {
             setProblem(errorMessage(e));
             setScanning(false);
@@ -73,14 +78,25 @@ export default function DiskUsagePanel({ machineId, canManage, online }: { machi
     }
 
     function follow(jobId: string): void {
+        const startedAt = Date.now();
+        const stop = (message: string) => {
+            setScanning(false);
+            setProblem(message);
+        };
         const tick = async () => {
             if (!active.current) return;
+            if (Date.now() - startedAt > POLL_LIMIT_MS) {
+                return stop(trans('The scan is taking too long. Try again.'));
+            }
             try {
                 const response = await fetch(workspacePath(`/machines/${machineId}/disk-usage/${jobId}`), {
                     credentials: 'same-origin',
                     headers: { Accept: 'application/json' },
                     cache: 'no-store',
                 });
+                if (!response.ok && response.status < 500) {
+                    return stop(await responseError(response));
+                }
                 const status = (await response.json()) as Scan;
                 if (status.finished || status.state === 'stale') {
                     setScanning(false);

@@ -2,7 +2,7 @@
  * Illuminate\Foundation\Http\Middleware\PreventRequestForgery (Laravel 13's
  * VerifyCsrfToken): a request passes when it
  *   - reads (GET, HEAD, OPTIONS),
- *   - runs in unit tests (config('app.env') === 'testing' or scoped('testing')),
+ *   - runs in unit tests (scoped('testing'), or config('app.env') === 'testing' inside Vitest),
  *   - is in the except list,
  *   - comes from the same origin (`Sec-Fetch-Site: same-origin`; `same-site` when allowed),
  *   - or carries the session token as `_token`, `X-CSRF-TOKEN`, or the encrypted
@@ -47,6 +47,15 @@ export function runningUnitTests(): boolean {
     return config('app.env') === 'testing' || scoped<boolean>('testing', false) === true;
 }
 
+/**
+ * Laravel's `runningInConsole() && runningUnitTests()`: only inside the test runner, so a live
+ * server started with APP_ENV=testing still checks the token.
+ */
+function skipsForUnitTests(): boolean {
+    if (scoped<boolean>('testing', false) === true) return true;
+    return config('app.env') === 'testing' && !!process.env.VITEST;
+}
+
 function inExceptArray(req: Request): boolean {
     return state.except.some((e) => {
         const pattern = e === '/' ? e : e.replace(/^\/+|\/+$/g, '');
@@ -83,7 +92,7 @@ function tokensMatch(req: Request): boolean {
 }
 
 export const preventRequestForgery: Middleware = async (req, next) => {
-    if (['HEAD', 'GET', 'OPTIONS'].includes(req.method) || runningUnitTests() || inExceptArray(req) || hasValidOrigin(req) || tokensMatch(req)) {
+    if (['HEAD', 'GET', 'OPTIONS'].includes(req.method) || skipsForUnitTests() || inExceptArray(req) || hasValidOrigin(req) || tokensMatch(req)) {
         const res = await next(req);
         if (!state.originOnly && req.hasSession()) {
             const cfg = sessionConfig();

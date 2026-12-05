@@ -45,7 +45,7 @@ export default function DeployWorkflowsMenu({ available }: { available: boolean 
             </DropdownMenuTrigger>
             <DropdownMenuContent className="ds-modal w-72 font-ui" align="end">
                 <DropdownMenuLabel className="text-xs/4 font-normal text-(--ds-text-muted)">
-                    {available ? trans('Start a workflow. It opens switched off.') : trans('Workflows come with Pro and Scale.')}
+                    {available ? trans('Start a workflow. It opens switched off.') : trans('Workflows aren’t included in this workspace’s plan.')}
                 </DropdownMenuLabel>
                 {templates.map((template) => (
                     <DropdownMenuItem key={template.key} disabled={!available} className="flex-col items-start gap-0" onSelect={() => create(template.key)}>

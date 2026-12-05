@@ -205,9 +205,9 @@ export class SiteSwitches {
 
         const record = await this.queue.queue(machine, user, SiteSwitches.KIND, SiteSwitches.job(app, next), app, 120);
 
-        const settings = { ...((machine.app_settings ?? {}) as Bag) };
-        settings[app] = { ...SiteSwitches.settingsOf(machine, app), site: next, site_job: record.id };
-        await machine.forceFill({ app_settings: settings }).save();
+        // Read again under the row lock, so a save made since the machine was loaded is kept.
+        const { AppScaling } = await import('./AppScaling');
+        await AppScaling.changeSettings(machine, app, (settings) => ({ ...settings, site: next, site_job: record.id }));
 
         await Activity.record(machine.workspace_id, 'app.site', app, machine, user, SiteSwitches.changes(before, next));
 

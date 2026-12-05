@@ -118,10 +118,10 @@ function fullTime(at: number): string {
     return fullFormat.format(at);
 }
 
-const structuredCache = new Map<number, Structured | null>();
+const structuredCache = new WeakMap<LogLine, Structured | null>();
 
 function structured(line: LogLine): Structured | null {
-    if (structuredCache.has(line.id)) return structuredCache.get(line.id)!;
+    if (structuredCache.has(line)) return structuredCache.get(line)!;
 
     let result: Structured | null = null;
     const text = line.message.trim();
@@ -146,7 +146,7 @@ function structured(line: LogLine): Structured | null {
         }
     }
 
-    structuredCache.set(line.id, result);
+    structuredCache.set(line, result);
     return result;
 }
 
@@ -280,7 +280,11 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         filtersRef.current = filters;
     });
 
+    // Bumped when the filters change, so follow and loadOlder drop answers for the old ones.
+    const generation = useRef(0);
+
     function apply(changes: Partial<Filters>): void {
+        generation.current++;
         const next = { ...filtersRef.current, ...changes };
         if (changes.machine !== undefined && changes.service === undefined) {
             next.service = null;
@@ -316,6 +320,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
     }, [setAtBottom]);
 
     useWatch(initialLines, (fresh) => {
+        generation.current++;
         setLines([...fresh]);
         setOlder(hasOlder);
         setUnseen(0);
@@ -347,11 +352,12 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         if (document.visibilityState !== 'visible') return;
         following.current = true;
 
+        const asked = generation.current;
         const after = linesRef.current.at(-1)?.id ?? 0;
         const result = await getJson<{ lines: LogLine[]; skipped: boolean }>(feedQuery({ after }));
         following.current = false;
 
-        if (!result || result.lines.length === 0 || contextRef.current !== null) return;
+        if (!result || result.lines.length === 0 || contextRef.current !== null || asked !== generation.current) return;
 
         const stick = atBottomRef.current;
         if (result.skipped) {
@@ -380,9 +386,10 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         if (!first || loadingOlder) return;
         setLoadingOlder(true);
 
+        const asked = generation.current;
         const result = await getJson<{ lines: LogLine[]; hasOlder: boolean }>(feedQuery({ before: first }));
         setLoadingOlder(false);
-        if (!result) return;
+        if (!result || asked !== generation.current) return;
 
         const el = scroller.current;
         const from = el ? el.scrollHeight - el.scrollTop : 0;

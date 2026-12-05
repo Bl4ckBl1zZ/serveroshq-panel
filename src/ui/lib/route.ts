@@ -4,6 +4,7 @@
  *
  *   route('machines.show', { workspace: 'acme', machine: 3 })  -> '/acme/machines/3' (same host)
  */
+import { requestScope } from './requestScope';
 import { routes } from './routes.generated';
 
 export interface ClientRoute {
@@ -25,6 +26,7 @@ export interface RouteConfig {
 
 let current: RouteConfig = { edition: 'self-hosted', appDomain: 'localhost', dashboardHost: 'localhost', origin: '' };
 
+/** The browser's settings; on the server, the request's (see requestScope). */
 export function configureRoutes(config: Partial<RouteConfig>): void {
     current = { ...current, ...config };
 }
@@ -75,11 +77,12 @@ export function route(name: string, params: Record<string, Param> | Param | Para
         .map(([k, v]) => `${rawurlencode(k)}=${rawurlencode(keyOf(v))}`)
         .join('&');
     const rel = (path === '/' ? '/' : path.replace(/\/+$/, '')) + (query ? `?${query}` : '');
-    const kind = r.domain[current.edition] ?? null;
-    const host = kind === 'dashboard' ? current.dashboardHost : kind === 'app' ? current.appDomain : kind === 'workspace-subdomain' ? `${keyOf(given.workspace)}.${current.appDomain}` : null;
-    if (host && current.origin) {
-        const origin = new URL(current.origin);
+    const config = requestScope()?.routes ?? current;
+    const kind = r.domain[config.edition] ?? null;
+    const host = kind === 'dashboard' ? config.dashboardHost : kind === 'app' ? config.appDomain : kind === 'workspace-subdomain' ? `${keyOf(given.workspace)}.${config.appDomain}` : null;
+    if (host && config.origin) {
+        const origin = new URL(config.origin);
         if (origin.hostname !== host || absolute) return `${origin.protocol}//${host}${origin.port ? ':' + origin.port : ''}${rel === '/' ? '' : rel}`;
     }
-    return absolute && current.origin ? current.origin + rel : rel;
+    return absolute && config.origin ? config.origin + rel : rel;
 }

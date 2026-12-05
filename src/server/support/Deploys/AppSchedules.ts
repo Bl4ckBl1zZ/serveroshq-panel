@@ -12,6 +12,7 @@ import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
 import { Str } from '@/server/laravel/str';
+import { report } from '@/server/log';
 import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { Machine } from '@/server/models/Machine';
@@ -244,7 +245,14 @@ export class AppSchedules {
                             due = false;
                         }
                         if (!schedule.enabled || !due) continue;
-                        if (await this.run(machine, appName, schedule)) started++;
+                        // One schedule's trouble never stops the others.
+                        let ran = false;
+                        try {
+                            ran = await this.run(machine, appName, schedule);
+                        } catch (e) {
+                            report(e);
+                        }
+                        if (ran) started++;
                         else skipped++;
                     }
                 }

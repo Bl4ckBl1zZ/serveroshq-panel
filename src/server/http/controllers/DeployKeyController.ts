@@ -102,6 +102,9 @@ export const inspect: Handler = async (req) => {
         );
     }
     const [repo, linkRef, linkBaseDir] = GitRemote.link(String(data.repository).trim());
+    if ((data.ref ?? null) === null && linkRef !== null && !pregMatch(GitRemote.REF_PATTERN, linkRef)) {
+        return json({ message: 'That isn’t a branch or tag name.', errors: { ref: ['That isn’t a branch or tag name.'] } }, 422);
+    }
     const ref = (data.ref ?? null) !== null ? data.ref : linkRef;
     const baseDir = data.base_dir !== undefined && data.base_dir !== null ? String(data.base_dir).replace(/^\/+|\/+$/g, '') : linkBaseDir;
     if (GitRemote.isSsh(repo)) {

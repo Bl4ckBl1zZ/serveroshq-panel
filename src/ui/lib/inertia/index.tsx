@@ -12,6 +12,7 @@
  */
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { requestScope } from '@/ui/lib/requestScope';
 import type { SharedProps } from '@/ui/types';
 
 export {
@@ -66,8 +67,9 @@ let tracking = false;
 
 /**
  * The page on screen, for plain functions that read it outside a component
- * (Vue's usePage() worked anywhere; React's is a hook). PageRenderer sets it
- * for each render; Inertia's `navigate`, `success` and `error` events keep it current.
+ * (Vue's usePage() worked anywhere; React's is a hook). In the browser PageRenderer
+ * sets it for each render; Inertia's `navigate`, `success` and `error` events keep it current.
+ * On the server it is the request's page (see requestScope).
  */
 export function setCurrentPage(page: AnyPage): void {
     current = page;
@@ -87,5 +89,5 @@ export function setCurrentPage(page: AnyPage): void {
 }
 
 export function currentPage(): AnyPage {
-    return current ?? { component: '', url: '/', props: {} };
+    return (requestScope()?.page as AnyPage | undefined) ?? current ?? { component: '', url: '/', props: {} };
 }

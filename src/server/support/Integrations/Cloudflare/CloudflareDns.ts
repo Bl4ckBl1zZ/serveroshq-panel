@@ -132,7 +132,8 @@ export class CloudflareDns {
         for (const hostname of CloudflareDns.hostnames(domains)) {
             const match = await this.zoneFor(machine.workspace_id, hostname);
             if (match !== null) {
-                rows.push(await this.locked(match.integration, hostname, () => this.pointOne(machine, service, hostname, match, proxied, user)));
+                const row = await this.locked(match.integration, hostname, () => this.pointOne(machine, service, hostname, match, proxied, user));
+                if (row !== null) rows.push(row);
             }
         }
 
@@ -542,11 +543,12 @@ export class CloudflareDns {
         return row.type === 'CNAME' && String(row.content ?? '').endsWith('.cfargotunnel.com');
     }
 
-    private async locked<T>(integration: Integration, hostname: string, work: () => Promise<T>): Promise<T> {
+    /** Null when the hostname stayed busy: whoever holds it is pointing it already, and doing it unlocked could make a second record. */
+    private async locked<T>(integration: Integration, hostname: string, work: () => Promise<T>): Promise<T | null> {
         try {
             return await Cache.lock(`cloudflare:dns:${integration.id}:${hostname}`, 60).block(20, work);
         } catch (e) {
-            if (e instanceof LockTimeoutException) return work();
+            if (e instanceof LockTimeoutException) return null;
             throw e;
         }
     }

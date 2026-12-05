@@ -7,12 +7,14 @@
  *   await LogStore.entries(workspace).count()
  *   LogStore.counts(workspace)              // Kysely on log_counts of that connection
  */
+import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { config, setConfig } from '@/server/laravel/config';
+import { __ } from '@/server/laravel/translator';
 import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
 import { Log } from '@/server/log';
-import { connectionDb, connectionDriver, defaultConnectionName, openedConnections, purgeConnection } from '@/server/db/connections';
+import { connectionDb, connectionDriver, defaultConnectionName, openedConnections, PrivateAddressError, purgeConnection } from '@/server/db/connections';
 import { compileTable, type Dialect, type TableSpec } from '@/server/db/migrations/blueprint';
 import { LogEntry } from '@/server/models/LogEntry';
 import { Machine } from '@/server/models/Machine';
@@ -21,12 +23,23 @@ import { WorkspaceLogStore } from '@/server/models/WorkspaceLogStore';
 import { runningUnitTests } from '@/server/http/middleware/framework/PreventRequestForgery';
 import type { Builder } from '@/server/orm/Builder';
 
-interface Resolved {
-    connections: Map<number, string>;
-    workspaces: Map<number, number>;
+interface Cached<T> {
+    value: T;
+    at: number;
 }
 
+interface Resolved {
+    connections: Map<number, Cached<string>>;
+    workspaces: Map<number, Cached<number>>;
+}
+
+// Each process caches where a workspace's lines go only briefly, so a store turned on, off or
+// moved in another process (or a plan change) is picked up without a restart.
+const RESOLVE_MS = 60_000;
+
 const resolved = (): Resolved => app.make('logs.store.resolved', () => ({ connections: new Map(), workspaces: new Map() }));
+
+const fresh = <T>(entry: Cached<T> | undefined): entry is Cached<T> => entry !== undefined && Date.now() - entry.at < RESOLVE_MS;
 
 const idOf = (workspace: Workspace | number): number => (workspace instanceof Workspace ? workspace.id : workspace);
 
@@ -79,19 +92,22 @@ export class LogStore {
         const id = idOf(workspace);
         const cache = resolved().connections;
         const known = cache.get(id);
-        if (known !== undefined) return known;
+        if (fresh(known)) return known.value;
         const name = await LogStore.resolve(id);
-        cache.set(id, name);
+        cache.set(id, { value: name, at: Date.now() });
         return name;
     }
 
     static async connectionForMachine(machine: Machine | number): Promise<string> {
         if (machine instanceof Machine) return LogStore.connection(machine.workspace_id);
         const cache = resolved().workspaces;
-        let workspaceId = cache.get(machine);
-        if (workspaceId === undefined) {
+        const known = cache.get(machine);
+        let workspaceId: number;
+        if (fresh(known)) {
+            workspaceId = known.value;
+        } else {
             workspaceId = Number((await Machine.query().whereKey(machine).value('workspace_id')) ?? 0);
-            cache.set(machine, workspaceId);
+            cache.set(machine, { value: workspaceId, at: Date.now() });
         }
         return LogStore.connection(workspaceId);
     }
@@ -129,10 +145,25 @@ export class LogStore {
 
     static async register(store: WorkspaceLogStore): Promise<string> {
         const name = `logs_ws_${store.workspace_id}`;
+        const next = LogStore.config(store);
+        // Re-resolving the same store keeps the open pool; only a changed store closes it.
+        if (JSON.stringify(logStoreConfig(name)) === JSON.stringify(next)) return name;
         await purgeConnection(name);
-        setConfig({ [`database.connections.${name}`]: LogStore.config(store) });
+        setConfig({ [`database.connections.${name}`]: next });
 
         return name;
+    }
+
+    /** Runs fn on a throwaway connection to the store, never the live `logs_ws_{id}` one. */
+    private static async trial<T>(store: WorkspaceLogStore, fn: (name: string) => Promise<T>): Promise<T> {
+        const name = `logs_trial_${randomUUID().replace(/-/g, '')}`;
+        setConfig({ [`database.connections.${name}`]: LogStore.config(store) });
+        try {
+            return await fn(name);
+        } finally {
+            await purgeConnection(name);
+            setConfig({ [`database.connections.${name}`]: undefined });
+        }
     }
 
     private static config(store: WorkspaceLogStore): Record<string, unknown> {
@@ -153,45 +184,47 @@ export class LogStore {
             prefix: '',
             search_path: 'public',
             sslmode: 'require',
+            // Checked again on every connect, so a name that later points inside is refused.
+            public_only: true,
             options: { timeout: 5 },
         };
     }
 
     static async test(store: WorkspaceLogStore): Promise<string | null> {
-        const name = await LogStore.register(store);
-        try {
-            const db = connectionDb(name);
-            if (store.driver === 'pgsql') {
-                const versionRow = (await sql<{ server_version_num: string }>`show server_version_num`.execute(db)).rows[0];
-                const version = Math.trunc(Number(versionRow?.server_version_num ?? 0));
-                if (version < LogStore.MIN_POSTGRES * 10000) {
-                    return `It’s Postgres ${Math.trunc(version / 10000)}. ServerOS needs ${LogStore.MIN_POSTGRES} or newer.`;
+        return LogStore.trial(store, async (name) => {
+            try {
+                const db = connectionDb(name);
+                if (store.driver === 'pgsql') {
+                    const versionRow = (await sql<{ server_version_num: string }>`show server_version_num`.execute(db)).rows[0];
+                    const version = Math.trunc(Number(versionRow?.server_version_num ?? 0));
+                    if (version < LogStore.MIN_POSTGRES * 10000) {
+                        return `It’s Postgres ${Math.trunc(version / 10000)}. ServerOS needs ${LogStore.MIN_POSTGRES} or newer.`;
+                    }
+                    const okRow = (await sql<{ ok: boolean }>`select has_schema_privilege(current_user, 'public', 'CREATE') as ok`.execute(db)).rows[0];
+                    if (!okRow?.ok) return 'The user can’t create tables in the public schema. Grant it CREATE there.';
+                } else {
+                    await sql`select 1`.execute(db);
                 }
-                const okRow = (await sql<{ ok: boolean }>`select has_schema_privilege(current_user, 'public', 'CREATE') as ok`.execute(db)).rows[0];
-                if (!okRow?.ok) return 'The user can’t create tables in the public schema. Grant it CREATE there.';
-            } else {
-                await sql`select 1`.execute(db);
+
+                return null;
+            } catch (e) {
+                Log.info('Log store test failed', { workspace: store.workspace_id, error: LogStore.reason(e) });
+
+                return LogStore.explain(e, store);
             }
-
-            return null;
-        } catch (e) {
-            Log.info('Log store test failed', { workspace: store.workspace_id, error: LogStore.reason(e) });
-
-            return LogStore.explain(e, store);
-        } finally {
-            await purgeConnection(name);
-        }
+        });
     }
 
     static async install(store: WorkspaceLogStore): Promise<void> {
-        const name = await LogStore.register(store);
-        const db = connectionDb(name);
-        const dialect = (connectionDriver(name) === 'mariadb' ? 'mysql' : connectionDriver(name)) as Dialect;
-        const tables = new Set((await db.introspection.getTables()).map((t) => t.name));
-        for (const spec of [ENTRIES, COUNTS]) {
-            if (tables.has(spec.name)) continue;
-            for (const statement of compileTable(spec, dialect)) await sql.raw(statement).execute(db);
-        }
+        await LogStore.trial(store, async (name) => {
+            const db = connectionDb(name);
+            const dialect = (connectionDriver(name) === 'mariadb' ? 'mysql' : connectionDriver(name)) as Dialect;
+            const tables = new Set((await db.introspection.getTables()).map((t) => t.name));
+            for (const spec of [ENTRIES, COUNTS]) {
+                if (tables.has(spec.name)) continue;
+                for (const statement of compileTable(spec, dialect)) await sql.raw(statement).execute(db);
+            }
+        });
     }
 
     static async markOk(workspace: Workspace | number): Promise<void> {
@@ -210,6 +243,7 @@ export class LogStore {
         const raw = messageOf(e).toLowerCase();
         const where = `${store.host}:${store.port}`;
 
+        if (e instanceof PrivateAddressError) return __('That host doesn’t resolve to a public address.');
         if (has(raw, 'timeout expired') || has(raw, 'timed out') || has(raw, 'connection terminated due to connection timeout') || has(raw, 'etimedout')) {
             return `Timed out reaching ${where}. Check the host and port, and that your firewall lets in ServerOS’s address.`;
         }

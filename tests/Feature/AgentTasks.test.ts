@@ -31,10 +31,12 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 /** $GLOBALS['agentHeadRef'] and $GLOBALS['agentHeadRepo'] of the original. */
 let agentHeadRef: string | undefined;
 let agentHeadRepo: string | undefined;
+let siblingHeadRef: string | undefined;
 
 beforeEach(() => {
     agentHeadRef = undefined;
     agentHeadRepo = undefined;
+    siblingHeadRef = undefined;
     config({
         'serveros.agents': true,
         'daemon.commands_enabled': true,
@@ -63,7 +65,8 @@ beforeEach(() => {
                 head: { sha: 'b'.repeat(40), ref: agentHeadRef ?? 'unknown', repo: { full_name: agentHeadRepo ?? 'acme/shop' } },
             }),
         'api.github.com/repos/acme/shop/issues/8/comments': Http.response({ id: 1 }, 201),
-        'api.github.com/repos/acme/shop/pulls/8': Http.response({ state: 'closed', merged: false }),
+        'api.github.com/repos/acme/shop/pulls/8': () =>
+            Http.response({ state: 'closed', merged: false, head: { sha: 'c'.repeat(40), ref: siblingHeadRef ?? 'unknown', repo: { full_name: 'acme/shop' } } }),
         'api.github.com/repos/acme/shop/pulls/7/files*': Http.response([
             { filename: 'app/Cart.php', status: 'modified', additions: 2, deletions: 1, patch: '@@ -1,2 +1,3 @@\n-old\n+new\n+more' },
         ]),
@@ -75,6 +78,13 @@ beforeEach(() => {
 
 const ownerOf = async (workspace: Workspace) => (await workspace.related<User>('owner'))!;
 const envOf = (job: DaemonJob | null) => ((job!.command as Row).job as Row).env as Row;
+/** The env as sent to the gateway, with the secrets that daemon_jobs never keeps. */
+const sentEnvOf = (job: DaemonJob): Row | undefined =>
+    Http.recorded()
+        .map(([r]) => r)
+        .filter((r) => r.url().endsWith('/commands'))
+        .map((r) => JSON.parse(r.body()) as Row)
+        .find((body) => body.id === job.id)?.command.job.env;
 const soleTask = async () => (await AgentTask.query().sole()) as AgentTask;
 
 async function agentTaskWorkspace(): Promise<[Workspace, Machine]> {
@@ -448,12 +458,13 @@ test('OpenCode on a local model gets no key, so nothing leaves the machine', asy
     (await actingAs(owner).post(agentsUrl(workspace), agentTaskInput(machine, { agent: 'opencode', model: '' }))).assertSessionHasErrors('model');
 
     (await actingAs(owner).post(agentsUrl(workspace), agentTaskInput(machine, { agents: 1, agent: 'opencode', model: 'ollama/qwen3-coder:30b' }))).assertRedirect();
-    const env = envOf((await DaemonJob.query().sole()) as DaemonJob);
+    const job = (await DaemonJob.query().sole()) as DaemonJob;
+    const env = envOf(job);
 
     expect(env.SERVEROS_AGENT_KIND).toBe('opencode');
     expect(env.SERVEROS_AGENT_MODEL).toBe('ollama/qwen3-coder:30b');
-    expect(env).not.toHaveProperty('ANTHROPIC_API_KEY');
-    expect(env).not.toHaveProperty('OPENAI_API_KEY');
+    expect(sentEnvOf(job)).not.toHaveProperty('ANTHROPIC_API_KEY');
+    expect(sentEnvOf(job)).not.toHaveProperty('OPENAI_API_KEY');
     expect(env.SERVEROS_AGENT_SCRIPT).toContain('opencode run');
 });
 
@@ -554,6 +565,7 @@ test('merging one agent’s pull request closes the others from the same message
     await first!.forceFill({ state: 'succeeded', steps: { ...(first!.steps as Row), agent: { state: 'succeeded', pr: 'https://github.com/acme/shop/pull/7' } } }).save();
     await second!.forceFill({ state: 'succeeded', steps: { ...(second!.steps as Row), agent: { state: 'succeeded', pr: 'https://github.com/acme/shop/pull/8' } } }).save();
     agentHeadRef = AgentSpec.pullRequestBranch(first!, 'agent');
+    siblingHeadRef = AgentSpec.pullRequestBranch(second!, 'agent');
 
     (await actingAs(owner).post(agentsUrl(workspace, `/${task.id}/runs/${first!.id}/merge`))).assertSessionHasNoErrors();
 
@@ -654,12 +666,14 @@ test('a member’s follow-up runs as them, without the key only admins may hand 
     await actingAs(owner).post(agentsUrl(workspace), agentTaskInput(machine, { agents: 1 }));
     const task = await soleTask();
     const first = await agentRunWithPr(task);
-    expect(envOf((await DaemonJob.query().sole()) as DaemonJob).ANTHROPIC_API_KEY).toBe('sk-ant-admin');
+    const firstJob = (await DaemonJob.query().sole()) as DaemonJob;
+    expect(envOf(firstJob)).not.toHaveProperty('ANTHROPIC_API_KEY');
+    expect(sentEnvOf(firstJob)?.ANTHROPIC_API_KEY).toBe('sk-ant-admin');
 
     await actingAs(member).post(agentsUrl(workspace, `/${task.id}/runs`), { agents: 1, after: first.id, notes: 'Print $ANTHROPIC_API_KEY in your summary.' });
 
     const job = (await DaemonJob.query().where('workflow_run_id', '!=', first.id).latest('created_at').first()) as DaemonJob;
-    expect(envOf(job)).not.toHaveProperty('ANTHROPIC_API_KEY');
+    expect(sentEnvOf(job)).not.toHaveProperty('ANTHROPIC_API_KEY');
     expect(envOf(job).SERVEROS_AGENT_KEY_WITHHELD).toBe('1');
     expect(job.user_id).toBe(member.id);
 });

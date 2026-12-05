@@ -24,6 +24,7 @@
  * `static shouldQueue = true`. Views render through MailViews (views.ts).
  */
 import { config } from '@/server/laravel/config';
+import { withLocale } from '@/server/laravel/translator';
 import { registerPhpClass } from '@/server/queue/serialize';
 import type { DelayValue } from '@/server/queue/Job';
 import { Address, Email, addresses, type AddressInput } from './Email';
@@ -260,8 +261,12 @@ export abstract class Mailable {
         return html ?? text ?? '';
     }
 
-    /** The HTML and text bodies. */
+    /** The HTML and text bodies, rendered in the mailable's locale. */
     async renderBodies(): Promise<{ html: string | null; text: string | null }> {
+        return withLocale(this.locale, () => this.renderBodiesNow());
+    }
+
+    private async renderBodiesNow(): Promise<{ html: string | null; text: string | null }> {
         const content = await this.content();
         const data = await this.buildViewData(content);
         let html: string | null = this.htmlBody ?? content.htmlString ?? null;
@@ -275,6 +280,11 @@ export abstract class Mailable {
 
     /** Build the message a transport sends (Mailable::send's buildFrom/buildRecipients/...). */
     async buildEmail(): Promise<Email> {
+        // Mailable::send renders inside withLocale($this->locale).
+        return withLocale(this.locale, () => this.buildEmailNow());
+    }
+
+    private async buildEmailNow(): Promise<Email> {
         const email = new Email();
         const from = this.allRecipients('from');
         const fallbackFrom = addresses({ address: config('mail.from.address') as string, name: (config('mail.from.name') as string | null) ?? '' });

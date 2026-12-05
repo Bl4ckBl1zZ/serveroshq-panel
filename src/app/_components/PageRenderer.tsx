@@ -13,6 +13,7 @@ import { boot } from '@/ui/app/boot';
 import { setClientEnv, type ClientEnv } from '@/ui/lib/clientEnv';
 import { I18nProvider, LanguageScope } from '@/ui/lib/i18n';
 import { setCurrentPage } from '@/ui/lib/inertia';
+import { enterRequestScope } from '@/ui/lib/requestScope';
 import { configureRoutes } from '@/ui/lib/route';
 import { defaultLayout } from '@/ui/layouts/pickLayout';
 import { loadPage } from '@/ui/pages/resolve';
@@ -24,9 +25,14 @@ export interface RouteSettings {
 }
 
 export function PageRenderer({ page, routing, clientEnv }: { page: InertiaPage; routing: RouteSettings; clientEnv?: ClientEnv }) {
-    setCurrentPage(page);
-    if (clientEnv) setClientEnv(clientEnv);
-    configureRoutes({ ...routing, origin: typeof window === 'undefined' ? originOf(page) : window.location.origin });
+    const server = typeof window === 'undefined';
+    const routes = { ...routing, origin: server ? originOf(page) : window.location.origin };
+    // On the server these are per request; module variables would be shared by every request.
+    if (!server || !enterRequestScope({ page, routes, env: clientEnv })) {
+        setCurrentPage(page);
+        if (clientEnv) setClientEnv(clientEnv);
+        configureRoutes(routes);
+    }
     const component = use(loadPage(page.component));
     const locale = typeof page.props.locale === 'string' ? page.props.locale : 'en';
 

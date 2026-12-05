@@ -10,6 +10,7 @@
  * The request is the scoped one (`scoped('request')`), only once routed, like
  * PHP's `app('request')->route() !== null`.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 import { scoped } from '@/server/context';
 import { config } from '@/server/laravel/config';
@@ -21,7 +22,6 @@ import type { Request } from '@/server/http/Request';
 import { AUDIT_RECORDED } from './AuditCoverage';
 
 const REQUEST_ID = 'audit.request_id';
-const VIA_KEY = 'audit.via';
 
 interface HasId {
     getAttribute(key: string): unknown;
@@ -32,18 +32,17 @@ function request(): Request | null {
     return req && req.route ? req : null;
 }
 
-/** The `within()` stack: per request scope (static in PHP, which is one request per process). */
-function viaStack(): Record<string, unknown>[] {
-    const req = scoped<Request>('request');
-    const holder = (req?.attributes ?? rootAttributes) as Map<string, unknown>;
-    let stack = holder.get(VIA_KEY) as Record<string, unknown>[] | undefined;
-    if (!stack) {
-        stack = [];
-        holder.set(VIA_KEY, stack);
-    }
-    return stack;
+/**
+ * The `within()` stack (static in PHP, which is one request per process). Kept per async
+ * context, so concurrent jobs, scheduler ticks and requests never see each other's entries.
+ * On globalThis like src/server/context.ts, so every bundle copy shares it.
+ */
+const viaShared = globalThis as unknown as Record<symbol, AsyncLocalStorage<readonly Record<string, unknown>[]> | undefined>;
+const viaStorage = (viaShared[Symbol.for('serveros.audit.via')] ??= new AsyncLocalStorage<readonly Record<string, unknown>[]>());
+
+function viaStack(): readonly Record<string, unknown>[] {
+    return viaStorage.getStore() ?? [];
 }
-const rootAttributes = new Map<string, unknown>();
 
 export const AuditContext = {
     SUPPORT: 'ServerOS Support',
@@ -84,13 +83,7 @@ export const AuditContext = {
     },
 
     async within<T>(via: Record<string, unknown>, work: () => T | Promise<T>): Promise<T> {
-        const stack = viaStack();
-        stack.push(via);
-        try {
-            return await work();
-        } finally {
-            stack.pop();
-        }
+        return await viaStorage.run([...viaStack(), via], work);
     },
 
     via(): Record<string, unknown> {

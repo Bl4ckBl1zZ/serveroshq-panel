@@ -220,7 +220,8 @@ test('images uploaded for a theme can be used as backgrounds, and only by people
     const images = dashboardTheme().images(workspace);
     expect(images).toHaveLength(1);
     expect(images[0].name.startsWith('sky-line-')).toBe(true);
-    expect(images[0].name.endsWith('.jpg')).toBe(true);
+    // The fake writes PNG bytes whatever the name, and the stored extension follows the content.
+    expect(images[0].name.endsWith('.png')).toBe(true);
     expect(images[0].url.startsWith(`/storage/workspace-themes/${workspace.id}/`)).toBe(true);
     expect(await Activity.query().where('action', 'workspace.theme_image').exists()).toBe(true);
 

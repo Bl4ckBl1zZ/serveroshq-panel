@@ -303,8 +303,9 @@ export class ChatCommands {
         }
         const exact = await query().whereRaw(sql`lower(name) = ${reference.toLowerCase()}`).limit(2).get();
         if (exact.length === 1) return exact[0];
-        const like = '%' + reference.toLowerCase().replace(/[%_]/g, (c) => '\\' + c) + '%';
-        const close = await query().whereRaw(sql`lower(name) like ${like}`).orderBy('name').limit(6).get();
+        // '!' as the escape character reads the same on SQLite, PostgreSQL and MySQL, unlike a backslash.
+        const like = '%' + reference.toLowerCase().replace(/[!%_]/g, (c) => '!' + c) + '%';
+        const close = await query().whereRaw(sql`lower(name) like ${like} escape '!'`).orderBy('name').limit(6).get();
         if (exact.length === 0 && close.length === 1) return close[0];
 
         return close.length === 0 ? `No ${what} called “${reference}” in ${workspace.name}.` : `Which ${what}? ` + close.map((m) => String(m.getAttribute('name'))).join(', ');

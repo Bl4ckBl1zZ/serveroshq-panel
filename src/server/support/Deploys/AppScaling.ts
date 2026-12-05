@@ -758,10 +758,8 @@ export class AppScaling {
             }
         }
 
-        const old = structuredClone(machine.app_settings);
+        let old: unknown = undefined;
         const before = await AppScaling.setting(machine, appName);
-        const settings: Bag = structuredClone(machine.app_settings ?? {}) as Bag;
-        const current: Bag = isRecord(settings[appName]) ? (settings[appName] as Bag) : {};
         const scaling: Bag = {
             mode: data.mode,
             replicas: data.mode === 'manual' ? int(data.replicas) : null,
@@ -772,10 +770,13 @@ export class AppScaling {
             user_id: data.mode !== 'off' ? user.id : null,
             nodes: nodes.length === 0 ? null : nodes,
         };
-        current.scaling = Object.fromEntries(Object.entries(scaling).filter(([, v]) => v !== null));
-        if (data.mode === 'off') delete current.scaling;
-        settings[appName] = asPhpArray(current);
-        await machine.forceFill({ app_settings: settings }).save();
+        // Only this app's scaling changes, under the row lock, so a save made meanwhile is kept.
+        await AppScaling.changeSettings(machine, appName, (current) => {
+            old = current.scaling;
+            const { scaling: _gone, ...rest } = current;
+
+            return data.mode === 'off' ? rest : { ...current, scaling: Object.fromEntries(Object.entries(scaling).filter(([, v]) => v !== null)) };
+        });
         // New machines join the project's network.
         if (moved) {
             const project = await AppNodes.project(machine, appName);
@@ -797,7 +798,11 @@ export class AppScaling {
                 job = await this.scale(machine, appName, running, want, user, 'manual', reason);
             } catch (e) {
                 if (!(e instanceof RuntimeException)) throw e;
-                await machine.forceFill({ app_settings: old }).save();
+                await AppScaling.changeSettings(machine, appName, (current) => {
+                    const { scaling: _gone, ...rest } = current;
+
+                    return old === undefined ? rest : { ...current, scaling: old };
+                });
                 fail(e.message);
             }
         } else if (before.mode !== data.mode || data.mode === 'auto') {

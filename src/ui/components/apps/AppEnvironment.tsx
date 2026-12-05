@@ -40,14 +40,19 @@ type Row = AppVariableFlags & {
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PUBLIC = /^(NEXT_PUBLIC_|VITE_|NUXT_PUBLIC_|PUBLIC_|REACT_APP_|EXPO_PUBLIC_|GATSBY_)/;
 
+/** A map keyed by variable names, with no inherited keys (a variable can be called toString or __proto__). */
+function dict<T>(from: Record<string, T> = {}): Record<string, T> {
+    return Object.assign(Object.create(null) as Record<string, T>, from);
+}
+
 function empty(): Pending {
-    return { values: {}, flags: {}, remove: [], added: [] };
+    return { values: dict(), flags: dict(), remove: [], added: [] };
 }
 
 function clone(pending: Pending): Pending {
     return {
-        values: { ...pending.values },
-        flags: { ...pending.flags },
+        values: dict(pending.values),
+        flags: dict(pending.flags),
         remove: [...pending.remove],
         added: [...pending.added],
     };
@@ -248,7 +253,7 @@ export default function AppEnvironment({ deploy, linked, workspaceSlug, machineI
             out.set = { ...pending.values };
         }
         if (pending.remove.length) out.remove = [...pending.remove];
-        const flags: Record<string, string> = {};
+        const flags = dict<string>();
         for (const [name, value] of Object.entries(pending.flags)) {
             if (pending.remove.includes(name)) continue;
             const before = known.get(name);

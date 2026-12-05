@@ -101,7 +101,7 @@ export class DiscordChat extends ThreadedChat {
     }
 
     static escape(text: string): string {
-        return text.replace(/([\\*_~`|>])/g, '\\$1');
+        return text.replace(/([\\*_~`|>[\]])/g, '\\$1').replace(/^(\s*)([#-])/gm, '$1\\$2');
     }
 
     /** What the account page shows: the server's channels to pick from, what's picked, who linked their account, and the last alerts posted. */

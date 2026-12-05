@@ -75,7 +75,7 @@ export default function CloneServiceDialog({ open, onOpenChange, machineId, serv
                     },
                     body: JSON.stringify({
                         name: name.trim(),
-                        port: reach === 'port' ? (port ?? null) : null,
+                        port: reach === 'port' && port !== '' ? (port ?? null) : null,
                         domain: reach === 'domain' ? domain.trim() : null,
                         copy_data: copyData,
                     }),
@@ -197,7 +197,7 @@ export default function CloneServiceDialog({ open, onOpenChange, machineId, serv
                         <AppButton size="sm" variant="quiet" onClick={() => onOpenChange?.(false)}>
                             {trans('Cancel')}
                         </AppButton>
-                        <SubmitButton label={trans('Clone')} busyLabel="Cloning…" processing={processing} />
+                        <SubmitButton label={trans('Clone')} busyLabel={trans('Cloning…')} processing={processing} />
                     </div>
                 </form>
             </DialogContent>

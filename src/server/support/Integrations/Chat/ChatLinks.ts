@@ -37,6 +37,7 @@ export class ChatLinks {
             code = '';
             for (let i = 0; i < LENGTH; i++) code += ALPHABET[randomInt(0, ALPHABET.length)];
         } while (!(await Cache.add(ChatLinks.codeKey(channel, code), { workspace: workspace.id, user: user.id }, now().addMinutes(ChatLinks.MINUTES))));
+        await Cache.lock(ChatLinks.claimKey(channel, code), ChatLinks.MINUTES * 60).forceRelease();
         await Cache.put(mine, code, now().addMinutes(ChatLinks.MINUTES));
 
         return { code, expiresAt: Carbon.now().addMinutes(ChatLinks.MINUTES) };
@@ -55,6 +56,8 @@ export class ChatLinks {
         if (!new RegExp(`^[${ALPHABET}]{${LENGTH}}$`).test(code)) return null;
         const held = await Cache.get(ChatLinks.codeKey(channel, code));
         if (held === null || typeof held !== 'object' || asRecord(held).workspace !== workspace.id) return null;
+        // Claimed in one step, so two chat accounts redeeming at once can't both get it.
+        if (!(await Cache.lock(ChatLinks.claimKey(channel, code), ChatLinks.MINUTES * 60).get())) return null;
         await Cache.forget(ChatLinks.codeKey(channel, code));
 
         const userId = asRecord(held).user ?? null;
@@ -94,6 +97,10 @@ export class ChatLinks {
 
     private static codeKey(channel: string, code: string): string {
         return 'chat-link-code:' + channel + ':' + createHash('sha256').update(code).digest('hex');
+    }
+
+    private static claimKey(channel: string, code: string): string {
+        return ChatLinks.codeKey(channel, code) + ':claimed';
     }
 
     private static userKey(workspace: Workspace, user: User, channel: string): string {

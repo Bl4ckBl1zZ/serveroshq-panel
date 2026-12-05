@@ -84,6 +84,11 @@ const segmentTone: Record<string, string> = {
     waiting: 'bg-status-pending',
 };
 
+/** While a run is on the canvas, the editor holds that run's graph: keep the saved one. */
+export function graphToSave(viewingRun: boolean, current: () => Graph, saved: Graph): Graph {
+    return viewingRun ? saved : current();
+}
+
 const dockButton =
     'flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] px-3 text-[13px]/5 font-medium tracking-[-0.01em] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-(--ds-ring) disabled:cursor-default disabled:opacity-40';
 const dockPrimary = `${dockButton} border-[0.5px] border-[#dcdcdc] bg-[#f4f4f4] text-fg-primary shadow-[0_1px_2px_rgb(0_0_0/0.15)] hover:bg-white dark:border-[#363636] dark:bg-[#242424] dark:shadow-[0_1px_2px_rgb(0_0_0/0.5)] dark:hover:bg-[#2a2a2a]`;
@@ -184,7 +189,8 @@ export default function WorkflowEditor(props: Props) {
     function save(change: { enabled?: boolean; name?: string; after?: () => void } = {}): void {
         if (!canManage) return;
         setSaving(true);
-        const graph = editor.serialise();
+        const viewingRun = modeRef.current === 'runs';
+        const graph = graphToSave(viewingRun, editor.serialise, workflow.graph);
         const on = change.enabled ?? enabled;
         router.put(
             workspacePath(`/workflows/${workflow.id}`),
@@ -199,7 +205,7 @@ export default function WorkflowEditor(props: Props) {
                 preserveScroll: true,
                 only: ['workflow', 'problems', 'errors', 'flash'],
                 onSuccess: () => {
-                    editor.markSaved(graph);
+                    if (!viewingRun) editor.markSaved(graph);
                     setEnabled(on);
                     change.after?.();
                 },
@@ -470,7 +476,7 @@ export default function WorkflowEditor(props: Props) {
                 <div className="flex h-full min-h-[560px] flex-col">
                     {!planAllows ? (
                         <div className="border-b-[0.5px] border-edge bg-status-pending/8 px-5 py-2 text-[13px]/5 text-fg-secondary">
-                            {trans('Workflows come with Pro and Scale. You can look around and edit; turning one on or running it needs') + ' '}
+                            {trans('You can look around and edit workflows; turning one on or running it needs') + ' '}
                             {upgrade ? (
                                 <Link href={upgrade.href} className="font-medium text-dash-blue hover:underline">
                                     {trans('a plan that includes them')}

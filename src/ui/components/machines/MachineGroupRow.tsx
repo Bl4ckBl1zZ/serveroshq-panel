@@ -40,7 +40,7 @@ export default function MachineGroupRow({
 
         return {
             dot: 'bg-(--ds-amber)',
-            label: `${online} of ${total} online`,
+            label: trans(':online of :total online', { online: String(online), total: String(total) }),
         };
     })();
 

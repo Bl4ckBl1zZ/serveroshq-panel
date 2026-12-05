@@ -21,6 +21,21 @@ interface ManifestTool {
 
 const manifest = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../port/manifest/mcp_tools.json'), 'utf8')) as ManifestTool[];
 
+// Descriptions reworded since the port so core copy names no plan (AGENTS.md). Everything else still matches PHP.
+const reworded: Record<string, [string, string]> = {
+    list_status_pages: ['(Scale)', '(on plans that include it)'],
+    list_workflows: ['the plan includes workflows (Pro or Scale)', 'the workspace’s plan includes workflows'],
+    create_workflow: ['Needs the Pro or Scale plan', 'Needs a plan that includes workflows'],
+    update_workflow: ['on the Pro or Scale plan', 'on a plan that includes workflows'],
+};
+
+function phpDescription(tool: ManifestTool): string {
+    const change = reworded[tool.name];
+    if (!change) return tool.description;
+    expect(tool.description).toContain(change[0]);
+    return tool.description.replace(change[0], change[1]);
+}
+
 test('every ported tool is defined exactly as in PHP', async () => {
     // add_machine's description names the installer URL; the manifest was dumped with APP_URL http://localhost:8000.
     config({ 'daemon.install_url': 'http://localhost:8000/install.sh' });
@@ -34,7 +49,7 @@ test('every ported tool is defined exactly as in PHP', async () => {
             JSON.stringify({
                 name: php!.name,
                 title: php!.title,
-                description: php!.description,
+                description: phpDescription(php!),
                 inputSchema: php!.inputSchema,
                 annotations: { title: php!.title, readOnlyHint: php!.scope === 'workspace:read', destructiveHint: php!.destructive, idempotentHint: php!.idempotent, openWorldHint: php!.openWorld },
             }),

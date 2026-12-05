@@ -60,7 +60,8 @@ async function queueWork(cmd: CommandContext): Promise<number> {
         const worker = new Worker();
         if (cmd.option('once') === true) {
             await worker.runNextJob(connection, queue, options);
-            return 0;
+            // As the daemon: a job that ran past its timeout may still be running, so exit with an error.
+            return worker.timedOut ? 1 : 0;
         }
         cmd.components.info(`Processing jobs from the [${queue}] queue.`);
         const exit = await worker.daemon(connection, queue, options, () => workerSignals.stopping);
@@ -94,7 +95,13 @@ async function queueRetry(cmd: CommandContext): Promise<number> {
     const { FailedJobs } = await import('@/server/queue/FailedJobs');
     const { Queue } = await import('@/server/queue/QueueManager');
     const ids = (cmd.argument('id') as string[]) ?? [];
-    const rows = ids.includes('all') ? await FailedJobs.all() : (await Promise.all(ids.map((id) => FailedJobs.find(id)))).filter((r) => r !== null);
+    const queue = cmd.option('queue') as string | null;
+    // As Laravel's getJobIds: `all` first, then every failed job of --queue, then the ids given.
+    const rows = ids.includes('all')
+        ? await FailedJobs.all()
+        : queue
+          ? (await FailedJobs.all()).filter((r) => r.queue === queue)
+          : (await Promise.all(ids.map((id) => FailedJobs.find(id)))).filter((r) => r !== null);
     if (rows.length === 0) {
         cmd.components.info('No retryable jobs found.');
         return 0;
@@ -102,7 +109,7 @@ async function queueRetry(cmd: CommandContext): Promise<number> {
     for (const row of rows) {
         const payload = JSON.parse(row.payload) as Record<string, unknown>;
         // A retried job starts its attempts over (Laravel resets them via the payload).
-        await Queue.realManager().connection(row.connection).pushRaw(JSON.stringify(payload), (cmd.option('queue') as string | null) ?? row.queue);
+        await Queue.realManager().connection(row.connection).pushRaw(JSON.stringify(payload), row.queue);
         await FailedJobs.forget(row.uuid);
         await cmd.components.task(`${String(payload.displayName ?? row.uuid)}`);
     }
@@ -150,10 +157,11 @@ async function scheduleRun(cmd: CommandContext): Promise<number> {
 
 async function scheduleWork(cmd: CommandContext): Promise<number> {
     const { buildSchedule, ScheduleRunner } = await import('./schedule');
+    const { report } = await import('@/server/log');
     const runner = new ScheduleRunner(await buildSchedule());
     cmd.components.info('Running scheduled tasks.');
     while (!workerSignals.stopping) {
-        void runner.tick(new Date(nowMs()));
+        void runner.tick(new Date(nowMs())).catch(report);
         await new Promise((r) => setTimeout(r, 1000 - (Date.now() % 1000)));
     }
     return 0;
@@ -353,9 +361,12 @@ async function migrateReset(cmd: CommandContext): Promise<number> {
         return 0;
     }
     await dropAllTables(db());
+    const { dialectOf } = await import('@/server/db/migrations/dialect');
+    // Postgres has no auto_increment: Laravel's increments() is a serial there.
+    const pgsql = dialectOf(db()) === 'pgsql';
     await db()
         .schema.createTable('migrations')
-        .addColumn('id', 'integer', (c) => c.primaryKey().autoIncrement())
+        .addColumn('id', pgsql ? 'serial' : 'integer', (c) => (pgsql ? c.primaryKey() : c.primaryKey().autoIncrement()))
         .addColumn('migration', 'varchar(255)', (c) => c.notNull())
         .addColumn('batch', 'integer', (c) => c.notNull())
         .execute();

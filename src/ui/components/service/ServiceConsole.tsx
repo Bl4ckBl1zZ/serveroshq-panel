@@ -140,8 +140,19 @@ export default function ServiceConsole({ open, onOpenChange, workspaceSlug, acti
     }
 
     async function lock(): Promise<void> {
-        await consoleRequest('lock');
-        router.reload({ only: ['consoleLock'] });
+        setCommandError(null);
+        try {
+            const response = await consoleRequest('lock');
+            if (!response.ok) {
+                const body = await response.json().catch(() => ({}));
+                setCommandError(describe(response.status, body));
+
+                return;
+            }
+            router.reload({ only: ['consoleLock'] });
+        } catch (cause) {
+            setCommandError(errorMessage(cause));
+        }
     }
 
     async function run(): Promise<void> {
@@ -289,7 +300,7 @@ export default function ServiceConsole({ open, onOpenChange, workspaceSlug, acti
                                     </InputOTPGroup>
                                 </InputOTP>
                                 <InputError message={unlockError ?? undefined} />
-                                <SubmitButton label={trans('Unlock')} busyLabel="Checking…" processing={unlocking} disabled={unlockCode.length !== 6} />
+                                <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking} disabled={unlockCode.length !== 6} />
                             </form>
                         )}
                     </div>

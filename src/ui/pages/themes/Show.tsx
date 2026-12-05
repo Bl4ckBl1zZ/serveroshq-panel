@@ -54,7 +54,8 @@ export default function Show({ theme, signedIn, workspaces }: Props) {
         link.href = URL.createObjectURL(new Blob([theme.css], { type: 'text/css' }));
         link.download = `${theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'theme'}.css`;
         link.click();
-        URL.revokeObjectURL(link.href);
+        // Some browsers start the download after click() returns.
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
 
     return (

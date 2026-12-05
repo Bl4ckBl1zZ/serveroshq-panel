@@ -65,6 +65,13 @@ export function ksort<T>(map: Record<string, T>): Record<string, T> {
     return Object.fromEntries(Object.entries(map).sort(([a], [b]) => Buffer.compare(Buffer.from(a), Buffer.from(b))));
 }
 
+// Setting names are chosen by people, and names like `constructor` or `__proto__` are valid,
+// so maps keyed by them are read and written as own keys only (as a PHP array would be).
+const ownKey = <T>(map: Record<string, T>, key: string): T | undefined => (Object.hasOwn(map, key) ? map[key] : undefined);
+const put = <T>(map: Record<string, T>, key: string, value: T): void => {
+    Object.defineProperty(map, key, { value, writable: true, enumerable: true, configurable: true });
+};
+
 export class BuildSettings {
     static readonly phpClass = 'App\\Support\\Deploys\\BuildSettings';
 
@@ -306,10 +313,10 @@ export class BuildSettings {
 
         const flags: Record<string, Flags> = {};
         for (const name of env) {
-            flags[name] = { build: args === null ? buildsCode && BuildSettings.isPublic(name) : args.includes(name), runtime: true };
+            put(flags, name, { build: args === null ? buildsCode && BuildSettings.isPublic(name) : args.includes(name), runtime: true });
         }
         for (const name of args ?? []) {
-            flags[name] ??= { build: true, runtime: false };
+            if (ownKey(flags, name) === undefined) put(flags, name, { build: true, runtime: false });
         }
 
         return ksort(flags);
@@ -386,15 +393,15 @@ export class BuildSettings {
         const next = this.clone();
         const flags: Record<string, Flags> = {};
         for (const name of names) {
-            flags[name] = this.flags[name] ?? { build: true, runtime: true };
+            put(flags, name, ownKey(this.flags, name) ?? { build: true, runtime: true });
         }
         const entries: [string | number, unknown][] = Array.isArray(given) ? given.map((v, i) => [i, v]) : Object.entries(given).map(([k, v]) => [/^(0|-?[1-9]\d*)$/.test(k) ? Number(k) : k, v]);
         for (const [name, choice] of entries) {
             if (typeof name !== 'string' || !pregMatch(EnvFile.NAME_PATTERN, name)) {
                 throw ValidationException.withMessages({ env_flags: `${name} isn’t a setting name.` });
             }
-            if (flags[name] === undefined) continue;
-            flags[name] = { build: choice !== 'runtime', runtime: choice !== 'build' };
+            if (ownKey(flags, name) === undefined) continue;
+            put(flags, name, { build: choice !== 'runtime', runtime: choice !== 'build' });
         }
         next.flags = ksort(flags);
 
@@ -549,9 +556,9 @@ export class BuildSettings {
         let env: Record<string, string> = {};
         let args: Record<string, string> = {};
         for (const [name, value] of Object.entries(values)) {
-            const flags = this.flags[name] ?? { build: true, runtime: true };
-            if (flags.runtime || !split) env[name] = value;
-            if (flags.build && split) args[name] = value;
+            const flags = ownKey(this.flags, name) ?? { build: true, runtime: true };
+            if (flags.runtime || !split) put(env, name, value);
+            if (flags.build && split) put(args, name, value);
         }
         if (this.port !== null && (isNew || port)) env.PORT = String(this.port);
         if (this.method === BuildSettings.RAILPACK && !Object.prototype.hasOwnProperty.call(values, 'HOST')) env.HOST = '0.0.0.0';
@@ -573,7 +580,7 @@ export class BuildSettings {
         if ([BuildSettings.DOCKERFILE, BuildSettings.TEMPLATE].includes(this.method)) {
             const lines: string[] = [];
             for (const [name, value] of Object.entries(values)) {
-                if (BuildSettings.isPublic(name) && (this.flags[name]?.build ?? true)) {
+                if (BuildSettings.isPublic(name) && (ownKey(this.flags, name)?.build ?? true)) {
                     lines.push(`${name}="${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '')}"`);
                 }
             }
@@ -621,7 +628,7 @@ export class BuildSettings {
         if (value === null || value === undefined || typeof value !== 'object') return {};
         const out: Record<string, string> = {};
         for (const [key, item] of Object.entries(value as Bag)) {
-            if (item === null || ['string', 'number', 'boolean'].includes(typeof item)) out[key] = strval(item);
+            if (item === null || ['string', 'number', 'boolean'].includes(typeof item)) put(out, key, strval(item));
         }
 
         return out;
@@ -661,8 +668,8 @@ export class BuildSettings {
                 name,
                 build: flags.build,
                 runtime: flags.runtime,
-                from: managed[name] ?? null,
-                auto: own[name] !== undefined || (name === 'HOST' && this.method === BuildSettings.RAILPACK),
+                from: ownKey(managed, name) ?? null,
+                auto: ownKey(own, name) !== undefined || (name === 'HOST' && this.method === BuildSettings.RAILPACK),
             })),
         };
     }

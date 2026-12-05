@@ -85,7 +85,7 @@ export const store: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
     await Gate.authorize('manageMachines', workspace);
     if (!workspace.hasAutomations()) {
-        throw ValidationException.withMessages({ machine: 'The server agent comes with Pro.' });
+        throw ValidationException.withMessages({ machine: 'Your workspace doesn’t include the server agent.' });
     }
     const data = await req.validate({
         machine: ['required', 'integer', Rule.exists('machines', 'id').where('workspace_id', workspace.id)],
@@ -186,8 +186,8 @@ async function detail(fix: AgentFix, seesOutput: boolean): Promise<Record<string
             }
             return { ...a, label: FixActions.TYPES[a.type as string] ?? a.type, result: shown };
         }),
-        logs: list(evidence.logs).slice(-30),
-        errors: list(evidence.errors).slice(-10),
+        logs: seesOutput ? list(evidence.logs).slice(-30) : [],
+        errors: seesOutput ? list(evidence.errors).slice(-10) : [],
         by: by?.name ?? null,
         decidedBy: decider?.name ?? null,
         createdAt: fix.created_at?.toIso8601String() ?? null,

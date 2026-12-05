@@ -21,6 +21,15 @@ export type TurnstileWidgetHandle = { reset: () => void };
 
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onServerOSTurnstile';
 
+/** Widgets waiting for the script; its one onload callback renders them all. */
+const pending = new Set<() => void>();
+
+function onScriptLoad(): void {
+    const waiting = [...pending];
+    pending.clear();
+    waiting.forEach((render) => render());
+}
+
 export default function TurnstileWidget({ siteKey, ref }: { siteKey: string; ref?: Ref<TurnstileWidgetHandle> }) {
     const box = useRef<HTMLDivElement>(null);
     const widget = useRef<string | null>(null);
@@ -45,7 +54,8 @@ export default function TurnstileWidget({ siteKey, ref }: { siteKey: string; ref
         if (window.turnstile) {
             render();
         } else {
-            window.onServerOSTurnstile = render;
+            pending.add(render);
+            window.onServerOSTurnstile = onScriptLoad;
             if (!document.querySelector(`script[src="${SCRIPT}"]`)) {
                 const script = document.createElement('script');
                 script.src = SCRIPT;
@@ -56,6 +66,7 @@ export default function TurnstileWidget({ siteKey, ref }: { siteKey: string; ref
         }
 
         return () => {
+            pending.delete(render);
             if (widget.current !== null) window.turnstile?.remove(widget.current);
             // A remount (StrictMode) renders the widget again.
             widget.current = null;

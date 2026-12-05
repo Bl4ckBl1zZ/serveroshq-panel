@@ -167,8 +167,8 @@ export default function McpDialog({ open = false, onOpenChange }: { open?: boole
                                         </AppButton>
                                         <SubmitButton
                                             label={trans('Accept and continue')}
-                                            busyLabel="Saving…"
-                                            doneLabel="Accepted"
+                                            busyLabel={trans('Saving…')}
+                                            doneLabel={trans('Accepted')}
                                             processing={accepting}
                                             done={justAccepted}
                                             disabled={!agreed || justAccepted}

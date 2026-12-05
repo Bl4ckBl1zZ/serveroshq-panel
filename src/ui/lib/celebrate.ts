@@ -43,9 +43,9 @@ export function initializeCelebrate(): void {
                     | undefined
             )?.billing?.planLabel;
             toast.success(
-                trans('Your :plan trial has started. Welcome to ServerOS.', {
-                    plan: plan ?? 'Pro',
-                }),
+                plan
+                    ? trans('Your :plan trial has started. Welcome to ServerOS.', { plan })
+                    : trans('Your trial has started. Welcome to ServerOS.'),
             );
         }, 450);
     });

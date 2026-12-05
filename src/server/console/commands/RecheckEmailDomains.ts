@@ -15,15 +15,18 @@ export async function handle(cmd: CommandContext): Promise<number> {
     const verifier = emailDomainVerifier();
     let lost = 0;
 
-    await WorkspaceEmailDomain.query()
-        .whereNotNull('verified_at')
-        .with('workspace')
-        .each(async (domain) => {
+    // By id, not offset pages: a domain that loses its record drops out of the query.
+    for (let after = 0; ; ) {
+        const domains = await WorkspaceEmailDomain.query().whereNotNull('verified_at').where('id', '>', after).orderBy('id').limit(1000).with('workspace').get();
+        for (const domain of domains) {
             if ((await verifier.check(domain, true)) === 'missing') {
                 cmd.line(`${domain.domain}: TXT record gone, no longer verified`);
                 lost++;
             }
-        });
+        }
+        if (domains.length < 1000) break;
+        after = domains[domains.length - 1].id;
+    }
 
     cmd.info(`Unverified ${lost} domain(s).`);
 

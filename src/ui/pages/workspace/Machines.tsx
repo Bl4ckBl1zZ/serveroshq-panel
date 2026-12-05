@@ -234,6 +234,11 @@ function logosOf(machine: Machine) {
         }));
 }
 
+/** The selected machines among those on screen. Selection is by id, since names can repeat. */
+export function selectedOnScreen(visible: Machine[], selected: number[]): Machine[] {
+    return visible.filter((machine) => !!machine.id && selected.includes(machine.id));
+}
+
 /** Date.now() out of render's sight: only timers and handlers call it. */
 function clockNow(): number {
     return Date.now();
@@ -258,7 +263,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
     const [environment, setEnvironment] = useState<EnvironmentFilter>('all');
     const [detailFilters, setDetailFilters] = useState<Record<string, string>>({});
     const [sort, setSort] = useState<SortKey>('cpu');
-    const [selected, setSelected] = useState<string[]>([]);
+    const [selected, setSelected] = useState<number[]>([]);
     const [groupBy, setGroupBy] = useState<string>('none');
 
     // ?tags=1,2&match=all: read after hydration (the server has no address bar), then kept by the page.
@@ -480,19 +485,22 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
     const shownRows = groupBy === 'none' ? pagedRows : rows;
 
     const selectable = visibleMachines.filter((m) => m.id);
-    const allSelected = selectable.length > 0 && selectable.every((m) => selected.includes(m.name));
-    const someSelected = selected.length > 0 && !allSelected;
+    const selectedMachines = selectedOnScreen(visibleMachines, selected);
+    const allSelected = selectable.length > 0 && selectedMachines.length === selectable.length;
+    const someSelected = selectedMachines.length > 0 && !allSelected;
 
     function setAllSelected(value: boolean): void {
-        setSelected(value ? selectable.map((m) => m.name) : []);
+        setSelected(value ? selectable.map((m) => m.id!) : []);
     }
 
     function isSelected(machine: Machine): boolean {
-        return selected.includes(machine.name);
+        return !!machine.id && selected.includes(machine.id);
     }
 
     function setMachineSelected(machine: Machine, value: boolean): void {
-        setSelected((current) => (value ? [...new Set([...current, machine.name])] : current.filter((name) => name !== machine.name)));
+        const id = machine.id;
+        if (!id) return;
+        setSelected((current) => (value ? [...new Set([...current, id])] : current.filter((other) => other !== id)));
     }
 
     function open(machine: Machine, event?: MouseEvent): void {
@@ -556,7 +564,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                 onFinish: () => setDeleteProcessing(false),
                 onSuccess: () => {
                     setConfirmingDelete(false);
-                    setSelected((current) => current.filter((name) => name !== machine.name));
+                    setSelected((current) => current.filter((id) => id !== machine.id));
                 },
             },
         );
@@ -572,7 +580,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
     }
 
     const [clearOpen, setClearOpen] = useState(false);
-    const clearTargets = machines.filter((machine) => machine.id && selected.includes(machine.name)).map((machine) => ({ id: machine.id!, name: machine.name }));
+    const clearTargets = selectedMachines.map((machine) => ({ id: machine.id!, name: machine.name }));
 
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [detailsSaving, setDetailsSaving] = useState(false);
@@ -624,8 +632,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
     /** Tags on the selected machines, with how many of them have each. */
     const selectedTags = (() => {
         const found = new Map<number, { tag: Tag; count: number }>();
-        for (const machine of machines) {
-            if (!machine.id || !selected.includes(machine.name)) continue;
+        for (const machine of selectedMachines) {
             for (const tag of tagsOf(machine)) {
                 const entry = found.get(tag.id) ?? { tag, count: 0 };
                 entry.count++;

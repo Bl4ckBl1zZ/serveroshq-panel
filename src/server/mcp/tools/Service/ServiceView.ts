@@ -147,6 +147,11 @@ export class ServiceView {
         }
         if (job.kind === 'database_query') {
             out.log = [];
+            out.result = null;
+            if (isRecord(out.error)) {
+                const { output_tail: _tail, ...rest } = out.error;
+                out.error = rest;
+            }
             out.note = 'A database query from a service’s Database tab. Its rows go only to the person who ran it.';
         }
         const machine = await job.related<Machine>('machine');

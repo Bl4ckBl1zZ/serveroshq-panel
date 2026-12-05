@@ -91,11 +91,39 @@ function interpolate(message: string, context: LogContext): string {
     });
 }
 
+/**
+ * Monolog's NormalizerFormatter, roughly: errors as {class, message, stack}, BigInt as a string,
+ * a circular reference or anything deeper than 9 levels as a note, so the line is still written.
+ */
+function normalizeValue(value: unknown, depth: number, stack: object[]): unknown {
+    if (typeof value === 'bigint') return value.toString();
+    if (value === null || typeof value !== 'object') return value;
+    if (stack.includes(value)) return '[circular reference]';
+    if (depth > 9) return 'Over 9 levels deep, aborting normalization';
+    if (value instanceof Error) return { class: value.name, message: value.message, stack: value.stack };
+    const json = (value as { toJSON?: unknown }).toJSON;
+    if (typeof json === 'function') {
+        const replaced: unknown = json.call(value);
+        if (replaced !== value) return normalizeValue(replaced, depth, stack);
+    }
+    stack.push(value);
+    try {
+        if (Array.isArray(value)) return value.map((v) => normalizeValue(v, depth + 1, stack));
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value)) out[k] = normalizeValue(v, depth + 1, stack);
+        return out;
+    } finally {
+        stack.pop();
+    }
+}
+
 function contextJson(context: LogContext): string {
     if (Object.keys(context).length === 0) return '[]';
-    return JSON.stringify(context, (_k, v: unknown) =>
-        v instanceof Error ? { class: v.name, message: v.message, stack: v.stack } : v,
-    );
+    try {
+        return JSON.stringify(normalizeValue(context, 0, []));
+    } catch {
+        return '{"context":"[unserializable]"}';
+    }
 }
 
 /** Monolog's LineFormatter: `[2026-01-01 10:00:00] local.INFO: message {"a":1} []`. */

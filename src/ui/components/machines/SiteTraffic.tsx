@@ -216,7 +216,7 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
             if ((e as Error).name === 'AbortError') return;
             setError(errorMessage(e));
         } finally {
-            setLoading(false);
+            if (controller.current === own) setLoading(false);
         }
         // New minutes come in about once a minute.
         refresh.current = setTimeout(() => void load(true), 60_000);
@@ -660,6 +660,12 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
                     ) : null}
                 </div>
             </div>
+
+            {ready && error && report ? (
+                <p className="text-[13px]/5 text-(--ds-red)" role="alert">
+                    {error}
+                </p>
+            ) : null}
 
             {body()}
 

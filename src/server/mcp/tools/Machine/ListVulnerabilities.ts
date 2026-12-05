@@ -49,18 +49,22 @@ export class ListVulnerabilities extends Tool {
         const names = new Map(machines.map((m) => [m.id, m.name]));
         const status = String(data.status ?? 'open');
 
-        const all = await MachineVulnerability.query()
-            .whereIn(
-                'machine_id',
-                machines.map((m) => m.id),
-            )
-            .with('vulnerability')
-            .get();
+        const query = () =>
+            MachineVulnerability.query()
+                .whereIn(
+                    'machine_id',
+                    machines.map((m) => m.id),
+                )
+                .with('vulnerability');
+        // The summary needs only the open findings; resolved ones are loaded only when asked for.
+        const open = await query().whereNull('resolved_at').get();
+        const listed = status === 'open' ? open : status === 'resolved' ? await query().whereNotNull('resolved_at').get() : await query().get();
         const vulnerabilityOf = new Map<number, Vulnerability>();
-        for (const finding of all) vulnerabilityOf.set(finding.id, (await finding.related<Vulnerability>('vulnerability'))!);
+        for (const finding of [...open, ...listed]) {
+            if (!vulnerabilityOf.has(finding.id)) vulnerabilityOf.set(finding.id, (await finding.related<Vulnerability>('vulnerability'))!);
+        }
         const v = (f: MachineVulnerability) => vulnerabilityOf.get(f.id)!;
-        const findings = all
-            .filter((f) => (status === 'open' ? f.resolved_at === null : status === 'resolved' ? f.resolved_at !== null : true))
+        const findings = listed
             .filter((f) => !bool(data.exploited ?? false) || v(f).exploited)
             .filter((f) => !filled(data.cve) || v(f).cve.toLowerCase() === String(data.cve).trim().toLowerCase())
             .filter((f) => !filled(data.severity) || (ORDER[v(f).severity] ?? 9) <= ORDER[String(data.severity)]);
@@ -79,7 +83,6 @@ export class ListVulnerabilities extends Tool {
 
         const offset = Math.trunc(Number(data.offset ?? 0));
         const page = byCve.slice(offset, offset + Math.trunc(Number(data.limit ?? 50)));
-        const open = all.filter((f) => f.resolved_at === null);
         const openVulns = [...new Map(open.map((f) => [v(f).id, v(f)])).values()];
         let lastScan: Machine['vulns_scanned_at'] = null;
         for (const m of machines) {

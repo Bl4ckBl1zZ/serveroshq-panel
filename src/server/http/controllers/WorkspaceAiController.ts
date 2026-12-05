@@ -99,6 +99,10 @@ export const update: Handler = async (req) => {
         }
     }
     const moved = addressed && existing !== null && url !== existing.base_url;
+    // A saved key is never sent to a new address: moving needs the key again.
+    if (moved && key === '' && String(existing?.key ?? '') !== '') {
+        throw ValidationException.withMessages({ key: 'Paste the key again to use it at a new address.' });
+    }
     const checks = key !== '' || moved || existing === null;
     let found: Awaited<ReturnType<AiProviders['account']>> | null = null;
     if (checks) {

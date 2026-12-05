@@ -22,7 +22,8 @@ export async function handle(cmd: CommandContext): Promise<number> {
     const option = cmd.option('machine');
 
     let machines: Machine[];
-    if (option) {
+    // PHP truthiness: '0' and '' mean no machine.
+    if (option !== null && option !== undefined && option !== false && option !== '' && option !== '0') {
         machines = await Machine.query()
             .whereKey(Number.parseInt(String(option), 10) || 0)
             .get();

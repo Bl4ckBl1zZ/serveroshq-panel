@@ -35,7 +35,7 @@ export default function SubscriptionBanner() {
         if (!upgrade) return null;
         const url = upgrade.href;
 
-        return message?.choose ? `${url}?choose=${message.choose}` : url;
+        return message?.choose ? `${url}${url.includes('?') ? '&' : '?'}choose=${encodeURIComponent(message.choose)}` : url;
     })();
 
     const canManageBilling = page.props.workspaceAccess?.permissions.includes('manage-billing') ?? false;
@@ -57,7 +57,7 @@ export default function SubscriptionBanner() {
             style={
                 message.image
                     ? {
-                          backgroundImage: `linear-gradient(rgb(10 16 110 / .35), rgb(10 16 110 / .35)), url(${message.image})`,
+                          backgroundImage: `linear-gradient(rgb(10 16 110 / .35), rgb(10 16 110 / .35)), url("${message.image.replace(/["\\\n\r]/g, (c) => encodeURIComponent(c))}")`,
                           backgroundSize: 'cover',
                           backgroundPosition: 'center 62%',
                       }

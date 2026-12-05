@@ -118,10 +118,16 @@ function Item({
 }) {
     const node = useRef<HTMLElement | null>(null);
     const { phase, id } = entry;
+    // The animation outlives the render that started it, so read the latest callbacks.
+    const latest = useRef({ hooks, onDone });
+    useIsoLayoutEffect(() => {
+        latest.current = { hooks, onDone };
+    });
 
     useIsoLayoutEffect(() => {
         const el = node.current;
         if (!el || phase === 'idle') return;
+        const { hooks } = latest.current;
         const kind = phase === 'enter' ? 'enter' : 'leave';
         const from = `${name}-${kind}-from`;
         const active = `${name}-${kind}-active`;
@@ -137,6 +143,7 @@ function Item({
             el.classList.remove(from, active, to);
             el.removeEventListener('transitionend', onEnd);
             el.removeEventListener('animationend', onEnd);
+            const { hooks, onDone } = latest.current;
             if (kind === 'enter') hooks.onAfterEnter?.(el);
             else hooks.onAfterLeave?.(el);
             onDone(id, phase);

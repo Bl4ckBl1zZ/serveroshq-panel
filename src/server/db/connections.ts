@@ -12,7 +12,9 @@
  * The Kysely instance is made synchronously; its pool opens on the first query.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { LookupAddress } from 'node:dns';
 import { existsSync } from 'node:fs';
+import { isIP, Socket, type LookupFunction, type TcpSocketConnectOpts } from 'node:net';
 import { Kysely, MysqlDialect, PostgresDialect, SqliteDialect, type Transaction } from 'kysely';
 import { app } from '@/server/laravel/container';
 import { config } from '@/server/laravel/config';
@@ -71,6 +73,62 @@ function open(name: string): Opened {
     return made;
 }
 
+/** A `public_only` connection's host resolved to a private or reserved address. */
+export class PrivateAddressError extends Error {
+    override name = 'PrivateAddressError';
+}
+
+const asNumber = (v: string) => (v === null ? null : Number(v));
+const raw = (v: string) => v;
+
+/** The same row values as the default pgsql connection (configurePgTypes in ./index), per pool. */
+const PG_PARSERS: Record<number, (v: string) => unknown> = {
+    20: asNumber, // int8 (bigint / bigserial)
+    1700: raw, // numeric stays a string, like PDO
+    701: asNumber, // float8
+    700: asNumber, // float4
+    1114: (v: string) => v.replace(/\.\d+$/, ''), // timestamp
+    1184: raw, // timestamptz
+    1082: raw, // date
+    114: raw, // json
+    3802: raw, // jsonb
+};
+
+interface PublicResolver {
+    resolve(host: string): Promise<string[]>;
+    allowed(ip: string): boolean;
+}
+
+/**
+ * A socket for pg that looks the host up through the HostResolver on every connect, so a name
+ * that was public when it was saved can't later be pointed at an internal address (DNS rebinding).
+ */
+function publicSocket(resolver: () => PublicResolver): Socket {
+    const socket = new Socket();
+    const connect = socket.connect.bind(socket) as (options: TcpSocketConnectOpts) => Socket;
+    const refuse = (host: string) => {
+        process.nextTick(() => socket.destroy(new PrivateAddressError(`${host} doesn't resolve to a public address`)));
+        return socket;
+    };
+    (socket as unknown as { connect: (port: unknown, host?: unknown) => Socket }).connect = (port, host) => {
+        if (typeof port !== 'number' || typeof host !== 'string') return refuse(String(host ?? port));
+        if (isIP(host) !== 0) return resolver().allowed(host) ? connect({ port, host }) : refuse(host);
+        const lookup: LookupFunction = (hostname, options, callback) => {
+            resolver()
+                .resolve(hostname)
+                .then((addresses) => {
+                    const family = options.family === 'IPv4' ? 4 : options.family === 'IPv6' ? 6 : options.family;
+                    const usable = addresses.filter((ip) => !family || isIP(ip) === family);
+                    if (usable.length === 0) return callback(new PrivateAddressError(`${hostname} doesn't resolve to a public address`), '', 0);
+                    if (options.all) return (callback as unknown as (e: null, list: LookupAddress[]) => void)(null, usable.map((address) => ({ address, family: isIP(address) })));
+                    callback(null, usable[0], isIP(usable[0]));
+                }, (e: Error) => callback(e, '', 0));
+        };
+        return connect({ port, host, lookup });
+    };
+    return socket;
+}
+
 function makeKysely(driverName: Driver, cfg: Record<string, unknown>): AnyKysely {
     const plugins = [new LaravelValuesPlugin(driverName)];
     if (driverName === 'sqlite') {
@@ -99,6 +157,7 @@ function makeKysely(driverName: Driver, cfg: Record<string, unknown>): AnyKysely
                 pool: async () => {
                     const pg = (await import('pg')).default;
                     const sslmode = cfg.sslmode === undefined ? undefined : String(cfg.sslmode);
+                    const resolver = cfg.public_only === true ? (await import('@/server/support/Monitors/HostResolver')).hostResolver : null;
                     return new pg.Pool({
                         host: String(cfg.host ?? '127.0.0.1'),
                         port: Number(cfg.port ?? 5432),
@@ -106,6 +165,8 @@ function makeKysely(driverName: Driver, cfg: Record<string, unknown>): AnyKysely
                         user: String(cfg.username ?? ''),
                         password: String(cfg.password ?? ''),
                         max: 5,
+                        types: { getTypeParser: ((oid: number, format?: string) => PG_PARSERS[oid] ?? pg.types.getTypeParser(oid, format as 'text')) as never },
+                        ...(resolver ? { stream: () => publicSocket(resolver) } : {}),
                         ...(sslmode === 'require' ? { ssl: { rejectUnauthorized: false } } : {}),
                         ...(timeout > 0 ? { connectionTimeoutMillis: timeout * 1000 } : {}),
                     });

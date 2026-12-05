@@ -14,6 +14,19 @@ import { AiFeatures } from './AiFeatures';
 import type { Ai } from './AiProviders';
 import { elvis, isArr, isNumeric, mbSubstr, toInt, toStr } from './php';
 
+/** A unique index refused the insert (UniqueConstraintViolationException). */
+function isUniqueViolation(e: unknown): boolean {
+    const err = e as { code?: unknown; errno?: unknown; message?: unknown } | null;
+    if (!err) return false;
+    return (
+        err.code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+        err.code === 'SQLITE_CONSTRAINT_PRIMARYKEY' ||
+        err.code === '23505' ||
+        err.code === 'ER_DUP_ENTRY' ||
+        err.errno === 1062
+    );
+}
+
 export interface UsageSummary {
     days: { day: string; input: number; output: number; requests: number }[];
     models: { model: string; requests: number; input: number; output: number; features: string[] }[];
@@ -55,7 +68,14 @@ export class AiUsageLog {
                 model: mbSubstr(model, 0, 120),
                 feature: mbSubstr(feature, 0, 20),
             };
-            const row = await WorkspaceAiUsage.query().firstOrCreate(attributes, { requests: 0, input_tokens: 0, output_tokens: 0 });
+            let row: WorkspaceAiUsage;
+            try {
+                row = await WorkspaceAiUsage.query().firstOrCreate(attributes, { requests: 0, input_tokens: 0, output_tokens: 0 });
+            } catch (e) {
+                // Another answer made the day's row first: count on that one.
+                if (!isUniqueViolation(e)) throw e;
+                row = await WorkspaceAiUsage.query().where(attributes).firstOrFail();
+            }
             await WorkspaceAiUsage.query()
                 .whereKey(row.id)
                 .update({

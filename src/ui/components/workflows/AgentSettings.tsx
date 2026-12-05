@@ -1,5 +1,5 @@
 /** resources/js/components/workflows/AgentSettings.vue */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SelectMenu } from '@/ui/components/ui/select';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
@@ -54,6 +54,9 @@ export default function AgentSettings({ node, options, twoFactor }: { node: Work
 
     const fromTrigger = value('repo') === FROM_TRIGGER;
     const hasRepo = value('repo').trim() !== '';
+    // "Another repository…" with nothing typed yet still shows the field.
+    const [pickedOther, setPickedOther] = useState(false);
+    const otherRepo = !fromTrigger && (hasRepo || pickedOther);
     const pullRequest = node.rules.pull_request === true;
 
     useEffect(() => {
@@ -154,17 +157,20 @@ export default function AgentSettings({ node, options, twoFactor }: { node: Work
                 {deployTrigger ? (
                     <SelectMenu
                         className={field}
-                        value={fromTrigger ? FROM_TRIGGER : hasRepo ? 'other' : ''}
+                        value={fromTrigger ? FROM_TRIGGER : otherRepo ? 'other' : ''}
                         disabled={readOnly}
                         options={[
                             { value: '', label: trans('None') },
                             { value: FROM_TRIGGER, label: trans('The deployed app’s repository') },
                             { value: 'other', label: trans('Another repository…') },
                         ]}
-                        onValueChange={(v) => set('repo', v === FROM_TRIGGER ? FROM_TRIGGER : v === '' ? '' : ' ')}
+                        onValueChange={(v) => {
+                            setPickedOther(v === 'other');
+                            if (v !== 'other' || fromTrigger) set('repo', v === FROM_TRIGGER ? FROM_TRIGGER : '');
+                        }}
                     />
                 ) : null}
-                {!deployTrigger || (hasRepo && !fromTrigger) ? (
+                {!deployTrigger || otherRepo ? (
                     <input className={cn(field, 'font-ui-mono text-[12px]!')} value={value('repo').trim()} disabled={readOnly} placeholder="owner/name" spellCheck={false} onChange={(e) => set('repo', e.target.value)} />
                 ) : null}
                 <span className={hint}>{trans('Cloned fresh for each run, through ServerOS’s GitHub App or the container’s GH_TOKEN. Leave it empty for none.')}</span>

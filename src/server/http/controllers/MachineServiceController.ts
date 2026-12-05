@@ -590,7 +590,8 @@ export const clone: Handler = async (req) => {
 
     let record: DaemonJob;
     try {
-        record = await queue.queue(machine, req.user<User>() as User, 'service_clone', ServiceClones.job(machine, service, data), service, 3600);
+        const key = String(found.key);
+        record = await queue.queue(machine, req.user<User>() as User, 'service_clone', ServiceClones.job(machine, key, data), key, 3600);
     } catch (e) {
         if (isRuntimeException(e)) return json({ error: e.message }, 503);
         throw e;

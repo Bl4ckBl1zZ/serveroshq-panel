@@ -228,7 +228,7 @@ export default function Domains({
                             </>
                         ) : !allowed ? (
                             <>
-                                {trans('Your own domains come with Scale.') + ' '}
+                                {trans('Your own domains aren’t included in this workspace’s plan.') + ' '}
                                 {billingUrl ? (
                                     <a href={billingUrl} className="text-(--ds-text) underline underline-offset-2">
                                         {trans('See plans')}
@@ -488,7 +488,7 @@ export default function Domains({
                             <AppButton size="sm" variant="quiet" onClick={() => setConnecting(null)}>
                                 {trans('Cancel')}
                             </AppButton>
-                            <SubmitButton label={trans('Connect')} busyLabel="Connecting…" processing={form.processing} />
+                            <SubmitButton label={trans('Connect')} busyLabel={trans('Connecting…')} processing={form.processing} />
                         </div>
                     </form>
                 </DialogContent>
@@ -509,7 +509,7 @@ export default function Domains({
                             {trans('Cancel')}
                         </AppButton>
                         <form onSubmit={disconnect}>
-                            <DangerButton label={trans('Disconnect')} busyLabel="Disconnecting…" processing={removeBusy} />
+                            <DangerButton label={trans('Disconnect')} busyLabel={trans('Disconnecting…')} processing={removeBusy} />
                         </form>
                     </div>
                 </DialogContent>

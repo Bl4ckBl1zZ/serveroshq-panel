@@ -59,7 +59,7 @@ export class WorkflowText {
         }
 
         const env: Record<string, string> = {};
-        const names: Record<string, string> = {};
+        const names: Record<string, string> = Object.create(null);
         let out = '';
         let state: string | null = null;
         const length = text.length;
@@ -118,7 +118,7 @@ export class WorkflowText {
             if (key.startsWith('data.')) value = dataGet(data, key.slice(5));
             else if (key === 'n8n') value = n8n();
             else if (key.startsWith('n8n.')) value = dataGet(n8n(), key.slice(4));
-            else value = values[key] ?? null;
+            else value = Object.hasOwn(values, key) ? values[key] : null;
             if (value === null || value === undefined) return '';
 
             return typeof value === 'object' ? phpJsonEncode(value) : scalar(value);

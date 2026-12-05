@@ -370,7 +370,7 @@ export default function SettingsRail({ machine, workspaceSlug, workspaceName, po
                                     ? trans('A public page for :name’s uptime', {
                                           name: machine.name,
                                       })
-                                    : trans('Part of Pro and Scale')}
+                                    : trans('Not on this workspace’s plan')}
                             </span>
                         </span>
                         <FilledIcon name="chevron-right" size={14} className="text-fg-muted" />

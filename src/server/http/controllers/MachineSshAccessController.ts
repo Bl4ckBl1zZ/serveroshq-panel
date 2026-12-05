@@ -460,11 +460,25 @@ export const destroyAll: Handler = async (req) => {
         throw ValidationException.withMessages({ access: `Nobody has access to ${machine.name} through ServerOS.` });
     }
 
-    for (const access of rows) {
-        access.setRelation('machine', machine);
-        await takeOff(access, user);
+    if (rows.some((access) => access.state === MachineSshAccess.ACTIVE)) {
+        const reason = await DaemonJobQueue.make().unavailable(machine, SshAccess.KIND);
+        if (reason !== null) {
+            throw ValidationException.withMessages({ access: reason });
+        }
     }
-    await Activity.record(workspace, 'machine.ssh_access.revoke_all', machine.name, machine, null, { count: rows.length });
+
+    let handled = 0;
+    try {
+        for (const access of rows) {
+            access.setRelation('machine', machine);
+            await takeOff(access, user);
+            handled++;
+        }
+    } finally {
+        if (handled > 0) {
+            await Activity.record(workspace, 'machine.ssh_access.revoke_all', machine.name, machine, null, { count: handled });
+        }
+    }
     Inertia.flash('toast', { type: 'success', message: `Taking everyone’s access to ${machine.name} away.` });
 
     return back();

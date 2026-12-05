@@ -27,8 +27,9 @@ export const show: Handler = async (req, params) => {
     const invitation = await WorkspaceInvitation.findByToken(token);
     const workspace = invitation === null ? null : (await invitation.related<Workspace>('workspace'))!;
 
-    if (invitation !== null && workspace !== null && (await workspace.hasMember(req.user<User>()!))) {
-        await invitation.delete();
+    const user = req.user<User>()!;
+    if (invitation !== null && workspace !== null && (await workspace.hasMember(user))) {
+        if (invitation.isFor(user)) await invitation.delete();
 
         return Inertia.location(workspace.url());
     }

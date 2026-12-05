@@ -19,9 +19,9 @@ type Props = {
     canManage?: boolean;
     filtering?: boolean;
     groupBy?: ((machine: Machine) => string | null) | null;
-    /** v-model:selected */
-    selected?: string[];
-    onSelectedChange?: (selected: string[]) => void;
+    /** v-model:selected: machine ids, or names for demo rows without an id. */
+    selected?: (number | string)[];
+    onSelectedChange?: (selected: (number | string)[]) => void;
     onView?: (machine: Machine) => void;
     onDetails?: (machine: Machine) => void;
     onDelete?: (machine: Machine) => void;
@@ -112,22 +112,24 @@ export default function MachinesTable({
         } catch {}
     }
 
-    function toggle(name: string): void {
-        onSelectedChange?.(selected.includes(name) ? selected.filter((selectedName) => selectedName !== name) : [...selected, name]);
+    function toggle(key: number | string): void {
+        onSelectedChange?.(selected.includes(key) ? selected.filter((selectedKey) => selectedKey !== key) : [...selected, key]);
     }
 
     function row(machine: Machine, nested: boolean) {
+        const key = machine.id ?? machine.name;
+
         return (
             <MachineRow
-                key={machine.name}
+                key={key}
                 machine={machine}
                 columns={columns}
                 interactive={interactive}
                 dashboard={dashboard}
                 deletable={deletable}
-                selected={selected.includes(machine.name)}
+                selected={selected.includes(key)}
                 nested={nested}
-                onToggle={() => toggle(machine.name)}
+                onToggle={() => toggle(key)}
                 onView={() => onView?.(machine)}
                 onDetails={() => onDetails?.(machine)}
                 onDelete={() => onDelete?.(machine)}

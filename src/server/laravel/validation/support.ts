@@ -610,12 +610,17 @@ export function dataSet(target: unknown, key: string | string[], value: unknown,
     return fresh;
 }
 
-/** Deep copy of plain data (files and other objects are kept by reference). */
+/**
+ * Deep copy of plain data (files and other objects are kept by reference).
+ * A `__proto__` key (JSON.parse keeps it as an own key) is dropped: writing it
+ * would change the copy's prototype and the validator would stop seeing it as
+ * an array.
+ */
 export function cloneData<T>(value: T): T {
     if (Array.isArray(value)) return value.map((v) => cloneData(v)) as T;
     if (isArray(value)) {
         const out: Bag = {};
-        for (const [k, v] of Object.entries(value)) out[k] = cloneData(v);
+        for (const [k, v] of Object.entries(value)) if (k !== '__proto__') out[k] = cloneData(v);
         return out as T;
     }
     return value;
@@ -628,7 +633,7 @@ export function cloneData<T>(value: T): T {
 export function toPhpShape(value: unknown): unknown {
     if (Array.isArray(value)) return value.map((v) => toPhpShape(v));
     if (isArray(value)) {
-        const ks = Object.keys(value);
+        const ks = Object.keys(value).filter((k) => k !== '__proto__');
         const mapped: Bag = {};
         for (const k of ks) mapped[k] = toPhpShape((value as Bag)[k]);
         if (ks.length > 0 && ks.every((k, i) => k === String(i))) return ks.map((k) => mapped[k]);

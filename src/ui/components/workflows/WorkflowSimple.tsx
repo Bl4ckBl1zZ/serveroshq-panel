@@ -10,10 +10,43 @@ import SimpleChain from './SimpleChain';
 import { SimpleProvider } from './simple';
 import type { SimpleContext, SimpleStep } from './simple';
 import { useEditorState, useWorkflowEditor } from './useWorkflowEditor';
+import type { WorkflowEditor } from './useWorkflowEditor';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)';
 
 const mainPort = (node: WorkflowNode): PortId => (node.kind === 'branch' ? 'true' : 'out');
+
+/** Runs several editor changes as one undo step: the history keeps only the graph from before them. */
+export function asOneStep(editor: Pick<WorkflowEditor, 'getState' | 'set' | 'snapshot'>, change: () => void): void {
+    const past = editor.getState().past;
+    const before = editor.snapshot();
+    change();
+    const after = editor.getState().past;
+    if (after === past) return;
+    editor.set({ past: [...past, before].slice(-Math.min(past.length + 1, after.length)) });
+}
+
+/** Adds a step after `from` on `port`, and links it to the step that was there. */
+export function insertStep(editor: WorkflowEditor, node: WorkflowNode, from: string, port: PortId): void {
+    const next = editor.getState().edges.find((e) => e.source === from && e.port === port)?.target;
+    asOneStep(editor, () => {
+        editor.addNode(node, { source: from, port });
+        if (next) editor.connect(node.id, mainPort(node), next);
+    });
+}
+
+/** Removes a step and links what came before it to what came after. */
+export function removeStep(editor: WorkflowEditor, node: WorkflowNode): void {
+    const state = editor.getState();
+    const into = state.edges.filter((e) => e.target === node.id);
+    const after = state.edges.find((e) => e.source === node.id && e.port === mainPort(node))?.target;
+    asOneStep(editor, () => {
+        editor.removeNode(node.id);
+        if (after) {
+            for (const e of into) editor.connect(e.source, e.port, after);
+        }
+    });
+}
 
 function layoutOf(nodes: WorkflowNode[], edges: WorkflowEdge[]): { main: SimpleStep[]; loose: WorkflowNode[] } {
     const sideLabel: Partial<Record<PortId, string>> = {
@@ -180,7 +213,7 @@ export default function WorkflowSimple({
                 return trans('Email :to: “:subject”', { to, subject: String(r.subject || '…') });
             }
             case 'wait':
-                return `Wait ${r.minutes ?? 1} ${Number(r.minutes) === 1 ? trans('minute') : trans('minutes')}`;
+                return Number(r.minutes ?? 1) === 1 ? trans('Wait 1 minute') : trans('Wait :count minutes', { count: String(r.minutes ?? 1) });
             case 'branch':
                 switch (r.condition) {
                     case 'monitor_up':
@@ -213,20 +246,12 @@ export default function WorkflowSimple({
         if (!parent) return;
         const side = port !== mainPort(parent);
         const node = editor.createNode(kind, parent.x + (side ? 260 : 0), parent.y + 200);
-        const next = state.edges.find((e) => e.source === from && e.port === port)?.target;
-        editor.addNode(node, { source: from, port });
-        if (next) editor.connect(node.id, mainPort(node), next);
+        insertStep(editor, node, from, port);
         setOpen(node.id);
     }
 
     function remove(node: WorkflowNode): void {
-        const state = editor.getState();
-        const into = state.edges.filter((e) => e.target === node.id);
-        const after = state.edges.find((e) => e.source === node.id && e.port === mainPort(node))?.target;
-        editor.removeNode(node.id);
-        if (after) {
-            for (const e of into) editor.connect(e.source, e.port, after);
-        }
+        removeStep(editor, node);
         setOpen((o) => (o === node.id ? null : o));
     }
 

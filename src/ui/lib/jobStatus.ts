@@ -1,11 +1,12 @@
 /** resources/js/lib/jobStatus.ts */
 import { trans } from '@/ui/lib/i18n';
+import { translated } from '@/ui/lib/translated';
 
 export type Tone = 'blue' | 'amber' | 'green' | 'red' | 'neutral';
 
 export type JobStatus = { label: string; tone: Tone; busy: boolean };
 
-const phases: Record<string, string> = {
+const phases = translated((): Record<string, string> => ({
     prepare: trans('Preparing'),
     fetch: trans('Fetching'),
     files: trans('Writing files'),
@@ -17,7 +18,7 @@ const phases: Record<string, string> = {
     verify: trans('Verifying'),
     record: trans('Recording'),
     drain: trans('Finishing up'),
-};
+}));
 
 export function jobStatus(
     state: string,
@@ -39,7 +40,7 @@ export function jobStatus(
                     : '';
 
             return {
-                label: `${step ?? 'Running'}${percent}`,
+                label: `${step ?? trans('Running')}${percent}`,
                 tone: 'amber',
                 busy: true,
             };

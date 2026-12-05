@@ -398,7 +398,7 @@ export const updateStatusPage: Handler = async (req) => {
     );
 
     if (bool(data.enabled) && !workspace.hasStatusPages()) {
-        return back().withErrors({ enabled: 'Status pages come with Pro. Choose Pro or Scale to turn one on.' });
+        return back().withErrors({ enabled: 'Status pages aren’t included in this workspace’s plan.' });
     }
 
     const stored = (page.services ?? {}) as Record<string, Bag>;

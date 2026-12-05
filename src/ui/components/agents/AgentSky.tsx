@@ -97,6 +97,7 @@ export default function AgentSky({ tone, className }: { tone?: 'cobalt' | 'dark'
     useEffect(() => {
         toneRef.current = tone;
     });
+    const redraw = useRef<(() => void) | null>(null);
 
     useEffect(() => {
         const el = canvas.current;
@@ -171,6 +172,7 @@ export default function AgentSky({ tone, className }: { tone?: 'cobalt' | 'dark'
         };
 
         resize();
+        redraw.current = () => draw(performance.now());
         const ready = settle('ready');
         wake();
 
@@ -185,6 +187,7 @@ export default function AgentSky({ tone, className }: { tone?: 'cobalt' | 'dark'
         still.addEventListener('change', resize);
 
         return () => {
+            redraw.current = null;
             cancelAnimationFrame(ready);
             cancelAnimationFrame(frame);
             sized.disconnect();
@@ -194,6 +197,11 @@ export default function AgentSky({ tone, className }: { tone?: 'cobalt' | 'dark'
             gl.getExtension('WEBGL_lose_context')?.loseContext();
         };
     }, []);
+
+    // A paused loop (reduced motion, hidden, offscreen) still repaints when the tone changes.
+    useEffect(() => {
+        redraw.current?.();
+    }, [tone]);
 
     return (
         <div

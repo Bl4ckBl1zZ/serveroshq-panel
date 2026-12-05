@@ -1,5 +1,7 @@
 /** App\Mcp\Tools\Backup\ListBackupDestinations (list_backup_destinations). */
+import { sql } from 'kysely';
 import { Backup } from '@/server/models/Backup';
+import { rawDb } from '@/server/orm/db';
 import type { McpContext } from '../../McpContext';
 import { Tool } from '../../Tool';
 import { BackupView } from './BackupView';
@@ -30,21 +32,27 @@ export class ListBackupDestinations extends Tool {
 
         // max(id) per destination, from the workspace's machines.
         const latest = new Map<number, Backup>();
-        const rows = await Backup.query()
-            .whereIn(
-                'backup_destination_id',
-                destinations.map((d) => d.id),
-            )
-            .whereIn(
-                'machine_id',
-                machines.map((m) => m.id),
-            )
-            .with('machine')
-            .orderByDesc('id')
-            .get();
-        for (const backup of rows) {
-            const id = Number(backup.backup_destination_id);
-            if (!latest.has(id)) latest.set(id, backup);
+        if (destinations.length > 0 && machines.length > 0) {
+            const ids = await rawDb()
+                .selectFrom('backups')
+                .where(
+                    'backup_destination_id',
+                    'in',
+                    destinations.map((d) => d.id),
+                )
+                .where(
+                    'machine_id',
+                    'in',
+                    machines.map((m) => m.id),
+                )
+                .groupBy('backup_destination_id')
+                .select(sql<number>`max(id)`.as('id'))
+                .execute();
+            const rows = await Backup.query()
+                .whereKey(ids.map((row) => Number(row.id)))
+                .with('machine')
+                .get();
+            for (const backup of rows) latest.set(Number(backup.backup_destination_id), backup);
         }
 
         const out: Record<string, unknown>[] = [];

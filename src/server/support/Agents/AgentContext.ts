@@ -66,6 +66,10 @@ export class AgentContext {
     }
 
     private static async job(workspace: Workspace, id: string): Promise<ResolvedContext | null> {
+        // daemon_jobs.id is a uuid column: PostgreSQL refuses anything else outright.
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+            return null;
+        }
         const job = (await DaemonJob.query()
             .whereKey(id)
             .whereHas('machine', (q) => q.where('workspace_id', workspace.id))

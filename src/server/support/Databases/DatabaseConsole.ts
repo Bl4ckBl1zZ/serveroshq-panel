@@ -9,6 +9,8 @@
  * char per byte) until cell() decides between UTF-8 text and hex, as PHP does.
  */
 import { DecryptException, decryptString, encryptString } from '@/server/laravel/encrypter';
+import { __ } from '@/server/laravel/translator';
+import { ValidationException } from '@/server/laravel/validation';
 import type { DaemonJob } from '@/server/models/DaemonJob';
 
 type Bag = Record<string, unknown>;
@@ -120,8 +122,23 @@ export class DatabaseConsole {
         return query ?? '';
     }
 
+    /**
+     * A query that switches its own session out of read-only mode (SET SESSION TRANSACTION
+     * READ WRITE, default_transaction_read_only=off, ...). Read-only mode only guards against
+     * mistakes, but a query shouldn't quietly turn it off while the log says it was read only.
+     */
+    static leavesReadOnly(query: string): boolean {
+        return /read_only/i.test(query) || /\bread(?:\s|\/\*[\s\S]*?\*\/|--[^\n]*|#[^\n]*)+write\b/i.test(query);
+    }
+
+    private static guardReadOnly(action: string, query: string | null, write: boolean): void {
+        if (write || action !== 'query' || query === null || !DatabaseConsole.leavesReadOnly(query)) return;
+        throw ValidationException.withMessages({ query: [__('Turn on Allow changes to run a query that changes read-only mode.')] });
+    }
+
     /** The daemon's own job for a database the machine runs itself. Only the query goes over. */
     static hostJob(engine: string, service: string, action: string, database: string | null, query: string | null, write: boolean, nonce: string): Bag {
+        DatabaseConsole.guardReadOnly(action, query, write);
         return {
             type: 'database_query',
             service,
@@ -139,6 +156,7 @@ export class DatabaseConsole {
      * words: never as settings, whose values the daemon scrubs from everything it prints.
      */
     static command(engine: string, action: string, database: string | null, query: string | null, write: boolean, nonce: string): string {
+        DatabaseConsole.guardReadOnly(action, query, write);
         const sql = DatabaseConsole.sql(engine, action, query);
         const db = database === null || database === '' ? "''" : escapeshellarg(database);
         // After a query, a line of its own says how many rows it changed.

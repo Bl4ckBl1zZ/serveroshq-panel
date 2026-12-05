@@ -233,8 +233,9 @@ export class EnvFile {
         if (value === '' || /^[A-Za-z0-9_./:@+,-]+$/.test(value)) return value;
         if (!value.includes("'")) return "'" + value + "'";
 
-        // addcslashes($value, '\\"$')
-        return '"' + value.replace(/[\\"$]/g, (c) => '\\' + c) + '"';
+        // Escape only what a double-quoted value needs, so the boot loader (laravel/env.ts) reads it back:
+        // a lone `$` is literal, only `${` would be read as a variable.
+        return '"' + value.replace(/\\|"|\$(?=\{)/g, (c) => '\\' + c) + '"';
     }
 
     private write(contents: string): void {

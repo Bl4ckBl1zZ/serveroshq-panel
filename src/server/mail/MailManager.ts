@@ -74,7 +74,8 @@ export class SendQueuedMailable extends Job {
     }
 
     override async handle(): Promise<void> {
-        await Mail.realManager().mailer(this.mailable.mailerName).send(this.mailable);
+        // Mailable::send: deliver now, without the ShouldQueue check that queued this job.
+        await Mail.realManager().mailer(this.mailable.mailerName).sendNow(this.mailable);
     }
 
     displayName(): string {
@@ -108,6 +109,11 @@ export class Mailer {
             await this.queue(mailable);
             return null;
         }
+        return this.sendNow(mailable);
+    }
+
+    /** Send a mailable now, even when it's ShouldQueue (what the queued job does). */
+    async sendNow(mailable: Mailable): Promise<SentMessage | null> {
         mailable.mailerName ??= this.name;
         return this.sendEmail(await mailable.buildEmail(), { mailable });
     }

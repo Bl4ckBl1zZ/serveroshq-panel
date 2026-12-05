@@ -20,7 +20,7 @@ import type { Middleware } from '../../types';
 const trust = { proxies: [] as string[] };
 
 export const TrustProxies = {
-    /** $middleware->trustProxies(at: [...]) ('*' trusts every sender). */
+    /** $middleware->trustProxies(at: [...]) ('*' trusts the direct peer, whatever its address). */
     at(proxies: string[] | '*'): void {
         trust.proxies = proxies === '*' ? ['*'] : proxies;
     },
@@ -53,9 +53,10 @@ export const trustProxies: Middleware = (req, next) => {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
-    // The client is the right-most address that is not a trusted proxy.
+    // The client is the right-most address that is not a trusted proxy. '*' trusts only the
+    // direct peer (Laravel's TrustProxies turns it into REMOTE_ADDR), never entries the client wrote.
     for (let i = forwarded.length - 1; i >= 0; i--) {
-        if (trust.proxies.includes('*') ? i === 0 : !ipInRanges(forwarded[i], trust.proxies)) {
+        if (trust.proxies.includes('*') ? forwarded[i] !== remote : !ipInRanges(forwarded[i], trust.proxies)) {
             req.setIp(forwarded[i]);
             break;
         }

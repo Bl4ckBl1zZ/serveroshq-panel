@@ -512,7 +512,7 @@ export class AssistantAgent {
         let service: Bag | null = null;
         try {
             if (!workspace.hasAutomations()) {
-                throw new ToolError('The server agent comes with Pro. Tell the person, and look at the logs yourself instead.');
+                throw new ToolError('The server agent isn’t included in this workspace’s plan. Tell the person, and look at the logs yourself instead.');
             }
             await this.context.require(WorkspacePermission.ManageMachines);
             machine = await this.context.machine(args.machine ?? '');
@@ -604,7 +604,7 @@ export class AssistantAgent {
         tools.push({
             name: 'investigate_problem',
             description:
-                'Ask ServerOS’s server agent to look into a problem on a machine or one of its services: it reads the state, logs and failed jobs, writes a diagnosis, and proposes fixes the person approves on the Fixes page. Use it when something is broken and the cause isn’t obvious. Comes with Pro; counts against the hour’s investigations.',
+                'Ask ServerOS’s server agent to look into a problem on a machine or one of its services: it reads the state, logs and failed jobs, writes a diagnosis, and proposes fixes the person approves on the Fixes page. Use it when something is broken and the cause isn’t obvious. Needs a plan that includes the server agent; counts against the hour’s investigations.',
             schema: {
                 type: 'object',
                 properties: {

@@ -106,7 +106,8 @@ export default function SetupGuide({ workspace, guide, hidden, results, discordU
         setToggling(true);
         const options = {
             preserveScroll: true,
-            onSuccess: () => toast.success(hidden ? trans('The setup guide is hidden.') : trans('The setup guide is back.')),
+            // `hidden` is from before the request: hidden means it was just brought back.
+            onSuccess: () => toast.success(hidden ? trans('The setup guide is back.') : trans('The setup guide is hidden.')),
             onFinish: () => setToggling(false),
         };
 

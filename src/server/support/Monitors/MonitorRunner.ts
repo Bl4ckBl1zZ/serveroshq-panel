@@ -27,6 +27,8 @@ export class MonitorRunner {
 
     static readonly CERTIFICATE_EVERY_HOURS = 6;
 
+    static readonly INACTIVE_RETRY_MINUTES = 5;
+
     constructor(
         private readonly probe: MonitorProbe = MonitorProbe.make(),
         private readonly alerts: MonitorAlerts = MonitorAlerts.make(),
@@ -46,8 +48,14 @@ export class MonitorRunner {
             .limit(1000)
             .get();
         const due: Monitor[] = [];
+        const skipped: number[] = [];
         for (const monitor of candidates) {
             if ((await monitor.related<Workspace>('workspace')).isActive()) due.push(monitor);
+            else skipped.push(monitor.id);
+        }
+        // Move skipped monitors back in the queue so they can't crowd out the active ones.
+        if (skipped.length > 0) {
+            await Monitor.query().whereIn('id', skipped).update({ next_check_at: now().addMinutes(MonitorRunner.INACTIVE_RETRY_MINUTES) });
         }
 
         for (let i = 0; i < due.length; i += MonitorRunner.BATCH) {

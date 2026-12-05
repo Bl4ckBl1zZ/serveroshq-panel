@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SelectMenu } from '@/ui/components/ui/select';
 import { trans } from '@/ui/lib/i18n';
 import { SolarCopy as Copy, SolarRotateCw as RotateCw } from '@/ui/lib/solarIcons';
+import { toast } from '@/ui/lib/toast';
 import { cn } from '@/ui/lib/utils';
 import AgentSettings from './AgentSettings';
 import { ALL_MACHINES, CONDITIONS, EVENTS, FROM_TRIGGER, STEPS } from './kinds';
@@ -82,8 +83,15 @@ export default function StepSettings({
     const [copied, setCopied] = useState<string | null>(null);
     const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(copiedTimer.current), []);
-    function copy(text: string, what: string): void {
-        void navigator.clipboard?.writeText(text);
+    async function copy(text: string, what: string): Promise<void> {
+        try {
+            if (!navigator.clipboard) throw new Error('No clipboard');
+            await navigator.clipboard.writeText(text);
+        } catch {
+            toast.error(trans('Couldn’t copy. Select it and copy it yourself.'));
+
+            return;
+        }
         setCopied(what);
         clearTimeout(copiedTimer.current);
         copiedTimer.current = setTimeout(() => setCopied(null), 1500);
@@ -186,7 +194,7 @@ export default function StepSettings({
                                 <>
                                     <div className="flex gap-2">
                                         <input className={mono} value={webhookUrl} readOnly onFocus={(e) => e.target.select()} />
-                                        <button type="button" className="wf-button shrink-0" aria-label={copied === 'url' ? trans('Copied') : trans('Copy URL')} onClick={() => copy(webhookUrl, 'url')}>
+                                        <button type="button" className="wf-button shrink-0" aria-label={copied === 'url' ? trans('Copied') : trans('Copy URL')} onClick={() => void copy(webhookUrl, 'url')}>
                                             <UrlIcon className="size-3.5" />
                                         </button>
                                         {!readOnly ? (
@@ -218,7 +226,7 @@ export default function StepSettings({
                                     </div>
                                     <div className="relative">
                                         <pre className="wf-code overflow-x-auto px-3 py-2.5 font-ui-mono text-[11.5px]/5">{snippet === 'github' ? githubActions : curl}</pre>
-                                        <button type="button" className="wf-button absolute top-1.5 right-1.5 h-6! px-1.5!" aria-label={trans('Copy')} onClick={() => copy(snippet === 'github' ? githubActions : curl, 'snippet')}>
+                                        <button type="button" className="wf-button absolute top-1.5 right-1.5 h-6! px-1.5!" aria-label={trans('Copy')} onClick={() => void copy(snippet === 'github' ? githubActions : curl, 'snippet')}>
                                             <SnippetIcon className="size-3" />
                                         </button>
                                     </div>
@@ -243,7 +251,10 @@ export default function StepSettings({
                                 value={value('machine_id')}
                                 disabled={readOnly}
                                 options={[{ value: '', label: trans('Any machine') }, ...options.machines.map((m) => ({ value: String(m.id), label: m.name }))]}
-                                onValueChange={(v) => set('machine_id', v)}
+                                onValueChange={(v) => {
+                                    set('machine_id', v);
+                                    set('service', '');
+                                }}
                             />
                         </label>
                     ) : null}
@@ -634,7 +645,10 @@ export default function StepSettings({
                                     disabled={readOnly}
                                     placeholder={trans('Choose…')}
                                     options={[...(canUseTriggerMachine ? [fromTriggerOption] : []), ...options.machines.map((m) => ({ value: String(m.id), label: m.name }))]}
-                                    onValueChange={(v) => set('machine_id', v)}
+                                    onValueChange={(v) => {
+                                        set('machine_id', v);
+                                        if (value('service') !== FROM_TRIGGER) set('service', '');
+                                    }}
                                 />
                             </label>
                             {value('condition') === 'service_running' ? (

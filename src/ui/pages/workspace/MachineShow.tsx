@@ -368,6 +368,7 @@ export default function MachineShow(props: Props) {
     const [refreshing, setRefreshing] = useState(false);
     const refreshTries = useRef(0);
     const refreshPoll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const unmounted = useRef(false);
 
     const jobsMoving = jobs.some((job) => ['queued', 'accepted', 'running'].includes(job.state));
 
@@ -425,8 +426,10 @@ export default function MachineShow(props: Props) {
             latest.current.refreshing = false;
         };
 
+        if (unmounted.current) return;
         if (note) {
             await reloadOnce();
+            if (unmounted.current) return;
             done();
             toast.error(note);
 
@@ -435,7 +438,9 @@ export default function MachineShow(props: Props) {
 
         refreshTries.current = 0;
         const check = async () => {
+            if (unmounted.current) return;
             const fresh = (await reloadOnce()) ?? latest.current.machine;
+            if (unmounted.current) return;
             if ((fresh.inventory?.scanned_at ?? null) !== before) {
                 done();
                 toast.success(trans('Services are up to date.'));
@@ -465,6 +470,7 @@ export default function MachineShow(props: Props) {
     });
 
     useEffect(() => {
+        unmounted.current = false;
         readingSeenAt.current = Date.now();
 
         function readingDue(): boolean {
@@ -510,6 +516,7 @@ export default function MachineShow(props: Props) {
         if (arrival.get('job')) setTab('services');
 
         return () => {
+            unmounted.current = true;
             clearTimeout(refreshPoll.current);
             clearInterval(refreshTimer);
         };

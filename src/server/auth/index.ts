@@ -146,6 +146,10 @@ export const Auth = {
 
     /** $this->actingAs($user): every later request sees this user until one logs out. */
     actingAs(user: Authenticatable | null): void {
+        // The same check as SessionGuard's: outside tests nothing may sign every request in.
+        if (process.env.VITEST === undefined && process.env.NODE_ENV !== 'test') {
+            throw new Error('Auth.actingAs is for tests only.');
+        }
         testGuardState.active = user !== null;
         testGuardState.user = user;
         testGuardState.last = user;

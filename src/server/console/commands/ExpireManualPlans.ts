@@ -12,12 +12,18 @@ export const description = 'End plans set by hand from /admin once their end dat
 export async function handle(cmd: CommandContext): Promise<number> {
     let ended = 0;
 
-    await Workspace.query()
-        .where('plan_source', 'manual')
-        .whereNotNull('plan')
-        .whereNotNull('manual_plan_until')
-        .where('manual_plan_until', '<=', now())
-        .each(async (workspace: Workspace) => {
+    // By id, not offset pages: each workspace drops out of the query once its plan ends.
+    for (let after = 0; ; ) {
+        const workspaces = await Workspace.query()
+            .where('plan_source', 'manual')
+            .whereNotNull('plan')
+            .whereNotNull('manual_plan_until')
+            .where('manual_plan_until', '<=', now())
+            .where('id', '>', after)
+            .orderBy('id')
+            .limit(1000)
+            .get();
+        for (const workspace of workspaces) {
             const plan = workspace.plan == null ? '' : Plan.label(workspace.plan);
 
             await workspace
@@ -33,7 +39,10 @@ export async function handle(cmd: CommandContext): Promise<number> {
             await Activity.system(workspace, 'plan.manual_ended', `the ${plan} plan`);
             cmd.line(`${workspace.name}: ${plan} ended`);
             ended++;
-        });
+        }
+        if (workspaces.length < 1000) break;
+        after = workspaces[workspaces.length - 1].id;
+    }
 
     cmd.info(`Ended ${ended} manual plan(s).`);
 

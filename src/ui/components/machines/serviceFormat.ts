@@ -39,7 +39,7 @@ export function statusGroup(service: Service): StatusGroup {
 }
 
 export function bytes(value: number | null | undefined): string {
-    if (value === null || value === undefined) return '—';
+    if (value === null || value === undefined) return '–';
     const short = (n: number) => n.toFixed(1).replace(/\.0$/, '');
     if (value >= 1024 ** 3) return `${short(value / 1024 ** 3)} GiB`;
     if (value >= 1024 ** 2) return `${short(value / 1024 ** 2)} MiB`;
@@ -49,7 +49,7 @@ export function bytes(value: number | null | undefined): string {
 }
 
 export function uptime(startedAt: number | null | undefined): string {
-    if (!startedAt) return '—';
+    if (!startedAt) return '–';
 
     const seconds = Math.max(0, Math.floor(Date.now() / 1000 - startedAt));
     const d = Math.floor(seconds / 86400);

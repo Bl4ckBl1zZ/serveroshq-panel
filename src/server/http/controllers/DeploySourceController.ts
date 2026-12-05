@@ -59,22 +59,29 @@ export const chunk: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
     const machine = req.routeParameter<Machine>('machine');
     await authorize(workspace, machine);
-    const source = await uploading(workspace, req.routeParameter<string>('token'));
+    const token = req.routeParameter<string>('token');
+    const staged = await uploading(workspace, token);
 
     const offset = phpInt(req.query.offset ?? '-1');
     const body = req.getContentBytes();
 
-    if (offset !== source.received) {
-        return json({ message: 'Out of order.', received: source.received }, 409);
-    }
-    if (body.length === 0 || body.length > DeploySource.CHUNK_BYTES || source.received + body.length > source.size) {
-        throw ValidationException.withMessages({ file: ['That upload got mixed up. Try again.'] });
-    }
+    // One chunk at a time, so a retry at the same offset can't append twice.
+    const response = await Cache.lock(`deploy-sources:${token}`, 60).get(async () => {
+        const source = await uploading(workspace, token);
+        if (offset !== source.received) {
+            return json({ message: 'Out of order.', received: source.received }, 409);
+        }
+        if (body.length === 0 || body.length > DeploySource.CHUNK_BYTES || source.received + body.length > source.size) {
+            throw ValidationException.withMessages({ file: ['That upload got mixed up. Try again.'] });
+        }
 
-    fs.appendFileSync(source.zipPath(), body);
-    await source.forceFill({ received: source.received + body.length }).save();
+        fs.appendFileSync(source.zipPath(), body);
+        await source.forceFill({ received: source.received + body.length }).save();
 
-    return json({ received: source.received });
+        return json({ received: source.received });
+    });
+
+    return response === false ? json({ message: 'Out of order.', received: staged.received }, 409) : response;
 };
 
 export const finish: Handler = async (req) => {

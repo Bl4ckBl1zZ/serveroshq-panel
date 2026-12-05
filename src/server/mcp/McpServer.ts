@@ -148,7 +148,11 @@ export class McpServer {
 
             return [true, data];
         } catch (e) {
-            if (e instanceof NotPortedError) throw e;
+            if (e instanceof NotPortedError) {
+                if (claimed !== null) await this.giveBack(context, claimed);
+                await this.log(context, name, args, false, e.message, started);
+                throw e;
+            }
             message = McpServer.failure(e);
         }
 

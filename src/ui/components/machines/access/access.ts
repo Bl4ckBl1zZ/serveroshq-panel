@@ -128,6 +128,6 @@ export function rootLabel(value: string | null): string {
         case 'forced-commands-only':
             return trans('Commands only');
         default:
-            return '—';
+            return '–';
     }
 }

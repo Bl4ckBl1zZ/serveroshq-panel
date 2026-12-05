@@ -19,7 +19,7 @@ import { WorkflowRun } from '@/server/models/WorkflowRun';
 import type { Workspace } from '@/server/models/Workspace';
 import { WorkflowText } from '@/server/support/Workflows/WorkflowText';
 import { IntegrationFailed } from '../IntegrationFailed';
-import { mbSubstr } from '../php';
+import { mbSubstr, truthy } from '../php';
 import { PinnedAddress } from '../PinnedAddress';
 import { N8nWorkflows } from './N8nWorkflows';
 
@@ -132,7 +132,7 @@ export class N8nStep {
     }
 
     static minutes(value: unknown): number {
-        const given = Math.trunc(Number(value || 30)) || 0;
+        const given = Math.trunc(Number(truthy(value) ? value : 30)) || 0;
 
         return Math.max(1, Math.min(N8nStep.MAX_CALLBACK_MINUTES, given));
     }

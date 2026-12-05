@@ -128,6 +128,13 @@ function fromView(filters: ProjectView, tags: Tag[]): FilterState {
     };
 }
 
+/** Picked project uids that are on screen, so bulk actions never reach projects the filters hide. */
+export function pickedOnScreen(picked: Record<string, boolean>, rows: { project: { uid: string } }[]): string[] {
+    return Object.entries(picked)
+        .filter(([uid, on]) => on && rows.some((r) => r.project.uid === uid))
+        .map(([uid]) => uid);
+}
+
 function toggle<T>(list: T[], value: T): T[] {
     return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
@@ -282,9 +289,7 @@ export default function Projects({ workspace, projects, tags, savedViews, active
     const [pickedRaw, setPicked] = useState<Record<string, boolean>>({});
     // Projects that went away drop out of the selection (the Vue watch on props.projects).
     const picked = Object.fromEntries(Object.entries(pickedRaw).filter(([uid]) => projects.some((p) => p.uid === uid)));
-    const pickedUids = Object.entries(picked)
-        .filter(([uid, on]) => on && projects.some((p) => p.uid === uid))
-        .map(([uid]) => uid);
+    const pickedUids = pickedOnScreen(picked, rows);
     const allPicked = rows.length > 0 && rows.every((r) => picked[r.project.uid]);
     function setAllPicked(on: boolean): void {
         setPicked(on ? Object.fromEntries(rows.map((r) => [r.project.uid, true])) : {});

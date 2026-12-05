@@ -69,6 +69,8 @@ export default function NotchToaster() {
         if (!shown) {
             stop();
             setWidth(null);
+            // The toast can unmount under the cursor, which fires no mouseleave.
+            hovering.current = false;
             return;
         }
         if (!hovering.current) start(shown.duration);
@@ -91,9 +93,14 @@ export default function NotchToaster() {
     }
 
     function act(): void {
+        hovering.current = false;
         shown?.action?.onClick();
         toast.dismiss(shown?.id);
     }
+
+    useEffect(() => {
+        if (latest.current) start(latest.current.duration);
+    }, [start]);
 
     useEffect(() => {
         observe();

@@ -212,8 +212,11 @@ export default function AppJobLog({ open, onOpenChange, workspaceSlug, machineId
 
                 return;
             }
+            const was = jobNow.current?.id === current.id ? jobNow.current.state : null;
             await load(current.id);
-            if (jobNow.current && isFinished(jobNow.current.state)) {
+            // load() already reports a job it saw finish.
+            const reported = was !== null && !isFinished(was);
+            if (!reported && jobNow.current && isFinished(jobNow.current.state)) {
                 onFinished?.(jobNow.current);
             }
         } catch (cause) {

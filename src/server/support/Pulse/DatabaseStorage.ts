@@ -81,8 +81,8 @@ export function intervalMs(spec: string): number {
     };
     let total = 0;
     for (const m of String(spec).toLowerCase().matchAll(/(\d+(?:\.\d+)?)\s*([a-z]+)/g)) {
-        const unit = m[2].replace(/s$/, '');
-        total += Number(m[1]) * (units[unit] ?? units[m[2]] ?? 0);
+        const unit = Object.hasOwn(units, m[2]) ? m[2] : m[2].replace(/s$/, '');
+        total += Number(m[1]) * (Object.hasOwn(units, unit) ? units[unit] : 0);
     }
     return total;
 }

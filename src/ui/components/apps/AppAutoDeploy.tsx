@@ -118,7 +118,7 @@ export default function AppAutoDeploy({ deploy, workspaceSlug, machineId, canMan
 
     async function saveBranch(): Promise<void> {
         const next = branch.trim();
-        if (!next || next === deploy.branch) {
+        if (!next || next === (deploy.branch ?? 'main')) {
             setBranch(deploy.branch ?? 'main');
 
             return;

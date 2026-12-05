@@ -56,10 +56,12 @@ export default function DashButton({
     );
     const content = hasContent ? children : label;
     const iconNode = iconName ? <FilledIcon name={iconName} /> : IconComponent ? <IconComponent strokeWidth={1.4} /> : null;
+    // A link can't be disabled, so an inactive one swallows the click.
+    const linkClick = inactive ? (event: MouseEvent<Element>) => event.preventDefault() : onClick;
 
     if (href && external) {
         return (
-            <a {...attrs} href={href} target="_blank" rel="noopener" className={classes} aria-disabled={inactive || undefined} onClick={onClick}>
+            <a {...attrs} href={href} target="_blank" rel="noopener" className={classes} aria-disabled={inactive || undefined} onClick={linkClick}>
                 {iconNode}
                 {content}
             </a>
@@ -68,7 +70,7 @@ export default function DashButton({
 
     if (href) {
         return (
-            <Link {...attrs} href={href} className={classes} aria-disabled={inactive || undefined} onClick={onClick}>
+            <Link {...attrs} href={href} className={classes} aria-disabled={inactive || undefined} onClick={linkClick}>
                 {iconNode}
                 {content}
             </Link>

@@ -787,6 +787,16 @@ export class AgentTasks {
             }
             const [owner, repo, number] = parsed;
             try {
+                // Only the pull request ServerOS opened for that agent, never one it printed.
+                const github = await this.pullRequest(workspace, pr, true);
+                if (
+                    github === null ||
+                    github.headRef !== AgentSpec.pullRequestBranch(run, AgentTasks.NODE) ||
+                    github.headRepo === null ||
+                    github.headRepo.toLowerCase() !== String(task.repo ?? '').toLowerCase()
+                ) {
+                    continue;
+                }
                 const api = async () => this.api(workspace, owner, repo, true);
                 await (await api()).post(`https://api.github.com/repos/${owner}/${repo}/issues/${number}/comments`, {
                     body: 'Closed by ServerOS: another agent’s pull request for the same task was merged' + (mergedPr !== null ? ` (${mergedPr})` : '') + '.',
@@ -827,8 +837,26 @@ export class AgentTasks {
         if (reason !== null) {
             throw new RuntimeException(reason);
         }
-        const job = await this.queue.deploy(machine, user, { ...((last.command as Row).job as Row), commit: merged });
-        await this.remember(run, { deployJob: job.id });
+        // Checked again under the run's lock, so two clicks at once deploy it once. The job is
+        // sent once that's committed.
+        const job = await DaemonJobQueue.afterCommit(() =>
+            transaction(async () => {
+                const locked = (await WorkflowRun.query().lockForUpdate().findOrFail(run.id)) as WorkflowRun;
+                run.setRawAttributes(locked.getAttributes(), true);
+                if (stepOf(run).deployJob !== undefined && stepOf(run).deployJob !== null) {
+                    throw new RuntimeException('It’s already been deployed from here.');
+                }
+                const queued = await this.queue.deploy(machine, user, { ...((last.command as Row).job as Row), commit: merged });
+                await this.remember(run, { deployJob: queued.id });
+
+                return queued;
+            }),
+        );
+        if (job.state === 'refused') {
+            // The machine didn't take it: it can be deployed again.
+            await this.remember(run, { deployJob: null });
+            throw new RuntimeException(isRow(job.error) && typeof job.error.message === 'string' ? job.error.message : 'The machine didn’t take the deploy.');
+        }
 
         return job;
     }

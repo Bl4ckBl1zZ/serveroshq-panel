@@ -153,9 +153,10 @@ export default function Welcome(props: Props) {
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: () => {
+                onSuccess: (page) => {
                     track('welcome_step_completed', { step: 'about', segment, servers, team });
-                    setPlan(recommended);
+                    // The server recommends again from the new answers; `recommended` is from before.
+                    setPlan((page.props.recommended as PlanKey | undefined) ?? recommended);
                     if (!controlChosen && segment) {
                         setControlState({ ...presets[segment] });
                     }

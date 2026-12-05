@@ -21,6 +21,7 @@ export class GoogleIdToken {
 
     private static readonly KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
     private static readonly CACHE_KEY = 'google.id_token.keys';
+    private static readonly REFRESH_KEY = 'google.id_token.refreshed';
     private static readonly ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
 
     async claims(token: string): Promise<Bag | null> {
@@ -29,7 +30,8 @@ export class GoogleIdToken {
         if (audience === '' || keyId === null) return null;
 
         let keys = await this.keys();
-        if (!this.has(keys, keyId)) keys = await this.keys(true);
+        // An unknown key fetches the keys again at most once a minute, so made-up tokens can't make every request fetch them.
+        if (!this.has(keys, keyId) && (await Cache.add(GoogleIdToken.REFRESH_KEY, true, now().addMinute()))) keys = await this.keys(true);
         if (!this.has(keys, keyId)) return null;
 
         let claims: Bag;

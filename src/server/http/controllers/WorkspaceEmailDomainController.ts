@@ -82,8 +82,8 @@ export const destroy: Handler = async (req) => {
     await Gate.authorize('manageSettings', workspace);
     abortUnless(emailDomain.workspace_id === workspace.id, 404);
 
-    if (workspace.require_google_sign_in && (await workspace.emailDomains().count()) === 1) {
-        throw ValidationException.withMessages({ domain: 'Turn off Require Google sign-in first. Without a domain, only the owner could get in.' });
+    if (workspace.require_google_sign_in && emailDomain.isVerified() && (await workspace.emailDomains().whereNotNull('verified_at').count()) === 1) {
+        throw ValidationException.withMessages({ domain: 'Turn off Require Google sign-in first. Without a verified domain, only the owner could get in.' });
     }
     if (workspace.require_sso && emailDomain.isVerified() && (await workspace.emailDomains().whereNotNull('verified_at').count()) === 1) {
         throw ValidationException.withMessages({ domain: 'Turn off Require SSO first. Without a verified domain, only the owner could get in.' });

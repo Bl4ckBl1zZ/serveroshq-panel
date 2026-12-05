@@ -96,6 +96,13 @@ const refreshOptions = [
     { value: 'weekly', label: 'Every week' },
 ] as const;
 
+/** The environment on screen: the picked one if it still exists, else ?env=, else the first. */
+export function currentEnvironment<T extends { id: number }>(environments: T[], picked: number | null, asked: number): T | undefined {
+    const live = picked !== null && environments.some((e) => e.id === picked) ? picked : null;
+
+    return environments.find((e) => e.id === (live ?? asked)) ?? environments[0];
+}
+
 export default function ProjectShow(props: Props) {
     const { workspace, project, tags, environments, nodes, overview, links, members, candidates, machines, resourceKinds, copyable, notes, previews, repos, promotion } = props;
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
@@ -113,8 +120,8 @@ export default function ProjectShow(props: Props) {
     );
     const asked = Number(new URLSearchParams(urlSearch).get('env'));
     const [pickedEnv, setPickedEnv] = useState<number | null>(null);
-    const envId = pickedEnv ?? (environments.some((e) => e.id === asked) ? asked : (environments[0]?.id ?? 0));
-    const env = environments.find((e) => e.id === envId) ?? environments[0];
+    const env = currentEnvironment(environments, pickedEnv, asked);
+    const envId = env?.id ?? 0;
     const sourceEnv = env?.source ? (environments.find((e) => e.id === env?.source) ?? null) : null;
     const isFirst = env?.id === environments[0]?.id;
     const envNodes = nodes.filter((n) => n.environment === env?.id);
@@ -602,7 +609,12 @@ export default function ProjectShow(props: Props) {
                                         <Code className="size-4" strokeWidth={1.75} />
                                         {trans('Manage with code')}
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => setRenaming(true)}>
+                                    <DropdownMenuItem
+                                        onSelect={() => {
+                                            setNewName(project.name);
+                                            setRenaming(true);
+                                        }}
+                                    >
                                         <Pencil className="size-4" strokeWidth={1.75} />
                                         {trans('Rename project')}
                                     </DropdownMenuItem>

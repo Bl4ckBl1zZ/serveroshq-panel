@@ -130,6 +130,8 @@ export default function Backups({ workspace, machines, destinations, summary, hi
             const { ok, data } = await post(onWorkspace(machineBackupsRoutes.run({ workspace: workspace.slug, machine: machine.id })).url);
 
             return ok ? Number(data.started ?? 0) : firstError(data, trans('The backup could not start.'));
+        } catch {
+            return trans('Couldn’t reach the panel.');
         } finally {
             setRunning((current) => current.filter((id) => id !== machine.id));
         }
@@ -304,6 +306,8 @@ export default function Backups({ workspace, machines, destinations, summary, hi
             setRestoreOpen(false);
             toast.success(trans('Restoring :name on :machine.', { name: target.label, machine: target.machine }));
             refresh();
+        } catch {
+            setRestoreError(trans('Couldn’t reach the panel.'));
         } finally {
             setRestoreBusy(false);
         }
