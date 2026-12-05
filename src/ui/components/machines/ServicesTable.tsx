@@ -9,11 +9,11 @@ import type { Service, ServiceFilter, ServiceStat } from '@/ui/components/machin
 import ServiceGroupRow from '@/ui/components/machines/ServiceGroupRow';
 import ServiceRow from '@/ui/components/machines/ServiceRow';
 import InputError from '@/ui/components/InputError';
+import { memberKey, serviceGroupItems } from '@/ui/components/services/groupDialogItems';
 import { descendants, groupParents, groupPath } from '@/ui/components/services/groupTree';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { SelectMenu } from '@/ui/components/ui/select';
 import GroupDialog from '@/ui/components/workspace/GroupDialog';
-import type { GroupDialogItem } from '@/ui/components/workspace/GroupDialog';
 import ImageUploadField from '@/ui/components/workspace/ImageUploadField';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
@@ -63,10 +63,6 @@ export function createdGroup<T extends { id: number; name: string }>(groups: T[]
     return groups
         .filter((g) => g.name === created.name && !created.before.includes(g.id))
         .reduce<T | null>((newest, g) => (newest && newest.id > g.id ? newest : g), null);
-}
-
-function memberKey(service: Service): string {
-    return service.app ? `app:${service.app}` : service.key;
 }
 
 export default function ServicesTable({
@@ -341,25 +337,7 @@ export default function ServicesTable({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [justCreated, groups]);
 
-    const dialogItems: GroupDialogItem<string>[] = (() => {
-        const inGroup = new Map<string, string>();
-        for (const group of groups) {
-            if (group.id === editing?.id) continue;
-            group.services.forEach((key) => {
-                const service = byKey.get(key);
-                inGroup.set(service ? memberKey(service) : key, group.name);
-            });
-        }
-
-        return [...allServices]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((service) => ({
-                id: memberKey(service),
-                label: service.label ?? service.app ?? service.found ?? service.name,
-                detail: `${service.manager} · ${service.kind}${service.ports.length ? ` · ${service.ports.map((p) => `:${p}`).join(' ')}` : ''}`,
-                groupName: inGroup.get(memberKey(service)) ?? null,
-            }));
-    })();
+    const dialogItems = serviceGroupItems(allServices, groups, editing?.id ?? null);
 
     function startNew(name = '', keys: string[] = [], inside: number | null = null): void {
         setEditing(null);

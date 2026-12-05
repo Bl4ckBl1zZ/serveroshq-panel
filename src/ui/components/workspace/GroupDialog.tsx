@@ -117,7 +117,7 @@ export default function GroupDialog<Id extends string | number>({
                                 <span className={labelClass}>{noun[0].toUpperCase() + noun.slice(1)}s</span>
                                 <span className="text-xs/4 text-(--ds-text-faint) tabular-nums">
                                     {trans(':size chosen', {
-                                        size: String(chosen.size ?? ''),
+                                        size: String(items.filter((item) => chosen.has(item.id)).length),
                                     }) + ' '}
                                 </span>
                             </div>
