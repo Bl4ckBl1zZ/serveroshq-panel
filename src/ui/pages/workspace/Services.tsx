@@ -23,6 +23,7 @@ import type { ServiceSortKey, StatusFilter, WorkspaceService } from '@/ui/compon
 import { passes } from '@/ui/components/machines/serviceFormat';
 import type { ServiceGroup } from '@/ui/components/machines/ServicesTable';
 import { groupParents } from '@/ui/components/services/groupTree';
+import NewServiceGroupDialog from '@/ui/components/services/NewServiceGroupDialog';
 import ServiceListBuildingRow from '@/ui/components/services/ServiceListBuildingRow';
 import ServiceListGroupRow from '@/ui/components/services/ServiceListGroupRow';
 import ServiceListRow from '@/ui/components/services/ServiceListRow';
@@ -152,6 +153,7 @@ export default function Services({ workspace, services, groups, machines, templa
     const [deployOpen, setDeployOpen] = useState(false);
     const [deployMachine, setDeployMachine] = useState<number | null>(null);
     const [addExternalOpen, setAddExternalOpen] = useState(false);
+    const [newGroupOpen, setNewGroupOpen] = useState(false);
 
     function deployTo(id: number): void {
         setDeployMachine(id);
@@ -807,9 +809,11 @@ export default function Services({ workspace, services, groups, machines, templa
                                     {grouping === 'none' ? <Check className="ml-auto size-3.5" /> : null}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="max-w-60 text-[11.5px]/4 font-normal text-fg-muted">{trans('Make groups on a machine’s page. Compose stacks group themselves.')}</DropdownMenuLabel>
+                                <DropdownMenuLabel className="max-w-60 text-[11.5px]/4 font-normal text-fg-muted">{trans('Compose stacks group themselves.')}</DropdownMenuLabel>
                             </DropdownMenuContent>
                         </DropdownMenu>
+
+                        {canManage && machineOptions.length ? <ToolbarButton icon="plus" label={trans('New group')} onClick={() => setNewGroupOpen(true)} /> : null}
 
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -913,12 +917,24 @@ export default function Services({ workspace, services, groups, machines, templa
                             {' ' + trans('Pick an app, a site or a database, choose a machine, and it shows up here once it starts.')}
                         </li>
                         <li>
-                            <span className="font-medium text-fg-primary">{trans('Group them on a machine.')}</span>
-                            {' ' + trans("On a machine's page, put services in groups. Compose stacks group themselves.")}
+                            <span className="font-medium text-fg-primary">{trans('Group them.')}</span>
+                            {' ' + trans('Use New group to put services from one machine in a group. Compose stacks group themselves.')}
                         </li>
                     </ul>
                 </DialogContent>
             </Dialog>
+
+            {canManage ? (
+                <NewServiceGroupDialog
+                    open={newGroupOpen}
+                    onOpenChange={setNewGroupOpen}
+                    workspaceSlug={workspace.slug}
+                    machines={machineOptions}
+                    services={services}
+                    groups={groups}
+                    initialMachine={typeof machineFilter === 'number' ? machineFilter : null}
+                />
+            ) : null}
 
             <ExternalServiceDialog open={addExternalOpen} onOpenChange={setAddExternalOpen} workspaceSlug={workspace.slug} onSaved={refresh} />
 
