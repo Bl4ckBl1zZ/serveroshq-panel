@@ -114,7 +114,7 @@ export default function HomeRailway({ railway, className }: { railway: Railway; 
                             </thead>
                             <tbody>
                                 {railway.top.map((service) => {
-                                    const status = externalStatus(service.status);
+                                    const status = externalStatus(service.status, true);
 
                                     return (
                                         <tr key={service.href}>

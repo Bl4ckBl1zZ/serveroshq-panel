@@ -94,8 +94,10 @@ export interface HomeRailway {
      * Dollars this billing period, summed over every Railway workspace the imported services
      * are in: `current` is the bill so far (only admin tokens can read it), `usage` the usage
      * so far at Railway's list prices, `estimate` what Railway expects by the end of the
-     * period. Each is null when no Railway workspace has one. `period` is the first one a
-     * Railway workspace reported.
+     * period. Each is null when no Railway workspace has one, and `current` also when one
+     * Railway workspace that was read has no bill: a sum of some bills would read as all of
+     * them, so the card shows `usage` then. `period` is the first one a Railway workspace
+     * reported.
      */
     cost: {
         current: number | null;
@@ -408,6 +410,8 @@ async function railwayFor(workspace: Workspace): Promise<HomeRailway | null> {
     const imported = new Set(rows.map((row) => row.integrationId));
     const accounts = await Integration.query().where('workspace_id', workspace.id).where('provider', 'railway').orderBy('id').get();
     const totals: Record<'current' | 'usage' | 'estimate', number | null> = { current: null, usage: null, estimate: null };
+    // Whether every Railway workspace with costs read has its bill too.
+    let billed = true;
     let period: HomeRailway['cost']['period'] = null;
     let syncedAt: string | null = null;
     for (const account of accounts) {
@@ -419,13 +423,16 @@ async function railwayFor(workspace: Workspace): Promise<HomeRailway | null> {
         for (const cost of Object.values(settings.costs)) {
             // Kept as JSON: read each value as it was saved.
             const read: Record<string, unknown> = { ...(cost ?? {}) };
+            const amounts = { current: dollars(read.current), usage: dollars(read.usage), estimate: dollars(read.estimate) };
+            if (amounts.current === null && (amounts.usage !== null || amounts.estimate !== null)) billed = false;
             for (const key of ['current', 'usage', 'estimate'] as const) {
-                const amount = dollars(read[key]);
+                const amount = amounts[key];
                 if (amount !== null) totals[key] = RailwayPrices.round((totals[key] ?? 0) + amount);
             }
             period ??= periodOf(read.period);
         }
     }
+    if (!billed) totals.current = null;
 
     return {
         services: rows.length,

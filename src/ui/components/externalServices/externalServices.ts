@@ -277,7 +277,14 @@ export function railwayMemory(
     };
 }
 
-export function externalStatus(status: ExternalStatus): {
+/**
+ * A status's dot and word. Pending is a monitor's first check, or for a service imported from
+ * Railway (`railway`) a deploy on its way.
+ */
+export function externalStatus(
+    status: ExternalStatus,
+    railway = false,
+): {
     dot: string;
     label: string;
     tone: string;
@@ -292,7 +299,17 @@ export function externalStatus(status: ExternalStatus): {
                 tone: "text-status-down",
             };
         case "pending":
-            return { dot: "bg-[#f5a833]", label: trans("Checking"), tone: "" };
+            return railway
+                ? {
+                      dot: "bg-status-deploying",
+                      label: trans("Deploying"),
+                      tone: "",
+                  }
+                : {
+                      dot: "bg-[#f5a833]",
+                      label: trans("Checking"),
+                      tone: "",
+                  };
         case "paused":
             return {
                 dot: "bg-[#a3a3a3] dark:bg-[#6b6b6b]",
@@ -306,6 +323,16 @@ export function externalStatus(status: ExternalStatus): {
                 tone: "",
             };
     }
+}
+
+/** A row's status, as externalStatus() words it for what the row is. */
+export function externalRowStatus(
+    service: Pick<ExternalServiceRow, "status" | "railway">,
+): ReturnType<typeof externalStatus> {
+    return externalStatus(
+        service.status,
+        service.railway !== null && service.railway !== undefined,
+    );
 }
 
 /** Only web addresses become links; a host or a database address is shown as text. */

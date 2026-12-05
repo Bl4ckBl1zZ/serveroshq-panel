@@ -428,7 +428,8 @@ test('the Railway card counts the services, adds up each account’s costs and s
                 down: 2,
                 pending: 1,
                 paused: 1,
-                cost: { current: 10.5, usage: 13, estimate: 35, currency: 'USD', period: first },
+                // ws-2 and ws-3 have no bill, so 10.5 would read as all of it: the card shows the usage.
+                cost: { current: null, usage: 13, estimate: 35, currency: 'USD', period: first },
                 accounts: [
                     { id: shop.id, label: 'Shop', href: workspace.url(`/integrations/${shop.id}`), failing: false },
                     { id: side.id, label: 'Side', href: workspace.url(`/integrations/${side.id}`), failing: true },
@@ -443,4 +444,29 @@ test('the Railway card counts the services, adds up each account’s costs and s
                 ],
                 syncedAt: '2026-12-05T09:55:00+00:00',
             }));
+});
+
+test('the Railway card adds up the bills only when every Railway workspace read has one', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const period = { start: '2026-11-20T00:00:00+00:00', end: '2026-12-20T00:00:00+00:00' };
+    const shop = await railwayAccount(workspace, 'Shop', {
+        'ws-1': { current: 10.5, usage: 9.25, estimate: 30, period },
+        // Its costs couldn't be read at all: it has no bill to leave out.
+        'ws-2': { current: null, usage: null, estimate: null, period: null },
+    });
+    const side = await railwayAccount(workspace, 'Side', { 'ws-3': { current: 2.25, usage: 1.25, estimate: 5, period: null } });
+    await railwayService(shop, 'api', 'up');
+    await railwayService(side, 'db', 'up');
+
+    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) =>
+        page.where('railway.cost', { current: 12.75, usage: 10.5, estimate: 35, currency: 'USD', period }),
+    );
+
+    // One without a bill: the sum would leave its usage out, so there's no bill to show.
+    const other = await railwayAccount(workspace, 'Other', { 'ws-4': { current: null, usage: 3, estimate: null, period: null } });
+    await railwayService(other, 'worker', 'up');
+
+    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) =>
+        page.where('railway.cost', { current: null, usage: 13.5, estimate: 35, currency: 'USD', period }),
+    );
 });

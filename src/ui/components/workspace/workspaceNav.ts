@@ -121,6 +121,7 @@ export function useWorkspaceNav(): WorkspaceNavItem[] {
                 component,
                 'workspace/Services',
                 'workspace/ServiceShow',
+                'workspace/ExternalServiceShow',
             ),
         },
         {

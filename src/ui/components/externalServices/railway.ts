@@ -8,11 +8,19 @@
  *   railwayHistory      only on a partial reload asking for it  RailwayHistory
  *   railwayRange        the range `?range=` asked for           RailwayRange
  */
+import type { DashStatus } from '@/ui/components/dash/StatusBadge';
+import { vcpus } from '@/ui/components/externalServices/externalServices';
 import type { RailwayDeployment as RailwayInventoryDeployment, RailwayServiceStatus } from '@/ui/components/integrations/railway';
+import { bytesLabel } from '@/ui/components/machines/machineFormat';
+import { describe } from '@/ui/lib/errors';
+import { trans } from '@/ui/lib/i18n';
 
 export type RailwayRange = '1h' | '6h' | '24h' | '7d' | '30d';
 
 export const RAILWAY_RANGES: RailwayRange[] = ['1h', '6h', '24h', '7d', '30d'];
+
+/** The range the server uses when `?range=` names none. */
+export const RAILWAY_DEFAULT_RANGE: RailwayRange = '24h';
 
 /** What POST workspace.external-services.railway.action takes as `action`. */
 export type RailwayAction = 'restart' | 'redeploy' | 'deploy_latest' | 'stop' | 'rollback' | 'cancel';
@@ -22,6 +30,9 @@ export type RailwayActionBody = {
     action: RailwayAction;
     deployment_id?: string | null;
 };
+
+/** What a size change accepts, as RailwayActions.BOUNDS on the server. Railway's plans allow less and say so themselves. */
+export const RAILWAY_BOUNDS = { vcpus: [0.1, 32], memoryGb: [0.1, 32], replicas: [1, 50] } as const;
 
 /** PUT workspace.external-services.railway.resources: at least one. vCPU 0.1 to 32, GB 0.1 to 32, replicas 1 to 50. Errors under the field, or `railway`. */
 export type RailwayResourcesBody = {
@@ -154,3 +165,188 @@ export type RailwayPageProps = {
     railwayHistory?: RailwayHistory | null;
     railwayRange: RailwayRange | null;
 };
+
+/** How often the page reads `railway` and `railwayDeployments` again while something deploys, in ms. */
+export const RAILWAY_POLL_DEPLOYING = 10_000;
+
+/** ...and otherwise. The sync writes every five minutes, and a deploy started elsewhere shows within a minute. */
+export const RAILWAY_POLL_IDLE = 60_000;
+
+/** How often the usage charts are read again, for the ranges that move that fast. */
+export const RAILWAY_HISTORY_EVERY = 60_000;
+
+type DeploymentStates = { list: Pick<RailwayDeploymentRow, 'state'>[] };
+
+/** Whether the service or one of its deployments is on its way somewhere. */
+export function railwayDeploying(overview: Pick<RailwayOverview, 'details'> | null | undefined, deployments: DeploymentStates | null | undefined): boolean {
+    return overview?.details?.status === 'pending' || (deployments?.list ?? []).some((deployment) => deployment.state === 'pending');
+}
+
+export function railwayPollEvery(overview: Pick<RailwayOverview, 'details'> | null | undefined, deployments: DeploymentStates | null | undefined): number {
+    return railwayDeploying(overview, deployments) ? RAILWAY_POLL_DEPLOYING : RAILWAY_POLL_IDLE;
+}
+
+/** Only the short ranges change enough in a minute to read them again. */
+export function railwayHistoryRefreshes(range: RailwayRange): boolean {
+    return range === '1h' || range === '6h';
+}
+
+export function railwayRangeLabel(range: RailwayRange): string {
+    switch (range) {
+        case '1h':
+            return trans('last hour');
+        case '6h':
+            return trans('last 6 hours');
+        case '24h':
+            return trans('last 24 hours');
+        case '7d':
+            return trans('last 7 days');
+        case '30d':
+            return trans('last 30 days');
+    }
+}
+
+/** Each point of the network chart is what went in or out over one sample, at the rate Railway's dashboard uses for the range (RailwayMetrics.RANGES). */
+export function railwayNetworkTitle(range: RailwayRange): string {
+    switch (range) {
+        case '1h':
+            return trans('Network per 30 seconds');
+        case '6h':
+            return trans('Network per minute');
+        case '24h':
+            return trans('Network per 4 minutes');
+        case '7d':
+            return trans('Network per hour');
+        case '30d':
+            return trans('Network per 4 hours');
+    }
+}
+
+/** A deployment's state as a badge. A pending one is deploying; a stopped or replaced one is stopped. */
+export function railwayDeploymentBadge(state: RailwayServiceStatus): { status: DashStatus; label: string } {
+    switch (state) {
+        case 'up':
+            return { status: 'live', label: trans('Up') };
+        case 'down':
+            return { status: 'down', label: trans('Down') };
+        case 'pending':
+            return { status: 'deploying', label: trans('Deploying') };
+        case 'paused':
+            return { status: 'stopped', label: trans('Stopped') };
+        default:
+            return { status: 'stopped', label: trans('Unknown') };
+    }
+}
+
+/** Railway's own word for a deployment's status, as a word rather than a constant: SUCCESS is Success, NEEDS_APPROVAL Needs approval. */
+export function railwayStatusWord(status: string): string {
+    const words = status.trim().toLowerCase().replace(/_+/g, ' ');
+
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The CPU and memory each replica may use, Railway's default when the service sets none, or null when that isn't known. */
+export function railwaySizeLabel(limits: RailwayLimits | null | undefined): string | null {
+    if (!limits) return null;
+    if (limits.vcpus === null && limits.memoryGb === null) return limits.override ? null : trans('Railway’s default');
+
+    return [limits.vcpus === null ? '–' : trans(':count vCPU', { count: vcpus(limits.vcpus) }), limits.memoryGb === null ? '–' : railwayGbLabel(limits.memoryGb)].join(' · ');
+}
+
+const GB = 1024 ** 3;
+
+/** Railway's GB (units of 1024³ bytes, as ExternalServices.railwayUsage() counts them) in bytes. */
+export function railwayBytes(gb: number | null): number | null {
+    return gb === null ? null : gb * GB;
+}
+
+/** Railway's MB in bytes. Railway counts a thousand of them to its GB (a 5000 MB volume is its 5 GB), so they read as its dashboard has them. */
+export function railwayMbBytes(mb: number | null): number | null {
+    return mb === null ? null : (mb / 1000) * GB;
+}
+
+/** GB as the panel shows sizes: 512 MB, 4 GB. */
+export function railwayGbLabel(gb: number): string {
+    return bytesLabel(gb * GB);
+}
+
+/** What the resize form holds: its fields as typed. */
+export type RailwaySizeForm = { vcpus: string; memoryGb: string; replicas: string };
+
+/** What the service has now, to compare with. Null where it isn't known. */
+export type RailwaySizeNow = { vcpus: number | null; memoryGb: number | null; replicas: number | null };
+
+/** A typed number, a decimal comma taken as a point; null when the field is empty or isn't a number. */
+export function railwayNumber(value: string): number | null {
+    const text = value.trim().replace(',', '.');
+    if (text === '') return null;
+    const number = Number(text);
+
+    return Number.isFinite(number) ? number : null;
+}
+
+/** What PUT resources gets from the form: only the fields that changed. An empty field is left as it is. */
+export function railwayResizeBody(form: RailwaySizeForm, now: RailwaySizeNow): RailwayResourcesBody {
+    const body: RailwayResourcesBody = {};
+    const changed = (value: number | null, had: number | null): value is number => value !== null && (had === null || Math.abs(value - had) >= 0.001);
+    const cpu = railwayNumber(form.vcpus);
+    const memory = railwayNumber(form.memoryGb);
+    const replicas = railwayNumber(form.replicas);
+    if (changed(cpu, now.vcpus)) body.vcpus = cpu;
+    if (changed(memory, now.memoryGb)) body.memory_gb = memory;
+    if (changed(replicas, now.replicas)) body.replicas = replicas;
+
+    return body;
+}
+
+/** A volume's use in bytes and its share of its size; null where Railway didn't say. */
+export function railwayVolumeUse(volume: RailwayVolume): { used: number | null; size: number | null; percent: number | null } {
+    const used = railwayMbBytes(volume.usedMb);
+    const size = volume.sizeMb === null || volume.sizeMb <= 0 ? null : railwayMbBytes(volume.sizeMb);
+
+    return { used, size, percent: used === null || size === null ? null : Math.min(100, (used / size) * 100) };
+}
+
+/** A domain as a link: Railway lists them without a scheme. */
+export function railwayDomainHref(domain: string): string {
+    return /^https?:\/\//i.test(domain) ? domain : `https://${domain}`;
+}
+
+export type RailwayLogTone = 'error' | 'warn' | 'info' | 'debug';
+
+/** How a log line is coloured, from the severity Railway gave it. */
+export function railwayLogTone(severity: string | null): RailwayLogTone {
+    switch ((severity ?? '').toLowerCase()) {
+        case 'error':
+        case 'err':
+        case 'fatal':
+        case 'critical':
+        case 'crit':
+        case 'alert':
+        case 'emerg':
+            return 'error';
+        case 'warn':
+        case 'warning':
+            return 'warn';
+        case 'debug':
+        case 'trace':
+            return 'debug';
+        default:
+            return 'info';
+    }
+}
+
+/** Railway statuses whose build log says more than the deploy log: still building, or a build that failed. */
+const BUILD_FIRST = ['QUEUED', 'WAITING', 'INITIALIZING', 'BUILDING', 'FAILED'];
+
+/** The log the logs dialog opens on for a deployment. */
+export function railwayLogKindFor(deployment: Pick<RailwayDeploymentRow, 'status'>): RailwayLogKind {
+    return BUILD_FIRST.includes(deployment.status.toUpperCase()) ? 'build' : 'deploy';
+}
+
+/** Why a log couldn't be read, in words: Railway's own (422), a deploy that isn't the service's (404), too many reads (429), or the panel's. */
+export function railwayLogsError(status: number, body: unknown): string {
+    if (status === 404) return trans('Railway doesn’t list that deploy for this service any more. Refresh the page and try again.');
+
+    return describe(status, body);
+}

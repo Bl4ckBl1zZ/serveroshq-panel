@@ -5,8 +5,8 @@ import DashTr from "@/ui/components/dash/DashTr";
 import FilledIcon from "@/ui/components/icons/FilledIcon";
 import ExternalLogo from "@/ui/components/externalServices/ExternalLogo";
 import {
+    externalRowStatus,
     externalRowSubtitle,
-    externalStatus,
     railwayCpu,
     railwayMemory,
 } from "@/ui/components/externalServices/externalServices";
@@ -96,7 +96,7 @@ export default function ExternalServiceRows({
 
             {open
                 ? services.map((service) => {
-                      const status = externalStatus(service.status);
+                      const status = externalRowStatus(service);
                       const cpu = service.railway
                           ? railwayCpu(service.railway)
                           : null;
