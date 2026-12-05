@@ -1,6 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { ConnectionException, Http } from '@/server/httpClient';
-import { RailwayEnvironmentDetail, RailwayProjectDetail, RailwayProjects, RailwayTokenContext } from '@/server/support/Integrations/Railway/RailwayQueries';
+import {
+    RailwayBilling,
+    RailwayEnvironmentDetail,
+    RailwayEstimatedUsage,
+    RailwayProjectDetail,
+    RailwayProjects,
+    RailwayServiceMetrics,
+    RailwayTokenContext,
+    RailwayUsage,
+} from '@/server/support/Integrations/Railway/RailwayQueries';
 import { FakeRailway } from './FakeRailway';
 
 const URL = 'https://backboard.railway.com/graphql/v2';
@@ -121,6 +130,73 @@ describe('FakeRailway', () => {
         expect(unknown.status()).toBe(400);
         expect(unknown.json('errors.0.extensions.code')).toBe('GRAPHQL_VALIDATION_FAILED');
         expect((await Http.withToken(FakeRailway.TOKEN).post('https://backboard.railway.com/graphql', { query: RailwayTokenContext })).status()).toBe(404);
+    });
+
+    test('answers metrics for an environment’s services at the sample rate asked for, between the dates asked for', async () => {
+        const railway = FakeRailway.install();
+        const window = { projectId: 'prj-shop', environmentId: 'env-shop-prod', startDate: '2026-12-05T21:00:00Z', endDate: '2026-12-05T21:04:00Z', sampleRateSeconds: 60 };
+
+        const all = (await gql(RailwayServiceMetrics, window)).json('data');
+        expect(all.environment).toBeUndefined();
+        const web = all.metrics.filter((result: { tags: { serviceId: string } }) => result.tags.serviceId === 'svc-web');
+        expect(web.map((result: { measurement: string }) => result.measurement)).toEqual(['CPU_USAGE', 'CPU_LIMIT', 'MEMORY_USAGE_GB', 'MEMORY_LIMIT_GB', 'NETWORK_RX_GB', 'NETWORK_TX_GB']);
+        const start = Date.parse(window.startDate) / 1000;
+        expect(web[0].values).toEqual([0, 60, 120, 180, 240].map((s) => ({ ts: start + s, value: 0.25 })));
+        expect(new Set(all.metrics.map((result: { tags: { serviceId: string } }) => result.tags.serviceId))).toEqual(new Set(['svc-web', 'svc-api', 'svc-db']));
+
+        railway.samples('svc-web', 'env-shop-prod', 'CPU_USAGE', [
+            [start + 10, 0.5],
+            [start + 20, 1.5],
+            [start + 70, 2],
+            [start + 900, 9],
+        ]);
+        const one = (await gql(RailwayServiceMetrics, { ...window, serviceId: 'svc-web', sampleRateSeconds: 30, volumes: true })).json('data');
+        expect(one.metrics.map((result: { tags: { serviceId: string } }) => result.tags.serviceId)).toEqual(Array(6).fill('svc-web'));
+        expect(one.metrics[0].values).toEqual([
+            { ts: start, value: 1 },
+            { ts: start + 60, value: 2 },
+        ]);
+        expect(one.environment.volumeInstances.edges.map((edge: { node: unknown }) => edge.node)).toEqual([
+            { serviceId: 'svc-db', mountPath: '/var/lib/postgresql/data', sizeMB: 5000, currentSizeMB: 812.5 },
+        ]);
+        expect(railway.calls[1].variables).toMatchObject({ serviceId: 'svc-web', sampleRateSeconds: 30, volumes: true });
+
+        railway.noMetrics('svc-web', 'env-shop-prod');
+        expect((await gql(RailwayServiceMetrics, { ...window, serviceId: 'svc-web' })).json('data.metrics')).toEqual([]);
+        expect((await gql(RailwayServiceMetrics, { ...window, projectId: 'prj-blog', environmentId: 'env-blog-staging' })).json('errors.0')).toMatchObject({ message: 'Not Authorized', path: ['metrics'] });
+        expect((await gql(RailwayServiceMetrics, { ...window, projectId: 'prj-lab', environmentId: 'env-lab-prod' })).json('errors.0.message')).toBe('Not Authorized');
+    });
+
+    test('answers usage summed by what the document groups by, and estimates per project', async () => {
+        const railway = FakeRailway.install();
+
+        const usage = (await gql(RailwayUsage, { workspaceId: 'ws-acme' })).json('data.usage');
+        expect(usage).toContainEqual({ measurement: 'CPU_USAGE', value: 4320, tags: { projectId: 'prj-shop', environmentId: 'env-shop-prod', serviceId: 'svc-web' } });
+        expect(usage).toContainEqual({ measurement: 'BACKUP_USAGE_GB', value: 43200, tags: { projectId: 'prj-blog', environmentId: null, serviceId: null } });
+        expect(usage).toHaveLength(14);
+
+        railway.usageWithoutEnvironments = true;
+        const merged = (await gql(RailwayUsage, { workspaceId: 'ws-acme' })).json('data.usage');
+        expect(merged).toContainEqual({ measurement: 'CPU_USAGE', value: 4536, tags: { projectId: 'prj-shop', environmentId: null, serviceId: 'svc-web' } });
+
+        expect((await gql(RailwayEstimatedUsage, { workspaceId: 'ws-acme' })).json('data.estimatedUsage')).toContainEqual({ projectId: 'prj-blog', measurement: 'DISK_USAGE_GB', estimatedValue: 432000 });
+        expect((await gql(RailwayUsage, { workspaceId: 'ws-side' })).json('errors.0')).toMatchObject({ message: 'Not Authorized', path: ['usage'] });
+        expect((await gql(RailwayEstimatedUsage, { workspaceId: 'ws-nope' })).json('errors.0.message')).toBe('Workspace not found');
+    });
+
+    test('only an admin’s token reads the bill', async () => {
+        const railway = FakeRailway.install();
+
+        expect((await gql(RailwayBilling, { workspaceId: 'ws-acme' }, FakeRailway.ACCOUNT_TOKEN)).json('data.workspace.customer')).toEqual({
+            currentUsage: 26.12,
+            billingPeriod: { start: '2026-11-20T00:00:00.000Z', end: '2026-12-20T00:00:00.000Z' },
+        });
+        const refused = await gql(RailwayBilling, { workspaceId: 'ws-acme' });
+        expect(refused.json('data')).toBeNull();
+        expect(refused.json('errors.0')).toMatchObject({ message: 'Not Authorized', path: ['workspace', 'customer'] });
+
+        railway.admin(FakeRailway.TOKEN, ['ws-acme']).bill('ws-acme', 3.5);
+        expect((await gql(RailwayBilling, { workspaceId: 'ws-acme' })).json('data.workspace.customer.currentUsage')).toBe(3.5);
     });
 
     test('requests sent together arrive together, so tests can see how many ran at once', async () => {

@@ -3,7 +3,10 @@
  * workspace token (one workspace). Its account page lists every project and service the
  * token can see (RailwayInventory). See docs/integrations.md.
  */
+import { Gate } from '@/server/auth/gate';
+import { transChoice } from '@/server/laravel/translator';
 import type { Integration } from '@/server/models/Integration';
+import type { Workspace } from '@/server/models/Workspace';
 import { Capability } from '../Capability';
 import { rows } from '../cloud';
 import { ConnectedAccount } from '../ConnectedAccount';
@@ -13,6 +16,7 @@ import { IntegrationFailed } from '../IntegrationFailed';
 import { mbStrimwidth } from '../php';
 import { Provider, type ProviderContract } from '../Provider';
 import { RailwayClient } from './RailwayClient';
+import { RailwayImport } from './RailwayImport';
 import { type Inventory, RailwayInventory } from './RailwayInventory';
 import { RailwayTokenContext } from './RailwayQueries';
 
@@ -48,7 +52,7 @@ export class RailwayProvider extends Provider implements HasAccountPage {
     }
 
     capabilities(): Capability[] {
-        return [Capability.ImportServices];
+        return [Capability.ImportServices, Capability.ServiceUsage];
     }
 
     async verify(credentials: Record<string, string>): Promise<ConnectedAccount> {
@@ -115,6 +119,42 @@ export class RailwayProvider extends Provider implements HasAccountPage {
             error = e.message;
         }
 
-        return { kind: 'railway', inventory, error };
+        return {
+            kind: 'railway',
+            inventory,
+            error,
+            imported: await RailwayImport.make().imported(integration),
+            canImport: await Gate.allows(this.ability(), await integration.related<Workspace>('workspace')),
+        };
+    }
+
+    override async usage(integration: Integration): Promise<string[]> {
+        const count = await RailwayImport.make().count(integration);
+
+        return [count === 0 ? Provider.t('No services imported yet.') : transChoice(':count service imported into Services.|:count services imported into Services.', count, { count })];
+    }
+
+    override async dependents(integration: Integration): Promise<string[]> {
+        const count = await RailwayImport.make().count(integration);
+        if (count === 0) return [];
+
+        return [
+            transChoice(
+                ':count imported service stops updating. It stays in Services until you delete it.|:count imported services stop updating. They stay in Services until you delete them.',
+                count,
+                { count },
+            ),
+        ];
+    }
+
+    override async disconnectChoices(integration: Integration): Promise<{ key: string; label: string; detail: string }[]> {
+        const count = await RailwayImport.make().count(integration);
+        if (count === 0) return [];
+
+        return [{ key: 'services', label: Provider.t('Delete the imported services too'), detail: transChoice(':count service and its links|:count services and their links', count, { count }) }];
+    }
+
+    override async disconnectWith(integration: Integration, chosen: string[]): Promise<string | null> {
+        return RailwayImport.make().disconnect(integration, chosen.includes('services'));
     }
 }

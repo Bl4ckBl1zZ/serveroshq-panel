@@ -192,7 +192,7 @@ describe('schedule', () => {
         setConfig({ 'serveros.edition': 'cloud' });
         extensions();
         const all = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(all).toHaveLength(33);
+        expect(all).toHaveLength(34);
         expect(all.at(-1)).toMatchObject({ command: 'artisan ledger:sync', expression: '*/5 * * * *', withoutOverlapping: true, expiresAt_minutes: 10 });
 
         const schedule = new Schedule();

@@ -660,6 +660,7 @@ export const ActivityLine = {
             case 'integration.reconnect': set('connected', has('provider') ? t('again (:provider)', { provider: s('provider') }) : 'again', 'good'); break;
             case 'integration.rename': set('renamed an account to', wasName()); break;
             case 'integration.tailscale_tags': set('changed the tags for new machines on', s('tags') !== '' ? t('to :tags', { tags: s('tags') }) : t('to none')); break;
+            case 'integration.railway_import': set(t(i('count') === 1 ? 'imported :count service from' : 'imported :count services from', { count: i('count') }), provider(), 'good'); break;
             case 'integration.check':
                 if (b('ok')) set('checked', 'and it works again', 'good');
                 else set('checked', 'and it was turned down', 'bad');
@@ -855,6 +856,8 @@ export const ActivityLine = {
             out.detail = raw('error');
         } else if (a.action === 'monitor.down') {
             out.detail = raw('cause');
+        } else if (a.action === 'integration.railway_import') {
+            out.detail = raw('names');
         } else if (a.action === 'machine.ssh_access.end') {
             out.detail = t(was('reason', 'left') ? 'They left the workspace.' : 'Their access expired.');
         }

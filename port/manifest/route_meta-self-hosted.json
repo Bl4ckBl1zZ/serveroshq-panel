@@ -3254,6 +3254,30 @@
             }
         },
         {
+            "order": 129.1,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/integrations/{integration}/railway/import",
+            "domain": "localhost",
+            "name": "workspace.integrations.railway.import",
+            "action": "App\\Http\\Controllers\\RailwayImportController@store",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "integration": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "integration": "App\\Models\\Integration"
+            }
+        },
+        {
             "order": 130,
             "methods": [
                 "POST"

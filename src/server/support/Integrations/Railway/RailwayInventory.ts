@@ -122,6 +122,16 @@ export class RailwayInventory {
         await Cache.forget(RailwayInventory.cacheKey(integration));
     }
 
+    /**
+     * One project, read as list() reads each (in one request, or an environment at a time when
+     * one is restricted), for the sync of imported services (RailwaySync). `environmentIds` are
+     * the ones read on that fallback, and come back without names there. Null when the project
+     * is gone. @throws IntegrationFailed
+     */
+    async detail(client: RailwayClient, project: { id: string; name: string; workspace: InventoryWorkspace }, environmentIds: string[]): Promise<InventoryProject | null> {
+        return this.project(client, { ...project, environments: environmentIds.map((id) => ({ id, name: '', ephemeral: false, canAccess: true })), more: false });
+    }
+
     private async read(client: RailwayClient): Promise<Inventory> {
         const context = await client.query(RailwayTokenContext);
         const workspaces = rows(row(context.apiToken).workspaces)

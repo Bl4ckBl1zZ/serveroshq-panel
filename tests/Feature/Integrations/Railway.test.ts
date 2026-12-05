@@ -92,7 +92,7 @@ test('connecting Railway with a workspace token checks it with Railway, keeps it
     const page = (await actingAs(owner).get(workspace.url('/integrations/' + integration.id))).assertOk();
     expect((page.inertiaProps('integration') as Row).summary).toBe('Services in Acme');
     expect((page.inertiaProps('integration') as Row).facts).toEqual([{ label: 'Workspaces', value: 'Acme' }]);
-    expect(((page.inertiaProps('provider') as Row).capabilities as Row[]).map((capability) => capability.key)).toEqual(['import_services']);
+    expect(((page.inertiaProps('provider') as Row).capabilities as Row[]).map((capability) => capability.key)).toEqual(['import_services', 'service_usage']);
 });
 
 test('an account token that sees two workspaces is called Railway and says how many it reaches', async () => {
@@ -304,7 +304,7 @@ test('when Railway fails, the account page says why instead of failing', async (
 
     const account = await rwAccountPage(workspace, integration);
 
-    expect(account).toEqual({ kind: 'railway', inventory: null, error: 'Railway isn’t answering properly right now. Try again in a few minutes.' });
+    expect(account).toEqual({ kind: 'railway', inventory: null, error: 'Railway isn’t answering properly right now. Try again in a few minutes.', imported: {}, canImport: true });
     expect(railway.operations().filter((operation) => operation === 'RailwayProjects')).toHaveLength(3);
 
     railway.revoke(FakeRailway.TOKEN);

@@ -20,6 +20,15 @@
  *         prj-blog "Blog":  env-blog-prod "production", env-blog-staging "staging" (restricted)
  *   Side  prj-lab  "Lab":   env-lab-prod "production"
  * with services and deployments in each (see seed()).
+ *
+ * For the sync it also keeps each service's metrics (a level per measurement, answered at
+ * every sample in the window asked for, or samples set by hand, averaged per sample rate),
+ * volumes, each workspace's usage (by project, environment and service, summed by what the
+ * document groups by), estimates per project and the bill. Only an admin's token reads the
+ * bill (ACCOUNT_TOKEN in both workspaces); others get "Not Authorized".
+ *
+ *   railway.metrics('svc-web', 'env-shop-prod', { CPU_USAGE: 0.5 });
+ *   railway.usage('ws-acme', [{ projectId: 'prj-shop', environmentId: 'env-shop-prod', serviceId: 'svc-web', measurement: 'CPU_USAGE', value: 4320 }]);
  */
 import { type FakeResponse, FailedConnection, Http, type Request } from '@/server/httpClient';
 
@@ -74,6 +83,35 @@ export interface FakeRailwayDeployment {
     canRollback: boolean;
 }
 
+export interface FakeRailwayVolume {
+    serviceId: string;
+    environmentId: string;
+    mountPath: string;
+    sizeMB: number;
+    currentSizeMB: number;
+}
+
+/** One measurement of usage this billing period, in Railway's units (vCPU-minutes, GB-minutes, GB). */
+export interface FakeRailwayUsage {
+    projectId: string;
+    environmentId: string | null;
+    serviceId: string | null;
+    measurement: string;
+    value: number;
+}
+
+export interface FakeRailwayEstimate {
+    projectId: string;
+    measurement: string;
+    estimatedValue: number;
+}
+
+export interface FakeRailwayBill {
+    currentUsage: number;
+    start: string;
+    end: string;
+}
+
 export interface FakeRailwayCall {
     operation: string;
     variables: Json;
@@ -111,6 +149,29 @@ export class FakeRailway {
     instances = new Map<string, FakeRailwayInstance>();
 
     deployments = new Map<string, FakeRailwayDeployment>();
+
+    /** By `environmentId:serviceId`: each measurement's level, the value of every sample. */
+    levels = new Map<string, Record<string, number>>();
+
+    /** By `environmentId:serviceId`: samples set by hand, [unix seconds, value], used instead of the level. */
+    series = new Map<string, Record<string, [number, number][]>>();
+
+    volumes: FakeRailwayVolume[] = [];
+
+    /** By workspace id. */
+    usages = new Map<string, FakeRailwayUsage[]>();
+
+    /** By workspace id. */
+    estimates = new Map<string, FakeRailwayEstimate[]>();
+
+    /** By workspace id. */
+    bills = new Map<string, FakeRailwayBill>();
+
+    /** token → the workspaces it's an admin of, the only ones whose bill it reads. */
+    admins = new Map<string, string[]>();
+
+    /** Usage comes without its environment even when grouped by it (Railway's behaviour there is unverified). */
+    usageWithoutEnvironments = false;
 
     calls: FakeRailwayCall[] = [];
 
@@ -235,6 +296,63 @@ export class FakeRailway {
         return deployment.id;
     }
 
+    /** The service's level of each measurement given (CPU_USAGE in vCPUs, MEMORY_USAGE_GB, ...), answered at every sample. */
+    metrics(serviceId: string, environmentId: string, levels: Record<string, number>): this {
+        const key = environmentId + ':' + serviceId;
+        this.levels.set(key, { ...this.levels.get(key), ...levels });
+
+        return this;
+    }
+
+    /** Samples of one measurement, [unix seconds, value], answered instead of its level. */
+    samples(serviceId: string, environmentId: string, measurement: string, points: [number, number][]): this {
+        const key = environmentId + ':' + serviceId;
+        this.series.set(key, { ...this.series.get(key), [measurement]: points });
+
+        return this;
+    }
+
+    /** Takes a service's metrics away, as for one that doesn't run. */
+    noMetrics(serviceId: string, environmentId: string): this {
+        this.levels.delete(environmentId + ':' + serviceId);
+        this.series.delete(environmentId + ':' + serviceId);
+
+        return this;
+    }
+
+    volume(serviceId: string, environmentId: string, mountPath: string, sizeMB: number, currentSizeMB: number): this {
+        this.volumes.push({ serviceId, environmentId, mountPath, sizeMB, currentSizeMB });
+
+        return this;
+    }
+
+    /** The workspace's usage this billing period, instead of what it had. */
+    usage(workspaceId: string, usage: FakeRailwayUsage[]): this {
+        this.usages.set(workspaceId, usage);
+
+        return this;
+    }
+
+    /** What Railway expects the workspace's projects to use by the end of the period, instead of what it had. */
+    estimate(workspaceId: string, estimates: FakeRailwayEstimate[]): this {
+        this.estimates.set(workspaceId, estimates);
+
+        return this;
+    }
+
+    bill(workspaceId: string, currentUsage: number, start = '2026-11-20T00:00:00.000Z', end = '2026-12-20T00:00:00.000Z'): this {
+        this.bills.set(workspaceId, { currentUsage, start, end });
+
+        return this;
+    }
+
+    /** The workspaces whose bill the token reads. */
+    admin(token: string, workspaceIds: string[]): this {
+        this.admins.set(token, workspaceIds);
+
+        return this;
+    }
+
     /** More projects in a workspace (`Project 01` …), each with a production environment and one service. */
     manyProjects(count: number, workspaceId = 'ws-acme'): this {
         for (let i = 1; i <= count; i++) {
@@ -295,7 +413,52 @@ export class FakeRailway {
         });
         this.deploy('svc-bot', 'env-lab-prod', 'FAILED');
 
+        this.seedUsage();
+
         return this;
+    }
+
+    /**
+     * Metrics, volumes, usage, estimates and bills. In dollars at Railway's prices, Acme's
+     * usage is web $7.50, Postgres $12.80, API $1.20, web in shop-pr-12 $0.60, ghost $2.00, a
+     * deleted shop service $0.20 and Blog's backups $0.15 ($24.45 in all); Side's bot $1.40.
+     * Acme's estimate is shop $41 and Blog $6.50, Side's Lab $7.
+     */
+    private seedUsage(): void {
+        const limits = { CPU_LIMIT: 8, MEMORY_LIMIT_GB: 8 };
+        this.metrics('svc-web', 'env-shop-prod', { ...limits, CPU_USAGE: 0.25, MEMORY_USAGE_GB: 0.5, NETWORK_RX_GB: 0.002, NETWORK_TX_GB: 0.004 })
+            .metrics('svc-api', 'env-shop-prod', { ...limits, CPU_USAGE: 0.01, MEMORY_USAGE_GB: 0.1, NETWORK_RX_GB: 0, NETWORK_TX_GB: 0 })
+            .metrics('svc-db', 'env-shop-prod', { ...limits, CPU_USAGE: 0.1, MEMORY_USAGE_GB: 0.3, DISK_USAGE_GB: 0.8, NETWORK_RX_GB: 0.0001, NETWORK_TX_GB: 0.0001 })
+            .metrics('svc-web', 'env-shop-pr', { ...limits, CPU_USAGE: 0.02, MEMORY_USAGE_GB: 0.2, NETWORK_RX_GB: 0, NETWORK_TX_GB: 0 })
+            .metrics('svc-mysql', 'env-blog-prod', { DISK_USAGE_GB: 1.2 })
+            .metrics('svc-bot', 'env-lab-prod', { ...limits, CPU_USAGE: 0.01, MEMORY_USAGE_GB: 0.05 })
+            .volume('svc-db', 'env-shop-prod', '/var/lib/postgresql/data', 5000, 812.5)
+            .volume('svc-mysql', 'env-blog-prod', '/var/lib/mysql', 5000, 1228.8);
+
+        const spent = (projectId: string, environmentId: string | null, serviceId: string | null, values: Record<string, number>): FakeRailwayUsage[] =>
+            Object.entries(values).map(([measurement, value]) => ({ projectId, environmentId, serviceId, measurement, value }));
+        this.usage('ws-acme', [
+            ...spent('prj-shop', 'env-shop-prod', 'svc-web', { CPU_USAGE: 4320, MEMORY_USAGE_GB: 21600, NETWORK_TX_GB: 10 }),
+            ...spent('prj-shop', 'env-shop-prod', 'svc-db', { CPU_USAGE: 2160, MEMORY_USAGE_GB: 43200, DISK_USAGE_GB: 432000, BACKUP_USAGE_GB: 86400 }),
+            ...spent('prj-shop', 'env-shop-prod', 'svc-api', { CPU_USAGE: 432, MEMORY_USAGE_GB: 4320 }),
+            ...spent('prj-shop', 'env-shop-pr', 'svc-web', { CPU_USAGE: 216, MEMORY_USAGE_GB: 2160 }),
+            ...spent('prj-blog', 'env-blog-prod', 'svc-ghost', { MEMORY_USAGE_GB: 8640 }),
+            ...spent('prj-shop', 'env-shop-prod', 'svc-deleted', { CPU_USAGE: 432 }),
+            ...spent('prj-blog', null, null, { BACKUP_USAGE_GB: 43200 }),
+        ]).usage('ws-side', spent('prj-lab', 'env-lab-prod', 'svc-bot', { CPU_USAGE: 864, MEMORY_USAGE_GB: 4320 }));
+
+        this.estimate('ws-acme', [
+            { projectId: 'prj-shop', measurement: 'CPU_USAGE', estimatedValue: 21600 },
+            { projectId: 'prj-shop', measurement: 'MEMORY_USAGE_GB', estimatedValue: 129600 },
+            { projectId: 'prj-shop', measurement: 'NETWORK_TX_GB', estimatedValue: 20 },
+            { projectId: 'prj-blog', measurement: 'MEMORY_USAGE_GB', estimatedValue: 21600 },
+            { projectId: 'prj-blog', measurement: 'DISK_USAGE_GB', estimatedValue: 432000 },
+        ]).estimate('ws-side', [
+            { projectId: 'prj-lab', measurement: 'CPU_USAGE', estimatedValue: 4320 },
+            { projectId: 'prj-lab', measurement: 'MEMORY_USAGE_GB', estimatedValue: 21600 },
+        ]);
+
+        this.bill('ws-acme', 26.12).bill('ws-side', 1.4).admin(FakeRailway.ACCOUNT_TOKEN, ['ws-acme', 'ws-side']);
     }
 
     async handle(request: Request): Promise<FakeResponse | FailedConnection> {
@@ -357,6 +520,14 @@ export class FakeRailway {
                 return { project: this.projectNode(document, String(v.projectId ?? ''), token) };
             case 'RailwayEnvironmentDetail':
                 return { environment: this.environmentDetail(document, String(v.environmentId ?? ''), token) };
+            case 'RailwayServiceMetrics':
+                return this.metricsAnswer(document, v, token);
+            case 'RailwayUsage':
+                return { usage: this.usageAnswer(document, String(v.workspaceId ?? ''), token) };
+            case 'RailwayEstimatedUsage':
+                return { estimatedUsage: this.estimateAnswer(document, String(v.workspaceId ?? ''), token) };
+            case 'RailwayBilling':
+                return { workspace: this.billAnswer(String(v.workspaceId ?? ''), token) };
             default:
                 throw new Invalid(`Unknown operation "${operation}".`);
         }
@@ -448,6 +619,114 @@ export class FakeRailway {
         };
     }
 
+    /**
+     * Every service's samples in the environment (or the one in `serviceId`), from startDate to
+     * endDate (now when it's left out) a sample every sampleRateSeconds, with the environment's
+     * volumes when `volumes` is true.
+     */
+    private metricsAnswer(document: string, v: Json, token: string): Json {
+        const environment = this.environments.get(String(v.environmentId ?? ''));
+        const project = environment === undefined ? undefined : this.projects.get(environment.projectId);
+        if (environment === undefined || project === undefined || project.id !== v.projectId || !this.reach(token).includes(project.workspaceId) || environment.restricted) {
+            throw new Refused(['metrics']);
+        }
+        const rate = Number.isInteger(v.sampleRateSeconds) && v.sampleRateSeconds > 0 ? Number(v.sampleRateSeconds) : 60;
+        const end = Math.floor((typeof v.endDate === 'string' ? Date.parse(v.endDate) : Date.now()) / 1000);
+        const start = Math.floor(Date.parse(String(v.startDate ?? '')) / 1000);
+        if (!Number.isFinite(start) || !Number.isFinite(end)) throw new Invalid('Variable "$startDate" got an invalid value.');
+        const measurements = listIn(document, 'measurements');
+
+        const metrics: Json[] = [];
+        for (const instance of [...this.instances.values()].filter((i) => i.environmentId === environment.id && (v.serviceId == null || i.serviceId === v.serviceId))) {
+            const key = environment.id + ':' + instance.serviceId;
+            for (const measurement of measurements) {
+                const values = this.sampled(this.series.get(key)?.[measurement] ?? null, this.levels.get(key)?.[measurement] ?? null, start, end, rate);
+                if (values.length > 0) metrics.push({ measurement, tags: { serviceId: instance.serviceId }, values });
+            }
+        }
+
+        return {
+            metrics,
+            ...(v.volumes === true
+                ? {
+                      environment: {
+                          volumeInstances: connection(
+                              this.volumes.filter((volume) => volume.environmentId === environment.id),
+                              first(document, 'volumeInstances', {}, 50),
+                              null,
+                              (volume) => ({ serviceId: volume.serviceId, mountPath: volume.mountPath, sizeMB: volume.sizeMB, currentSizeMB: volume.currentSizeMB }),
+                          ),
+                      },
+                  }
+                : {}),
+        };
+    }
+
+    /** Samples in [start, end]: those set by hand, averaged per `rate` seconds, or the level at every multiple of `rate`. */
+    private sampled(points: [number, number][] | null, level: number | null, start: number, end: number, rate: number): { ts: number; value: number }[] {
+        if (points !== null) {
+            const buckets = new Map<number, number[]>();
+            for (const [ts, value] of points) {
+                if (ts < start || ts > end) continue;
+                const bucket = Math.floor(ts / rate) * rate;
+                buckets.set(bucket, [...(buckets.get(bucket) ?? []), value]);
+            }
+
+            return [...buckets]
+                .sort(([a], [b]) => a - b)
+                .map(([ts, values]) => ({ ts, value: values.reduce((sum, value) => sum + value, 0) / values.length }));
+        }
+        if (level === null) return [];
+        const values: { ts: number; value: number }[] = [];
+        for (let ts = Math.ceil(start / rate) * rate; ts <= end; ts += rate) values.push({ ts, value: level });
+
+        return values;
+    }
+
+    /** The workspace's usage, summed by what the document groups by (tags it doesn't group by are null). */
+    private usageAnswer(document: string, workspaceId: string, token: string): Json {
+        this.reachable(workspaceId, token, 'usage');
+        const groupBy = listIn(document, 'groupBy');
+        const measurements = listIn(document, 'measurements');
+        const tagged = (entry: FakeRailwayUsage) => ({
+            projectId: groupBy.includes('PROJECT_ID') ? entry.projectId : null,
+            environmentId: groupBy.includes('ENVIRONMENT_ID') && !this.usageWithoutEnvironments ? entry.environmentId : null,
+            serviceId: groupBy.includes('SERVICE_ID') ? entry.serviceId : null,
+        });
+        const sums = new Map<string, { measurement: string; value: number; tags: Json }>();
+        for (const entry of this.usages.get(workspaceId) ?? []) {
+            if (!measurements.includes(entry.measurement)) continue;
+            const tags = tagged(entry);
+            const key = JSON.stringify([entry.measurement, tags]);
+            const sum = sums.get(key) ?? { measurement: entry.measurement, value: 0, tags };
+            sum.value += entry.value;
+            sums.set(key, sum);
+        }
+
+        return [...sums.values()];
+    }
+
+    private estimateAnswer(document: string, workspaceId: string, token: string): Json {
+        this.reachable(workspaceId, token, 'estimatedUsage');
+        const measurements = listIn(document, 'measurements');
+
+        return (this.estimates.get(workspaceId) ?? []).filter((estimate) => measurements.includes(estimate.measurement)).map((estimate) => ({ ...estimate }));
+    }
+
+    private billAnswer(workspaceId: string, token: string): Json {
+        this.reachable(workspaceId, token, 'workspace');
+        if (!(this.admins.get(token) ?? []).includes(workspaceId)) throw new Refused(['workspace', 'customer']);
+        const bill = this.bills.get(workspaceId) ?? { currentUsage: 0, start: '2026-11-20T00:00:00.000Z', end: '2026-12-20T00:00:00.000Z' };
+
+        return { customer: { currentUsage: bill.currentUsage, billingPeriod: { start: bill.start, end: bill.end } } };
+    }
+
+    /** A workspace Railway doesn't have is "Workspace not found"; one the token can't reach "Not Authorized". */
+    private reachable(workspaceId: string, token: string, field: string): void {
+        if (!this.workspaces.has(workspaceId)) throw new Missing('Workspace not found', [field]);
+        if (!this.reach(token).includes(workspaceId)) throw new Refused([field]);
+    }
+
     private environmentsOf(projectId: string): FakeRailwayEnvironment[] {
         return [...this.environments.values()].filter((environment) => environment.projectId === projectId);
     }
@@ -513,6 +792,13 @@ function connection<T>(list: T[], size: number, after: unknown, node: (item: T) 
         edges: page.map((item, i) => ({ node: node(item), cursor: 'cursor:' + (start + i) })),
         pageInfo: { hasNextPage: start + page.length < list.length, endCursor: page.length === 0 ? null : 'cursor:' + end },
     };
+}
+
+/** The enum values of a list argument written in the document (`measurements: [CPU_USAGE, ...]`). */
+function listIn(document: string, argument: string): string[] {
+    const list = new RegExp('\\b' + argument + ':\\s*\\[([^\\]]*)\\]').exec(document)?.[1];
+
+    return list === undefined ? [] : list.split(/[\s,]+/).filter((value) => value !== '');
 }
 
 /** The first field the document reads, for the path of a refusal. */

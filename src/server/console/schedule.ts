@@ -295,6 +295,7 @@ export async function defineSchedule(schedule: Schedule): Promise<void> {
     schedule.command('machines:watch').everyMinute().withoutOverlapping(5);
     schedule.command('integrations:incidents').everyMinute().withoutOverlapping(5);
     schedule.command('integrations:metrics').everyMinute().withoutOverlapping(5).onOneServer();
+    schedule.command('integrations:railway').everyFiveMinutes().withoutOverlapping(10).onOneServer();
     schedule.command('maintenance:tick').everyMinute().withoutOverlapping(5);
     schedule.command('updates:check-due').hourlyAt(23).withoutOverlapping(30);
     schedule.command('updates:tick').everyMinute().withoutOverlapping(5);

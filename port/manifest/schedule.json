@@ -171,6 +171,18 @@
         "evenInMaintenanceMode": false
       },
       {
+        "command": "artisan integrations:railway",
+        "description": null,
+        "expression": "*/5 * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 10,
+        "onOneServer": true,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
         "command": "artisan maintenance:tick",
         "description": null,
         "expression": "* * * * *",
@@ -552,6 +564,18 @@
         "timezone": "UTC",
         "withoutOverlapping": true,
         "expiresAt_minutes": 5,
+        "onOneServer": true,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
+        "command": "artisan integrations:railway",
+        "description": null,
+        "expression": "*/5 * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 10,
         "onOneServer": true,
         "runInBackground": false,
         "evenInMaintenanceMode": false

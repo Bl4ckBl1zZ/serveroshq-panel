@@ -44,6 +44,7 @@ export const jobManifest: JobManifestEntry[] = [
     { class: 'App\\Jobs\\RunN8nWorkflow', queued: true, unique: false, tries: 1, timeout: 75, backoff: null, uniqueFor: null },
     { class: 'App\\Jobs\\SendNtfy', queued: true, unique: false, tries: 3, timeout: null, backoff: [10, 60], uniqueFor: null },
     { class: 'App\\Jobs\\SyncGitLabHooks', queued: true, unique: false, tries: 3, timeout: null, backoff: 60, uniqueFor: null },
+    { class: 'App\\Jobs\\SyncRailwayServices', queued: true, unique: true, tries: 1, timeout: 300, backoff: null, uniqueFor: 600 },
     { class: 'App\\Jobs\\WriteMachineReadme', queued: true, unique: true, tries: 1, timeout: 150, backoff: null, uniqueFor: 300 },
 ];
 
@@ -70,6 +71,7 @@ export const jobModules: Record<string, () => Promise<Record<string, unknown>>> 
     'App\\Jobs\\RunN8nWorkflow': () => import('./RunN8nWorkflow'),
     'App\\Jobs\\SendNtfy': () => import('./SendNtfy'),
     'App\\Jobs\\SyncGitLabHooks': () => import('./SyncGitLabHooks'),
+    'App\\Jobs\\SyncRailwayServices': () => import('./SyncRailwayServices'),
     'App\\Jobs\\WriteMachineReadme': () => import('./WriteMachineReadme'),
 };
 

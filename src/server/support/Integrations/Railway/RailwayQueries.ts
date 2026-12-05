@@ -8,6 +8,9 @@
  * so one environment the token can't open (`canAccess: false`) nulls the whole answer.
  * RailwayProjects reads `canAccess` first; a project with a restricted environment is read
  * one environment at a time with RailwayEnvironmentDetail instead of RailwayProjectDetail.
+ *
+ * The sync of imported services (RailwaySync) adds RailwayServiceMetrics, RailwayUsage,
+ * RailwayEstimatedUsage and RailwayBilling.
  */
 
 const SERVICE_INSTANCE = `
@@ -141,6 +144,102 @@ export const RailwayEnvironmentDetail = `query RailwayEnvironmentDetail($project
     }
 }
 ${SERVICE_INSTANCE}`;
+
+/** What RailwayServiceMetrics asks for, in Railway's names. */
+export const METRIC_MEASUREMENTS = ['CPU_USAGE', 'CPU_LIMIT', 'MEMORY_USAGE_GB', 'MEMORY_LIMIT_GB', 'DISK_USAGE_GB', 'NETWORK_RX_GB', 'NETWORK_TX_GB'] as const;
+
+/** What the usage documents ask for: everything Railway bills a service for. */
+export const USAGE_MEASUREMENTS = ['CPU_USAGE', 'MEMORY_USAGE_GB', 'NETWORK_TX_GB', 'DISK_USAGE_GB', 'BACKUP_USAGE_GB'] as const;
+
+/**
+ * Every service's samples in one environment, or one service's with `serviceId`. Service ids
+ * are the same in every environment of a project, so the environment is always given.
+ * `metrics` is non-null: one part that fails nulls the whole answer, so it's one environment a
+ * request. With `volumes` the environment's volumes come along (their size and what's used),
+ * so the sync learns them without another request.
+ */
+export const RailwayServiceMetrics = `query RailwayServiceMetrics($projectId: String!, $environmentId: String!, $serviceId: String, $startDate: DateTime!, $endDate: DateTime!, $sampleRateSeconds: Int!, $volumes: Boolean = false) {
+    metrics(
+        projectId: $projectId
+        environmentId: $environmentId
+        serviceId: $serviceId
+        startDate: $startDate
+        endDate: $endDate
+        sampleRateSeconds: $sampleRateSeconds
+        averagingWindowSeconds: $sampleRateSeconds
+        groupBy: [SERVICE_ID]
+        measurements: [${METRIC_MEASUREMENTS.join(', ')}]
+    ) {
+        measurement
+        tags {
+            serviceId
+        }
+        values {
+            ts
+            value
+        }
+    }
+    environment(id: $environmentId, projectId: $projectId) @include(if: $volumes) {
+        volumeInstances(first: 50) {
+            edges {
+                node {
+                    serviceId
+                    mountPath
+                    sizeMB
+                    currentSizeMB
+                }
+            }
+        }
+    }
+}`;
+
+/**
+ * A workspace's usage this billing period (no dates is the current one), per project,
+ * environment and service: vCPU-minutes, GB-minutes of memory, volume and backups, GB out.
+ * Units, not dollars (RailwayCost turns them into dollars). Deleted services count too.
+ */
+export const RailwayUsage = `query RailwayUsage($workspaceId: String!) {
+    usage(
+        workspaceId: $workspaceId
+        groupBy: [PROJECT_ID, ENVIRONMENT_ID, SERVICE_ID]
+        measurements: [${USAGE_MEASUREMENTS.join(', ')}]
+        includeDeleted: true
+    ) {
+        measurement
+        value
+        tags {
+            projectId
+            environmentId
+            serviceId
+        }
+    }
+}`;
+
+/** What Railway expects each project to have used by the end of the billing period, in the same units as RailwayUsage. */
+export const RailwayEstimatedUsage = `query RailwayEstimatedUsage($workspaceId: String!) {
+    estimatedUsage(
+        workspaceId: $workspaceId
+        measurements: [${USAGE_MEASUREMENTS.join(', ')}]
+        includeDeleted: true
+    ) {
+        projectId
+        measurement
+        estimatedValue
+    }
+}`;
+
+/** The workspace's bill so far in dollars and its billing period. Billing data: a token that isn't a workspace admin gets "Not Authorized". */
+export const RailwayBilling = `query RailwayBilling($workspaceId: String!) {
+    workspace(workspaceId: $workspaceId) {
+        customer {
+            currentUsage
+            billingPeriod {
+                start
+                end
+            }
+        }
+    }
+}`;
 
 /** The operation's name, like RailwayProjects, or null when the document has none. */
 export function operationName(document: string): string | null {

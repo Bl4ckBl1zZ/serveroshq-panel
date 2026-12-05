@@ -16,6 +16,7 @@ import { Machine } from "@/server/models/Machine";
 import type { Monitor } from "@/server/models/Monitor";
 import type { RailwayService } from "@/server/models/RailwayService";
 import type { Workspace } from "@/server/models/Workspace";
+import { Storage } from "@/server/storage";
 import { WorkspaceExport } from "@/server/support/Code/WorkspaceExport";
 import { ServiceLabels } from "@/server/support/Deploys/ServiceLabels";
 
@@ -309,6 +310,13 @@ export const ExternalServices = {
             return status as ExternalStatus;
 
         return "unknown";
+    },
+
+    /** Deletes it and its icon. Its links and its Railway row go with it (they cascade). */
+    async remove(service: ExternalService): Promise<void> {
+        if (service.icon_path !== null && service.icon_path !== undefined)
+            await Storage.disk("public").delete(service.icon_path);
+        await service.delete();
     },
 
     /** Services on the machine that can be linked, by name. */

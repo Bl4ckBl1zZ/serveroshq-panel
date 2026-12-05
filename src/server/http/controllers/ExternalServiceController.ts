@@ -148,11 +148,8 @@ export const destroy: Handler = async (req) => {
     own(workspace, service);
     await Gate.authorize("manageMachines", workspace);
 
-    if (service.icon_path !== null)
-        await Storage.disk("public").delete(service.icon_path);
     await Activity.record(workspace, "external_service.remove", service.name);
-    // Its links go with it (external_service_links cascades).
-    await service.delete();
+    await ExternalServices.remove(service);
 
     Inertia.flash("toast", {
         type: "success",
