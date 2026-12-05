@@ -1424,6 +1424,14 @@
                 "related": "App\\Models\\ExternalServiceLink",
                 "foreignKeyName": "external_service_id",
                 "localKeyName": "id"
+            },
+            {
+                "name": "railway",
+                "type": "HasOne",
+                "declared_in": "src/server/models/ExternalService.ts",
+                "related": "App\\Models\\RailwayService",
+                "foreignKeyName": "external_service_id",
+                "localKeyName": "id"
             }
         ]
     },
@@ -2014,6 +2022,14 @@
                 "type": "HasMany",
                 "declared_in": "app/Models/Integration.php:108",
                 "related": "App\\Models\\IntegrationEvent",
+                "foreignKeyName": "integration_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "railwayServices",
+                "type": "HasMany",
+                "declared_in": "src/server/models/Integration.ts",
+                "related": "App\\Models\\RailwayService",
                 "foreignKeyName": "integration_id",
                 "localKeyName": "id"
             }
@@ -4341,6 +4357,64 @@
                 "declared_in": "app/Models/ProjectNode.php:60",
                 "related": "App\\Models\\ProjectNode",
                 "foreignKeyName": "origin_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\RailwayService",
+        "file": "src/server/models/RailwayService.ts",
+        "table": "railway_services",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "sensitive_casts": {},
+        "custom_casts": {
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [],
+        "soft_deletes": false,
+        "prunable": false,
+        "casts": {
+            "id": "int",
+            "details": "array",
+            "metrics": "array",
+            "cost": "array",
+            "synced_at": "datetime"
+        },
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/RailwayService.ts",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/RailwayService.ts",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "externalService",
+                "type": "BelongsTo",
+                "declared_in": "src/server/models/RailwayService.ts",
+                "related": "App\\Models\\ExternalService",
+                "foreignKeyName": "external_service_id",
                 "ownerKeyName": "id"
             }
         ]

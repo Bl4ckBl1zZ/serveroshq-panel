@@ -14,12 +14,24 @@ import { ExternalService } from "@/server/models/ExternalService";
 import { ExternalServiceLink } from "@/server/models/ExternalServiceLink";
 import { Machine } from "@/server/models/Machine";
 import type { Monitor } from "@/server/models/Monitor";
+import type { RailwayService } from "@/server/models/RailwayService";
 import type { Workspace } from "@/server/models/Workspace";
 import { WorkspaceExport } from "@/server/support/Code/WorkspaceExport";
 import { ServiceLabels } from "@/server/support/Deploys/ServiceLabels";
 
-/** up, down, pending and paused come from a monitor; unknown is a service nothing checks. */
+/**
+ * up, down, pending and paused come from a monitor, or from Railway for a service imported from
+ * it; unknown is a service nothing checks.
+ */
 export type ExternalStatus = "unknown" | "up" | "down" | "pending" | "paused";
+
+const STATUSES: readonly string[] = [
+    "unknown",
+    "up",
+    "down",
+    "pending",
+    "paused",
+];
 
 /** A service on a machine that can use an external service. */
 export interface LinkableService {
@@ -279,6 +291,10 @@ export const ExternalServices = {
         };
     },
 
+    /**
+     * A monitor's status when one is attached, else what the last Railway sync wrote for a
+     * service imported from Railway (`details.status`), else unknown.
+     */
     async status(service: ExternalService): Promise<ExternalStatus> {
         if (service.monitor_id !== null && service.monitor_id !== undefined) {
             const monitor = await service.related<Monitor | null>("monitor");
@@ -287,6 +303,10 @@ export const ExternalServices = {
                     ? "paused"
                     : ((monitor.status as ExternalStatus | null) ?? "pending");
         }
+        const railway = await service.related<RailwayService | null>("railway");
+        const status = railway?.details?.status;
+        if (typeof status === "string" && STATUSES.includes(status))
+            return status as ExternalStatus;
 
         return "unknown";
     },
@@ -342,6 +362,7 @@ export const ExternalServices = {
     async rows(workspace: Workspace): Promise<ExternalRow[]> {
         const services = await ExternalService.query()
             .where("workspace_id", workspace.id)
+            .with("railway")
             .orderBy("name")
             .get();
         if (services.length === 0) return [];
@@ -389,6 +410,7 @@ export const ExternalServices = {
             .whereIn("id", [
                 ...new Set(links.map((l) => l.external_service_id)),
             ])
+            .with("railway")
             .orderBy("name")
             .get();
         const rows = await ExternalServices.linkRows(workspace, links);

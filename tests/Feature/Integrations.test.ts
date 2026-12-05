@@ -75,7 +75,7 @@ test('the page lists the whole catalogue by category, with nothing connected in 
         .assertInertia((page) =>
             page
                 .component('workspace/Integrations')
-                .has('integrations', 27)
+                .has('integrations', 28)
                 .has('categories', 4)
                 .where('categories.0.key', 'developer')
                 .where('categories.3.icon', 'sparkle-fill')
@@ -90,7 +90,7 @@ test('the page lists the whole catalogue by category, with nothing connected in 
     const counts: Record<string, number> = {};
     for (const item of Object.values(items)) counts[String(item.category)] = (counts[String(item.category)] ?? 0) + 1;
     expect(Object.values(items).filter((item) => item.connected === true)).toEqual([]);
-    expect(Object.entries(counts)).toEqual(Object.entries({ developer: 6, communication: 6, cloud: 9, ai: 6 }));
+    expect(Object.entries(counts)).toEqual(Object.entries({ developer: 6, communication: 6, cloud: 10, ai: 6 }));
     expect(items.teams.initials).toBe('MT');
     expect(items.openrouter.logo).toBe('openrouter');
     expect(items.slack.action).toStrictEqual({ label: 'Connect', alerts: true });
@@ -108,7 +108,7 @@ test('integrations nobody has connected are never shown as connected and offer C
 
     const items = await integrationsByKey(workspace);
 
-    for (const key of ['hetzner', 'digitalocean', 'vultr', 'aws', 'ovhcloud', 'proxmox', 'gitlab', 'sentry', 'pagerduty', 'linear', 'tailscale', 'backblaze', 'r2', 'n8n', 'grafana', 'teams', 'openbao']) {
+    for (const key of ['hetzner', 'digitalocean', 'vultr', 'aws', 'ovhcloud', 'proxmox', 'railway', 'gitlab', 'sentry', 'pagerduty', 'linear', 'tailscale', 'backblaze', 'r2', 'n8n', 'grafana', 'teams', 'openbao']) {
         expect(items[key].connected, key).toBe(false);
         expect(items[key].action, key).toStrictEqual({ label: 'Connect', connect: key });
     }

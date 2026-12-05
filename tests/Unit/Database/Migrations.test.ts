@@ -10,7 +10,8 @@ import { BASELINE_MIGRATION, migrations } from '@/server/db/migrations';
 import { addRestartsToMachines } from '@/server/db/migrations/2027_01_02_000200_add_restarts_to_machines';
 import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_index_app_remotes_job_id';
 import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_000100_add_logins_to_external_services';
-import { columnListing } from '@/server/db/migrations/alter';
+import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_create_railway_services';
+import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
 const ALL_MIGRATIONS = Object.keys(migrations).sort();
@@ -20,7 +21,7 @@ const repo = path.resolve(__dirname, '..', '..', '..');
 const schemaSql = fs.readFileSync(path.join(repo, 'port/manifest/schema.sql'), 'utf8');
 const laravelTables = [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS "(\w+)"/gm)].map((m) => m[1]);
 /** The tables migrations made after the port add to schema.sql; the baseline has only Laravel's. */
-const PORT_TABLES = ['external_service_links', 'external_services'];
+const PORT_TABLES = ['external_service_links', 'external_services', 'railway_services'];
 
 const open: Database[] = [];
 
@@ -43,7 +44,7 @@ describe('baseline migration on sqlite', () => {
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(115);
+        expect(laravelTables).toHaveLength(116);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
         expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
@@ -101,7 +102,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(115);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(116);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 
@@ -206,6 +207,44 @@ describe('migrations after the baseline', () => {
 
         await addLoginsToExternalServices.down!(db);
         expect((await columnListing(db, 'external_services')).filter((c) => logins.includes(c))).toEqual([]);
+    });
+
+    it('creates railway_services once, drops it again, and leaves a database without external_services alone', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'railway_services')).toEqual([
+            'id',
+            'workspace_id',
+            'integration_id',
+            'external_service_id',
+            'railway_workspace_id',
+            'project_id',
+            'project_name',
+            'environment_id',
+            'environment_name',
+            'service_id',
+            'service_name',
+            'details',
+            'metrics',
+            'cost',
+            'sync_error',
+            'synced_at',
+            'created_at',
+            'updated_at',
+        ]);
+
+        // Already there: nothing to do.
+        await createRailwayServices.up(db);
+        expect(await hasTable(db, 'railway_services')).toBe(true);
+
+        await createRailwayServices.down!(db);
+        expect(await hasTable(db, 'railway_services')).toBe(false);
+        await createRailwayServices.down!(db);
+
+        await sql`drop table external_service_links`.execute(db);
+        await sql`drop table external_services`.execute(db);
+        await createRailwayServices.up(db);
+        expect(await hasTable(db, 'railway_services')).toBe(false);
     });
 });
 

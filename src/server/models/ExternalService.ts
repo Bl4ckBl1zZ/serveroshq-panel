@@ -12,10 +12,11 @@
  */
 import type { Carbon } from "@/server/laravel/carbon";
 import { Model } from "@/server/orm/Model";
-import type { BelongsTo, HasMany } from "@/server/orm/relations";
+import type { BelongsTo, HasMany, HasOne } from "@/server/orm/relations";
 import { ExternalServiceLink } from "./ExternalServiceLink";
 import { Integration } from "./Integration";
 import { Monitor } from "./Monitor";
+import { RailwayService } from "./RailwayService";
 import { publicStorageUrl } from "./seams";
 import { Workspace } from "./Workspace";
 
@@ -66,7 +67,7 @@ export class ExternalService extends Model {
         secret_key: "encrypted",
     } as const;
 
-    /** What it is, as the add dialog and MCP offer it. */
+    /** What it is, as the add dialog and MCP offer it. `app` is a web app or worker. */
     static readonly KINDS = [
         "database",
         "storage",
@@ -76,6 +77,7 @@ export class ExternalService extends Model {
         "cdn",
         "auth",
         "api",
+        "app",
         "other",
     ] as const;
 
@@ -107,6 +109,11 @@ export class ExternalService extends Model {
 
     links(): HasMany<ExternalServiceLink> {
         return this.hasMany(ExternalServiceLink, "external_service_id", "id");
+    }
+
+    /** Railway's ids for it and what Railway last said, when it was imported from Railway. */
+    railway(): HasOne<RailwayService> {
+        return this.hasOne(RailwayService, "external_service_id", "id");
     }
 
     source(): ExternalServiceSource {

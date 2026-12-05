@@ -103,6 +103,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_02_000200_add_restarts_to_machines',
                 'Migrated  2027_01_03_000000_create_external_services',
                 'Migrated  2027_01_03_000100_add_logins_to_external_services',
+                'Migrated  2027_01_04_000000_create_railway_services',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

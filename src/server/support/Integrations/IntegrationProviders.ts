@@ -28,6 +28,7 @@ import { PagerDutyProvider } from './PagerDuty/PagerDutyProvider';
 import type { Provider } from './Provider';
 import { ProxmoxProvider } from './Proxmox/ProxmoxProvider';
 import { R2Provider } from './R2/R2Provider';
+import { RailwayProvider } from './Railway/RailwayProvider';
 import { SentryProvider } from './Sentry/SentryProvider';
 import { SlackProvider } from './Slack/SlackProvider';
 import { TailscaleProvider } from './Tailscale/TailscaleProvider';
@@ -46,6 +47,7 @@ export class IntegrationProviders {
         this.register(new AwsProvider());
         this.register(new OVHcloudProvider());
         this.register(new ProxmoxProvider());
+        this.register(new RailwayProvider());
         this.register(new CloudflareProvider());
         this.register(new SentryProvider());
         this.register(new PagerDutyProvider());

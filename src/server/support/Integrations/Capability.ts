@@ -66,6 +66,7 @@ export class Capability {
     static readonly SlashCommand = Capability.of('slash_command', 'The /serveros command', 'Shows what’s up and down, one machine, and deploys an app’s latest code after you confirm.');
     static readonly ChatCommands = Capability.of('chat_commands', 'Slash commands', '/status, /machine, /checknow and /mute in the chat: anyone who sees the alerts can read, and changes need a linked account whose role can manage machines.');
     static readonly SecretsMount = Capability.of('secrets_mount', 'Check the secrets mount', 'Signs in with an AppRole or a token and checks it can see the key-value mount your secrets are in.');
+    static readonly ImportServices = Capability.of('import_services', 'Import its services', 'Lists every project and service it can see, and imports the ones you pick so they show with your other services.');
 
     static cases(): Capability[] {
         return [...Capability.byValue.values()];

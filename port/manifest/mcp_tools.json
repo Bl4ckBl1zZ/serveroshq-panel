@@ -3758,6 +3758,7 @@
                         "cdn",
                         "auth",
                         "api",
+                        "app",
                         "other"
                     ]
                 },
@@ -3827,6 +3828,7 @@
                         "cdn",
                         "auth",
                         "api",
+                        "app",
                         "other"
                     ]
                 },

@@ -16,6 +16,7 @@ import { IntegrationEvent } from './IntegrationEvent';
 import { IntegrationIncident } from './IntegrationIncident';
 import { IntegrationOperation } from './IntegrationOperation';
 import { IntegrationServer } from './IntegrationServer';
+import { RailwayService } from './RailwayService';
 import { User } from './User';
 import { Workspace } from './Workspace';
 import { phpJsonEncode } from '@/server/casts/WorkflowGraph';
@@ -89,6 +90,11 @@ export class Integration extends Model {
 
     events(): HasMany<IntegrationEvent> {
         return this.hasMany(IntegrationEvent, 'integration_id', 'id');
+    }
+
+    /** The services imported from a Railway account. */
+    railwayServices(): HasMany<RailwayService> {
+        return this.hasMany(RailwayService, 'integration_id', 'id');
     }
 
     /** hash_hmac('sha256', provider."\n".json_encode(ksorted credentials), config('app.key')). */

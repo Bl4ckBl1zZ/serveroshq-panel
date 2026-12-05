@@ -176,6 +176,27 @@ export interface ExternalServiceLinksTable {
     updated_at: Timestamp | null;
 }
 
+export interface RailwayServicesTable {
+    id: Generated<number>;
+    workspace_id: number;
+    integration_id: number;
+    external_service_id: number;
+    railway_workspace_id: string | null;
+    project_id: string;
+    project_name: string;
+    environment_id: string;
+    environment_name: string;
+    service_id: string;
+    service_name: string;
+    details: string | null;
+    metrics: string | null;
+    cost: string | null;
+    sync_error: string | null;
+    synced_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
 export interface BackupDestinationsTable {
     id: Generated<number>;
     workspace_id: number;
@@ -1816,6 +1837,7 @@ export interface DB {
     service_groups: ServiceGroupsTable;
     external_services: ExternalServicesTable;
     external_service_links: ExternalServiceLinksTable;
+    railway_services: RailwayServicesTable;
     backup_destinations: BackupDestinationsTable;
     backups: BackupsTable;
     log_entries: LogEntriesTable;

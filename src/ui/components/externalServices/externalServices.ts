@@ -11,6 +11,7 @@ export const EXTERNAL_KINDS = [
     "cdn",
     "auth",
     "api",
+    "app",
     "other",
 ] as const;
 
@@ -94,6 +95,8 @@ export function kindLabel(kind: string): string {
             return trans("Auth");
         case "api":
             return trans("API");
+        case "app":
+            return trans("App");
         default:
             return trans("Other");
     }
@@ -117,6 +120,8 @@ export function kindIcon(kind: string): FilledIconName {
             return "key-fill";
         case "api":
             return "plug";
+        case "app":
+            return "projects-fill";
         default:
             return "package-fill";
     }

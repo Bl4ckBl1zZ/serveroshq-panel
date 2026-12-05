@@ -3065,6 +3065,51 @@ ALTER SEQUENCE public.pulse_values_id_seq OWNED BY public.pulse_values.id;
 
 
 --
+-- Name: railway_services; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.railway_services (
+    id bigint NOT NULL,
+    workspace_id bigint NOT NULL,
+    integration_id bigint NOT NULL,
+    external_service_id bigint NOT NULL,
+    railway_workspace_id character varying(64),
+    project_id character varying(64) NOT NULL,
+    project_name character varying(255) NOT NULL,
+    environment_id character varying(64) NOT NULL,
+    environment_name character varying(255) NOT NULL,
+    service_id character varying(64) NOT NULL,
+    service_name character varying(255) NOT NULL,
+    details json,
+    metrics json,
+    cost json,
+    sync_error text,
+    synced_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: railway_services_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.railway_services_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: railway_services_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.railway_services_id_seq OWNED BY public.railway_services.id;
+
+
+--
 -- Name: saved_views; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4928,6 +4973,13 @@ ALTER TABLE ONLY public.pulse_values ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: railway_services id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railway_services ALTER COLUMN id SET DEFAULT nextval('public.railway_services_id_seq'::regclass);
+
+
+--
 -- Name: saved_views id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -6215,6 +6267,30 @@ ALTER TABLE ONLY public.pulse_values
 
 
 --
+-- Name: railway_services railway_services_external_service_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railway_services
+    ADD CONSTRAINT railway_services_external_service_id_unique UNIQUE (external_service_id);
+
+
+--
+-- Name: railway_services railway_services_instance_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railway_services
+    ADD CONSTRAINT railway_services_instance_unique UNIQUE (integration_id, environment_id, service_id);
+
+
+--
+-- Name: railway_services railway_services_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railway_services
+    ADD CONSTRAINT railway_services_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: saved_views saved_views_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7356,6 +7432,13 @@ CREATE INDEX pulse_values_timestamp_index ON public.pulse_values USING btree ("t
 --
 
 CREATE INDEX pulse_values_type_index ON public.pulse_values USING btree (type);
+
+
+--
+-- Name: railway_services_integration_id_project_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX railway_services_integration_id_project_id_index ON public.railway_services USING btree (integration_id, project_id);
 
 
 --
@@ -8763,6 +8846,30 @@ ALTER TABLE ONLY public.project_nodes
 
 ALTER TABLE ONLY public.projects
     ADD CONSTRAINT projects_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: railway_services railway_services_external_service_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railway_services
+    ADD CONSTRAINT railway_services_external_service_id_foreign FOREIGN KEY (external_service_id) REFERENCES public.external_services(id) ON DELETE CASCADE;
+
+
+--
+-- Name: railway_services railway_services_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railway_services
+    ADD CONSTRAINT railway_services_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: railway_services railway_services_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.railway_services
+    ADD CONSTRAINT railway_services_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --

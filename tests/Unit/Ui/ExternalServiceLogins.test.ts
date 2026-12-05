@@ -1,11 +1,19 @@
 /** src/ui/components/externalServices/externalServices.ts: which sign-in a kind asks for, and how its host shows. */
 import { describe, expect, it } from 'vitest';
 import { ExternalService } from '@/server/models/ExternalService';
-import { hostAddress, loginKind } from '@/ui/components/externalServices/externalServices';
+import { EXTERNAL_KINDS, hostAddress, kindIcon, kindLabel, loginKind } from '@/ui/components/externalServices/externalServices';
 
 describe('external service sign-in in the dialog', () => {
+    it('offers the same kinds as the server, each with its own label and icon', () => {
+        expect([...EXTERNAL_KINDS]).toEqual([...ExternalService.KINDS]);
+        expect(new Set(EXTERNAL_KINDS.map(kindLabel)).size).toBe(EXTERNAL_KINDS.length);
+        expect(new Set(EXTERNAL_KINDS.map(kindIcon)).size).toBe(EXTERNAL_KINDS.length);
+        expect(kindLabel('app')).toBe('App');
+    });
+
     it('asks for the same sign-in as the server, kind by kind', () => {
         for (const kind of ExternalService.KINDS) expect(loginKind(kind), kind).toBe(ExternalService.loginKind(kind));
+        expect(loginKind('app')).toBeNull();
     });
 
     it('shows a host with its port, and brackets an IPv6 address', () => {
