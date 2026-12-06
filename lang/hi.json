@@ -4424,6 +4424,7 @@
     "Pick another tag in this workspace.": "इस वर्कस्पेस में कोई दूसरा टैग चुनें।",
     "Pick every container with a newer image": "नई इमेज वाले सभी कंटेनर चुनें",
     "Pick every unused one": "सभी बिना इस्तेमाल वाले चुनें",
+    "Pick exactly what a role can do.": "ठीक-ठीक चुनें कि कोई रोल क्या कर सकता है।",
     "Pick exactly what a role can do. If the workspace leaves Scale, people with these roles become Viewers.": "ठीक-ठीक चुनें कि कोई रोल क्या कर सकता है। अगर वर्कस्पेस Scale छोड़ता है, तो इन रोल वाले लोग व्यूअर बन जाते हैं।",
     "Pick exactly what a role can do. If the workspace’s license is removed, people with these roles become Viewers.": "तय करें कि कोई role ठीक-ठीक क्या कर सकता है। अगर workspace का license हटाया जाता है, तो इन roles वाले लोग Viewers बन जाते हैं।",
     "Pick from many AI models with one key.": "एक की से कई AI मॉडल में से चुनें।",

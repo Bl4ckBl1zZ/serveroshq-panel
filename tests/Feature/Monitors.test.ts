@@ -109,6 +109,7 @@ test('a monitor is created, and its address is checked first', async () => {
 });
 
 test('the plan sets how many monitors and how often they check', async () => {
+    config({ 'serveros.hard_paywall': false });
     const workspace = await monitorWorkspace(Plan.Essential);
     const owner = await ownerOf(workspace);
 

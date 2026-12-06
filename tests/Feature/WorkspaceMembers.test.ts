@@ -4,7 +4,7 @@ import { config as readConfig } from '@/server/laravel/config';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { UserFactory, WorkspaceFactory, WorkspaceInvitationFactory } from '@tests/factories';
-import { actingAs } from '@tests/harness';
+import { actingAs, config } from '@tests/harness';
 
 function membersUrl(workspace: Workspace, suffix = ''): string {
     return `${workspace.url()}/settings/members${suffix}`;
@@ -108,6 +108,7 @@ test('people outside the workspace are not found', async () => {
 });
 
 test('a workspace with no plan cannot use staff roles', async () => {
+    config({ 'serveros.hard_paywall': false });
     const workspace = await WorkspaceFactory.new().trialExpired().create();
     const admin = await joinAs(workspace, 'admin');
 

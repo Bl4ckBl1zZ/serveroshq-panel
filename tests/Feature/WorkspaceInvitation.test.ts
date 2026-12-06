@@ -8,7 +8,7 @@ import { AnonymousNotifiable } from '@/server/notifications/Notification';
 import { Notification } from '@/server/notifications/NotificationManager';
 import { WorkspaceInvitationSent } from '@/server/notifications/WorkspaceInvitationSent';
 import { UserFactory, WorkspaceFactory, WorkspaceInvitationFactory } from '@tests/factories';
-import { actingAs, get, post, route } from '@tests/harness';
+import { actingAs, config, get, post, route } from '@tests/harness';
 
 function inviteUrl(workspace: Workspace): string {
     return workspace.url() + '/settings/invitations';
@@ -66,6 +66,7 @@ test('existing members cannot be invited', async () => {
 });
 
 test('a workspace with no plan can only invite admins', async () => {
+    config({ 'serveros.hard_paywall': false });
     Notification.fake();
     const workspace = await WorkspaceFactory.new().trialExpired().create();
 

@@ -4424,6 +4424,7 @@
     "Pick another tag in this workspace.": "Wählen Sie ein anderes Tag in diesem Workspace.",
     "Pick every container with a newer image": "Alle Container mit neuerem Image auswählen",
     "Pick every unused one": "Alle ungenutzten auswählen",
+    "Pick exactly what a role can do.": "Legen Sie genau fest, was eine Rolle darf.",
     "Pick exactly what a role can do. If the workspace leaves Scale, people with these roles become Viewers.": "Legen Sie genau fest, was eine Rolle darf. Wechselt der Workspace von Scale zu einem anderen Tarif, werden Personen mit diesen Rollen zu Betrachtern.",
     "Pick exactly what a role can do. If the workspace’s license is removed, people with these roles become Viewers.": "Legen Sie genau fest, was eine Rolle darf. Wird die Lizenz des Workspaces entfernt, werden Personen mit diesen Rollen zu Betrachtern.",
     "Pick from many AI models with one key.": "Mit einem Schlüssel aus vielen KI-Modellen wählen.",

@@ -112,6 +112,7 @@ test('a domain verified by another workspace cannot be verified again', async ()
 });
 
 test('verified domains need a plan, and settings rights', async () => {
+    config({ 'serveros.hard_paywall': false });
     const essential = await WorkspaceFactory.new().trialExpired().create();
     (await actingAs(await ownerOf(essential)).post(gtaHost(essential, '/settings/email-domains'), { domain: 'acme.com' })).assertSessionHasErrors('domain');
 
@@ -217,6 +218,7 @@ test('joining as a custom role sits it on top of Viewer, on Scale', async () => 
 });
 
 test('the join role needs a plan, and is one of this workspace’s roles', async () => {
+    config({ 'serveros.hard_paywall': false });
     const lapsed = await WorkspaceFactory.new().trialExpired().create();
     (await actingAs(await ownerOf(lapsed)).put(gtaHost(lapsed, '/settings/domain-join'), { mode: 'auto', role: 'admin' })).assertSessionHasErrors('mode');
 
@@ -408,6 +410,7 @@ test('turning it on needs a verified domain, and a way in for whoever does it', 
 });
 
 test('turning it on needs a plan', async () => {
+    config({ 'serveros.hard_paywall': false });
     const workspace = await verifiedDomainFor(undefined, 'off');
     await workspace.forceFill({ plan: null, trial_ends_at: now().subDay() }).save();
 
