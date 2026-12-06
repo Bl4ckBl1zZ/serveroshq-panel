@@ -199,6 +199,16 @@ export class ProjectNetwork {
         };
     }
 
+    /**
+     * Ports a machine keeps for itself and never offers to a project's network: the system's own
+     * (below 1024), the proxy's admin API, Docker's API, and the ports ServerOS listens on.
+     */
+    private static readonly KEPT_PORTS = [2019, 2375, 2376, 8090, 47019];
+
+    static offers(port: number): boolean {
+        return port >= 1024 && port <= 65535 && !ProjectNetwork.KEPT_PORTS.includes(port);
+    }
+
     private async exposed(member: ProjectMachine): Promise<{ port: number; target: string }[]> {
         const used = ((await ProjectLink.query().where('project_id', member.project_id).with('resource').get()) as ProjectLink[]).map(
             (link) => link.getRelation<ProjectNode | null>('resource'),
@@ -229,7 +239,7 @@ export class ProjectNetwork {
 
         const unique: number[] = [];
         for (const port of ports) {
-            if (typeof port !== 'number' || port === 0 || unique.includes(port)) continue;
+            if (typeof port !== 'number' || !Number.isInteger(port) || !ProjectNetwork.offers(port) || unique.includes(port)) continue;
             unique.push(port);
         }
 

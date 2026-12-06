@@ -6,7 +6,7 @@
  */
 import { app } from '@/server/laravel/container';
 import { report } from '@/server/log';
-import type { DaemonJob } from '@/server/models/DaemonJob';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import { DeploySource } from '@/server/models/DeploySource';
 import type { Machine } from '@/server/models/Machine';
 import type { Project } from '@/server/models/Project';
@@ -123,12 +123,32 @@ export class ProjectLinks {
         }
     }
 
+    /**
+     * The port a project's database or service listens on, from its own deploy: an app's deploy
+     * under the same name never says, and a port the machine keeps for itself is never one.
+     */
     async port(resource: ProjectNode): Promise<number | null> {
-        const spec = jobSpec(await Placement.latestDeploy(await resource.related<Machine>('machine'), resource.name));
+        let deploy: DaemonJob | null;
+        if (resource.isApp()) {
+            deploy = await Placement.latestDeploy(await resource.related<Machine>('machine'), resource.name);
+        } else {
+            const { AppDeploys } = await import('@/server/support/Deploys/AppDeploys');
+            const recent = (await DaemonJob.query()
+                .where('machine_id', resource.machine_id)
+                .where('kind', 'deploy')
+                .where('service', resource.name)
+                .whereIn('state', ['queued', 'running', 'succeeded'])
+                .latest()
+                .limit(20)
+                .get()) as DaemonJob[];
+            deploy = recent.find((job) => !AppDeploys.isApp(isRecord(job.command) ? job.command.job ?? null : null)) ?? null;
+        }
+        const spec = jobSpec(deploy);
         const env = isRecord(spec?.env) ? spec.env : {};
         const port = spec?.port ?? env.PORT ?? null;
+        const { ProjectNetwork } = await import('./ProjectNetwork');
 
-        return isNumeric(port) ? Math.trunc(Number(port)) : null;
+        return isNumeric(port) && ProjectNetwork.offers(Math.trunc(Number(port))) ? Math.trunc(Number(port)) : null;
     }
 
     private async lastDeploy(node: ProjectNode): Promise<DaemonJob | null> {

@@ -236,6 +236,7 @@ export class DaemonJobQueue {
         }
         // Every deploy is checked here, whatever queued it: a tool, a workflow step, a retry.
         if (kind === 'deploy') {
+            await DaemonJobQueue.keepResourceName(machine, job, service);
             HostControl.guard(job, service);
         }
         if (then !== null && then.kind === 'deploy') {
@@ -482,6 +483,7 @@ export class DaemonJobQueue {
         if (reason !== null) throw new RuntimeException(reason);
         // Sending a stack that controls its machine again can bring back one that was removed, with empty data.
         if (job.kind === 'deploy') {
+            await DaemonJobQueue.keepResourceName(machine, spec, job.service);
             HostControl.guard(spec, job.service);
         }
         const session = AuditContext.viewAsSession(user);
@@ -509,6 +511,22 @@ export class DaemonJobQueue {
         await this.recordActivity(machine, user, job.kind, isRecord(command.job) ? command.job : {}, job.service, { retry: true });
 
         return record;
+    }
+
+    /**
+     * A project's database or cache keeps its name: its port is offered to the project's network,
+     * so an app can't be deployed in its place.
+     *
+     * @throws RuntimeException
+     */
+    private static async keepResourceName(machine: Machine, job: Bag, service: string | null): Promise<void> {
+        const name = service !== null && service.trim() !== '' ? service : typeof job.service === 'string' ? job.service : '';
+        const { AppDeploys } = await import('@/server/support/Deploys/AppDeploys');
+        if (name === '' || !AppDeploys.isApp(job)) return;
+        const { ProjectNode } = await import('@/server/models/ProjectNode');
+        if (await ProjectNode.query().where('machine_id', machine.id).where('name', name).where('kind', '!=', 'app').exists()) {
+            throw new RuntimeException(`${name} is the name of a project’s database or service on ${machine.name}. Choose another name for this app.`);
+        }
     }
 
     /** A job's `files` and `env` go as JSON objects, even when empty (PHP's (object) cast). */
