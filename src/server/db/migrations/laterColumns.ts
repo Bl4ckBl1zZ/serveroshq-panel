@@ -18,6 +18,12 @@ export const WORKFLOWS_HOST_CONTROL: ColumnSpec = { name: 'host_control', type: 
 /** machines.other_processes (2027_01_06_000100_add_other_processes_to_machines). */
 export const MACHINES_OTHER_PROCESSES: ColumnSpec = { name: 'other_processes', type: 'json', nullable: true };
 
+/** workspaces.require_sso (2027_01_06_001000_create_sso_tables). */
+export const WORKSPACES_REQUIRE_SSO: ColumnSpec = { name: 'require_sso', type: 'boolean', default: '0' };
+
+/** users.sessions_ended_at (2027_01_06_001400_add_sessions_ended_at_to_users). */
+export const USERS_SESSIONS_ENDED_AT: ColumnSpec = { name: 'sessions_ended_at', type: 'bigInteger', unsigned: true, nullable: true };
+
 /** workspaces.scim_default_role (2027_01_06_002000_create_scim_provisioning). */
 export const WORKSPACES_SCIM_DEFAULT_ROLE: ColumnSpec = { name: 'scim_default_role', type: 'string', length: 16, default: 'member' };
 
@@ -26,7 +32,8 @@ export const WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID: ColumnSpec = { name: 'scim_
 
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES],
+    users: [USERS_SESSIONS_ENDED_AT],
     workflows: [WORKFLOWS_HOST_CONTROL],
     workflow_runs: [WORKFLOWS_HOST_CONTROL],
-    workspaces: [WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],
+    workspaces: [WORKSPACES_REQUIRE_SSO, WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],
 };

@@ -18,6 +18,8 @@ import type { SignedInDevice } from '@/ui/components/SignedInDevices';
 import PickerMenu from '@/ui/components/workspace/PickerMenu';
 import type { PickerOption } from '@/ui/components/workspace/PickerMenu';
 import SettingsRow from '@/ui/components/workspace/SettingsRow';
+import SingleSignOn from '@/ui/components/workspace/SingleSignOn';
+import type { Sso } from '@/ui/components/workspace/sso';
 import SubmitButton from '@/ui/components/workspace/SubmitButton';
 import Tile from '@/ui/components/workspace/Tile';
 import ToggleSwitch from '@/ui/components/workspace/ToggleSwitch';
@@ -62,6 +64,7 @@ type Props = {
     withoutTwoFactor: { id: number; name: string; email: string }[];
     emailDomains: EmailDomains | null;
     googleSignIn: GoogleSignIn | null;
+    sso?: Sso | null;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -289,6 +292,8 @@ export default function Security(props: Props) {
                         </div>
                     </section>
                 ) : null}
+
+                {props.sso ? <SingleSignOn sso={props.sso} workspaceName={String(workspace.name)} /> : null}
 
                 <ExtensionSlot parts={slotParts} name="workspace/settings/Security/after-google-sign-in" workspaceName={String(workspace.name)} />
 

@@ -108,6 +108,10 @@ import { WorkspaceJoinRequest } from './WorkspaceJoinRequest';
 import { WorkspaceLogStore } from './WorkspaceLogStore';
 import { WorkspaceScimToken } from '@/server/scim/Models/WorkspaceScimToken';
 import { WorkspaceStatusPage } from './WorkspaceStatusPage';
+import { SsoIdentity } from '@/server/sso/models/SsoIdentity';
+import { TrackedSsoSession } from '@/server/sso/models/TrackedSsoSession';
+import { WorkspaceSsoConnection } from '@/server/sso/models/WorkspaceSsoConnection';
+import { WorkspaceSsoRoleMapping } from '@/server/sso/models/WorkspaceSsoRoleMapping';
 
 export {
     AccountEvent,
@@ -212,6 +216,10 @@ export {
     WorkspaceLogStore,
     WorkspaceScimToken,
     WorkspaceStatusPage,
+    SsoIdentity,
+    TrackedSsoSession,
+    WorkspaceSsoConnection,
+    WorkspaceSsoRoleMapping,
 };
 
 export type { AccountEventAttributes } from './AccountEvent';
@@ -427,6 +435,10 @@ export const allModels: ModelClass[] = [
     WorkspaceLogStore,
     WorkspaceScimToken,
     WorkspaceStatusPage,
+    SsoIdentity,
+    TrackedSsoSession,
+    WorkspaceSsoConnection,
+    WorkspaceSsoRoleMapping,
 ];
 
 registerModels(allModels);

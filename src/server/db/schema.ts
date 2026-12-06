@@ -48,6 +48,7 @@ export interface UsersTable {
     trial_used_at: Timestamp | null;
     nav_layout: string | null;
     integrations_promo_seen_at: Timestamp | null;
+    sessions_ended_at: number | null;
 }
 
 export interface PasswordResetTokensTable {
@@ -922,8 +923,102 @@ export interface WorkspacesTable {
     alert_telegram_chat: string | null;
     alert_telegram_token: string | null;
     code_repository: string | null;
+    require_sso: Generated<Bool>;
     scim_default_role: Generated<string>;
     scim_default_custom_role_id: number | null;
+}
+
+export interface WorkspaceSsoConnectionsTable {
+    id: Generated<number>;
+    workspace_id: number;
+    uid: string;
+    type: string;
+    name: string;
+    enabled: Generated<Bool>;
+    issuer: string | null;
+    client_id: string | null;
+    client_secret: string | null;
+    scopes: Generated<string>;
+    discovery: string | null;
+    discovery_fetched_at: Timestamp | null;
+    jwks: string | null;
+    jwks_fetched_at: Timestamp | null;
+    idp_entity_id: string | null;
+    idp_sso_url: string | null;
+    idp_certificates: string | null;
+    idp_metadata_url: string | null;
+    sign_requests: Generated<Bool>;
+    want_assertions_signed: Generated<Bool>;
+    sp_certificate: string | null;
+    sp_private_key: string | null;
+    email_attribute: string | null;
+    name_attribute: string | null;
+    allow_idp_initiated: Generated<Bool>;
+    default_role: Generated<string>;
+    default_custom_role_id: number | null;
+    group_attribute: Generated<string>;
+    sync_roles: Generated<Bool>;
+    tested_at: Timestamp | null;
+    last_used_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+    sp_encryption_certificate: string | null;
+    sp_encryption_private_key: string | null;
+    sp_encryption_next_certificate: string | null;
+    sp_encryption_next_private_key: string | null;
+    require_encrypted_assertions: Generated<Bool>;
+    idp_slo_url: string | null;
+    idp_metadata_slo_url: string | null;
+    idp_slo_response_url: string | null;
+    idp_metadata_refreshed_at: Timestamp | null;
+    idp_metadata_error: string | null;
+    shared_redirect_uri: Generated<Bool>;
+    ceiling: string | null;
+    proved_trust: string | null;
+}
+
+export interface WorkspaceSsoRoleMappingsTable {
+    id: Generated<number>;
+    workspace_id: number;
+    group: string;
+    role: string;
+    custom_role_id: number | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface SsoIdentitiesTable {
+    id: Generated<number>;
+    connection_id: number;
+    user_id: number;
+    subject: string;
+    email: string;
+    last_login_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface WorkspaceSsoConnectionDomainsTable {
+    id: Generated<number>;
+    connection_id: number;
+    email_domain_id: number;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface SsoSessionsTable {
+    id: Generated<number>;
+    connection_id: number;
+    user_id: number;
+    session_id: string;
+    saml_name_id: string | null;
+    saml_name_id_format: string | null;
+    saml_session_index: string | null;
+    oidc_sid: string | null;
+    oidc_sub: string | null;
+    id_token: string | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
 }
 
 export interface WorkspaceJoinRequestsTable {
@@ -1890,6 +1985,11 @@ export interface DB {
     external_services: ExternalServicesTable;
     external_service_links: ExternalServiceLinksTable;
     railway_services: RailwayServicesTable;
+    workspace_sso_connections: WorkspaceSsoConnectionsTable;
+    workspace_sso_role_mappings: WorkspaceSsoRoleMappingsTable;
+    sso_identities: SsoIdentitiesTable;
+    workspace_sso_connection_domains: WorkspaceSsoConnectionDomainsTable;
+    sso_sessions: SsoSessionsTable;
     workspace_scim_tokens: WorkspaceScimTokensTable;
     scim_users: ScimUsersTable;
     scim_groups: ScimGroupsTable;

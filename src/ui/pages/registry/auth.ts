@@ -11,6 +11,9 @@ export const authPages: PageLoaders = {
     'auth/OAuthAuthorize': () => import('../auth/OAuthAuthorize'),
     'auth/Register': () => import('../auth/Register'),
     'auth/ResetPassword': () => import('../auth/ResetPassword'),
+    'auth/SsoChooser': () => import('../auth/SsoChooser'),
+    'auth/SsoLink': () => import('../auth/SsoLink'),
+    'auth/SsoRequired': () => import('../auth/SsoRequired'),
     'auth/TwoFactorChallenge': () => import('../auth/TwoFactorChallenge'),
     'auth/VerifyEmail': () => import('../auth/VerifyEmail'),
 };

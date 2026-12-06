@@ -3388,6 +3388,80 @@ ALTER SEQUENCE public.social_accounts_id_seq OWNED BY public.social_accounts.id;
 
 
 --
+-- Name: sso_identities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sso_identities (
+    id bigint NOT NULL,
+    connection_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    subject character varying(255) NOT NULL,
+    email character varying(255) NOT NULL,
+    last_login_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: sso_identities_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sso_identities_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sso_identities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sso_identities_id_seq OWNED BY public.sso_identities.id;
+
+
+--
+-- Name: sso_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sso_sessions (
+    id bigint NOT NULL,
+    connection_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    session_id character varying(255) NOT NULL,
+    saml_name_id character varying(500),
+    saml_name_id_format character varying(255),
+    saml_session_index character varying(255),
+    oidc_sid character varying(255),
+    oidc_sub character varying(255),
+    id_token text,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: sso_sessions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sso_sessions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sso_sessions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sso_sessions_id_seq OWNED BY public.sso_sessions.id;
+
+
+--
 -- Name: status_incident_updates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3899,7 +3973,8 @@ CREATE TABLE public.users (
     signup_source json,
     trial_used_at timestamp(0) without time zone,
     nav_layout character varying(16),
-    integrations_promo_seen_at timestamp(0) without time zone
+    integrations_promo_seen_at timestamp(0) without time zone,
+    sessions_ended_at bigint
 );
 
 
@@ -4413,6 +4488,145 @@ CREATE TABLE public.workspace_scim_tokens (
 
 
 --
+-- Name: workspace_sso_connections; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workspace_sso_connections (
+    id bigint NOT NULL,
+    workspace_id bigint NOT NULL,
+    uid character varying(32) NOT NULL,
+    type character varying(8) NOT NULL,
+    name character varying(80) NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    issuer character varying(500),
+    client_id character varying(500),
+    client_secret text,
+    scopes character varying(500) DEFAULT 'openid email profile'::character varying NOT NULL,
+    discovery json,
+    discovery_fetched_at timestamp(0) without time zone,
+    jwks json,
+    jwks_fetched_at timestamp(0) without time zone,
+    idp_entity_id character varying(500),
+    idp_sso_url character varying(1000),
+    idp_certificates json,
+    idp_metadata_url character varying(1000),
+    sign_requests boolean DEFAULT false NOT NULL,
+    want_assertions_signed boolean DEFAULT true NOT NULL,
+    sp_certificate text,
+    sp_private_key text,
+    email_attribute character varying(255),
+    name_attribute character varying(255),
+    allow_idp_initiated boolean DEFAULT false NOT NULL,
+    default_role character varying(16) DEFAULT 'member'::character varying NOT NULL,
+    default_custom_role_id bigint,
+    group_attribute character varying(255) DEFAULT 'groups'::character varying NOT NULL,
+    sync_roles boolean DEFAULT false NOT NULL,
+    tested_at timestamp(0) without time zone,
+    last_used_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone,
+    sp_encryption_certificate text,
+    sp_encryption_private_key text,
+    sp_encryption_next_certificate text,
+    sp_encryption_next_private_key text,
+    require_encrypted_assertions boolean DEFAULT true NOT NULL,
+    idp_slo_url character varying(1000),
+    idp_metadata_slo_url character varying(1000),
+    idp_slo_response_url character varying(1000),
+    idp_metadata_refreshed_at timestamp(0) without time zone,
+    idp_metadata_error character varying(500),
+    shared_redirect_uri boolean DEFAULT false NOT NULL,
+    ceiling json,
+    proved_trust json
+);
+
+
+--
+-- Name: workspace_sso_connections_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.workspace_sso_connections_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: workspace_sso_connections_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.workspace_sso_connections_id_seq OWNED BY public.workspace_sso_connections.id;
+
+
+--
+-- Name: workspace_sso_role_mappings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workspace_sso_role_mappings (
+    id bigint NOT NULL,
+    workspace_id bigint NOT NULL,
+    "group" character varying(255) NOT NULL,
+    role character varying(16) NOT NULL,
+    custom_role_id bigint,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: workspace_sso_role_mappings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.workspace_sso_role_mappings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: workspace_sso_role_mappings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.workspace_sso_role_mappings_id_seq OWNED BY public.workspace_sso_role_mappings.id;
+
+
+--
+-- Name: workspace_sso_connection_domains; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workspace_sso_connection_domains (
+    id bigint NOT NULL,
+    connection_id bigint NOT NULL,
+    email_domain_id bigint NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: workspace_sso_connection_domains_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.workspace_sso_connection_domains_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: workspace_sso_connection_domains_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.workspace_sso_connection_domains_id_seq OWNED BY public.workspace_sso_connection_domains.id;
+
+
+--
 -- Name: workspace_status_pages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4566,6 +4780,7 @@ CREATE TABLE public.workspaces (
     alert_telegram_chat character varying(64),
     alert_telegram_token text,
     code_repository json,
+    require_sso boolean DEFAULT false NOT NULL,
     scim_default_role character varying(16) DEFAULT 'member'::character varying NOT NULL,
     scim_default_custom_role_id bigint
 );
@@ -5158,6 +5373,20 @@ ALTER TABLE ONLY public.social_accounts ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: sso_identities id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_identities ALTER COLUMN id SET DEFAULT nextval('public.sso_identities_id_seq'::regclass);
+
+
+--
+-- Name: sso_sessions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_sessions ALTER COLUMN id SET DEFAULT nextval('public.sso_sessions_id_seq'::regclass);
+
+
+--
 -- Name: status_incident_updates id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5337,6 +5566,27 @@ ALTER TABLE ONLY public.workspace_log_stores ALTER COLUMN id SET DEFAULT nextval
 --
 
 ALTER TABLE ONLY public.workspace_scim_tokens ALTER COLUMN id SET DEFAULT nextval('public.workspace_scim_tokens_id_seq'::regclass);
+
+
+--
+-- Name: workspace_sso_connections id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connections ALTER COLUMN id SET DEFAULT nextval('public.workspace_sso_connections_id_seq'::regclass);
+
+
+--
+-- Name: workspace_sso_role_mappings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_role_mappings ALTER COLUMN id SET DEFAULT nextval('public.workspace_sso_role_mappings_id_seq'::regclass);
+
+
+--
+-- Name: workspace_sso_connection_domains id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connection_domains ALTER COLUMN id SET DEFAULT nextval('public.workspace_sso_connection_domains_id_seq'::regclass);
 
 
 --
@@ -6577,6 +6827,38 @@ ALTER TABLE ONLY public.social_accounts
 
 
 --
+-- Name: sso_identities sso_identities_connection_id_subject_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_identities
+    ADD CONSTRAINT sso_identities_connection_id_subject_unique UNIQUE (connection_id, subject);
+
+
+--
+-- Name: sso_identities sso_identities_connection_id_user_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_identities
+    ADD CONSTRAINT sso_identities_connection_id_user_id_unique UNIQUE (connection_id, user_id);
+
+
+--
+-- Name: sso_identities sso_identities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_identities
+    ADD CONSTRAINT sso_identities_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sso_sessions sso_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_sessions
+    ADD CONSTRAINT sso_sessions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: status_incident_updates status_incident_updates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6990,6 +7272,54 @@ ALTER TABLE ONLY public.workspace_scim_tokens
 
 ALTER TABLE ONLY public.workspace_scim_tokens
     ADD CONSTRAINT workspace_scim_tokens_token_hash_unique UNIQUE (token_hash);
+
+
+--
+-- Name: workspace_sso_connections workspace_sso_connections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connections
+    ADD CONSTRAINT workspace_sso_connections_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workspace_sso_connections workspace_sso_connections_uid_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connections
+    ADD CONSTRAINT workspace_sso_connections_uid_unique UNIQUE (uid);
+
+
+--
+-- Name: workspace_sso_role_mappings workspace_sso_role_mappings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_role_mappings
+    ADD CONSTRAINT workspace_sso_role_mappings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workspace_sso_role_mappings workspace_sso_role_mappings_workspace_id_group_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_role_mappings
+    ADD CONSTRAINT workspace_sso_role_mappings_workspace_id_group_unique UNIQUE (workspace_id, "group");
+
+
+--
+-- Name: workspace_sso_connection_domains workspace_sso_connection_domains_email_domain_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connection_domains
+    ADD CONSTRAINT workspace_sso_connection_domains_email_domain_id_unique UNIQUE (email_domain_id);
+
+
+--
+-- Name: workspace_sso_connection_domains workspace_sso_connection_domains_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connection_domains
+    ADD CONSTRAINT workspace_sso_connection_domains_pkey PRIMARY KEY (id);
 
 
 --
@@ -7742,6 +8072,34 @@ CREATE INDEX slack_messages_job_id_index ON public.slack_messages USING btree (j
 
 
 --
+-- Name: sso_sessions_connection_id_oidc_sid_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sso_sessions_connection_id_oidc_sid_index ON public.sso_sessions USING btree (connection_id, oidc_sid);
+
+
+--
+-- Name: sso_sessions_connection_id_oidc_sub_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sso_sessions_connection_id_oidc_sub_index ON public.sso_sessions USING btree (connection_id, oidc_sub);
+
+
+--
+-- Name: sso_sessions_connection_id_saml_name_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sso_sessions_connection_id_saml_name_id_index ON public.sso_sessions USING btree (connection_id, saml_name_id);
+
+
+--
+-- Name: sso_sessions_session_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sso_sessions_session_id_index ON public.sso_sessions USING btree (session_id);
+
+
+--
 -- Name: status_incidents_workspace_id_resolved_at_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7921,6 +8279,13 @@ CREATE INDEX workspace_join_requests_workspace_id_state_index ON public.workspac
 --
 
 CREATE INDEX workspace_scim_tokens_workspace_id_revoked_at_index ON public.workspace_scim_tokens USING btree (workspace_id, revoked_at);
+
+
+--
+-- Name: workspace_sso_connections_workspace_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX workspace_sso_connections_workspace_id_index ON public.workspace_sso_connections USING btree (workspace_id);
 
 
 --
@@ -9227,6 +9592,38 @@ ALTER TABLE ONLY public.social_accounts
 
 
 --
+-- Name: sso_identities sso_identities_connection_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_identities
+    ADD CONSTRAINT sso_identities_connection_id_foreign FOREIGN KEY (connection_id) REFERENCES public.workspace_sso_connections(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sso_identities sso_identities_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_identities
+    ADD CONSTRAINT sso_identities_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sso_sessions sso_sessions_connection_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_sessions
+    ADD CONSTRAINT sso_sessions_connection_id_foreign FOREIGN KEY (connection_id) REFERENCES public.workspace_sso_connections(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sso_sessions sso_sessions_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_sessions
+    ADD CONSTRAINT sso_sessions_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: status_incident_updates status_incident_updates_status_incident_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -9584,6 +9981,54 @@ ALTER TABLE ONLY public.workspace_scim_tokens
 
 ALTER TABLE ONLY public.workspace_scim_tokens
     ADD CONSTRAINT workspace_scim_tokens_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workspace_sso_connections workspace_sso_connections_default_custom_role_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connections
+    ADD CONSTRAINT workspace_sso_connections_default_custom_role_id_foreign FOREIGN KEY (default_custom_role_id) REFERENCES public.workspace_custom_roles(id) ON DELETE SET NULL;
+
+
+--
+-- Name: workspace_sso_connections workspace_sso_connections_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connections
+    ADD CONSTRAINT workspace_sso_connections_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workspace_sso_role_mappings workspace_sso_role_mappings_custom_role_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_role_mappings
+    ADD CONSTRAINT workspace_sso_role_mappings_custom_role_id_foreign FOREIGN KEY (custom_role_id) REFERENCES public.workspace_custom_roles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workspace_sso_role_mappings workspace_sso_role_mappings_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_role_mappings
+    ADD CONSTRAINT workspace_sso_role_mappings_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workspace_sso_connection_domains workspace_sso_connection_domains_connection_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connection_domains
+    ADD CONSTRAINT workspace_sso_connection_domains_connection_id_foreign FOREIGN KEY (connection_id) REFERENCES public.workspace_sso_connections(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workspace_sso_connection_domains workspace_sso_connection_domains_email_domain_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_sso_connection_domains
+    ADD CONSTRAINT workspace_sso_connection_domains_email_domain_id_foreign FOREIGN KEY (email_domain_id) REFERENCES public.workspace_email_domains(id) ON DELETE CASCADE;
 
 
 --

@@ -24,6 +24,7 @@ export const Plan = backedEnum('App\\Enums\\Plan', cases, {
     label: (plan: P): string => pick(plan, 'Essential', 'Pro', 'Scale'),
     machineLimit: (plan: P): number => pick(plan, 2, 10, 25),
     mcpCallLimit: (plan: P): number => pick(plan, 500, 2500, 10000),
+    // Single sign-on, SCIM, staff roles and custom roles are on every plan.
     hasStaffRoles: (_plan: P): boolean => true,
     hasCustomRoles: (_plan: P): boolean => true,
     hasSso: (_plan: P): boolean => true,

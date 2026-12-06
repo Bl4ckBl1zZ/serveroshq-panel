@@ -22,6 +22,8 @@ import { lastBatchSize, MigrationNotPortedError, pendingLaravelMigrations, rollb
 
 /** The installed packages' migrations: their server entries register on the Extensions boot. */
 async function packageMigrations(): Promise<Record<string, LaravelMigration>> {
+    // The panel's own providers that register into the Extensions (src/server/providers).
+    await import('@/server/providers');
     await import('@/server/packages');
     const { extensions } = await import('@/server/support/Extensions/Extensions');
     return extensions().migrations();

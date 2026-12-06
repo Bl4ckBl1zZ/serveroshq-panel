@@ -107,6 +107,13 @@ describe('migrations', () => {
                 'Migrated  2027_01_05_000000_move_service_groups_to_workspaces',
                 'Migrated  2027_01_06_000000_add_host_control_to_workflows',
                 'Migrated  2027_01_06_000100_add_other_processes_to_machines',
+                'Migrated  2027_01_06_001000_create_sso_tables',
+                'Migrated  2027_01_06_001100_complete_sso',
+                'Migrated  2027_01_06_001200_clear_unsafe_sso_urls',
+                'Migrated  2027_01_06_001300_give_sso_connections_their_own_redirect_uri',
+                'Migrated  2027_01_06_001400_add_sessions_ended_at_to_users',
+                'Migrated  2027_01_06_001500_add_ceiling_to_workspace_sso_connections',
+                'Migrated  2027_01_06_001600_add_proved_trust_to_workspace_sso_connections',
                 'Migrated  2027_01_06_002000_create_scim_provisioning',
                 'Migrated  2027_01_06_002100_add_ceiling_to_workspace_scim_tokens',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
@@ -197,7 +204,8 @@ describe('schedule', () => {
         setConfig({ 'serveros.edition': 'cloud' });
         extensions();
         const all = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(all).toHaveLength(34);
+        // The panel’s 33, single sign-on’s metadata refresh (IdentityServiceProvider), then the package’s.
+        expect(all).toHaveLength(35);
         expect(all.at(-1)).toMatchObject({ command: 'artisan ledger:sync', expression: '*/5 * * * *', withoutOverlapping: true, expiresAt_minutes: 10 });
 
         const schedule = new Schedule();
@@ -208,7 +216,7 @@ describe('schedule', () => {
         expect(outcomes.map((o) => o.status)).toEqual(['ran']);
         expect(happened).toEqual(['ledger:sync']);
         // The lock is released after the run.
-        const [event] = schedule.events();
+        const event = schedule.events().at(-1)!;
         expect(await EventMutex.exists(event)).toBe(false);
 
         // Another server (or a slow run) holds the lock: this one skips.

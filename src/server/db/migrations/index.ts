@@ -21,6 +21,13 @@ import { createRailwayServices } from './2027_01_04_000000_create_railway_servic
 import { moveServiceGroupsToWorkspaces } from './2027_01_05_000000_move_service_groups_to_workspaces';
 import { addHostControlToWorkflows } from './2027_01_06_000000_add_host_control_to_workflows';
 import { addOtherProcessesToMachines } from './2027_01_06_000100_add_other_processes_to_machines';
+import { createSsoTables } from './2027_01_06_001000_create_sso_tables';
+import { completeSso } from './2027_01_06_001100_complete_sso';
+import { clearUnsafeSsoUrls } from './2027_01_06_001200_clear_unsafe_sso_urls';
+import { giveSsoConnectionsTheirOwnRedirectUri } from './2027_01_06_001300_give_sso_connections_their_own_redirect_uri';
+import { addSessionsEndedAtToUsers } from './2027_01_06_001400_add_sessions_ended_at_to_users';
+import { addCeilingToWorkspaceSsoConnections } from './2027_01_06_001500_add_ceiling_to_workspace_sso_connections';
+import { addProvedTrustToWorkspaceSsoConnections } from './2027_01_06_001600_add_proved_trust_to_workspace_sso_connections';
 import { createScimProvisioning } from './2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from './2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
 
@@ -37,6 +44,13 @@ export const migrations: Record<string, Migration> = {
     '2027_01_05_000000_move_service_groups_to_workspaces': moveServiceGroupsToWorkspaces,
     '2027_01_06_000000_add_host_control_to_workflows': addHostControlToWorkflows,
     '2027_01_06_000100_add_other_processes_to_machines': addOtherProcessesToMachines,
+    '2027_01_06_001000_create_sso_tables': createSsoTables,
+    '2027_01_06_001100_complete_sso': completeSso,
+    '2027_01_06_001200_clear_unsafe_sso_urls': clearUnsafeSsoUrls,
+    '2027_01_06_001300_give_sso_connections_their_own_redirect_uri': giveSsoConnectionsTheirOwnRedirectUri,
+    '2027_01_06_001400_add_sessions_ended_at_to_users': addSessionsEndedAtToUsers,
+    '2027_01_06_001500_add_ceiling_to_workspace_sso_connections': addCeilingToWorkspaceSsoConnections,
+    '2027_01_06_001600_add_proved_trust_to_workspace_sso_connections': addProvedTrustToWorkspaceSsoConnections,
     '2027_01_06_002000_create_scim_provisioning': createScimProvisioning,
     '2027_01_06_002100_add_ceiling_to_workspace_scim_tokens': addCeilingToWorkspaceScimTokens,
 };

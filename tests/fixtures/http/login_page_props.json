@@ -49,5 +49,7 @@
     "error": null,
     "oauthProviders": [],
     "googleClientId": null,
-    "lastUsed": null
+    "lastUsed": null,
+    "ssoSteer": null,
+    "ssoSignIn": true
 }

@@ -133,6 +133,11 @@ async function refreshGrant(req: Request): Promise<JsonResponse> {
                 return null;
             }
         }
+        if (found.workspace_id !== null) {
+            const workspace = await found.related<Workspace>('workspace');
+            const user = await found.related<User>('user');
+            if (workspace && user && (await workspace.signInRefusal(user)) !== null) return null;
+        }
         const asked = scopes(found.audience, input(req, 'scope'));
         if (asked === null) return null;
         if (req.filled('scope')) found.scopes = (found.scopes ?? []).filter((s) => asked.includes(s));

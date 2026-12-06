@@ -105,6 +105,9 @@ export const AccountEventLine = {
             case 'sso.linked':
                 line = ['Linked your account to :connection at :workspace', { connection: str(meta.connection), workspace: str(meta.workspace) }];
                 break;
+            case 'sign_in_methods.cleared':
+                line = ['Removed every sign-in method added before the email was confirmed', {}];
+                break;
             case 'sessions.signed_out': {
                 const scope = meta.scope ?? 'everywhere';
                 line =
@@ -148,6 +151,7 @@ export const AccountEventLine = {
             case 'two_factor.off':
             case 'passkey.removed':
             case 'social.disconnected':
+            case 'sign_in_methods.cleared':
                 return 'warn';
             case 'account.suspended':
             case 'account.deleted':

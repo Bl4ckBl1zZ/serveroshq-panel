@@ -14,6 +14,7 @@ export const mcp = defineRoute("workspace.settings.mcp");
 export const notifications = defineRoute("workspace.settings.notifications");
 export const profile = defineRoute("workspace.settings.profile");
 export const requireGoogle = defineRoute("workspace.settings.require-google");
+export const requireSso = defineRoute("workspace.settings.require-sso");
 export const security = defineRoute("workspace.settings.security");
 export const statusPage = defineRoute("workspace.settings.status-page");
 export const tags = defineRoute("workspace.settings.tags");
@@ -35,6 +36,7 @@ const settings = {
     notifications: notifications,
     profile: profile,
     requireGoogle: requireGoogle,
+    requireSso: requireSso,
     security: security,
     statusPage: statusPage,
     tags: tags,
