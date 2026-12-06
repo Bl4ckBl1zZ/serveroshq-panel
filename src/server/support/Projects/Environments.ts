@@ -19,6 +19,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Deploys } from '@/server/mcp/tools/Deploy/Deploys';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { HostControl } from '@/server/support/Deploys/HostControl';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { mbSubstr } from '@/server/support/Integrations/php';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
@@ -236,7 +237,12 @@ export class Environments {
         return rows;
     }
 
-    async promote(from: ProjectEnvironment, to: ProjectEnvironment, user: User): Promise<{ deployed: Record<string, DaemonJob>; blocked: Record<string, string> }> {
+    /**
+     * Nobody reads what an unattended promote (a workflow step) is about to move, so into an app
+     * that runs its repository's own Compose file it takes only code that already runs that way
+     * from the same repository: a deploy that needed the access the target does.
+     */
+    async promote(from: ProjectEnvironment, to: ProjectEnvironment, user: User, unattended = false): Promise<{ deployed: Record<string, DaemonJob>; blocked: Record<string, string> }> {
         const ready: [string, Machine, Spec][] = [];
         const blocked: Record<string, string> = {};
         for (const [copy, target] of await this.pairs(from, to)) {
@@ -251,6 +257,9 @@ export class Environments {
             else if (live === null) reason = `${target.name} hasn’t deployed yet.`;
             else if (blank(sourceSpec.repo ?? null)) reason = `${copy.name} wasn’t deployed from code.`;
             else if (Deploys.fromUpload(String(sourceSpec.repo))) reason = `${copy.name} runs uploaded code, which can’t be promoted.`;
+            else if (unattended && HostControl.composeFromRepo(spec) && !(HostControl.composeFromRepo(sourceSpec) && HostControl.sameRepo(sourceSpec.repo, spec.repo))) {
+                reason = `${target.name} runs its repository’s own Compose file, which can control Docker on the machine (root access), and ${copy.name} doesn’t run that repository’s Compose file. Promote it from the project’s page.`;
+            }
 
             if (reason === null && (sourceSpec.commit ?? null) === (spec.commit ?? null)) continue;
             reason ??= await this.queue.unavailable(targetMachine, 'deploy');

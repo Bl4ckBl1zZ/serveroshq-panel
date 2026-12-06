@@ -18,6 +18,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
+import { MachineName } from '@/server/support/Machines/MachineName';
 import { mbSubstr } from '@/server/support/Integrations/php';
 
 type Row = Record<string, unknown>;
@@ -70,7 +71,7 @@ export class BackupRunner {
         const destination = (await machine.related<BackupDestination | null>('backupDestination')) as BackupDestination;
         const workspace = await machine.related<Workspace>('workspace');
         const settings = (destination.settings ?? {}) as Row;
-        const prefix = (String(settings.prefix ?? '') + '/' + workspace.slug + '/' + machine.name).replace(/^\/+|\/+$/g, '');
+        const prefix = (String(settings.prefix ?? '') + '/' + workspace.slug + '/' + MachineName.clean(machine.name)).replace(/^\/+|\/+$/g, '');
         let started = 0;
 
         for (const service of machine.backupableServices()) {

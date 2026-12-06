@@ -49,6 +49,7 @@ import { LogIngest } from '@/server/support/Logs/LogIngest';
 import { LogSkipRules } from '@/server/support/Logs/LogSkipRules';
 import { CloudflareTunnel } from '@/server/support/Machines/CloudflareTunnel';
 import { DaemonUpdateNotices } from '@/server/support/Machines/DaemonUpdateNotices';
+import { InventoryShape } from '@/server/support/Machines/InventoryShape';
 import { MachineDisks, type Disk } from '@/server/support/Machines/MachineDisks';
 import { MachineMetadata } from '@/server/support/Machines/MachineMetadata';
 import { MachineVitals, type Reading } from '@/server/support/Machines/MachineVitals';
@@ -520,16 +521,18 @@ export const ingest: Handler = async (req) => {
                 break;
             }
             case 'inventory': {
-                if (!isRecord(payload.services) || !isRecord(payload.listeners)) {
+                // Kept as the protocol says it is, whatever was sent: everything that reads an inventory relies on its shape.
+                const inventory = InventoryShape.clean(payload);
+                if (inventory === null) {
                     return json({ error: 'Invalid inventory report.', code: 'inventory_invalid' }, 422);
                 }
-                const scannedAt = payload.scanned_at ?? 0;
+                const scannedAt = inventory.scanned_at ?? 0;
                 if (Number(scannedAt) >= (machine.inventory_scanned_at == null ? 0 : machine.inventory_scanned_at.getTimestamp())) {
-                    await ServiceLabels.followGroups(machine, changes.inventory ?? machine.inventory, payload);
-                    changes.inventory = payload;
-                    changes.inventory_scanned_at = now().setTimestamp(int(payload.scanned_at ?? Math.floor(Date.now() / 1000)));
+                    await ServiceLabels.followGroups(machine, changes.inventory ?? machine.inventory, inventory);
+                    changes.inventory = inventory;
+                    changes.inventory_scanned_at = now().setTimestamp(int(inventory.scanned_at ?? Math.floor(Date.now() / 1000)));
                     changes.rescan_wanted_at = null;
-                    changes.services_count = ServiceLabels.shownCount(machine, values(payload.services));
+                    changes.services_count = ServiceLabels.shownCount(machine, values(inventory.services));
                 }
                 break;
             }

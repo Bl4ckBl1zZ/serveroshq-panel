@@ -5573,6 +5573,7 @@
             "id": "int",
             "enabled": "boolean",
             "internal": "boolean",
+            "host_control": "boolean",
             "graph": "App\\Casts\\WorkflowGraph",
             "webhook_token": "encrypted",
             "next_run_at": "datetime",
@@ -5650,6 +5651,7 @@
         "casts": {
             "id": "int",
             "trigger": "array",
+            "host_control": "boolean",
             "graph": "App\\Casts\\WorkflowGraph",
             "steps": "array",
             "frontier": "array",

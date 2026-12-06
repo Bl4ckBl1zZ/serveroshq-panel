@@ -38,6 +38,7 @@ import { LogSkipRules, type Rules as SkipRules } from '@/server/support/Logs/Log
 import { CloudflareTunnel } from '@/server/support/Machines/CloudflareTunnel';
 import { MachineDataEraser } from '@/server/support/Machines/MachineDataEraser';
 import { MachineMetadata } from '@/server/support/Machines/MachineMetadata';
+import { MachineName } from '@/server/support/Machines/MachineName';
 import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { StatusReport } from '@/server/support/StatusPages/StatusReport';
 import { Tags } from '@/server/support/Tags/Tags';
@@ -324,7 +325,7 @@ export const update: Handler = async (req) => {
     await Gate.authorize('manageMachines', workspace);
 
     const data = await req.validate({
-        name: ['required', 'string', 'max:255'],
+        name: ['required', 'string', 'max:255', MachineName.rule()],
         environment: ['required', Rule.enum(MachineEnvironment)],
         provider: ['sometimes', 'nullable', 'string', 'max:60'],
         region: ['sometimes', 'nullable', 'string', 'max:60'],

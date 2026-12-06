@@ -13,6 +13,7 @@ import { Str } from '@/server/laravel/str';
 import { Model } from '@/server/orm/Model';
 import type { BelongsTo, HasMany } from '@/server/orm/relations';
 import { WorkflowGraph, type WorkflowGraphValue } from '@/server/casts/WorkflowGraph';
+import { HostControl } from '@/server/support/Deploys/HostControl';
 import { User } from './User';
 import { WorkflowRun } from './WorkflowRun';
 import { Workspace } from './Workspace';
@@ -24,6 +25,7 @@ export interface WorkflowAttributes {
     name: string;
     description: string | null;
     enabled: boolean;
+    host_control: boolean;
     trigger: string;
     /** null when the stored JSON isn't an object (the cast's get() returns null). */
     graph: WorkflowGraphValue | null;
@@ -47,6 +49,7 @@ export class Workflow extends Model {
     static override casts = {
         enabled: 'boolean',
         internal: 'boolean',
+        host_control: 'boolean',
         graph: WorkflowGraph,
         webhook_token: 'encrypted',
         next_run_at: 'datetime',
@@ -55,6 +58,19 @@ export class Workflow extends Model {
 
     static readonly COOLDOWN_SECONDS = 120;
     static readonly RUNS_PER_HOUR = 30;
+
+    /**
+     * Its steps run for whoever saved it last, so what they may do to a machine is theirs too:
+     * saved through a connection that can't run commands, it deploys nothing that controls a
+     * machine (HostControl).
+     */
+    protected static override booted(): void {
+        this.saving((workflow: Workflow) => {
+            if (!workflow.exists || workflow.isDirty(['graph', 'run_as'])) {
+                workflow.host_control = HostControl.allowed();
+            }
+        });
+    }
 
     workspace(): BelongsTo<Workspace> {
         return this.belongsTo(Workspace, 'workspace_id', 'id');

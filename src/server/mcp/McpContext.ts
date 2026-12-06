@@ -17,6 +17,7 @@ import { Workspace, type WorkspaceAccess } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { AppReleases } from '@/server/support/Deploys/AppReleases';
 import { ContainerNames } from '@/server/support/Deploys/ContainerNames';
+import { HostControl } from '@/server/support/Deploys/HostControl';
 import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { Scopes } from './Scopes';
 import { ToolError } from './ToolError';
@@ -170,7 +171,8 @@ export class McpContext {
         const via = Object.fromEntries(
             Object.entries({ via: this.via, client: await this.client(), tool: this.tool, call: this.callId }).filter(([, value]) => value !== null),
         );
-        return AuditContext.within(via, work);
+        // What it queues for machines is held to this connection's "Run commands" access (HostControl).
+        return HostControl.within(this.allows(Scopes.COMMANDS), () => AuditContext.within(via, work));
     }
 
     async waitForJob(job: DaemonJob, seconds: number): Promise<DaemonJob> {

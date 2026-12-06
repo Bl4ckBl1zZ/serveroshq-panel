@@ -7,7 +7,6 @@
 import { ValidationException } from '@/server/laravel/validation';
 import { McpContext } from '@/server/mcp/McpContext';
 import { Schema, type JsonSchema } from '@/server/mcp/Schema';
-import { Scopes } from '@/server/models/McpToken';
 import { ToolError } from '@/server/mcp/ToolError';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { DeploySource } from '@/server/models/DeploySource';
@@ -34,33 +33,18 @@ export class Deploys {
         if (reason !== null) throw new ToolError(reason);
     }
 
+    /**
+     * The queue turns down a deploy that controls its machine (a repository's own Compose file,
+     * a stack with the Docker socket) for a connection that can't run commands: new, changed or
+     * sent again.
+     */
     async deploy(context: McpContext, machine: Machine, job: Bag, noCache = false): Promise<DaemonJob> {
-        Deploys.refuseHostControl(context, job);
-
         try {
             return await context.within(() => this.queue.deploy(machine, context.user, job, { noCache }));
         } catch (e) {
             if (isRuntimeException(e)) throw new ToolError(e.message);
             throw e;
         }
-    }
-
-    /**
-     * A repository's own Compose file can ask for anything (privileged, the Docker socket, the
-     * host's disk), so new code or settings for an app built from one need the same "Run
-     * commands" access as deploying it with deploy_template does. Repeating a deploy as it was
-     * (retry) sends nothing new, so it isn't checked.
-     */
-    private static refuseHostControl(context: McpContext, job: Bag): void {
-        const fromRepository = filled(job.compose_file ?? null) && filled(job.repo ?? null);
-        if (!fromRepository || context.allows(Scopes.COMMANDS)) return;
-        const app = String(job.service ?? 'This app');
-
-        throw new ToolError(
-            context.via === 'assistant'
-                ? `${app} runs its repository’s own Compose file, which can control Docker on the machine (root access), and Ask AI never changes that. Tell the person to do it from the dashboard.`
-                : `${app} runs its repository’s own Compose file, which can control Docker on the machine (root access), so changing it needs a connection allowed to run commands. Reconnect and allow “Run commands” (it needs two-factor authentication), or do it from the dashboard.`,
-        );
     }
 
     async retry(context: McpContext, job: DaemonJob): Promise<DaemonJob> {

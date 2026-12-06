@@ -7,6 +7,7 @@
  */
 import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
+import { report } from '@/server/log';
 import { MachineEnvironment } from '@/server/enums/MachineEnvironment';
 import { Activity } from '@/server/models/Activity';
 import { Machine } from '@/server/models/Machine';
@@ -52,8 +53,14 @@ export class MachineWatcher {
             .orderBy('id')
             .chunk(200, async (machines) => {
                 for (const machine of machines) {
-                    if ((await machine.related<Workspace>('workspace')).isActive()) {
-                        sent += await this.check(machine);
+                    // One machine's check failing (a report it sent in a shape nothing expects,
+                    // say) must never stop the machines after it, in other workspaces too.
+                    try {
+                        if ((await machine.related<Workspace>('workspace')).isActive()) {
+                            sent += await this.check(machine);
+                        }
+                    } catch (e) {
+                        report(e);
                     }
                 }
             });
@@ -121,9 +128,16 @@ export class MachineWatcher {
 
         if (online) {
             const stored = state.services;
-            const services: ServiceState = stored !== undefined && stored !== null && !Array.isArray(stored) ? stored : {};
-            sent += await this.services.check(machine, services, maintenance);
-            state.services = services;
+            // A copy, as PHP's array is: a check that fails halfway leaves the stored state as it was.
+            const services: ServiceState = stored !== undefined && stored !== null && !Array.isArray(stored) ? structuredClone(stored) : {};
+            // What it reported about its services is the machine's own to write; its offline,
+            // disk and memory alerts above are still kept if reading that fails.
+            try {
+                sent += await this.services.check(machine, services, maintenance);
+                state.services = services;
+            } catch (e) {
+                report(e);
+            }
         }
 
         if (JSON.stringify(state) !== before) {

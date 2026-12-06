@@ -12,6 +12,9 @@ import type { ColumnSpec } from './blueprint';
 /** machines.restarts (2027_01_02_000200_add_restarts_to_machines). */
 export const MACHINES_RESTARTS: ColumnSpec = { name: 'restarts', type: 'json', nullable: true };
 
+/** workflows.host_control and workflow_runs.host_control (2027_01_06_000000_add_host_control_to_workflows). */
+export const WORKFLOWS_HOST_CONTROL: ColumnSpec = { name: 'host_control', type: 'boolean', default: '1' };
+
 /** machines.other_processes (2027_01_06_000100_add_other_processes_to_machines). */
 export const MACHINES_OTHER_PROCESSES: ColumnSpec = { name: 'other_processes', type: 'json', nullable: true };
 
@@ -23,5 +26,7 @@ export const WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID: ColumnSpec = { name: 'scim_
 
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES],
+    workflows: [WORKFLOWS_HOST_CONTROL],
+    workflow_runs: [WORKFLOWS_HOST_CONTROL],
     workspaces: [WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],
 };

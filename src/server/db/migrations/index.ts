@@ -19,6 +19,7 @@ import { createExternalServices } from './2027_01_03_000000_create_external_serv
 import { addLoginsToExternalServices } from './2027_01_03_000100_add_logins_to_external_services';
 import { createRailwayServices } from './2027_01_04_000000_create_railway_services';
 import { moveServiceGroupsToWorkspaces } from './2027_01_05_000000_move_service_groups_to_workspaces';
+import { addHostControlToWorkflows } from './2027_01_06_000000_add_host_control_to_workflows';
 import { addOtherProcessesToMachines } from './2027_01_06_000100_add_other_processes_to_machines';
 import { createScimProvisioning } from './2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from './2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
@@ -34,6 +35,7 @@ export const migrations: Record<string, Migration> = {
     '2027_01_03_000100_add_logins_to_external_services': addLoginsToExternalServices,
     '2027_01_04_000000_create_railway_services': createRailwayServices,
     '2027_01_05_000000_move_service_groups_to_workspaces': moveServiceGroupsToWorkspaces,
+    '2027_01_06_000000_add_host_control_to_workflows': addHostControlToWorkflows,
     '2027_01_06_000100_add_other_processes_to_machines': addOtherProcessesToMachines,
     '2027_01_06_002000_create_scim_provisioning': createScimProvisioning,
     '2027_01_06_002100_add_ceiling_to_workspace_scim_tokens': addCeilingToWorkspaceScimTokens,

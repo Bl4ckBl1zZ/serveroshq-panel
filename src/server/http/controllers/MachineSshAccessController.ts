@@ -61,7 +61,7 @@ function guard(workspace: Workspace, machine: Machine, access: MachineSshAccess)
  */
 function keyColumns(key: ParsedKey, email: string, login: string): Bag {
     return {
-        public_key: `${key.type} ${key.body} ${key.comment ?? email}`,
+        public_key: `${key.type} ${key.body} ${key.comment ?? email.replace(/[^\x21-\x7E]/g, '')}`,
         key_type: key.type,
         fingerprint: key.fingerprint,
         key_comment: key.comment,
