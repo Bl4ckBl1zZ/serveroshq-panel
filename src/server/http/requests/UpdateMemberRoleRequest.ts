@@ -50,7 +50,7 @@ export const UpdateMemberRoleRequest = formRequest({
 
             if (roleInput(req).startsWith('custom:')) {
                 if (!workspace.hasCustomRoles()) {
-                    validator.errors().add('role', Edition.selfHosted() ? 'Custom roles need a ServerOS license.' : 'Custom roles aren’t included in this workspace’s plan.');
+                    validator.errors().add('role', 'Custom roles need a plan. Choose one first.');
                     return;
                 }
                 if ((await chosenCustomRole(req)) === null) {
@@ -66,7 +66,7 @@ export const UpdateMemberRoleRequest = formRequest({
             } else if (member.is(user)) {
                 validator.errors().add('role', 'You can’t change your own role.');
             } else if (WorkspaceRole.isStaffRole(chosenRole(req)) && !workspace.hasStaffRoles()) {
-                validator.errors().add('role', 'Member and Viewer roles aren’t included in this workspace’s plan.');
+                validator.errors().add('role', 'Member and Viewer roles need a plan. Choose one first.');
             } else if (!(await workspace.canGrant(user, await workspace.permissionsOf(member), withoutBilling))) {
                 validator.errors().add('role', 'They have access you don’t, so you can’t change their role.');
             } else if (!(await workspace.canGrant(user, Workspace.permissionsFor(chosenRole(req), await chosenCustomRole(req)), withoutBilling))) {

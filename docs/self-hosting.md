@@ -9,7 +9,7 @@ You can run the ServerOS panel on your own server, with Docker. It's the same pa
 | The official image (`ghcr.io/serveroshq/panel`) | The open source panel, plus the paid features in the commercial `serveroshq/panel-ee` package | The panel is AGPL-3.0; panel-ee is under its own commercial license and runs as the free edition until you add a license |
 | Built from source (`serveroshq/panel`)          | The community edition: the open source panel only, with no paid code                          | AGPL-3.0                                                                                                                 |
 
-The install script uses the official image. Without a license key it works exactly like the community edition: the same features and limits. The paid features (single sign-on, SCIM, custom roles, your own domains, your own log storage and one status page for all your machines) turn on when you paste a key in Settings › License. There's nothing to reinstall or download.
+The install script uses the official image. Without a license key it works exactly like the community edition: the same features and limits. Single sign-on, SCIM and custom roles are free. The paid features (your own domains, your own log storage and one status page for all your machines) turn on when you paste a key in Settings › License. There's nothing to reinstall or download.
 
 Built from source, Settings › License says it's the community edition and how to switch: set `SERVEROS_IMAGE=ghcr.io/serveroshq/panel:latest` in `/opt/serveros/.env` (or run the install script again with `--image=ghcr.io/serveroshq/panel`), then `serveros-panel upgrade` (it backs up first; `docker compose pull && docker compose up -d` in `/opt/serveros` does the same without the backup). Your data stays. Then paste the key in the same place.
 
@@ -315,7 +315,7 @@ Public repositories deploy without any setup. For private repositories, and to d
 
 If you'd rather make the app yourself, the same page has a step-by-step guide and a form for its App ID, Client ID, client secret, private key and webhook secret. The panel checks them with GitHub before it saves them, and keeps the secrets encrypted in its database.
 
-The app needs Contents and Pull requests set to Read and write, Metadata read-only, the Push and Pull request events, `https://panel.example.com/github/setup` as its callback URL with **Request user authorization (OAuth) during installation** ticked, and `https://panel.example.com/api/github/webhook` as its webhook URL. GitHub has to reach that webhook URL for deploy on push.
+The app needs Contents and Pull requests set to Read and write, Metadata read-only, Organization permissions → Members set to Read-only, the Push and Pull request events, `https://panel.example.com/github/setup` as its callback URL with **Request user authorization (OAuth) during installation** ticked, and `https://panel.example.com/api/github/webhook` as its webhook URL. GitHub has to reach that webhook URL for deploy on push.
 
 To manage the app in `.env` instead, set `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` (the .pem file's contents, base64 encoded) and `GITHUB_APP_WEBHOOK_SECRET`. Those win over the one saved in Settings.
 

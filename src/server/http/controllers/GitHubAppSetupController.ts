@@ -271,7 +271,9 @@ function manifest(): Record<string, unknown> {
         callback_urls: [u.callback],
         request_oauth_on_install: true,
         setup_on_update: true,
-        default_permissions: { contents: 'write', pull_requests: 'write', metadata: 'read' },
+        // "members" lets the connect flow check an organization's owner
+        // (GET /user/memberships/orgs/{org}); without it that call is refused.
+        default_permissions: { contents: 'write', pull_requests: 'write', metadata: 'read', members: 'read' },
     };
 
     // GitHub turns down webhook URLs it can't reach, so a panel only on a private network gets

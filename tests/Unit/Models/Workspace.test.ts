@@ -7,6 +7,7 @@ import { setConfig } from '@/server/laravel/config';
 import { travelTo } from '@/server/laravel/clock';
 import { Feature, Limit, Plan, WorkspacePermission, WorkspaceRole } from '@/server/enums';
 import { McpToken, PlanEntitlements, SelfHostedEntitlements, User, Workspace, WorkspaceCustomRole, entitlements, type Entitlements } from '@/server/models';
+import type { Billing } from '@/server/support/Extensions/Billing';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
 
 describe('entitlements', () => {
@@ -31,12 +32,13 @@ describe('entitlements', () => {
         expect(trial.effectivePlan()).toBe(Workspace.TRIAL_PLAN);
         expect(trial.isActive()).toBe(true);
         expect(trial.hasStaffRoles()).toBe(true);
-        expect(trial.hasCustomRoles()).toBe(false);
+        expect(trial.hasCustomRoles()).toBe(true);
         expect(trial.machineLimit()).toBe(10);
         const ended = new Workspace({ trial_ends_at: '2026-12-01 10:00:00' });
         expect(ended.effectivePlan()).toBeNull();
         expect(ended.isActive()).toBe(false);
         expect(ended.hasStatusPages()).toBe(false);
+        expect(ended.hasStaffRoles() || ended.hasCustomRoles() || ended.hasSso() || ended.hasScim()).toBe(false);
         expect(ended.machineLimit()).toBe(0);
         expect(ended.logRetentionDays()).toBe(1);
         expect(ended.logLinesPerDay()).toBe(50_000);
@@ -51,7 +53,8 @@ describe('entitlements', () => {
         expect(business.limitOf(Limit.StatusSubscribers)).toBe(10_000);
         expect(business.limitOf(Limit.AppCopies)).toBeNull();
         const essential = new Workspace({ plan: Plan.Essential });
-        expect(essential.hasStaffRoles()).toBe(false);
+        expect(essential.hasStaffRoles() && essential.hasCustomRoles() && essential.hasSso() && essential.hasScim()).toBe(true);
+        expect(essential.hasCustomDomains()).toBe(false);
         expect(essential.hasAutomations()).toBe(false);
         expect(essential.limitOf(Limit.ApiRequestsPerMinute)).toBe(60);
         const unlimited = new Workspace({ plan: Plan.Pro });
@@ -69,7 +72,8 @@ describe('entitlements', () => {
         expect(workspace.monitorLimit()).toBe(1000);
         expect(workspace.machineLimit()).toBeNull();
         expect(workspace.hasStaffRoles() && workspace.hasStatusPages() && workspace.hasAutomations()).toBe(true);
-        expect(workspace.hasSso()).toBe(false);
+        expect(workspace.hasSso() && workspace.hasScim() && workspace.hasCustomRoles()).toBe(true);
+        expect(workspace.hasCustomDomains()).toBe(false);
     });
 });
 
@@ -110,6 +114,24 @@ describe('roles and permissions', () => {
     it('has room for a machine on a new plan', async () => {
         const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
         expect(await workspace.canAddMachine()).toBe(true);
+    });
+});
+
+describe('billing summary', () => {
+    it('names what a workspace with no plan is on when its billing does, and the plan otherwise', async () => {
+        const lapsed = await WorkspaceFactory.new().trialExpired().create();
+        const pro = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        expect((await lapsed.billingSummary()).planLabel).toBeNull();
+
+        const billing: Billing = {
+            isBilled: () => true,
+            currency: () => null,
+            summary: () => ({ subscriptionStatus: null, hasBillingPortal: false, contract: null, planLabel: 'Free' }),
+        };
+        app.instance('billing', billing);
+
+        expect(await lapsed.billingSummary()).toMatchObject({ plan: null, planLabel: 'Free' });
+        expect(await pro.billingSummary()).toMatchObject({ plan: Plan.Pro, planLabel: 'Pro' });
     });
 });
 

@@ -1,8 +1,9 @@
 /**
  * App\Support\ErrorPage (bootstrap/app.php `$exceptions->respond(...)`): exception
  * responses with 403, 404, 419, 429, 500 or 503 become the Inertia page
- * `errors/Error` in the visitor's language, unless the request wants JSON, is an
- * api/ or scim/ call, or it's a 5xx with app.debug on.
+ * `errors/Error` in the visitor's language, unless an extension rendered the
+ * error itself, the request wants JSON, is an api/ or scim/ call, or it's a 5xx
+ * with app.debug on.
  *
  * Also bootstrap/app.php's api/v1 renderer: HTTP errors under api/v1 answer
  * `{error: {type, message}}`.
@@ -19,7 +20,7 @@ import { inertia, shareInertia } from './inertia';
 import { sharedProps } from './shared';
 import { localeFor } from './middleware/app/SetLocale';
 import { ROOT_VIEW_ATTRIBUTE } from './middleware/app/HandleInertiaRequests';
-import { extensions } from '@/server/support/Extensions/Extensions';
+import { Extensions, extensions } from '@/server/support/Extensions/Extensions';
 import type { Request } from './Request';
 import { HttpException, JsonResponse, type HttpResponse } from './responses';
 import { route } from './router';
@@ -51,7 +52,15 @@ export function renderApiV1Exception(req: Request, error: unknown): HttpResponse
 /** ErrorPage::respond($response, $request). */
 export async function errorPageRespond(req: Request, res: HttpResponse): Promise<HttpResponse> {
     const status = res.status;
-    if (!STATUSES.includes(status) || req.expectsJson() || req.is('api/*', 'scim/*') || (status >= 500 && config('app.debug'))) return res;
+    if (
+        !STATUSES.includes(status) ||
+        req.attributes.get(Extensions.RENDERED) === true ||
+        req.expectsJson() ||
+        req.is('api/*', 'scim/*') ||
+        (status >= 500 && config('app.debug'))
+    ) {
+        return res;
+    }
 
     try {
         setScoped('locale', localeFor(req));

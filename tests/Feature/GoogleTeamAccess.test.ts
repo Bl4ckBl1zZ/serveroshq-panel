@@ -111,8 +111,9 @@ test('a domain verified by another workspace cannot be verified again', async ()
     expect((await other.emailDomains().sole()).isVerified()).toBe(true);
 });
 
-test('verified domains need Pro or Scale, and settings rights', async () => {
-    const essential = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
+test('verified domains need a plan, and settings rights', async () => {
+    config({ 'serveros.hard_paywall': false });
+    const essential = await WorkspaceFactory.new().trialExpired().create();
     (await actingAs(await ownerOf(essential)).post(gtaHost(essential, '/settings/email-domains'), { domain: 'acme.com' })).assertSessionHasErrors('domain');
 
     const pro = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
@@ -216,13 +217,13 @@ test('joining as a custom role sits it on top of Viewer, on Scale', async () => 
     expect((await workspace.customRoleOf(user))?.is(role) ?? null).toBe(true);
 });
 
-test('the join role follows the plan: staff roles on Pro, custom roles on Scale', async () => {
-    const essential = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
-    (await actingAs(await ownerOf(essential)).put(gtaHost(essential, '/settings/domain-join'), { mode: 'auto', role: 'admin' })).assertSessionHasErrors('mode');
+test('the join role needs a plan, and is one of this workspace’s roles', async () => {
+    config({ 'serveros.hard_paywall': false });
+    const lapsed = await WorkspaceFactory.new().trialExpired().create();
+    (await actingAs(await ownerOf(lapsed)).put(gtaHost(lapsed, '/settings/domain-join'), { mode: 'auto', role: 'admin' })).assertSessionHasErrors('mode');
 
-    const pro = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
-    const role = await pro.customRoles().create({ name: 'Ops', permissions: [] });
-    (await actingAs(await ownerOf(pro)).put(gtaHost(pro, '/settings/domain-join'), { mode: 'auto', role: `custom:${role.id}` })).assertSessionHasErrors('role');
+    const pro = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
+    (await actingAs(await ownerOf(pro)).put(gtaHost(pro, '/settings/domain-join'), { mode: 'auto', role: 'custom:999' })).assertSessionHasErrors('role');
     (await actingAs(await ownerOf(pro)).put(gtaHost(pro, '/settings/domain-join'), { mode: 'auto', role: 'owner' })).assertSessionHasErrors('role');
     (await actingAs(await ownerOf(pro)).put(gtaHost(pro, '/settings/domain-join'), { mode: 'request', role: 'member' })).assertSessionHasNoErrors();
 
@@ -230,9 +231,9 @@ test('the join role follows the plan: staff roles on Pro, custom roles on Scale'
     expect(await Activity.query().where('workspace_id', pro.id).where('action', 'sign_in.domain_join').exists()).toBe(true);
 });
 
-test('a workspace that left Pro stops letting people in by domain', async () => {
+test('a workspace with no plan stops letting people in by domain', async () => {
     const workspace = await verifiedDomainFor();
-    await workspace.forceFill({ plan: Plan.Essential }).save();
+    await workspace.forceFill({ plan: null, trial_ends_at: now().subDay() }).save();
     googleReturns(googleAccount('ada@acme.com', 'acme.com'));
 
     await get('/auth/google/callback');
@@ -408,8 +409,10 @@ test('turning it on needs a verified domain, and a way in for whoever does it', 
     (await actingAs(await ownerOf(workspace)).delete(gtaHost(workspace, `/settings/email-domains/${domain.id}`))).assertSessionHasErrors('domain');
 });
 
-test('turning it on needs Pro or Scale', async () => {
-    const workspace = await verifiedDomainFor(Plan.Essential, 'off');
+test('turning it on needs a plan', async () => {
+    config({ 'serveros.hard_paywall': false });
+    const workspace = await verifiedDomainFor(undefined, 'off');
+    await workspace.forceFill({ plan: null, trial_ends_at: now().subDay() }).save();
 
     (await actingAs(await ownerOf(workspace)).put(gtaHost(workspace, '/settings/require-google'), { require: true })).assertSessionHasErrors('require');
 });

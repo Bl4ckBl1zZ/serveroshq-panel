@@ -71,7 +71,7 @@ export const updateJoin: Handler = async (req) => {
     });
 
     if (data.mode !== 'off' && !workspace.hasGoogleTeamAccess()) {
-        throw ValidationException.withMessages({ mode: 'Joining with a verified domain is on Pro and Scale.' });
+        throw ValidationException.withMessages({ mode: 'Joining with a verified domain needs a plan. Choose one first.' });
     }
 
     let choice: RoleChoice | string | null = await RoleChoice.parse(workspace, data.role ?? RoleChoice.value(workspace.domain_join_role, workspace.domain_join_custom_role_id));
@@ -122,7 +122,7 @@ export const updateRequire: Handler = async (req) => {
 
     if (require) {
         if (!workspace.hasGoogleTeamAccess()) {
-            throw ValidationException.withMessages({ require: 'Requiring Google sign-in is on Pro and Scale.' });
+            throw ValidationException.withMessages({ require: 'Requiring Google sign-in needs a plan. Choose one first.' });
         }
         const verified = await verifiedDomains(workspace);
         if (verified.length === 0) {

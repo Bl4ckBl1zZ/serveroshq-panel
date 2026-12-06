@@ -177,7 +177,7 @@ export function useSubscriptionNotice(): SubscriptionNotice | null {
         };
     }
 
-    if (billing.plan === null) {
+    if (billing.plan === null && billing.planLabel === null) {
         return {
             text: trans("You don't have an active subscription."),
             action: trans('Subscribe'),

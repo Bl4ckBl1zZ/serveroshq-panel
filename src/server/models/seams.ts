@@ -107,7 +107,7 @@ export class PlanEntitlements implements Entitlements {
 
 /** App\Support\Entitlements\SelfHostedEntitlements. */
 export class SelfHostedEntitlements implements Entitlements {
-    static readonly FREE_FEATURES: readonly Feature[] = [Feature.StaffRoles, Feature.StatusPages, Feature.Automations];
+    static readonly FREE_FEATURES: readonly Feature[] = [Feature.StaffRoles, Feature.CustomRoles, Feature.Sso, Feature.Scim, Feature.StatusPages, Feature.Automations];
 
     active(): boolean {
         return true;
@@ -204,7 +204,14 @@ export interface Billing {
     isBilled(workspace: Workspace): boolean | Promise<boolean>;
     /** Billing::currency(): the workspace's billing currency, if it has one (Currency::forWorkspace). */
     currency(workspace: Workspace): Currency | null | Promise<Currency | null>;
-    summary(workspace: Workspace): { subscriptionStatus: string | null; hasBillingPortal: boolean; contract: BillingContract | null } | Promise<{ subscriptionStatus: string | null; hasBillingPortal: boolean; contract: BillingContract | null }>;
+    /** `planLabel` names what a workspace with no plan is on, where there is such a thing. */
+    summary(workspace: Workspace): BillingSummary | Promise<BillingSummary>;
+}
+export interface BillingSummary {
+    subscriptionStatus: string | null;
+    hasBillingPortal: boolean;
+    contract: BillingContract | null;
+    planLabel?: string;
 }
 
 /** App\Support\Extensions\NoBilling (the default binding). */

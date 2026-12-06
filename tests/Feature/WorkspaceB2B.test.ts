@@ -1,7 +1,7 @@
 /** tests/Feature/WorkspaceB2BTest.php */
 import { expect, test } from 'vitest';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, route } from '@tests/harness';
+import { actingAs, config, route } from '@tests/harness';
 import { Plan } from '@/server/enums/Plan';
 import { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { Activity } from '@/server/models/Activity';
@@ -30,8 +30,9 @@ test('a Scale workspace can make a role and give it to someone', async () => {
     expect(await (await workspace.fresh())!.allows(sam, WorkspacePermission.ManageMachines)).toBe(false);
 });
 
-test('custom roles need Scale, and fall back to the base role off it', async () => {
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+test('custom roles need a plan, and fall back to the base role without one', async () => {
+    config({ 'serveros.hard_paywall': false });
+    const workspace = await WorkspaceFactory.new().trialExpired().create();
 
     (await actingAs(await owner(workspace)).post(onHost(workspace, '/settings/roles'), { name: 'Ops', permissions: ['manage-machines'] })).assertForbidden();
 

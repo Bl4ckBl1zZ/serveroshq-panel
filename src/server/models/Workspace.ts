@@ -440,7 +440,8 @@ export class Workspace extends Model {
         const plan = this.effectivePlan();
         return {
             plan: plan ?? null,
-            planLabel: plan === null ? null : Plan.label(plan),
+            // With no plan, whoever bills the workspace can still name what it's on.
+            planLabel: plan === null ? (summary.planLabel ?? null) : Plan.label(plan),
             interval: this.billing_interval ?? null,
             subscriptionStatus: summary.subscriptionStatus,
             graceUntil: this.plan != null ? (this.plan_grace_until?.toIso8601String() ?? null) : null,

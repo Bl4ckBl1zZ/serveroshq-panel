@@ -346,6 +346,7 @@ export default function GitHubApp({ workspace, app, connected, urls, manifest, w
                                 <SettingsLine label={trans('3. Permissions and events')}>
                                     <ul className="flex flex-col gap-1 text-[13px]/5 md:pt-1.5">
                                         <li>{trans('Repository permissions: Contents and Pull requests set to Read and write. Metadata stays Read-only.')}</li>
+                                        {owner === 'organisation' ? <li>{trans('Organization permissions: Members set to Read-only, so the panel can confirm an organisation owner.')}</li> : null}
                                         {webhooks ? <li>{trans('Subscribe to events: Push and Pull request.')}</li> : null}
                                         <li>
                                             {trans(

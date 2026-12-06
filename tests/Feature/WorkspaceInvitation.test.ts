@@ -1,6 +1,5 @@
 /** tests/Feature/WorkspaceInvitationTest.php */
 import { expect, test } from 'vitest';
-import { Plan } from '@/server/enums/Plan';
 import { config as readConfig } from '@/server/laravel/config';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
@@ -9,7 +8,7 @@ import { AnonymousNotifiable } from '@/server/notifications/Notification';
 import { Notification } from '@/server/notifications/NotificationManager';
 import { WorkspaceInvitationSent } from '@/server/notifications/WorkspaceInvitationSent';
 import { UserFactory, WorkspaceFactory, WorkspaceInvitationFactory } from '@tests/factories';
-import { actingAs, get, post, route } from '@tests/harness';
+import { actingAs, config, get, post, route } from '@tests/harness';
 
 function inviteUrl(workspace: Workspace): string {
     return workspace.url() + '/settings/invitations';
@@ -66,9 +65,10 @@ test('existing members cannot be invited', async () => {
     (await actingAs(await ownerOf(workspace)).post(inviteUrl(workspace), { email: (await ownerOf(workspace)).email, role: 'admin' })).assertSessionHasErrors('email');
 });
 
-test('starter workspaces can only invite admins', async () => {
+test('a workspace with no plan can only invite admins', async () => {
+    config({ 'serveros.hard_paywall': false });
     Notification.fake();
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
+    const workspace = await WorkspaceFactory.new().trialExpired().create();
 
     (await actingAs(await ownerOf(workspace)).post(inviteUrl(workspace), { email: 'sam@example.com', role: 'member' })).assertSessionHasErrors('role');
 
