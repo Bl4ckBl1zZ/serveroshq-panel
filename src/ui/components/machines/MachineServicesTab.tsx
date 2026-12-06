@@ -16,8 +16,7 @@ import type { ExternalServiceRow } from '@/ui/components/externalServices/extern
 import MachineExternalServices from '@/ui/components/externalServices/MachineExternalServices';
 import type { DaemonJob } from '@/ui/components/machines/JobLogDialog';
 import type { Machine } from '@/ui/components/machines/machines';
-import OtherProcessesTable from '@/ui/components/machines/OtherProcessesTable';
-import type { OtherProcesses } from '@/ui/components/machines/OtherProcessesTable';
+import type { OtherProcesses } from '@/ui/components/machines/serviceFormat';
 import ServicesTable from '@/ui/components/machines/ServicesTable';
 import type { ServiceGroup, ServiceStat } from '@/ui/components/machines/ServicesTable';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
@@ -193,6 +192,7 @@ export default function MachineServicesTab({
                         services={services}
                         building={building}
                         stats={machine.serviceStats ?? {}}
+                        other={machine.otherProcesses ?? null}
                         machineId={machine.id!}
                         groups={serviceGroups}
                         canManage={canManage}
@@ -204,8 +204,6 @@ export default function MachineServicesTab({
                     </p>
                 )}
             </section>
-
-            {machine.otherProcesses?.top.length ? <OtherProcessesTable other={machine.otherProcesses} /> : null}
 
             <MachineExternalServices services={externals} />
 

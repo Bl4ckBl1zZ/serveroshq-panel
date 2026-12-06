@@ -32,7 +32,8 @@ test('what runs outside the services is kept and shown on the machine page', asy
             top: [
                 { name: 'claude', user: 'deploy', cpu_percent: 41.256, mem_used: 2 ** 30, processes: 3 },
                 { name: 'kernel', user: 'root', kernel: true, cpu_percent: 250, mem_used: 0, processes: 180 },
-                { name: 'x'.repeat(200), cpu_percent: 'lots' },
+                { name: 'x'.repeat(200), cpu_percent: 'lots', mem_used: 2 ** 30 },
+                { name: 'bash', user: 'deploy', cpu_percent: 0.1, mem_used: 3 * 2 ** 20, processes: 2 },
                 { user: 'nameless' },
                 'not a group',
             ],
@@ -50,6 +51,7 @@ test('what runs outside the services is kept and shown on the machine page', asy
     expect(other.top[1].cpu).toEqual(100);
     expect([...other.top[2].name]).toHaveLength(64);
     expect(other.top[2].cpu).toEqual(0);
+    expect(other.top.map((group) => group.name)).not.toContain('bash');
 
     const workspace = (await machine.related<Workspace>('workspace'))!;
     (await actingAs((await workspace.related<User>('owner'))!).get(workspace.url() + '/machines/' + machine.id)).assertInertia((page: AssertableInertia) =>

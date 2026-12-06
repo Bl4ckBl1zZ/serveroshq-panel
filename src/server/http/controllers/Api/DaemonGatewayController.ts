@@ -69,6 +69,11 @@ import type { Handler } from '../../types';
 
 type Bag = Record<string, unknown>;
 
+/** A group of other processes is listed once it uses this much CPU (percent of the machine) or memory. */
+const OTHER_PROCESS_CPU = 0.5;
+
+const OTHER_PROCESS_MEMORY = 64 * 1024 * 1024;
+
 const FINISHED_JOB_STATES = ['succeeded', 'failed', 'cancelled', 'timed_out', 'refused'];
 
 const RESCAN_AFTER = ['deploy', 'rollback', 'service_remove', 'service_repair', 'service_action', 'service_clone', 'adopt', 'image_update', 'docker_prune', 'docker_install'];
@@ -269,12 +274,16 @@ function otherProcesses(other: Bag): OtherProcesses {
     const top: OtherProcessGroup[] = [];
     for (const group of values(other.top).slice(0, 30)) {
         if (!isRecord(group) || typeof group.name !== 'string' || group.name === '') continue;
-        top.push({
+        const row: OtherProcessGroup = {
             name: mbSubstr(group.name, 0, 64),
             user: typeof group.user === 'string' ? mbSubstr(group.user, 0, 64) : '',
             kernel: group.kernel === true,
             ...usage(group),
-        });
+        };
+        // Idle shells and session helpers say nothing about what is using the machine.
+        if (row.cpu >= OTHER_PROCESS_CPU || row.memUsed >= OTHER_PROCESS_MEMORY) {
+            top.push(row);
+        }
     }
 
     return { ...usage(other), at: now().getTimestamp(), top };
