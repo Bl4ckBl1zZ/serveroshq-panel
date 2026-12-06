@@ -88,7 +88,9 @@ export class SsoSignIn {
             (await user.passkeys().exists()) ||
             (await user.socialAccounts().exists()) ||
             (await user.ownedWorkspaces().exists()) ||
-            (await SsoIdentity.query().where('user_id', user.id).where('connection_id', '!=', connection.id).exists())
+            (await SsoIdentity.query().where('user_id', user.id).where('connection_id', '!=', connection.id).exists()) ||
+            // Someone who already has more access here than the connection may give isn't handed over on its word alone.
+            !(await connection.covers(await (await workspaceOf(connection)).permissionsOf(user)))
         );
     }
 
@@ -215,6 +217,14 @@ export class SsoSignIn {
             if (await workspace.joinRequests().where('user_id', user.id).where('state', WorkspaceJoinRequest.DENIED).exists()) {
                 throw new SsoException(`You’re no longer in ${workspace.name}. Ask an admin there to invite you again.`);
             }
+
+            if (!(await connection.covers(choice.permissions()))) {
+                throw new SsoException(
+                    `${connection.name} can’t add people to ${workspace.name} as ${choice.label()}. Ask an admin there to check the connection.`,
+                    'The connection was set up by someone with less access than that role has. Someone with that access can turn it off and on again.',
+                );
+            }
+
             await transaction(async () => {
                 await workspace.members().attach(user, { role: choice.role, custom_role_id: choice.custom?.id ?? null });
                 for (const request of await workspace.joinRequests().where('user_id', user.id).scope('pending').get()) {
@@ -228,6 +238,8 @@ export class SsoSignIn {
         if (!connection.sync_roles || workspace.owner_id === user.id || pivot.role === WorkspaceRole.Owner) return;
         const customRoleId = pivot.custom_role_id === null || pivot.custom_role_id === undefined ? null : Number(pivot.custom_role_id);
         if (choice.matches(pivot.role, customRoleId)) return;
+        // Role sync moves nobody to or from a role with more access than the connection may give.
+        if (!(await connection.covers(choice.permissions())) || !(await connection.covers(await workspace.permissionsOf(user)))) return;
 
         const from = await this.label(workspace, pivot.role, customRoleId);
         await workspace.members().updateExistingPivot(user.id, { role: choice.role, custom_role_id: choice.custom?.id ?? null });

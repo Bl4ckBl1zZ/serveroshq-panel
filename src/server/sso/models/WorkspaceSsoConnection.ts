@@ -4,15 +4,18 @@
  * identity provider. Its public URLs are on the panel's own address (config('app.url')).
  */
 import crypto from 'node:crypto';
+import { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { WorkspaceRole } from '@/server/enums/WorkspaceRole';
 import { Carbon } from '@/server/laravel/carbon';
 import { config } from '@/server/laravel/config';
 import { Str } from '@/server/laravel/str';
+import type { User } from '@/server/models/User';
 import { Workspace } from '@/server/models/Workspace';
 import { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
 import { WorkspaceEmailDomain } from '@/server/models/WorkspaceEmailDomain';
 import { Model } from '@/server/orm/Model';
 import type { BelongsTo, BelongsToMany, HasMany } from '@/server/orm/relations';
+import { Edition } from '@/server/support/Edition';
 import { RoleChoice } from '@/server/support/Workspaces/RoleChoice';
 import { SsoIdentity } from './SsoIdentity';
 import { TrackedSsoSession } from './TrackedSsoSession';
@@ -58,6 +61,7 @@ export interface WorkspaceSsoConnectionAttributes {
     group_attribute: string;
     sync_roles: boolean;
     shared_redirect_uri: boolean;
+    ceiling: string[] | null;
     tested_at: Carbon | null;
     last_used_at: Carbon | null;
     created_at: Carbon | null;
@@ -98,6 +102,7 @@ export class WorkspaceSsoConnection extends Model {
         allow_idp_initiated: 'boolean',
         sync_roles: 'boolean',
         shared_redirect_uri: 'boolean',
+        ceiling: 'array',
         tested_at: 'datetime',
         last_used_at: 'datetime',
     } as const;
@@ -160,6 +165,38 @@ export class WorkspaceSsoConnection extends Model {
 
     isConfigured(): boolean {
         return this.isOidc() ? filled(this.issuer) && filled(this.client_id) : filled(this.idp_entity_id) && filled(this.idp_sso_url) && (this.idp_certificates ?? []).length > 0;
+    }
+
+    /**
+     * The most this connection may give: what whoever turned it on had, less what anyone who changed it since
+     * lacked. A connection from before this was kept gives up to what an Admin has.
+     */
+    ceilingPermissions(): WorkspacePermission[] {
+        if (this.ceiling === null || this.ceiling === undefined) {
+            return WorkspaceRole.permissions(WorkspaceRole.Admin);
+        }
+
+        return this.ceiling.map((p) => WorkspacePermission.tryFrom(p)).filter((p): p is WorkspacePermission => p !== null);
+    }
+
+    async covers(permissions: WorkspacePermission[]): Promise<boolean> {
+        const ceiling = this.ceilingPermissions();
+        const offered = WorkspacePermission.offered(await Edition.withoutBilling());
+
+        return permissions.every((permission) => !offered.includes(permission) || ceiling.includes(permission));
+    }
+
+    /**
+     * Whoever changes the connection answers for it from then on. Turning it on is a fresh start; any other change
+     * can only lower what it gives.
+     */
+    async answeredForBy(actor: User, afresh = false): Promise<void> {
+        let held = await (await this.related<Workspace>('workspace')).permissionsOf(actor);
+        if (!afresh) {
+            const ceiling = this.ceilingPermissions();
+            held = held.filter((p) => ceiling.includes(p));
+        }
+        this.ceiling = held.map((p) => String(p));
     }
 
     async defaultRole(): Promise<RoleChoice> {

@@ -24,6 +24,7 @@ import { completeSso } from './2027_01_06_001100_complete_sso';
 import { clearUnsafeSsoUrls } from './2027_01_06_001200_clear_unsafe_sso_urls';
 import { giveSsoConnectionsTheirOwnRedirectUri } from './2027_01_06_001300_give_sso_connections_their_own_redirect_uri';
 import { addSessionsEndedAtToUsers } from './2027_01_06_001400_add_sessions_ended_at_to_users';
+import { addCeilingToWorkspaceSsoConnections } from './2027_01_06_001500_add_ceiling_to_workspace_sso_connections';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -41,4 +42,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_06_001200_clear_unsafe_sso_urls': clearUnsafeSsoUrls,
     '2027_01_06_001300_give_sso_connections_their_own_redirect_uri': giveSsoConnectionsTheirOwnRedirectUri,
     '2027_01_06_001400_add_sessions_ended_at_to_users': addSessionsEndedAtToUsers,
+    '2027_01_06_001500_add_ceiling_to_workspace_sso_connections': addCeilingToWorkspaceSsoConnections,
 };

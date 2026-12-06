@@ -16,6 +16,7 @@ import { createSsoTables } from '@/server/db/migrations/2027_01_06_001000_create
 import { completeSso } from '@/server/db/migrations/2027_01_06_001100_complete_sso';
 import { giveSsoConnectionsTheirOwnRedirectUri } from '@/server/db/migrations/2027_01_06_001300_give_sso_connections_their_own_redirect_uri';
 import { addSessionsEndedAtToUsers } from '@/server/db/migrations/2027_01_06_001400_add_sessions_ended_at_to_users';
+import { addCeilingToWorkspaceSsoConnections } from '@/server/db/migrations/2027_01_06_001500_add_ceiling_to_workspace_sso_connections';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
@@ -361,6 +362,19 @@ describe('migrations after the baseline', () => {
 
         await addSessionsEndedAtToUsers.down!(db);
         expect(await columnListing(db, 'users')).not.toContain('sessions_ended_at');
+    });
+
+    it('adds workspace_sso_connections.ceiling once', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'workspace_sso_connections')).toContain('ceiling');
+
+        // An install that ran the PHP migration: nothing to do.
+        await addCeilingToWorkspaceSsoConnections.up(db);
+        expect((await columnListing(db, 'workspace_sso_connections')).filter((c) => c === 'ceiling')).toHaveLength(1);
+
+        await addCeilingToWorkspaceSsoConnections.down!(db);
+        expect(await columnListing(db, 'workspace_sso_connections')).not.toContain('ceiling');
     });
 });
 

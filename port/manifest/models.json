@@ -6725,6 +6725,7 @@
             "allow_idp_initiated": "boolean",
             "sync_roles": "boolean",
             "shared_redirect_uri": "boolean",
+            "ceiling": "array",
             "tested_at": "datetime",
             "last_used_at": "datetime"
         },
@@ -6752,6 +6753,7 @@
             "allow_idp_initiated": "boolean",
             "sync_roles": "boolean",
             "shared_redirect_uri": "boolean",
+            "ceiling": "array",
             "tested_at": "datetime",
             "last_used_at": "datetime"
         },

@@ -7,6 +7,7 @@
 import { Auth } from '@/server/auth';
 import { Gate } from '@/server/auth/gate';
 import { sql } from 'kysely';
+import { WorkspaceRole } from '@/server/enums/WorkspaceRole';
 import { Inertia } from '@/server/http/inertia';
 import { back } from '@/server/http/redirect';
 import type { Request } from '@/server/http/Request';
@@ -17,7 +18,7 @@ import { __ } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
 import type { User } from '@/server/models/User';
-import type { Workspace } from '@/server/models/Workspace';
+import { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
 import type { WorkspaceEmailDomain } from '@/server/models/WorkspaceEmailDomain';
 import { GroupRoles } from '@/server/sso/GroupRoles';
@@ -156,6 +157,15 @@ export const store: Handler = async (req: Request) => {
                       .whereRef('workspace_sso_connection_domains.email_domain_id', '=', 'workspace_email_domains.id'),
               )
               .pluck('id')) as number[]);
+    // People join as Member unless whoever makes the connection couldn't give that role themselves.
+    const actor = req.user<User>()!;
+    connection.setRelation('workspace', workspace);
+    connection.default_role = WorkspaceRole.Member;
+    if (!(await workspace.canGrant(actor, (await connection.defaultRole()).permissions(), await Edition.withoutBilling()))) {
+        connection.default_role = WorkspaceRole.Viewer;
+    }
+    await mustBeAbleToGive(workspace, connection, actor, 'type');
+    await connection.answeredForBy(actor, true);
     await connection.save();
     await connection.domains().sync(domains);
     try {
@@ -231,6 +241,11 @@ export const update: Handler = async (req: Request, params: RouteParams) => {
         return back();
     }
 
+    if (domainsChanged || Object.keys(model.getDirty()).some((field) => field !== 'name')) {
+        await mustBeAbleToGive(workspace, model, req.user<User>()!, 'default_role');
+        await model.answeredForBy(req.user<User>()!);
+    }
+
     // A connection pointed at another provider or client is set up again there, with its own redirect URI.
     if (model.isDirty(['issuer', 'client_id'])) {
         model.shared_redirect_uri = false;
@@ -253,7 +268,7 @@ export const update: Handler = async (req: Request, params: RouteParams) => {
     }
 
     const hidden = [
-        'discovery', 'discovery_fetched_at', 'jwks', 'jwks_fetched_at', 'sp_private_key', 'sp_certificate', 'shared_redirect_uri',
+        'discovery', 'discovery_fetched_at', 'jwks', 'jwks_fetched_at', 'sp_private_key', 'sp_certificate', 'shared_redirect_uri', 'ceiling',
         'sp_encryption_certificate', 'sp_encryption_private_key', 'tested_at', 'idp_metadata_refreshed_at', 'idp_metadata_error',
     ];
     await Activity.record(workspace, 'sso.connection_update', model.name, null, null, { changed: changed.filter((field) => !hidden.includes(field)) });
@@ -281,6 +296,10 @@ export const updateEnabled: Handler = async (req: Request, params: RouteParams) 
         return back();
     }
 
+    if (enabled) {
+        await mustBeAbleToGive(workspace, model, req.user<User>()!, 'enabled');
+        await model.answeredForBy(req.user<User>()!, true);
+    }
     await model.forceFill({ enabled }).save();
     await Activity.record(workspace, enabled ? 'sso.connection_enable' : 'sso.connection_disable', model.name);
     Inertia.flash('toast', { type: 'success', message: enabled ? `People can sign in with ${model.name} now.` : `Sign-in with ${model.name} is off.` });
@@ -426,6 +445,7 @@ export const storeMapping: Handler = async (req: Request) => {
     });
     const group = text(data.group);
     const choice = await mappingRole(req, workspace, data.role);
+    await mustBeAbleToGiveJoinRoles(req, workspace, 'group');
 
     const existing = (await WorkspaceSsoRoleMapping.forWorkspace(workspace).get()) as WorkspaceSsoRoleMapping[];
     if (existing.some((m) => GroupRoles.key(m.group) === GroupRoles.key(group))) {
@@ -444,6 +464,8 @@ export const updateMapping: Handler = async (req: Request, params: RouteParams) 
     const mapping = params.mapping as WorkspaceSsoRoleMapping;
     abortUnless(mapping.workspace_id === workspace.id, 404);
     const choice = await mappingRole(req, workspace, (await req.validate({ role: ['required', 'string'] })).role);
+    await mustBeAbleToGiveMapped(req, workspace, mapping, 'change');
+    await mustBeAbleToGiveJoinRoles(req, workspace, 'role');
 
     if (choice.matches(mapping.role, mapping.custom_role_id ?? null)) {
         AuditContext.nothingChanged();
@@ -462,6 +484,8 @@ export const destroyMapping: Handler = async (req: Request, params: RouteParams)
     await Gate.authorize('manageSettings', workspace);
     const mapping = params.mapping as WorkspaceSsoRoleMapping;
     abortUnless(mapping.workspace_id === workspace.id, 404);
+    await mustBeAbleToGiveMapped(req, workspace, mapping, 'remove');
+    await mustBeAbleToGiveJoinRoles(req, workspace, 'role');
 
     await mapping.delete();
     await Activity.record(workspace, 'sso.role_mapping_remove', mapping.group);
@@ -626,6 +650,43 @@ async function mappingRole(req: Request, workspace: Workspace, value: unknown): 
     }
 
     return choice;
+}
+
+/** Nobody saves or turns on a connection that brings people in with more access than they have themselves. */
+async function mustBeAbleToGive(workspace: Workspace, connection: WorkspaceSsoConnection, actor: User, field: string): Promise<void> {
+    const joinAs = await connection.defaultRole();
+    if (!(await workspace.canGrant(actor, joinAs.permissions(), await Edition.withoutBilling()))) {
+        throw ValidationException.withMessages({
+            [field]: `People who sign in with ${connection.name} join as ${joinAs.label()}, which has more access than your role. Pick a lower default role, or ask someone with that access to make this change.`,
+        });
+    }
+}
+
+/**
+ * A mapping moves people off the role they would join with, and taking one away moves them back, so changing
+ * one takes a role that could give those roles too.
+ */
+async function mustBeAbleToGiveJoinRoles(req: Request, workspace: Workspace, field: string): Promise<void> {
+    const roles: RoleChoice[] = [];
+    for (const connection of (await WorkspaceSsoConnection.forWorkspace(workspace).get()) as WorkspaceSsoConnection[]) {
+        roles.push(await connection.setRelation('workspace', workspace).defaultRole());
+    }
+    // Upstream also counts the role SCIM gives (ScimMembership::defaultRole) once the workspace uses SCIM; that comes with the SCIM port.
+    const withoutBilling = await Edition.withoutBilling();
+    for (const role of roles) {
+        if (!(await workspace.canGrant(req.user<User>()!, role.permissions(), withoutBilling))) {
+            throw ValidationException.withMessages({ [field]: `People with no mapped group join as ${role.label()}, which has more access than your role, so you can’t change which groups get which roles.` });
+        }
+    }
+}
+
+async function mustBeAbleToGiveMapped(req: Request, workspace: Workspace, mapping: WorkspaceSsoRoleMapping, doing: string): Promise<void> {
+    const custom = mapping.custom_role_id === null || mapping.custom_role_id === undefined ? null : await mapping.related<WorkspaceCustomRole | null>('customRole');
+    const role = WorkspaceRole.tryFrom(mapping.role) ?? WorkspaceRole.Viewer;
+    const permissions = Workspace.permissionsFor(custom !== null ? WorkspaceRole.Viewer : role, custom);
+    if (!(await workspace.canGrant(req.user<User>()!, permissions, await Edition.withoutBilling()))) {
+        throw ValidationException.withMessages({ role: `This group gets a role with access you don’t have, so you can’t ${doing} it.` });
+    }
 }
 
 async function connectionFor(workspace: Workspace, uid: unknown): Promise<WorkspaceSsoConnection> {
