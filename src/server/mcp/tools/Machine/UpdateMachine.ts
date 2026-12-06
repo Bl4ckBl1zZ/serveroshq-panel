@@ -5,6 +5,7 @@ import type { MachinePolicy } from '@/server/models/MachinePolicy';
 import type { Tag } from '@/server/models/Tag';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { MachineMetadata } from '@/server/support/Machines/MachineMetadata';
+import { MachineName } from '@/server/support/Machines/MachineName';
 import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { Tags } from '@/server/support/Tags/Tags';
 import { ToolError } from '../../ToolError';
@@ -48,7 +49,7 @@ export class UpdateMachine extends Tool {
     async handle(context: McpContext, args: Record<string, unknown>): Promise<ToolResult> {
         const data = await this.validate(ServerWork.trimmed(args, 'name'), {
             machine: ['required', ServerWork.reference()],
-            name: ['sometimes', 'required', 'string', 'max:255'],
+            name: ['sometimes', 'required', 'string', 'max:255', MachineName.rule()],
             environment: ['sometimes', 'required', Rule.enum(MachineEnvironment)],
             policy: ['sometimes', 'required'],
             provider: ['sometimes', 'nullable', 'string', 'max:60'],

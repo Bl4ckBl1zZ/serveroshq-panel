@@ -33,6 +33,7 @@ import { MachineLimitReached } from './exceptions';
 import { machineLeaving } from './hooks/Machine';
 import { publicStorageUrl } from './seams';
 import { MachineDisks, type Disk } from '@/server/support/Machines/MachineDisks';
+import { MachineName } from '@/server/support/Machines/MachineName';
 
 export interface MachineAttributes {
     id: number;
@@ -145,6 +146,10 @@ export class Machine extends Model {
     static override table = 'machines';
     static override phpClass = 'App\\Models\\Machine';
     static override fillable = ['name', 'ip_address', 'provider', 'environment', 'services_count', 'memory_used_mb', 'cpu_percent', 'last_backup_at'];
+    /** The name is one line of text, however it arrives: typed, from a connection, or a hostname the machine reports. */
+    static override mutators = {
+        name: (_machine: Machine, value: unknown): string => MachineName.clean(value),
+    };
     static override casts = {
         environment: enumCast(MachineEnvironment),
         last_backup_at: 'datetime',

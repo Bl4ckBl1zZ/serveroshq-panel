@@ -72,5 +72,5 @@ onExtensionsBoot((extensions) => {
 
     extensions.addJsonTranslations({ de });
 
-    extensions.addModelCasts('App\\Models\\Machine', { name: 'array' });
+    extensions.addModelCasts('App\\Models\\Machine', { maintenance_reason: 'array' });
 });

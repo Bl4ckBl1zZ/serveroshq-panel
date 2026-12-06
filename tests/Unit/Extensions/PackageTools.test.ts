@@ -248,10 +248,10 @@ describe('model casts', () => {
     it('apply a package’s casts to any model', async () => {
         extensions();
         // Written through the cast and read back through it.
-        const machine = await MachineFactory.new().create({ name: ['web', 'db'] as unknown as string });
+        const machine = await MachineFactory.new().create({ maintenance_reason: ['web', 'db'] as unknown as string });
         const fresh = (await Machine.query().find(machine.id))!;
-        expect(fresh.getCasts().name).toBe('array');
-        expect(fresh.getRawAttribute('name')).toBe('["web","db"]');
-        expect(fresh.getAttribute('name')).toEqual(['web', 'db']);
+        expect(fresh.getCasts().maintenance_reason).toBe('array');
+        expect(fresh.getRawAttribute('maintenance_reason')).toBe('["web","db"]');
+        expect(fresh.getAttribute('maintenance_reason')).toEqual(['web', 'db']);
     });
 });
