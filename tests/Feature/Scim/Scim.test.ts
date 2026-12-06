@@ -19,6 +19,7 @@ import { ScimUser } from '@/server/scim/Models/ScimUser';
 import { WorkspaceScimToken } from '@/server/scim/Models/WorkspaceScimToken';
 import { Scim } from '@/server/scim/Scim';
 import { ScimRoles } from '@/server/scim/ScimRoles';
+import { WorkspaceSsoRoleMapping } from '@/server/sso/models/WorkspaceSsoRoleMapping';
 import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { googleTeamAccess } from '@/server/support/Auth/GoogleTeamAccess';
 import { RoleChoice } from '@/server/support/Workspaces/RoleChoice';
@@ -731,8 +732,21 @@ test('groups decide roles through the mappings, never the owner’s', async () =
     expect(await workspace.roleOf(adaUser)).toBe(WorkspaceRole.Admin);
 });
 
-// Needs single sign-on's role mappings (App\Sso\Models\WorkspaceSsoRoleMapping), which aren't ported yet.
-test.todo('groups pushed over SCIM take the roles mapped in single sign-on settings, with no fakes');
+test('groups pushed over SCIM take the roles mapped in single sign-on settings, with no fakes', async () => {
+    ScimRoles.fake(null);
+    const workspace = await scimWorkspace();
+    const secret = await scimSecret(workspace);
+    await WorkspaceSsoRoleMapping.forWorkspace(workspace).create({ group: 'Platform admins', role: 'admin', custom_role_id: null });
+
+    expect(await ScimRoles.for(workspace, ['Nobody mapped'])).toBeNull();
+
+    const ada = await scimProvision(workspace, secret, oktaUser());
+    const adaUser = await User.query().where('email', 'ada@acme.com').sole();
+    expect(await workspace.roleOf(adaUser)).toBe(WorkspaceRole.Member);
+
+    (await scimCall('POST', scimUrl(workspace, '/Groups'), secret, { schemas: [Scim.GROUP], displayName: 'Platform admins', members: [{ value: ada }] })).assertCreated();
+    expect(await workspace.roleOf(adaUser)).toBe(WorkspaceRole.Admin);
+});
 
 function scimSettings(workspace: Workspace, path: string): string {
     return workspace.url(path);
