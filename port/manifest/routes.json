@@ -6460,6 +6460,424 @@
     },
     {
       "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/Groups",
+      "name": "scim.groups.index",
+      "action": "App\\Scim\\Http\\ScimGroupController@index",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "scim/v2/{tenant}/Groups",
+      "name": "scim.groups.store",
+      "action": "App\\Scim\\Http\\ScimGroupController@store",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "scim/v2/{tenant}/Groups/.search",
+      "name": "scim.groups.search",
+      "action": "App\\Scim\\Http\\ScimGroupController@search",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "DELETE",
+      "uri": "scim/v2/{tenant}/Groups/{id}",
+      "name": "scim.groups.destroy",
+      "action": "App\\Scim\\Http\\ScimGroupController@destroy",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/Groups/{id}",
+      "name": "scim.groups.show",
+      "action": "App\\Scim\\Http\\ScimGroupController@show",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PATCH",
+      "uri": "scim/v2/{tenant}/Groups/{id}",
+      "name": "scim.groups.patch",
+      "action": "App\\Scim\\Http\\ScimGroupController@patch",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PUT",
+      "uri": "scim/v2/{tenant}/Groups/{id}",
+      "name": "scim.groups.update",
+      "action": "App\\Scim\\Http\\ScimGroupController@update",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/ResourceTypes",
+      "name": "scim.resource-types",
+      "action": "App\\Scim\\Http\\ScimController@resourceTypes",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/ResourceTypes/{id}",
+      "name": "scim.resource-type",
+      "action": "App\\Scim\\Http\\ScimController@resourceType",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/Schemas",
+      "name": "scim.schemas",
+      "action": "App\\Scim\\Http\\ScimController@schemas",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/Schemas/{id}",
+      "name": "scim.schema",
+      "action": "App\\Scim\\Http\\ScimController@schema",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/ServiceProviderConfig",
+      "name": "scim.service-provider-config",
+      "action": "App\\Scim\\Http\\ScimController@serviceProviderConfig",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/Users",
+      "name": "scim.users.index",
+      "action": "App\\Scim\\Http\\ScimUserController@index",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "scim/v2/{tenant}/Users",
+      "name": "scim.users.store",
+      "action": "App\\Scim\\Http\\ScimUserController@store",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "scim/v2/{tenant}/Users/.search",
+      "name": "scim.users.search",
+      "action": "App\\Scim\\Http\\ScimUserController@search",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "DELETE",
+      "uri": "scim/v2/{tenant}/Users/{id}",
+      "name": "scim.users.destroy",
+      "action": "App\\Scim\\Http\\ScimUserController@destroy",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "scim/v2/{tenant}/Users/{id}",
+      "name": "scim.users.show",
+      "action": "App\\Scim\\Http\\ScimUserController@show",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PATCH",
+      "uri": "scim/v2/{tenant}/Users/{id}",
+      "name": "scim.users.patch",
+      "action": "App\\Scim\\Http\\ScimUserController@patch",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PUT",
+      "uri": "scim/v2/{tenant}/Users/{id}",
+      "name": "scim.users.update",
+      "action": "App\\Scim\\Http\\ScimUserController@update",
+      "middleware": [
+        "api",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Scim\\Http\\AuthenticateScimToken"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
         "cloud": null,
         "self-hosted": null
       },
@@ -27533,6 +27951,164 @@
       "uri": "{workspace:slug}/settings/roles/{role}",
       "name": "workspace.roles.destroy",
       "action": "App\\Http\\Controllers\\WorkspaceCustomRoleController@destroy",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PUT",
+      "uri": "{workspace:slug}/settings/scim/role",
+      "name": "workspace.settings.scim.role",
+      "action": "App\\Scim\\Http\\WorkspaceScimController@updateRole",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "{workspace:slug}/settings/scim/tokens",
+      "name": "workspace.settings.scim.tokens.store",
+      "action": "App\\Scim\\Http\\WorkspaceScimController@store",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "App\\Http\\Middleware\\ThrottlePerRoute:20,1",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\ThrottlePerRoute:20,1",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "DELETE",
+      "uri": "{workspace:slug}/settings/scim/tokens/{token}",
+      "name": "workspace.settings.scim.tokens.destroy",
+      "action": "App\\Scim\\Http\\WorkspaceScimController@destroy",
       "middleware": [
         "web",
         "Illuminate\\Auth\\Middleware\\Authenticate",
