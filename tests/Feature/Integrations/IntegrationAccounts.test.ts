@@ -143,7 +143,7 @@ test('the Integrations page shows Hetzner as connectable, then as a real account
     const props = await hzIndexProps(workspace);
     hetzner = (props.integrations as Row[]).find((row) => row.key === 'hetzner')!;
     expect(hetzner.connected).toBe(true);
-    expect(hetzner.action).toStrictEqual({ label: 'Manage', href: '/integrations/' + integration.id });
+    expect(hetzner.action).toStrictEqual({ label: 'Manage', connect: 'hetzner', accounts: [{ id: integration.id, label: 'Acme prod', href: '/integrations/' + integration.id }] });
     expect((props.connections as Row[])[0]).toMatchObject({ key: 'integration-' + integration.id, name: 'Acme prod', logo: 'hetzner', detail: '1 server', failing: false });
 
     (await actingAs(owner).get(workspace.url('/integrations/' + integration.id))).assertInertia((page) =>

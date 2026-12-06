@@ -595,7 +595,11 @@ test('the Integrations page offers Cloudflare to connect, and keeps tunnels in t
 
     const integration = await cflareAccount(workspace);
     props = (await actingAs(me).get(workspace.url('/integrations'))).inertiaProps() as Row;
-    expect((props.integrations as Row[]).find((r) => r.key === 'cloudflare')!.action).toStrictEqual({ label: 'Manage', href: '/integrations/' + integration.id });
+    expect((props.integrations as Row[]).find((r) => r.key === 'cloudflare')!.action).toStrictEqual({
+        label: 'Manage',
+        connect: 'cloudflare',
+        accounts: [{ id: integration.id, label: 'Acme', href: '/integrations/' + integration.id }],
+    });
     expect((props.connections as Row[]).find((r) => r.key === 'integration-' + integration.id)).toMatchObject({ name: 'Acme', detail: '1 zone', logo: 'cloudflare' });
     expect((props.connections as Row[]).find((r) => r.key === 'cloudflare')).toMatchObject({ detail: 'Tunnel on web-1' });
 });
