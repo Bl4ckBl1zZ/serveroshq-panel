@@ -59,6 +59,8 @@ interface State {
     connect?: string;
     connectPath?: string;
     accounts?: Account[];
+    /** whether a second account of the provider can be connected */
+    multiple?: boolean;
     note?: string;
 }
 
@@ -163,7 +165,7 @@ export class WorkspaceIntegrations {
             if (!allowed) return null;
             if (accounts.length === 0 && state.connectPath !== undefined) return { label: t('Connect'), href: state.connectPath };
             if (accounts.length === 0) return { label: t('Connect'), connect: state.connect };
-            if (accounts.length === 1) return { label: t('Manage'), href: accounts[0].href };
+            if (accounts.length === 1 && state.multiple === false) return { label: t('Manage'), href: accounts[0].href };
             return {
                 label: t('Manage'),
                 connect: state.connect,
@@ -231,6 +233,7 @@ export class WorkspaceIntegrations {
                 connect: key,
                 ...(path !== null ? { connectPath: path } : {}),
                 accounts,
+                multiple: provider.multipleAccounts(),
             };
         }
 

@@ -56,6 +56,31 @@ test('connecting checks the token with Railway and names the account after the o
     expect((props.connections as Row[]).find((row) => row.key === 'integration-' + account.id)).toMatchObject({ name: 'Railway', logo: 'railway', detail: 'Services in 2 workspaces' });
 });
 
+test('a second Railway account can be connected beside the first, and the Integrations page offers it from the first one on', async () => {
+    FakeRailway.install();
+    const workspace = await WorkspaceFactory.new().create();
+    const owner = await ownerOf(workspace);
+    const action = async (): Promise<unknown> =>
+        (((await actingAs(owner).get(workspace.url('/integrations'))).assertOk().inertiaProps() as Row).integrations as Row[]).find((row) => row.key === 'railway')!.action;
+
+    (await connect(workspace, FakeRailway.TOKEN)).assertSessionHasNoErrors();
+    const first = await Integration.query().sole();
+    expect(await action()).toStrictEqual({ label: 'Manage', connect: 'railway', accounts: [{ id: first.id, label: 'Acme', href: '/integrations/' + first.id }] });
+
+    (await connect(workspace, FakeRailway.TOKEN)).assertSessionHasErrors({ 'credentials.token': 'This account is connected already, as Acme.' });
+    (await connect(workspace, FakeRailway.ACCOUNT_TOKEN)).assertSessionHasNoErrors();
+    const second = await Integration.query().whereKeyNot(first.id).sole();
+    expect(second.label).toBe('Railway');
+    expect(await action()).toStrictEqual({
+        label: 'Manage',
+        connect: 'railway',
+        accounts: [
+            { id: first.id, label: 'Acme', href: '/integrations/' + first.id },
+            { id: second.id, label: 'Railway', href: '/integrations/' + second.id },
+        ],
+    });
+});
+
 test('a token Railway turns down, one that sees no workspace, or one that isn’t a token is never saved', async () => {
     const railway = FakeRailway.install();
     railway.tokens.set('rw-empty-0123456789abcdef', []);

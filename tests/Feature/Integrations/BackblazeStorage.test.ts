@@ -457,7 +457,11 @@ test('the Integrations row connects Backblaze, and the Backups page offers it', 
 
     const props = await pageProps(workspace.url('/integrations'));
     const connections = props.connections as Row[];
-    expect((props.integrations as Row[]).find((r) => r.key === 'backblaze')!.action).toEqual({ label: 'Manage', href: '/integrations/' + integration.id });
+    expect((props.integrations as Row[]).find((r) => r.key === 'backblaze')!.action).toEqual({
+        label: 'Manage',
+        connect: 'backblaze',
+        accounts: [{ id: integration.id, label: integration.label, href: '/integrations/' + integration.id }],
+    });
     expect(connections.filter((c) => c.logo === 'backblaze')).toHaveLength(1);
     expect(connections.find((c) => c.logo === 'backblaze')!.detail).toBe('Backups of web-1');
 
