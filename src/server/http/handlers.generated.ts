@@ -175,6 +175,7 @@ export const closureModules: Record<string, () => Promise<unknown>> = {
     "OPTIONS oauth/{endpoint}": () => import("./closures/oauthOptions"),
     "OPTIONS {workspace:slug}/mcp": () => import("./closures/mcpOptionsWorkspace"),
     "api.v1.tool": () => import("./closures/apiV1Tool"),
+    "daemon.panel-ca": () => import("./closures/panelCa"),
     "home": () => import("./closures/home"),
     "pulse": () => import("./closures/pulse"),
     "storage.local": () => import("./closures/storageLocal"),

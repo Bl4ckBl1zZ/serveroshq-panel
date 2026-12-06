@@ -1,6 +1,6 @@
 {
     "edition": "self-hosted",
-    "count": 711,
+    "count": 712,
     "routes": [
         {
             "order": 0,
@@ -14046,6 +14046,23 @@
             "domain": null,
             "name": "daemon.install-script",
             "action": "App\\Http\\Controllers\\DaemonInstallScriptController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 637.25,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "panel-ca.crt",
+            "domain": null,
+            "name": "daemon.panel-ca",
+            "action": "Closure",
             "wheres": {},
             "binding_fields": {},
             "defaults": {},

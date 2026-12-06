@@ -1757,6 +1757,7 @@ export interface MachinesTable {
     inventory: string | null;
     inventory_scanned_at: Timestamp | null;
     service_stats: string | null;
+    other_processes: string | null;
     backup_destination_id: number | null;
     backup_schedule: Generated<string>;
     disks: string | null;

@@ -38,7 +38,7 @@ import type { MachineReadmeData } from '@/ui/components/machines/readme/readme';
 import SecurityScan from '@/ui/components/machines/SecurityScan';
 import MachineServerActions from '@/ui/components/machines/server/MachineServerActions';
 import type { MachineServerActionsHandle, ServerAction } from '@/ui/components/machines/server/MachineServerActions';
-import type { ServiceStat } from '@/ui/components/machines/serviceFormat';
+import type { OtherProcesses, ServiceStat } from '@/ui/components/machines/serviceFormat';
 import type { ServiceGroup } from '@/ui/components/machines/ServicesTable';
 import UpdatesDialog from '@/ui/components/machines/UpdatesDialog';
 import MaintenanceBanner from '@/ui/components/maintenance/MaintenanceBanner';
@@ -64,7 +64,10 @@ import type { Workspace, WorkspaceAccess } from '@/ui/types';
 
 const DeployServiceDialog = lazy(() => import('@/ui/components/workspace/DeployServiceDialog'));
 
-type MachineWithStats = Machine & { serviceStats?: Record<string, ServiceStat> };
+type MachineWithStats = Machine & {
+    serviceStats?: Record<string, ServiceStat>;
+    otherProcesses?: OtherProcesses | null;
+};
 
 type Props = {
     workspace: Workspace;

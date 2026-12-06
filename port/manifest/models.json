@@ -2575,6 +2575,7 @@
             "traffic": "array",
             "traffic_sites": "array",
             "service_stats": "array",
+            "other_processes": "array",
             "disks": "array",
             "load_1": "float",
             "load_5": "float",

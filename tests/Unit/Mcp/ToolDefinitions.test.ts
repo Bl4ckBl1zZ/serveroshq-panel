@@ -37,8 +37,8 @@ function phpDescription(tool: ManifestTool): string {
 }
 
 test('every ported tool is defined exactly as in PHP', async () => {
-    // add_machine's description names the installer URL; the manifest was dumped with APP_URL http://localhost:8000.
-    config({ 'daemon.install_url': 'http://localhost:8000/install.sh' });
+    // add_machine's description has the install command (installer, panel and releases URLs); the manifest was dumped with APP_URL http://localhost:8000.
+    config({ 'daemon.install_url': 'http://localhost:8000/install.sh', 'daemon.panel_url': 'http://localhost:8000', 'daemon.releases_url': 'https://releases.serveros.com', 'daemon.panel_ca': null });
     const tools = [...(await toolRegistry().all()).values()];
     expect(tools.length).toBeGreaterThan(0);
     for (const tool of tools) {

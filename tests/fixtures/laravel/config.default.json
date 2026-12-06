@@ -346,7 +346,8 @@
             "deploy_token": null,
             "local_node_port": null,
             "local_node_ports": "",
-            "panel_url": "https://serveros.test"
+            "panel_url": "https://serveros.test",
+            "panel_ca": null
         },
         "database": {
             "default": "sqlite",

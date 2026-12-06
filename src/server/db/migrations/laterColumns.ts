@@ -12,6 +12,9 @@ import type { ColumnSpec } from './blueprint';
 /** machines.restarts (2027_01_02_000200_add_restarts_to_machines). */
 export const MACHINES_RESTARTS: ColumnSpec = { name: 'restarts', type: 'json', nullable: true };
 
+/** machines.other_processes (2027_01_06_000100_add_other_processes_to_machines). */
+export const MACHINES_OTHER_PROCESSES: ColumnSpec = { name: 'other_processes', type: 'json', nullable: true };
+
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
-    machines: [MACHINES_RESTARTS],
+    machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES],
 };

@@ -17,6 +17,7 @@
  *   toPem(der, 'CERTIFICATE');
  */
 import { createPublicKey, sign, verify, type KeyObject } from 'node:crypto';
+import { isIP } from 'node:net';
 import { nowMs } from '@/server/laravel/clockState';
 
 // ------------------------------------------------------------------ DER encoding
@@ -212,6 +213,34 @@ export const KEY_USAGE = { digitalSignature: 0, keyCertSign: 5, cRLSign: 6 } as 
 export const keyUsage = (...bits: number[]) => extension(OID.keyUsage, true, namedBits(bits));
 export const extendedKeyUsage = (...purposes: string[]) => extension(OID.extKeyUsage, false, seq(...purposes.map(oid)));
 export const subjectAltNameDns = (...names: string[]) => extension(OID.subjectAltName, false, seq(...names.map((n) => tlv(0x82, Buffer.from(n, 'ascii')))));
+export const subjectAltNameIp = (...addresses: string[]) => extension(OID.subjectAltName, false, seq(...addresses.map((a) => tlv(0x87, ipAddressBytes(a)))));
+
+/** filter_var($host, FILTER_VALIDATE_IP): an IPv4 or IPv6 address (no zone). */
+export function isIpAddress(host: string): boolean {
+    return isIP(host) !== 0 && !host.includes('%');
+}
+
+/** An address's bytes, as an iPAddress entry holds them: 4 for IPv4, 16 for IPv6. */
+export function ipAddressBytes(address: string): Buffer {
+    if (!isIpAddress(address)) throw new Error(`Not an IP address: ${address}`);
+    if (isIP(address) === 4) return Buffer.from(address.split('.').map(Number));
+
+    // A dotted IPv4 tail (::ffff:192.0.2.1) is the last two groups.
+    let text = address;
+    const tail = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text);
+    if (tail) {
+        const [a, b, c, d] = tail.slice(1).map(Number);
+        text = text.slice(0, tail.index) + ((a << 8) | b).toString(16) + ':' + ((c << 8) | d).toString(16);
+    }
+    const [head, rest] = text.split('::');
+    const before = head === '' ? [] : head.split(':');
+    const after = rest === undefined || rest === '' ? [] : rest.split(':');
+    const groups = rest === undefined ? before : [...before, ...Array<string>(8 - before.length - after.length).fill('0'), ...after];
+    const out = Buffer.alloc(16);
+    groups.forEach((group, i) => out.writeUInt16BE(parseInt(group, 16), i * 2));
+
+    return out;
+}
 
 // ------------------------------------------------------------------ signing
 

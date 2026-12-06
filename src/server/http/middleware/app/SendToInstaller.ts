@@ -1,6 +1,6 @@
 /**
  * App\Http\Middleware\SendToInstaller: until a self-hosted install is set up, every page goes to
- * the installer (/up and the TLS check excepted), and the installer's own requests are prepared
+ * the installer (/up, the TLS check and the panel's CA excepted), and the installer's own requests are prepared
  * to run without a database.
  */
 import { Edition } from '@/server/support/Edition';
@@ -23,7 +23,7 @@ function problem(message: string): string {
 }
 
 export const sendToInstaller: Middleware = async (req, next) => {
-    if (!Edition.selfHosted() || req.is('up', 'api/internal/tls-check')) return next(req);
+    if (!Edition.selfHosted() || req.is('up', 'api/internal/tls-check', 'panel-ca.crt')) return next(req);
 
     const installer = Installer.make();
     if (await installer.isSetUp()) return next(req);

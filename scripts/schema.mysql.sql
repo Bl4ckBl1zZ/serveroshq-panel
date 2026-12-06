@@ -1108,6 +1108,7 @@ CREATE TABLE `machines` (
   `facts` json DEFAULT NULL,
   `inventory` json DEFAULT NULL,
   `service_stats` json DEFAULT NULL,
+  `other_processes` json DEFAULT NULL,
   `inventory_scanned_at` timestamp NULL DEFAULT NULL,
   `disks` json DEFAULT NULL,
   `disk_percent` tinyint unsigned DEFAULT NULL,

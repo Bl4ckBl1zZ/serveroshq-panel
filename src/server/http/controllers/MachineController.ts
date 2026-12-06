@@ -98,6 +98,7 @@ export const show: Handler = async (req) => {
             ...(await new MachineResource(machine).resolve()),
             firewall: Firewall.view(machine),
             serviceStats: { ...machine.serviceStatsNow() },
+            otherProcesses: machine.otherProcessesNow(),
             plannedMaintenance: await Promise.all(plannedMaintenance.map((w) => w.toCard())),
         },
         recent: () => MachineSample.history(machine, 3600),
