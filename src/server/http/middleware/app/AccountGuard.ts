@@ -4,6 +4,7 @@
  */
 import { Auth } from '@/server/auth';
 import type { User } from '@/server/models/User';
+import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { SessionCutoff } from '@/server/support/Auth/SessionCutoff';
 import { config } from '@/server/laravel/config';
 import { offLimitsMessage } from '../../extensionHooks';
@@ -51,6 +52,8 @@ export const accountGuard: Middleware = async (req, next) => {
         return signOut(req, `This account has been suspended. If you think that’s a mistake, email ${String(config('mail.support.address') ?? '')}.`);
     }
     if (user && !viewingAs && SessionCutoff.ended(req, user as unknown as User)) {
+        AuditContext.nothingChanged();
+
         return signOut(req, 'You were signed out everywhere. Sign in again.', 401);
     }
     if (viewingAs && (await Impersonation.impersonator(req)) === null) {

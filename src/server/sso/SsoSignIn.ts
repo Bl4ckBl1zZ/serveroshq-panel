@@ -20,6 +20,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
 import { WorkspaceJoinRequest } from '@/server/models/WorkspaceJoinRequest';
 import { isUniqueViolation } from '@/server/support/Auth/GoogleTeamAccess';
+import { WaysIn } from '@/server/support/Auth/WaysIn';
 import { RoleChoice } from '@/server/support/Workspaces/RoleChoice';
 import { GroupRoles } from './GroupRoles';
 import { SsoIdentity } from './models/SsoIdentity';
@@ -156,10 +157,16 @@ export class SsoSignIn {
         }
 
         let user = await User.query().whereRaw(sql`lower(email) = ${profile.email}`).first();
-        if (user !== null && (await connection.identities().where('user_id', user.id).exists())) {
-            throw SsoSignIn.linkedElsewhere(connection, await workspaceOf(connection));
+        if (user !== null && (user.email_verified_at === null || user.email_verified_at === undefined)) {
+            await this.reclaim(connection, user);
+        } else if (user !== null) {
+            if (await connection.identities().where('user_id', user.id).exists()) {
+                throw SsoSignIn.linkedElsewhere(connection, await workspaceOf(connection));
+            }
+            if (await SsoSignIn.needsProof(user, connection)) throw new SsoLinkRequired(user);
+            // Nothing to prove with, so nothing else should be signed in to it either.
+            await user.signOutEverywhere();
         }
-        if (user !== null && (await SsoSignIn.needsProof(user, connection))) throw new SsoLinkRequired(user);
 
         user ??= await this.createUser(profile);
         if ((user.email_verified_at === null || user.email_verified_at === undefined) && Str.lower(user.email) === profile.email) {
@@ -171,6 +178,21 @@ export class SsoSignIn {
 
     private static async createIdentity(connection: WorkspaceSsoConnection, user: User, profile: SsoProfile): Promise<SsoIdentity> {
         return connection.identities().create({ user_id: user.id, subject: profile.subject, email: profile.email, last_login_at: now() }) as Promise<SsoIdentity>;
+    }
+
+    /**
+     * An account on this address that never confirmed it. The company's identity provider, on a
+     * domain the company proved, says who owns the address, so whoever set the account up loses
+     * every way in to it (a password or passkey of theirs proves nothing about the address) and
+     * the person signing in takes it over.
+     */
+    private async reclaim(connection: WorkspaceSsoConnection, user: User): Promise<void> {
+        if (user.is_admin) {
+            throw new SsoException('There’s already an account with this email, and its email was never confirmed. Confirm it from that account first, then sign in with SSO.');
+        }
+
+        await WaysIn.clear(user, 'sso', { password: true });
+        await Activity.record(await workspaceOf(connection), 'sso.account_reclaimed', connection.name, null, user, { email: user.email });
     }
 
     private async createUser(profile: SsoProfile): Promise<User> {
