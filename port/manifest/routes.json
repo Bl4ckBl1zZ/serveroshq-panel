@@ -29,10 +29,10 @@
       "action": "Inertia\\DevTools\\Http\\EntriesController@show"
     }
   ],
-  "count": 711,
+  "count": 737,
   "count_by_edition": {
-    "cloud": 697,
-    "self-hosted": 711
+    "cloud": 723,
+    "self-hosted": 737
   },
   "routes": [
     {
@@ -7082,6 +7082,469 @@
         "App\\Http\\Middleware\\AllowWorkspacePasskeys",
         "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
         "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "sso/callback",
+      "name": "sso.callback",
+      "action": "App\\Sso\\Http\\SsoController@callback",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "sso/discover",
+      "name": "sso.discover",
+      "action": "App\\Sso\\Http\\SsoController@discover",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso-discover"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso-discover",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "sso/link",
+      "name": "sso.link",
+      "action": "App\\Sso\\Http\\SsoLinkController@show",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "sso/link",
+      "name": "sso.link.password",
+      "action": "App\\Sso\\Http\\SsoLinkController@password",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "sso/link/code",
+      "name": "sso.link.code",
+      "action": "App\\Sso\\Http\\SsoLinkController@code",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "sso/link/passkey",
+      "name": "sso.link.passkey",
+      "action": "App\\Sso\\Http\\SsoLinkController@passkey",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "sso/link/passkey/options",
+      "name": "sso.link.passkey-options",
+      "action": "App\\Sso\\Http\\SsoLinkController@passkeyOptions",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "sso/oidc/backchannel-logout",
+      "name": "sso.oidc.backchannel-logout",
+      "action": "App\\Sso\\Http\\SsoController@backchannelLogout",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "sso/saml/{connection}/acs",
+      "name": "sso.saml.acs",
+      "action": "App\\Sso\\Http\\SsoController@acs",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "sso/saml/{connection}/finish",
+      "name": "sso.saml.finish",
+      "action": "App\\Sso\\Http\\SsoController@samlFinish",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "sso/saml/{connection}/metadata",
+      "name": "sso.saml.metadata",
+      "action": "App\\Sso\\Http\\SsoController@metadata",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|POST|HEAD",
+      "uri": "sso/saml/{connection}/sls",
+      "name": "sso.saml.sls",
+      "action": "App\\Sso\\Http\\SsoController@sls",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "sso/{slug}",
+      "name": "sso.start",
+      "action": "App\\Sso\\Http\\SsoController@start",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
       ],
       "editions": [
         "cloud",
@@ -27425,6 +27888,58 @@
         "cloud": "cloud.localhost",
         "self-hosted": "localhost"
       },
+      "method": "PUT",
+      "uri": "{workspace:slug}/settings/require-sso",
+      "name": "workspace.settings.require-sso",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@updateRequire",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
       "method": "POST",
       "uri": "{workspace:slug}/settings/roles",
       "name": "workspace.roles.store",
@@ -27624,6 +28139,586 @@
         "App\\Http\\Middleware\\RecordWorkspaceVisit",
         "App\\Http\\Middleware\\SendToCustomDomain",
         "App\\Http\\Middleware\\RequirePasswordIfSet"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "{workspace:slug}/settings/sso",
+      "name": "workspace.settings.sso.store",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@store",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "App\\Http\\Middleware\\ThrottlePerRoute:20,1",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\ThrottlePerRoute:20,1",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "DELETE",
+      "uri": "{workspace:slug}/settings/sso/identities/{identity}",
+      "name": "workspace.settings.sso.identities.destroy",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@unlink",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "{workspace:slug}/settings/sso/role-mappings",
+      "name": "workspace.settings.sso.mappings.store",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@storeMapping",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "App\\Http\\Middleware\\ThrottlePerRoute:60,1",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\ThrottlePerRoute:60,1",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PUT",
+      "uri": "{workspace:slug}/settings/sso/role-mappings/{mapping}",
+      "name": "workspace.settings.sso.mappings.update",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@updateMapping",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "DELETE",
+      "uri": "{workspace:slug}/settings/sso/role-mappings/{mapping}",
+      "name": "workspace.settings.sso.mappings.destroy",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@destroyMapping",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PUT",
+      "uri": "{workspace:slug}/settings/sso/{connection}",
+      "name": "workspace.settings.sso.update",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@update",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "App\\Http\\Middleware\\ThrottlePerRoute:30,1",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\ThrottlePerRoute:30,1",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "DELETE",
+      "uri": "{workspace:slug}/settings/sso/{connection}",
+      "name": "workspace.settings.sso.destroy",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@destroy",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "GET|HEAD",
+      "uri": "{workspace:slug}/settings/sso/{connection}/certificate",
+      "name": "workspace.settings.sso.certificate",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@certificate",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "PUT",
+      "uri": "{workspace:slug}/settings/sso/{connection}/enabled",
+      "name": "workspace.settings.sso.enabled",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@updateEnabled",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "{workspace:slug}/settings/sso/{connection}/rotation",
+      "name": "workspace.settings.sso.rotation.start",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@startRotation",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "App\\Http\\Middleware\\ThrottlePerRoute:10,1",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\ThrottlePerRoute:10,1",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "DELETE",
+      "uri": "{workspace:slug}/settings/sso/{connection}/rotation",
+      "name": "workspace.settings.sso.rotation.finish",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@finishRotation",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
       ],
       "editions": [
         "cloud",
@@ -28641,6 +29736,60 @@
       "uri": "{workspace:slug}/sign-in/google",
       "name": "workspace.google-sign-in",
       "action": "App\\Http\\Controllers\\WorkspaceGoogleSignInController@signInAgain",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "App\\Http\\Middleware\\ThrottlePerRoute:10,1",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\ThrottlePerRoute:10,1",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "Illuminate\\Auth\\Middleware\\Authorize:view,workspace",
+        "App\\Http\\Middleware\\RequireWorkspaceGoogleSignIn",
+        "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
+        "App\\Http\\Middleware\\RecordWorkspaceVisit",
+        "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": "cloud.localhost",
+        "self-hosted": "localhost"
+      },
+      "method": "POST",
+      "uri": "{workspace:slug}/sign-in/sso",
+      "name": "workspace.sso-sign-in",
+      "action": "App\\Sso\\Http\\WorkspaceSsoController@signInAgain",
       "middleware": [
         "web",
         "Illuminate\\Auth\\Middleware\\Authenticate",

@@ -48,6 +48,8 @@ export async function main(argv: string[]): Promise<number> {
     await connect();
     await import('@/server/models');
     await import('@/server/events');
+    // The panel's own providers that register into the Extensions (src/server/providers).
+    await import('@/server/providers');
     await import('@/server/packages');
     // Make the Extensions now, so the packages' boot callbacks run before config, commands or the schedule are read.
     (await import('@/server/support/Extensions/Extensions')).extensions();

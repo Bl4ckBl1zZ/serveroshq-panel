@@ -195,7 +195,8 @@ describe('schedule', () => {
         setConfig({ 'serveros.edition': 'cloud' });
         extensions();
         const all = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(all).toHaveLength(34);
+        // The panel’s 33, single sign-on’s metadata refresh (IdentityServiceProvider), then the package’s.
+        expect(all).toHaveLength(35);
         expect(all.at(-1)).toMatchObject({ command: 'artisan ledger:sync', expression: '*/5 * * * *', withoutOverlapping: true, expiresAt_minutes: 10 });
 
         const schedule = new Schedule();
@@ -206,7 +207,7 @@ describe('schedule', () => {
         expect(outcomes.map((o) => o.status)).toEqual(['ran']);
         expect(happened).toEqual(['ledger:sync']);
         // The lock is released after the run.
-        const [event] = schedule.events();
+        const event = schedule.events().at(-1)!;
         expect(await EventMutex.exists(event)).toBe(false);
 
         // Another server (or a slow run) holds the lock: this one skips.
