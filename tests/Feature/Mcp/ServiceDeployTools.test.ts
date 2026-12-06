@@ -345,7 +345,12 @@ test('an app built from its repository’s own Compose file only changes over a 
     expect(api.json('error')).not.toBeNull();
     expect(await DaemonJob.query().where('state', 'queued').exists()).toBe(false);
 
-    expect((await mcpCall(workspace, writeOnly, 'redeploy_app', { machine: 'web-1', app: 'shop' })).error).toBe(false);
+    // Sending it again as it was is refused too: that can bring back a stack that was removed.
+    const again = await mcpCall(workspace, writeOnly, 'redeploy_app', { machine: 'web-1', app: 'shop' });
+    expect(again.error).toBe(true);
+    expect(again.text).toContain('Run commands');
+    expect(await DaemonJob.query().where('state', 'queued').exists()).toBe(false);
+    expect((await mcpCall(workspace, await mcpKey(workspace), 'redeploy_app', { machine: 'web-1', app: 'shop' })).error).toBe(false);
     await DaemonJob.query().where('state', 'queued').update({ state: 'succeeded' });
 
     const allowed = await mcpCall(workspace, await mcpKey(workspace), 'deploy_new_version', { machine: 'web-1', app: 'shop', repo: other, ref: theirs });

@@ -34,6 +34,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { DaemonGatewayClient } from '@/server/support/DaemonGatewayClient';
+import { HostControl } from '@/server/support/Deploys/HostControl';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 type Bag = Record<string, unknown>;
@@ -231,6 +232,13 @@ export class DaemonJobQueue {
         }
         if (hold && Object.keys(secretEnv).length > 0) {
             throw new RuntimeException('A job with secrets is sent straight away, never held.');
+        }
+        // Every deploy is checked here, whatever queued it: a tool, a workflow step, a retry.
+        if (kind === 'deploy') {
+            HostControl.guard(job, service);
+        }
+        if (then !== null && then.kind === 'deploy') {
+            HostControl.guard(then.job, then.service);
         }
 
         const session = AuditContext.viewAsSession(user);
@@ -471,6 +479,10 @@ export class DaemonJobQueue {
         const { AppNodes } = await import('@/server/support/Deploys/AppNodes');
         const reason = (await DaemonJobQueue.needsPlan(machine, job.kind, spec)) ?? (await AppNodes.copyRefusal(machine, job.kind, spec, job.service));
         if (reason !== null) throw new RuntimeException(reason);
+        // Sending a stack that controls its machine again can bring back one that was removed, with empty data.
+        if (job.kind === 'deploy') {
+            HostControl.guard(spec, job.service);
+        }
         const session = AuditContext.viewAsSession(user);
         command.actor = DaemonJobQueue.actor(user, session);
         // An old deploy's copies are what the app should run now.

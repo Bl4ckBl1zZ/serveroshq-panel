@@ -7,6 +7,7 @@ import type { FailFn } from '@/server/laravel/validation/CustomRules';
 import { blank } from '@/server/laravel/validation/support';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { DeployRequest } from '@/server/support/Deploys/DeployRequest';
+import { HostControl } from '@/server/support/Deploys/HostControl';
 
 type Bag = Record<string, unknown>;
 
@@ -32,10 +33,7 @@ export class ServiceClones {
     static controlsHost(service: Bag): boolean {
         const details = isRecord(service.details) ? service.details : {};
         for (const mount of str(details.mounts ?? '').split(', ').filter((m) => m !== '' && m !== '0')) {
-            let source = mount.split(':', 1)[0];
-            source = source === '/' ? '/' : source.replace(/\/+$/, '');
-            if (/(docker|containerd|podman)[^/]*\.sock$/.test(source)
-                || ['/', '/var', '/var/run', '/run', '/var/run/docker', '/run/docker', '/run/containerd'].includes(source)) {
+            if (HostControl.inMount(mount.split(':', 1)[0])) {
                 return true;
             }
         }
