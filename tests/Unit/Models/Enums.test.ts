@@ -34,7 +34,7 @@ describe('enums', () => {
             ['Pro', 10, 2500, 60],
             ['Scale', 25, 10000, 30],
         ]);
-        expect(Plan.features(Plan.Pro)).toContain('Staff roles');
+        expect(Plan.features(Plan.Essential)).toContain('Single sign-on, SCIM and custom roles');
         expect(Plan.summary(Plan.Business, (s) => `[${s}]`)).toBe('[For agencies and MSPs.]');
     });
 

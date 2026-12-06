@@ -107,7 +107,7 @@ export class PlanEntitlements implements Entitlements {
 
 /** App\Support\Entitlements\SelfHostedEntitlements. */
 export class SelfHostedEntitlements implements Entitlements {
-    static readonly FREE_FEATURES: readonly Feature[] = [Feature.StaffRoles, Feature.StatusPages, Feature.Automations];
+    static readonly FREE_FEATURES: readonly Feature[] = [Feature.StaffRoles, Feature.CustomRoles, Feature.Sso, Feature.Scim, Feature.StatusPages, Feature.Automations];
 
     active(): boolean {
         return true;

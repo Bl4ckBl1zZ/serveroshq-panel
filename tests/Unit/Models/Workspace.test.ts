@@ -31,12 +31,13 @@ describe('entitlements', () => {
         expect(trial.effectivePlan()).toBe(Workspace.TRIAL_PLAN);
         expect(trial.isActive()).toBe(true);
         expect(trial.hasStaffRoles()).toBe(true);
-        expect(trial.hasCustomRoles()).toBe(false);
+        expect(trial.hasCustomRoles()).toBe(true);
         expect(trial.machineLimit()).toBe(10);
         const ended = new Workspace({ trial_ends_at: '2026-12-01 10:00:00' });
         expect(ended.effectivePlan()).toBeNull();
         expect(ended.isActive()).toBe(false);
         expect(ended.hasStatusPages()).toBe(false);
+        expect(ended.hasStaffRoles() || ended.hasCustomRoles() || ended.hasSso() || ended.hasScim()).toBe(false);
         expect(ended.machineLimit()).toBe(0);
         expect(ended.logRetentionDays()).toBe(1);
         expect(ended.logLinesPerDay()).toBe(50_000);
@@ -51,7 +52,8 @@ describe('entitlements', () => {
         expect(business.limitOf(Limit.StatusSubscribers)).toBe(10_000);
         expect(business.limitOf(Limit.AppCopies)).toBeNull();
         const essential = new Workspace({ plan: Plan.Essential });
-        expect(essential.hasStaffRoles()).toBe(false);
+        expect(essential.hasStaffRoles() && essential.hasCustomRoles() && essential.hasSso() && essential.hasScim()).toBe(true);
+        expect(essential.hasCustomDomains()).toBe(false);
         expect(essential.hasAutomations()).toBe(false);
         expect(essential.limitOf(Limit.ApiRequestsPerMinute)).toBe(60);
         const unlimited = new Workspace({ plan: Plan.Pro });
@@ -69,7 +71,8 @@ describe('entitlements', () => {
         expect(workspace.monitorLimit()).toBe(1000);
         expect(workspace.machineLimit()).toBeNull();
         expect(workspace.hasStaffRoles() && workspace.hasStatusPages() && workspace.hasAutomations()).toBe(true);
-        expect(workspace.hasSso()).toBe(false);
+        expect(workspace.hasSso() && workspace.hasScim() && workspace.hasCustomRoles()).toBe(true);
+        expect(workspace.hasCustomDomains()).toBe(false);
     });
 });
 

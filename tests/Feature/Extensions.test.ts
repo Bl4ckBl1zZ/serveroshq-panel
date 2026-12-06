@@ -159,7 +159,7 @@ test('workspace pages carry the sections and settings pages packages add, for wh
             component: 'workspace/settings/SsoExtension',
             keywords: 'saml oidc',
             sections: [{ label: 'Connections', anchor: 'connections' }],
-            visible: (workspace) => workspace.hasFeature(Feature.Sso),
+            visible: (workspace) => workspace.hasFeature(Feature.CustomDomains),
         }),
     );
 

@@ -24,10 +24,10 @@ export const Plan = backedEnum('App\\Enums\\Plan', cases, {
     label: (plan: P): string => pick(plan, 'Essential', 'Pro', 'Scale'),
     machineLimit: (plan: P): number => pick(plan, 2, 10, 25),
     mcpCallLimit: (plan: P): number => pick(plan, 500, 2500, 10000),
-    hasStaffRoles: (plan: P): boolean => plan !== cases.Essential,
-    hasCustomRoles: (plan: P): boolean => plan === cases.Business,
-    hasSso: (plan: P): boolean => plan === cases.Business,
-    hasScim: (plan: P): boolean => plan === cases.Business,
+    hasStaffRoles: (_plan: P): boolean => true,
+    hasCustomRoles: (_plan: P): boolean => true,
+    hasSso: (_plan: P): boolean => true,
+    hasScim: (_plan: P): boolean => true,
     hasCustomDomains: (plan: P): boolean => plan === cases.Business,
     hasOwnLogStorage: (plan: P): boolean => plan === cases.Business,
     hasFleetStatusPage: (plan: P): boolean => plan === cases.Business,
@@ -45,9 +45,9 @@ export const Plan = backedEnum('App\\Enums\\Plan', cases, {
     features(plan: P, t: Translate = same): string[] {
         return pick(
             plan,
-            ['Import existing servers', 'Unlimited apps and sites', 'Deployments and backups', 'Monitoring and alerts'],
-            ['Everything in Essential', 'Workflows', 'Server and coding agents', 'Status pages for each machine', 'Staff roles'],
-            ['Everything in Pro', 'One status page for every machine', 'Custom roles', 'Single sign-on (SAML, OIDC)', 'Logs in your own database', 'SLA'],
+            ['Import existing servers', 'Unlimited apps and sites', 'Deployments and backups', 'Monitoring and alerts', 'Single sign-on, SCIM and custom roles'],
+            ['Everything in Essential', 'Workflows', 'Server and coding agents', 'Status pages for each machine'],
+            ['Everything in Pro', 'One status page for every machine', 'Logs in your own database', 'SLA'],
         ).map((text) => t(text));
     },
 

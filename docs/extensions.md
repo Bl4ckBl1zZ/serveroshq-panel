@@ -56,7 +56,7 @@ Paths are the package's own (`resources/js/...`), so a package keeps the layout 
 
 ## What a workspace may use
 
-Ask the workspace, never the plan: `workspace.hasFeature(Feature.Sso)`, `workspace.limitOf(Limit.Machines)`, `workspace.isActive()`. The `entitlements` binding answers from the plan on serveros.com (`SERVEROS_EDITION=cloud`) and from the edition on a self-hosted install (`SERVEROS_EDITION=self-hosted`).
+Ask the workspace, never the plan: `workspace.hasFeature(Feature.CustomDomains)`, `workspace.limitOf(Limit.Machines)`, `workspace.isActive()`. The `entitlements` binding answers from the plan on serveros.com (`SERVEROS_EDITION=cloud`) and from the edition on a self-hosted install (`SERVEROS_EDITION=self-hosted`).
 
 On a self-hosted install with panel-ee, a workspace's ServerOS Business license adds to the free edition: panel-ee binds its own `entitlements` in front of `SelfHostedEntitlements`, adding the key's features and machine allowance. Keys are signed by serveros.com's license server and checked offline.
 
@@ -71,7 +71,7 @@ extensions.routes(Extensions.WORKSPACE, (r) => {
 | Slot                    | Loaded                                                 | You get                                                                                                                                       |
 | ----------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Extensions.WORKSPACE`  | Inside the workspace group (`<dashboard host>/{workspace}/...`) | Its middleware (signed in, verified, can view the workspace, SSO, two-factor and so on) and the `{workspace}` binding. Name routes `workspace.*`. |
-| `Extensions.SIGN_IN`    | With the panel's own sign-in routes                    | Every host, with the `web` middleware group, ahead of the docs, feedback and workspace hosts (panel-ee's `sso/*`).                            |
+| `Extensions.SIGN_IN`    | With the panel's own sign-in routes                    | Every host, with the `web` middleware group, ahead of the docs, feedback and workspace hosts (the panel's own `sso/*` use it too).            |
 | `Extensions.WEB`        | At the end of the web routes                           | The main domain, with the `web` middleware group.                                                                                             |
 | `Extensions.API`        | At the end of the API routes                           | The `api` prefix and middleware group. Add API key authentication yourself for the public API.                                                |
 | `Extensions.ADMIN`      | At the end of the admin group                          | Prefix `admin`, names `admin.*`, signed in, verified and `can:viewAdmin`.                                                                     |
@@ -183,7 +183,7 @@ extensions.addMiddleware(Extensions.WORKSPACE, 'require-card-for-trial'); // a n
 
 | Slot                           | Runs                                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `Extensions.WORKSPACE_SIGN_IN` | In the workspace group's sign-in checks, after the Google sign-in check and before two-factor.         |
+| `Extensions.WORKSPACE_SIGN_IN` | In the workspace group's sign-in checks, after the Google sign-in check and before two-factor (the panel's SSO requirement). |
 | `Extensions.WORKSPACE`         | In the workspace group's middleware, after two-factor and before the visit is recorded.                |
 | `Extensions.WEB`               | On every request with the `web` group, after the account guard.                                        |
 | `Extensions.WEB_END`           | On every request with the `web` group, last in it.                                                     |
@@ -202,7 +202,7 @@ It says its `key()` (stored with its codes and tokens, so never change it), its 
 
 ## Signing in, signing up
 
-Extend `SignInHooks` and override what you need, then `extensions.addSignInHooks(new MySignInHooks())`. The panel asks every one: `signInRoutes()`, `refuseSocialSignIn()`, `signedIn()`, `challenged()`, `signingOut()`, `meetsTwoFactor()` and `handoff()` / `receiveHandoff()` (what a session carries to a workspace's own domain). panel-ee's single sign-on uses all of them.
+Extend `SignInHooks` and override what you need, then `extensions.addSignInHooks(new MySignInHooks())`. The panel asks every one: `signInRoutes()`, `refuseSocialSignIn()`, `signedIn()`, `challenged()`, `signingOut()`, `meetsTwoFactor()` and `handoff()` / `receiveHandoff()` (what a session carries to a workspace's own domain). The panel's own single sign-on uses all of them.
 
 Extend `SignUpHooks`, then `extensions.addSignUpHooks(new MySignUpHooks())`. When someone signs up, the panel calls every one's `signedUp()` with the new account, before its first workspace is made, and asks `source()` for a few words on where it came from (the first answer wins).
 

@@ -24,7 +24,7 @@ export const CommunityLicense = {
                 path: '/settings/license',
                 group: 'workspace',
                 component: 'workspace/settings/CommunityLicense',
-                keywords: 'serveros business license key community edition official image sso scim roles',
+                keywords: 'serveros business license key community edition official image domains log storage status page',
                 visible: async (workspace: Workspace, user: User | null) => CommunityLicense.shown() && user !== null && (await can(user, 'manageSettings', workspace)) === true,
             }),
         );
