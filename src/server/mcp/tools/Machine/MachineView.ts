@@ -10,7 +10,7 @@ import type { BackupDestination } from '@/server/models/BackupDestination';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Machine } from '@/server/models/Machine';
 import { MaintenanceWindow } from '@/server/models/MaintenanceWindow';
-import type { ServiceGroup } from '@/server/models/ServiceGroup';
+import { ServiceGroup } from '@/server/models/ServiceGroup';
 import type { StatusPage } from '@/server/models/StatusPage';
 import type { WorkspaceStatusPage } from '@/server/models/WorkspaceStatusPage';
 import { report as updatesReport, canPick } from '@/server/http/controllers/MachineUpdatesController';
@@ -75,7 +75,7 @@ export const MachineView = {
         const windows = await MaintenanceWindow.query().where('machine_id', machine.id).whereIn('state', ['scheduled', 'active']).with('creator').orderBy('starts_at').limit(10).get();
         const planned: Bag[] = [];
         for (const window of windows) planned.push(await window.toCard());
-        const groups = await machine.serviceGroups().orderBy('name').get();
+        const groups = ServiceGroup.onMachine(await machine.serviceGroups().orderBy('name').get(), machine.id);
         const tasks = (await ScheduledTasks.for(machine)).map((task) => {
             const t = { ...(task as unknown as Bag), service: isBag((task as unknown as Bag).service) ? (((task as unknown as Bag).service as Bag).key ?? null) : null };
             return Object.fromEntries(Object.entries(t).filter(([, value]) => value !== null && value !== undefined));
@@ -92,7 +92,7 @@ export const MachineView = {
             facts: MachineView.facts(machine, facts),
             usage: MachineView.usage(machine, facts),
             services: await MachineView.services(machine, context),
-            serviceGroups: groups.map((g: ServiceGroup) => ({ id: g.id, name: g.name, services: g.memberServices().length })),
+            serviceGroups: groups.map((g: ServiceGroup) => ({ id: g.id, name: g.name, services: g.servicesOn(machine.id).length })),
             backups: await MachineView.backups(machine),
             statusPage: await MachineView.statusPage(machine, context),
             updates: await MachineView.lastUpdates(machine),

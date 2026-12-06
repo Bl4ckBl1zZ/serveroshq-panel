@@ -3227,8 +3227,8 @@
         "class": "App\\Mcp\\Tools\\Service\\ListServiceGroups",
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/ListServiceGroups.php:10",
-        "title": "List a machine’s service groups",
-        "description": "Lists the service groups on a machine: named sets of its services, shown as one row that opens up on the machine’s page, and used as the sections of the machine’s status page. A service is in one group at most. Groups can sit inside other groups, like folders. Each group has its id, name, icon, parent (the group it sits in, or null at the top), groups (the groups directly inside it) and services (key, name, status; only those directly in it); missing lists keys of services it holds that the latest scan didn’t find. stacks are Compose projects with several containers that no group has claimed, which the page shows together on their own; create_service_group can keep one as a group. ungrouped counts the services in neither.",
+        "title": "List service groups",
+        "description": "Lists the workspace’s service groups: folders in its services list that hold services from any machine, external services and other groups. A machine’s page and status page show the part of each group on that machine (a group is a section of the status page). A service or external service is in one group at most. Each group has its id, name, icon, parent (the group it sits in, or null at the top), groups (the groups directly inside it), services (key, name, status and machine; only those directly in it), externalServices (id, name, kind) and missing: members the latest scans didn’t find (machine:<id>:<key>) and external services that are gone (external:<id>). Pass machine to see only the groups with services on it, each with only those and missing as keys, plus stacks: Compose projects with several containers that no group has claimed, which the machine’s page shows together on their own (create_service_group can keep one as a group); ungrouped counts the services in neither.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -3240,14 +3240,11 @@
             "properties": {
                 "machine": {
                     "type": "string",
-                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "description": "Only the groups with services on this machine: its id or its name (as list_machines shows).",
                     "maxLength": 120
                 }
             },
-            "additionalProperties": false,
-            "required": [
-                "machine"
-            ]
+            "additionalProperties": false
         }
     },
     {
@@ -3256,7 +3253,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/CreateServiceGroup.php:11",
         "title": "Create a service group",
-        "description": "Creates a service group on a machine: a name (up to 60 characters) for a set of its services, shown as one row on the machine’s page and as a section of its status page. A service is in one group at most, so services already in another group move to this one (movedFrom says which). Name services by key, name, label or a deployed app’s name; an app stays in the group across redeploys. Pass parent to make it inside another group, like a folder in a folder. Nothing on the machine changes. Returns the group.",
+        "description": "Creates a service group: a folder (a name up to 60 characters) in the workspace’s services list. It can hold services from any machine, external services and other groups. services are named on one machine, so pass machine with them; to add services from another machine, call update_service_group with that machine. external_services take ids or names. A service or external service is in one group at most, so one already in another group moves to this one (movedFrom says which). Name services by key, name, label or a deployed app’s name; an app stays in the group across redeploys. Pass parent to make it inside another group, like a folder in a folder. Nothing on the machines changes. Returns the group.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3268,7 +3265,7 @@
             "properties": {
                 "machine": {
                     "type": "string",
-                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "description": "The machine the services are on: its id or its name (as list_machines shows). Needed with services.",
                     "maxLength": 120
                 },
                 "name": {
@@ -3288,13 +3285,22 @@
                         "description": "The service: its key (like docker:4f2a… or nginx.service), its name, or the label it was given in ServerOS (as list_services shows).",
                         "maxLength": 300
                     },
-                    "description": "The services to put in it (can be empty, to fill later).",
+                    "description": "Services on that machine to put in it (can be empty, to fill later).",
+                    "maxItems": 500
+                },
+                "external_services": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "description": "The external service: its id or name (as list_external_services shows).",
+                        "maxLength": 80
+                    },
+                    "description": "External services to put in it.",
                     "maxItems": 500
                 }
             },
             "additionalProperties": false,
             "required": [
-                "machine",
                 "name"
             ]
         }
@@ -3305,7 +3311,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/UpdateServiceGroup.php:14",
         "title": "Change a service group",
-        "description": "Renames a service group on a machine, changes its services and/or moves it inside another group (parent). services replaces the whole set; add and remove change it a few at a time (services is applied first). Services added that are in another group move to this one (movedFrom says which), since a service is in one group at most. Name services by key, name, label or a deployed app’s name; remove also takes a key listed under missing in list_service_groups. Nothing on the machine changes. Returns the group as it is now.",
+        "description": "Renames a service group, changes what it holds and/or moves it inside another group (parent). A group belongs to the workspace and holds services from any machine, external services and other groups. services, add and remove are services on one machine, so pass machine with them: services replaces what the group holds on that machine (what it holds elsewhere stays); add and remove change it a few at a time (services is applied first); remove also takes a key listed under missing in list_service_groups. external_services replaces its external services; add_external_services and remove_external_services change them a few at a time. Members added that are in another group move to this one (movedFrom says which), since each is in one group at most. Name services by key, name, label or a deployed app’s name. Nothing on the machines changes. Returns the group as it is now.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3317,7 +3323,7 @@
             "properties": {
                 "machine": {
                     "type": "string",
-                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "description": "The machine that services, add and remove are on: its id or its name (as list_machines shows).",
                     "maxLength": 120
                 },
                 "group": {
@@ -3342,7 +3348,7 @@
                         "description": "The service: its key (like docker:4f2a… or nginx.service), its name, or the label it was given in ServerOS (as list_services shows).",
                         "maxLength": 300
                     },
-                    "description": "The services it should hold, replacing what it has (an empty list empties it).",
+                    "description": "The services on that machine it should hold, replacing what it holds there (an empty list empties it there).",
                     "maxItems": 500
                 },
                 "add": {
@@ -3352,7 +3358,7 @@
                         "description": "The service: its key (like docker:4f2a… or nginx.service), its name, or the label it was given in ServerOS (as list_services shows).",
                         "maxLength": 300
                     },
-                    "description": "Services to put in it, keeping the rest.",
+                    "description": "Services on that machine to put in it, keeping the rest.",
                     "maxItems": 500
                 },
                 "remove": {
@@ -3362,13 +3368,42 @@
                         "description": "The service: its key (like docker:4f2a… or nginx.service), its name, or the label it was given in ServerOS (as list_services shows).",
                         "maxLength": 300
                     },
-                    "description": "Services to take out of it; they go back to the main list.",
+                    "description": "Services on that machine to take out of it; they go back to the main list.",
+                    "maxItems": 500
+                },
+                "external_services": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "description": "The external service: its id or name (as list_external_services shows).",
+                        "maxLength": 80
+                    },
+                    "description": "The external services it should hold, replacing the ones it has (an empty list takes them all out).",
+                    "maxItems": 500
+                },
+                "add_external_services": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "description": "The external service: its id or name (as list_external_services shows).",
+                        "maxLength": 80
+                    },
+                    "description": "External services to put in it, keeping the rest.",
+                    "maxItems": 500
+                },
+                "remove_external_services": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "description": "The external service: its id or name (as list_external_services shows).",
+                        "maxLength": 80
+                    },
+                    "description": "External services to take out of it.",
                     "maxItems": 500
                 }
             },
             "additionalProperties": false,
             "required": [
-                "machine",
                 "group"
             ]
         }
@@ -3379,7 +3414,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/DeleteServiceGroup.php:11",
         "title": "Delete a service group",
-        "description": "Deletes a service group on a machine, and its icon. Its services stay: what it held, services and groups, moves up into the group it sat in; at the top, its services go back to the main list and the groups inside it move to the top. Nothing on the machine changes. The group is also a section of the machine’s status page, which then lists those services without it. Ask the person before deleting, then pass confirm set to the group’s name exactly.",
+        "description": "Deletes a service group, and its icon. What it held stays: services, external services and groups move up into the group it sat in; at the top, they go back to the main list and the groups inside it move to the top. Nothing on the machines changes. The group is also a section of the status pages of the machines it holds services on, which then list those services without it. Ask the person before deleting, then pass confirm set to the group’s name exactly.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3389,11 +3424,6 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "machine": {
-                    "type": "string",
-                    "description": "The machine: its id or its name (as list_machines shows).",
-                    "maxLength": 120
-                },
                 "group": {
                     "type": "string",
                     "description": "The group: its id or name (as list_service_groups shows).",
@@ -3407,7 +3437,6 @@
             },
             "additionalProperties": false,
             "required": [
-                "machine",
                 "group",
                 "confirm"
             ]
@@ -3419,7 +3448,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/SetServiceGroupIcon.php:15",
         "title": "Set a service group’s icon",
-        "description": "Sets the icon of a service group on a machine, from a public https:// image URL: PNG, JPEG, WebP or GIF, up to 2 MB and 4000×4000 pixels (not SVG). ServerOS downloads it once and keeps its own copy, replacing any icon the group had. Use the image file’s own address, not a page showing it or one that redirects. Returns the new icon’s URL.",
+        "description": "Sets the icon of a service group, from a public https:// image URL: PNG, JPEG, WebP or GIF, up to 2 MB and 4000×4000 pixels (not SVG). ServerOS downloads it once and keeps its own copy, replacing any icon the group had. Use the image file’s own address, not a page showing it or one that redirects. Returns the new icon’s URL.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3429,11 +3458,6 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "machine": {
-                    "type": "string",
-                    "description": "The machine: its id or its name (as list_machines shows).",
-                    "maxLength": 120
-                },
                 "group": {
                     "type": "string",
                     "description": "The group: its id or name (as list_service_groups shows).",
@@ -3447,7 +3471,6 @@
             },
             "additionalProperties": false,
             "required": [
-                "machine",
                 "group",
                 "url"
             ]
@@ -3459,7 +3482,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/RemoveServiceGroupIcon.php:12",
         "title": "Remove a service group’s icon",
-        "description": "Removes the icon of a service group on a machine; the group keeps its name and services. Does nothing if it has no icon.",
+        "description": "Removes the icon of a service group; the group keeps its name and what it holds. Does nothing if it has no icon.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3469,11 +3492,6 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "machine": {
-                    "type": "string",
-                    "description": "The machine: its id or its name (as list_machines shows).",
-                    "maxLength": 120
-                },
                 "group": {
                     "type": "string",
                     "description": "The group: its id or name (as list_service_groups shows).",
@@ -3482,7 +3500,6 @@
             },
             "additionalProperties": false,
             "required": [
-                "machine",
                 "group"
             ]
         }
@@ -6518,7 +6535,7 @@
         "group": "App\\Mcp\\Tools\\StatusPageTools",
         "file": "app/Mcp/Tools/StatusPage/GetStatusPage.php:10",
         "title": "Get a machine’s status page",
-        "description": "Returns a machine’s status page in full, like the Status page tab of its settings: its settings (enabled, live, public, slug, title, description, notice, includeNew, showUptime, the page, badge, JSON and feed URLs, and subscribers: how many people confirmed email updates); every service from the latest scan with whether the page shows it (`shown`), the name it’s given there (`label`, null for the `suggested` name), its section, the name the panel uses (`panelName`), its app, and `retired` for an old app version kept for rollback (usually best hidden); every monitor on the machine (key monitor:<id>), which lead the page; the sections, which are the machine’s service groups, in the order the page shows them (by name, ungrouped services last); and `preview`, what the page shows right now (headline, sections with their components, statuses, uptime). If the machine has no page yet, `exists` is false and this is the draft its settings start from. Use update_status_page to change settings and arrange_status_page to organise it into sections.",
+        "description": "Returns a machine’s status page in full, like the Status page tab of its settings: its settings (enabled, live, public, slug, title, description, notice, includeNew, showUptime, the page, badge, JSON and feed URLs, and subscribers: how many people confirmed email updates); every service from the latest scan with whether the page shows it (`shown`), the name it’s given there (`label`, null for the `suggested` name), its section, the name the panel uses (`panelName`), its app, and `retired` for an old app version kept for rollback (usually best hidden); every monitor on the machine (key monitor:<id>), which lead the page; the sections, which are the service groups with services on this machine, in the order the page shows them (by name, ungrouped services last); and `preview`, what the page shows right now (headline, sections with their components, statuses, uptime). If the machine has no page yet, `exists` is false and this is the draft its settings start from. Use update_status_page to change settings and arrange_status_page to organise it into sections.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -6656,7 +6673,7 @@
         "group": "App\\Mcp\\Tools\\StatusPageTools",
         "file": "app/Mcp/Tools/StatusPage/ArrangeStatusPage.php:20",
         "title": "Organise a status page into sections",
-        "description": "Organises a machine’s status page in one go, for “tidy up my status page”. Call get_status_page first to see the services (and their suggested names) and the sections there now. `sections`: [{name, services, icon_url?}]: each section is one of the machine’s service groups, so this also groups those services in the dashboard’s service list (a service sits in one group at most; listing it here moves it out of any other). A section with the name of an existing group (any case) updates that group; others are created. Each section holds exactly the services you list (keys, names, labels or app:<name>), and they’re shown on the page. On the page, monitors always lead in their own section (“Websites”, or “Endpoints” when some aren’t websites), so they can’t go in a section; then sections follow in alphabetical order of name (not the order you give: name them to sort the way you want), then services in no section (headed “Services” when there are monitors). Within a section, services keep the order the machine reports them in. Long pages (more than two sections and eight items) fold each section to one line, opened when something in it is wrong. `labels`: [{service, label}] names on the page for services or monitors (≤60; empty for the suggested name). `hide_unlisted`: hide every service not in one of these sections. `monitors`: exactly which monitors show (the rest are hidden); left out, monitors keep their settings. `include_new`: whether services found later show by default. `icon_url`: a public https:// PNG/JPEG/WebP/GIF for the group in the dashboard (the public page doesn’t show icons); null removes the group’s icon. `remove_other_groups`: delete the machine’s groups that aren’t in sections (their services go back to the main list); it needs `confirm` set to the machine’s name: ask the person first, since they may have made those groups themselves. Doesn’t publish the page or change its address (update_status_page does). Creates the page, switched off, if there’s none. Returns the sections and a preview of the page.",
+        "description": "Organises a machine’s status page in one go, for “tidy up my status page”. Call get_status_page first to see the services (and their suggested names) and the sections there now. `sections`: [{name, services, icon_url?}]: each section is a service group, so this also groups those services in the workspace’s services list (a service sits in one group at most; listing it here moves it out of any other). Groups belong to the workspace and can hold services from other machines too; a status page shows the part on its machine. A section with the name of an existing group (any case) updates that group; others are created. Each section holds exactly the services you list on this machine (keys, names, labels or app:<name>), and they’re shown on the page; what the group holds elsewhere stays. On the page, monitors always lead in their own section (“Websites”, or “Endpoints” when some aren’t websites), so they can’t go in a section; then sections follow in alphabetical order of name (not the order you give: name them to sort the way you want), then services in no section (headed “Services” when there are monitors). Within a section, services keep the order the machine reports them in. Long pages (more than two sections and eight items) fold each section to one line, opened when something in it is wrong. `labels`: [{service, label}] names on the page for services or monitors (≤60; empty for the suggested name). `hide_unlisted`: hide every service not in one of these sections. `monitors`: exactly which monitors show (the rest are hidden); left out, monitors keep their settings. `include_new`: whether services found later show by default. `icon_url`: a public https:// PNG/JPEG/WebP/GIF for the group in the dashboard (the public page doesn’t show icons); null removes the group’s icon. `remove_other_groups`: the groups with services on this machine that aren’t sections lose those services (they go back to the main list); a group holding nothing else is deleted. It needs `confirm` set to the machine’s name: ask the person first, since they may have made those groups themselves. Doesn’t publish the page or change its address (update_status_page does). Creates the page, switched off, if there’s none. Returns the sections and a preview of the page.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -6751,7 +6768,7 @@
                 },
                 "remove_other_groups": {
                     "type": "boolean",
-                    "description": "Delete the machine’s service groups that aren’t among these sections. Needs confirm."
+                    "description": "Take this machine’s services out of the groups that aren’t among these sections, deleting groups left with nothing. Needs confirm."
                 },
                 "confirm": {
                     "type": "string",

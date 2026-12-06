@@ -1645,15 +1645,15 @@ CREATE TABLE `saved_views` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `service_groups` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `machine_id` bigint unsigned NOT NULL,
   `name` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
   `services` json NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `icon_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `workspace_id` bigint unsigned NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `service_groups_machine_id_foreign` (`machine_id`),
-  CONSTRAINT `service_groups_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
+  KEY `service_groups_workspace_id_foreign` (`workspace_id`),
+  CONSTRAINT `service_groups_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `service_samples` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,

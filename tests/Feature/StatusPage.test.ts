@@ -171,7 +171,7 @@ test('numbered nodes keep their number when it is all that tells them apart', as
 
 test('a status page lists the chosen services, labelled, with live status', async () => {
     const [workspace, machine] = await statusMachine();
-    await ServiceGroup.query().forceCreate({ machine_id: machine.id, name: 'Web', services: ['docker:aaa'] });
+    await ServiceGroup.query().forceCreate({ workspace_id: workspace.id, name: 'Web', services: [ServiceGroup.serviceRef(machine.id, 'docker:aaa')] });
 
     (await actingAs(await ownerOf(workspace)).put(statusSettings(workspace, machine) + '/status-page', statusPayload())).assertRedirect().assertSessionHasNoErrors();
 

@@ -12,6 +12,7 @@ import type { SearchWellHandle } from '@/ui/components/dash/SearchWell';
 import TablePagination from '@/ui/components/dash/TablePagination';
 import ToolbarButton from '@/ui/components/dash/ToolbarButton';
 import ExternalServiceDialog from '@/ui/components/externalServices/ExternalServiceDialog';
+import ExternalServiceListRow from '@/ui/components/externalServices/ExternalServiceListRow';
 import ExternalServiceRows from '@/ui/components/externalServices/ExternalServiceRows';
 import { kindLabel } from '@/ui/components/externalServices/externalServices';
 import type { ExternalServiceRow } from '@/ui/components/externalServices/externalServices';
@@ -22,8 +23,8 @@ import { serviceSortOptions, statusTabs } from '@/ui/components/machines/service
 import type { ServiceSortKey, StatusFilter, WorkspaceService } from '@/ui/components/machines/serviceFilters';
 import { passes } from '@/ui/components/machines/serviceFormat';
 import type { ServiceGroup } from '@/ui/components/machines/ServicesTable';
-import { groupParents } from '@/ui/components/services/groupTree';
-import NewServiceGroupDialog from '@/ui/components/services/NewServiceGroupDialog';
+import { groupTree } from '@/ui/components/services/groupTree';
+import ServiceGroupDialog from '@/ui/components/services/ServiceGroupDialog';
 import ServiceListBuildingRow from '@/ui/components/services/ServiceListBuildingRow';
 import ServiceListGroupRow from '@/ui/components/services/ServiceListGroupRow';
 import ServiceListRow from '@/ui/components/services/ServiceListRow';
@@ -46,6 +47,7 @@ import { toast } from '@/ui/lib/toast';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import machinesRoutes from '@/ui/routes/workspace/machines';
 import servicesRoutes from '@/ui/routes/workspace/machines/services';
+import serviceGroupsRoutes from '@/ui/routes/workspace/service-groups';
 import type { Workspace, WorkspaceAccess } from '@/ui/types';
 
 const loadDeployDialog = () => import('@/ui/components/workspace/DeployServiceDialog');
@@ -54,7 +56,7 @@ const DeployServiceDialog = lazy(loadDeployDialog);
 type Props = {
     workspace: Workspace;
     services: WorkspaceService[];
-    groups: (ServiceGroup & { machineId: number })[];
+    groups: ServiceGroup[];
     machines: ListMachine[];
     templates: ServiceTemplate[];
     deployEnabled: boolean;
@@ -63,19 +65,23 @@ type Props = {
     externals: ExternalServiceRow[];
 };
 
-type GroupEntry = {
+type GroupRow = {
+    type: 'group';
     id: string;
     kind: 'group' | 'stack';
+    /** The saved group, or null for a Compose stack. */
+    group: ServiceGroup | null;
     name: string;
     iconUrl: string | null;
-    machineId: number;
     /** Every service in the group, the groups inside it included. */
     services: WorkspaceService[];
-    /** What sits directly inside, in list order: services and groups. */
+    /** Every external service in it, the groups inside it included. */
+    externals: ExternalServiceRow[];
+    /** What sits directly inside, in list order: groups, services, then external services. */
     items: Row[];
 };
 
-type Row = { type: 'service'; id: string; service: WorkspaceService } | ({ type: 'group' } & GroupEntry);
+type Row = { type: 'service'; id: string; service: WorkspaceService } | { type: 'external'; id: string; external: ExternalServiceRow } | GroupRow;
 
 type PendingAdopt = { jobId: string; toast: string | number; name: string; seen: boolean; since: number };
 
@@ -153,7 +159,19 @@ export default function Services({ workspace, services, groups, machines, templa
     const [deployOpen, setDeployOpen] = useState(false);
     const [deployMachine, setDeployMachine] = useState<number | null>(null);
     const [addExternalOpen, setAddExternalOpen] = useState(false);
-    const [newGroupOpen, setNewGroupOpen] = useState(false);
+    const [groupDialog, setGroupDialog] = useState<{ open: boolean; editing: ServiceGroup | null; parent: number | null }>({ open: false, editing: null, parent: null });
+
+    function openGroupDialog(editing: ServiceGroup | null, parent: number | null = null): void {
+        setGroupDialog({ open: true, editing, parent });
+    }
+
+    function deleteGroup(group: ServiceGroup): void {
+        router.delete(onWorkspace(serviceGroupsRoutes.destroy({ workspace: workspace.slug, group: group.id })).url, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => toast.success(trans('Deleted the :name group. What it held stays.', { name: group.name })),
+        });
+    }
 
     function deployTo(id: number): void {
         setDeployMachine(id);
@@ -268,68 +286,49 @@ export default function Services({ workspace, services, groups, machines, templa
             }));
         }
 
-        const groupKey = (machineId: number, id: number): string => `${machineId}:g:${id}`;
-        const meta = new Map(groups.map((group) => [groupKey(group.machineId, group.id), group]));
-        const parents = new Map<string, string>();
-        for (const [child, parent] of groupParents(groups)) {
-            const group = groups.find((g) => g.id === child)!;
-            parents.set(groupKey(group.machineId, child), groupKey(group.machineId, parent));
-        }
-        const chain = (id: string): string[] => {
-            const ids = [id];
-            for (let at = parents.get(id); at !== undefined && !ids.includes(at); at = parents.get(at)) ids.push(at);
-            return ids;
-        };
-
-        // The group a service sits in directly, then every group around that one.
-        const owner = new Map<WorkspaceService, string>();
-        for (const group of groups) {
-            const id = groupKey(group.machineId, group.id);
-            for (const s of visible) {
-                if (s.machine.id === group.machineId && !owner.has(s) && (group.services.includes(s.key) || (!!s.app && group.services.includes(`app:${s.app}`)))) {
-                    owner.set(s, id);
-                }
-            }
-        }
-        const inside = new Map<string, WorkspaceService[]>();
-        for (const s of visible) {
-            const id = owner.get(s);
-            if (id === undefined) continue;
-            for (const at of chain(id)) inside.set(at, [...(inside.get(at) ?? []), s]);
-        }
-
+        const tree = groupTree(groups, visible, visibleExternals);
+        const showEmpty = !needle && filter === 'all' && machineFilter === null;
         const serviceRow = (service: WorkspaceService): Row => ({ type: 'service', id: `${service.machine.id}:${service.key}`, service });
+        const externalRow = (external: ExternalServiceRow): Row => ({ type: 'external', id: `external:${external.id}`, external });
 
-        const groupRow = (id: string): Row => {
-            const group = meta.get(id)!;
-            const services = inside.get(id) ?? [];
-            const items: Row[] = [];
-            const placed = new Set<string>();
-            for (const service of services) {
-                const path = chain(owner.get(service)!);
-                const at = path.indexOf(id);
-                if (at === 0) {
-                    items.push(serviceRow(service));
-                } else if (!placed.has(path[at - 1])) {
-                    placed.add(path[at - 1]);
-                    items.push(groupRow(path[at - 1]));
-                }
-            }
+        const groupRow = (id: number): GroupRow | null => {
+            const group = tree.byId.get(id)!;
+            const children = (tree.children.get(id) ?? []).map(groupRow).filter((row): row is GroupRow => row !== null);
+            const direct = tree.services.get(id) ?? [];
+            const outside = tree.externals.get(id) ?? [];
+            const services = [...children.flatMap((child) => child.services), ...direct];
+            const externals = [...children.flatMap((child) => child.externals), ...outside];
+            if (!showEmpty && services.length === 0 && externals.length === 0) return null;
 
-            return { type: 'group', id, kind: 'group', name: group.name, iconUrl: group.iconUrl ?? null, machineId: group.machineId, services, items };
+            return {
+                type: 'group',
+                id: `g:${id}`,
+                kind: 'group',
+                group,
+                name: group.name,
+                iconUrl: group.iconUrl ?? null,
+                services,
+                externals,
+                items: [...children, ...direct.map(serviceRow), ...outside.map(externalRow)],
+            };
         };
 
         const top = new Map<WorkspaceService, string>();
-        for (const [s, id] of owner) top.set(s, chain(id).at(-1)!);
+        const found = new Map<string, Row>();
+        for (const id of tree.top) {
+            const row = groupRow(id);
+            if (row === null) continue;
+            found.set(row.id, row);
+            row.services.forEach((service) => top.set(service, row.id));
+        }
 
         const stacks = new Map<string, WorkspaceService[]>();
         for (const s of visible) {
             const project = s.details?.compose_project;
-            if (!project || owner.has(s)) continue;
+            if (!project || tree.owner.has(s)) continue;
             const id = `${s.machine.id}:s:${project}`;
             stacks.set(id, [...(stacks.get(id) ?? []), s]);
         }
-        const found = new Map<string, Row>();
         for (const [id, list] of stacks) {
             if (list.length < 2) continue;
             list.forEach((s) => top.set(s, id));
@@ -337,14 +336,16 @@ export default function Services({ workspace, services, groups, machines, templa
                 type: 'group',
                 id,
                 kind: 'stack',
+                group: null,
                 name: String(list[0].details?.compose_project).replace(/^serveros-/, ''),
                 iconUrl: null,
-                machineId: list[0].machine.id,
                 services: list,
+                externals: [],
                 items: list.map(serviceRow),
             });
         }
 
+        // Groups sit where their first service would; ones with none (only external services, or empty) come after.
         const result: Row[] = [];
         const placed = new Set<string>();
         for (const service of visible) {
@@ -353,12 +354,23 @@ export default function Services({ workspace, services, groups, machines, templa
                 result.push(serviceRow(service));
             } else if (!placed.has(id)) {
                 placed.add(id);
-                result.push(found.get(id) ?? groupRow(id));
+                result.push(found.get(id)!);
             }
+        }
+        for (const [id, row] of found) {
+            if (!placed.has(id)) result.push(row);
         }
 
         return result;
-    }, [grouping, visible, groups]);
+    }, [grouping, visible, visibleExternals, groups, needle, filter, machineFilter]);
+
+    // External services in a group show there, not in the External section.
+    const looseExternals = useMemo(() => {
+        if (grouping === 'none') return visibleExternals;
+        const held = groupTree(groups, [], visibleExternals).heldExternals;
+
+        return visibleExternals.filter((external) => !held.has(external));
+    }, [grouping, groups, visibleExternals]);
 
     // A group is one row here, so a page never splits one.
     const {
@@ -658,9 +670,16 @@ export default function Services({ workspace, services, groups, machines, templa
         );
     }
 
+    function renderExternal(external: ExternalServiceRow, guides: Guide[]): ReactNode {
+        return <ExternalServiceListRow key={`external-${external.id}`} service={external} guides={guides} onOpen={(event) => openExternal(external, event)} />;
+    }
+
     // `guides` are the group row's own tree lines; `trail` carries the outer groups' lines down past what it holds.
-    function renderGroup(row: { type: 'group' } & GroupEntry, guides: Guide[], trail: Guide[]): ReactNode {
+    function renderGroup(row: GroupRow, guides: Guide[], trail: Guide[]): ReactNode {
         const expanded = isOpen(row.id);
+        const machineIds = [...new Set(row.services.map((service) => service.machine.id))];
+        const group = row.group;
+        const editable = canManage && group !== null;
 
         return (
             <Fragment key={row.id}>
@@ -669,18 +688,26 @@ export default function Services({ workspace, services, groups, machines, templa
                     kind={row.kind}
                     iconUrl={row.iconUrl}
                     services={row.services}
+                    externals={row.externals.length}
                     groups={row.items.filter((item) => item.type === 'group').length}
-                    machine={machineById.get(row.machineId)}
+                    machine={machineIds.length === 1 ? machineById.get(machineIds[0]) : undefined}
+                    machines={machineIds.length}
                     open={expanded}
                     guides={guides}
                     onToggle={() => toggle(row.id)}
+                    onEdit={editable ? () => openGroupDialog(group) : undefined}
+                    onAddInside={editable ? () => openGroupDialog(null, group.id) : undefined}
+                    onDelete={editable ? () => deleteGroup(group) : undefined}
                 />
                 {expanded
                     ? row.items.map((item, index) => {
                           const last = index === row.items.length - 1;
                           const own: Guide[] = [...trail, last ? 'last' : 'middle'];
 
-                          return item.type === 'service' ? renderService(item.service, own) : renderGroup(item, own, [...trail, last ? 'none' : 'pass']);
+                          if (item.type === 'service') return renderService(item.service, own);
+                          if (item.type === 'external') return renderExternal(item.external, own);
+
+                          return renderGroup(item, own, [...trail, last ? 'none' : 'pass']);
                       })
                     : null}
             </Fragment>
@@ -820,7 +847,7 @@ export default function Services({ workspace, services, groups, machines, templa
                             </DropdownMenuContent>
                         </DropdownMenu>
 
-                        {canManage && machineOptions.length ? <ToolbarButton icon="plus" label={trans('New group')} onClick={() => setNewGroupOpen(true)} /> : null}
+                        {canManage ? <ToolbarButton icon="plus" label={trans('New group')} onClick={() => openGroupDialog(null)} /> : null}
 
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -886,16 +913,10 @@ export default function Services({ workspace, services, groups, machines, templa
                             <ServiceListBuildingRow key={`building-${entry.jobId}`} entry={entry} machineName={entry.machine.name} onOpen={() => openDeployLog(entry.machine.id, entry.jobId)} />
                         ))}
 
-                        {pagedRows.map((row) =>
-                            row.type === 'service' ? (
-                                renderService(row.service, [])
-                            ) : (
-                                renderGroup(row, [], [])
-                            ),
-                        )}
+                        {pagedRows.map((row) => (row.type === 'service' ? renderService(row.service, []) : row.type === 'external' ? renderExternal(row.external, []) : renderGroup(row, [], [])))}
 
                         {tablePage === pages ? (
-                            <ExternalServiceRows services={visibleExternals} open={isOpen('external')} onToggle={() => toggle('external')} onOpen={openExternal} />
+                            <ExternalServiceRows services={looseExternals} open={isOpen('external')} onToggle={() => toggle('external')} onOpen={openExternal} />
                         ) : null}
                     </DashTable>
                     <TablePagination page={tablePage} onPageChange={setTablePage} pageSize={pageSize} onPageSizeChange={setPageSize} total={rowCount} pages={pages} />
@@ -925,21 +946,22 @@ export default function Services({ workspace, services, groups, machines, templa
                         </li>
                         <li>
                             <span className="font-medium text-fg-primary">{trans('Group them.')}</span>
-                            {' ' + trans('Use New group to put services from one machine in a group. Compose stacks group themselves.')}
+                            {' ' + trans('Use New group to put services from any machine, and external services, in a group. Compose stacks group themselves.')}
                         </li>
                     </ul>
                 </DialogContent>
             </Dialog>
 
             {canManage ? (
-                <NewServiceGroupDialog
-                    open={newGroupOpen}
-                    onOpenChange={setNewGroupOpen}
+                <ServiceGroupDialog
+                    open={groupDialog.open}
+                    onOpenChange={(open) => setGroupDialog((current) => ({ ...current, open }))}
                     workspaceSlug={workspace.slug}
-                    machines={machineOptions}
                     services={services}
+                    externals={externals}
                     groups={groups}
-                    initialMachine={typeof machineFilter === 'number' ? machineFilter : null}
+                    editing={groupDialog.editing}
+                    initialParent={groupDialog.parent}
                 />
             ) : null}
 

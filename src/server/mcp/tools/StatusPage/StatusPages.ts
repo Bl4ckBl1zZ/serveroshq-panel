@@ -172,7 +172,7 @@ export const StatusPages = {
     async sectionOf(machine: Machine): Promise<Record<string, { id: number; name: string }>> {
         const sections: Record<string, { id: number; name: string }> = {};
         for (const group of await machine.related<ServiceGroup[]>('serviceGroups')) {
-            for (const key of (group.services ?? []) as string[]) {
+            for (const key of group.servicesOn(machine.id)) {
                 sections[key] ??= { id: group.id, name: group.name };
             }
         }
@@ -235,12 +235,15 @@ export const StatusPages = {
     async groups(machine: Machine, report: StatusReport): Promise<Row[]> {
         const sections = await StatusPages.sectionOf(machine);
         const shown = (await report.services()).map((s) => s.key);
-        const groups = [...(await machine.related<ServiceGroup[]>('serviceGroups'))].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+        // The workspace's groups that hold services on this machine, each with only those.
+        const groups = [...(await machine.related<ServiceGroup[]>('serviceGroups'))]
+            .filter((group) => group.servicesOn(machine.id).length > 0)
+            .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
         return groups.map((group) => ({
             id: group.id,
             name: group.name,
-            services: group.services,
+            services: group.servicesOn(machine.id),
             onPage: shown.filter((key) => (sections[key]?.id ?? null) === group.id),
             iconUrl: group.icon_path === null || group.icon_path === undefined ? null : Storage.disk('public').url(group.icon_path),
         }));

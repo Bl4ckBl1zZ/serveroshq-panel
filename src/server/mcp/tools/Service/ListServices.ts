@@ -5,7 +5,6 @@ import type { Machine } from '@/server/models/Machine';
 import type { ServiceGroup } from '@/server/models/ServiceGroup';
 import type { McpContext } from '../../McpContext';
 import { Present } from '../../Present';
-import { ToolError } from '../../ToolError';
 import { ServiceGroups } from './ServiceGroups';
 import { ServiceTool } from './ServiceTool';
 import { ServiceView } from './ServiceView';
@@ -38,15 +37,14 @@ export class ListServices extends ServiceTool {
             offset: ['sometimes', 'integer', 'min:0'],
         } as never);
         const machines = data.machine !== undefined ? [await context.machine(data.machine)] : await context.workspace.machines().orderBy('name').get();
-        const groups = new Map<number, ServiceGroup[]>();
-        for (const m of machines) groups.set(m.id, await ServiceGroups.of(m));
-        const wantedGroups = data.group !== undefined ? await this.groups(machines, groups, String(data.group)) : null;
+        const groups = await ServiceGroups.of(context);
+        const wantedGroups = data.group !== undefined ? [(await ServiceGroups.find(context, data.group)).id] : null;
 
         const all: Row[] = [];
         for (const machine of machines) {
             for (const raw of await context.services(machine)) {
                 const service = await context.describeService(machine, raw);
-                all.push({ machine, service, group: ServiceGroups.containing(groups.get(machine.id) ?? [], service) });
+                all.push({ machine, service, group: ServiceGroups.containing(groups, machine, service) });
             }
         }
 
@@ -112,17 +110,6 @@ export class ListServices extends ServiceTool {
         if (status === 'running') return 'running';
         if (status === 'failed' || status === 'restarting') return 'problems';
         return 'stopped';
-    }
-
-    private async groups(machines: Machine[], groups: Map<number, ServiceGroup[]>, reference: string): Promise<number[]> {
-        if (machines.length === 1) return [(await ServiceGroups.find(machines[0], reference)).id];
-        const ref = phpTrim(reference);
-        const ids = [...groups.values()].flat()
-            .filter((g) => (/^\d+$/.test(ref) && g.id === Number(ref)) || g.name.toLowerCase() === ref.toLowerCase())
-            .map((g) => g.id);
-        if (ids.length === 0) throw new ToolError(`No service group “${ref}” on any machine. list_service_groups shows a machine’s groups.`);
-
-        return ids;
     }
 
     /** Collection::sortBy / sortByDesc: stable, PHP's <=> on the keys. */

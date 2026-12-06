@@ -119,12 +119,12 @@ const TABLE: Record<string, [string, string, string][]> = {
         ["DELETE", "machines/{machine}/services/{service}/icon", "remove_service_icon"],
     ],
     "Service groups": [
-        ["GET", "machines/{machine}/service-groups", "list_service_groups"],
-        ["POST", "machines/{machine}/service-groups", "create_service_group"],
-        ["PATCH", "machines/{machine}/service-groups/{group}", "update_service_group"],
-        ["DELETE", "machines/{machine}/service-groups/{group}", "delete_service_group"],
-        ["PUT", "machines/{machine}/service-groups/{group}/icon", "set_service_group_icon"],
-        ["DELETE", "machines/{machine}/service-groups/{group}/icon", "remove_service_group_icon"],
+        ["GET", "service-groups", "list_service_groups"],
+        ["POST", "service-groups", "create_service_group"],
+        ["PATCH", "service-groups/{group}", "update_service_group"],
+        ["DELETE", "service-groups/{group}", "delete_service_group"],
+        ["PUT", "service-groups/{group}/icon", "set_service_group_icon"],
+        ["DELETE", "service-groups/{group}/icon", "remove_service_group_icon"],
     ],
     "External services": [
         ["GET", "external-services", "list_external_services"],

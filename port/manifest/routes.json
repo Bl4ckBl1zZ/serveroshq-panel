@@ -2328,7 +2328,7 @@
         "self-hosted": null
       },
       "method": "GET|HEAD",
-      "uri": "api/v1/machines/{machine}/service-groups",
+      "uri": "api/v1/service-groups",
       "name": null,
       "action": "Closure",
       "middleware": [
@@ -2350,7 +2350,7 @@
         "self-hosted": null
       },
       "method": "POST",
-      "uri": "api/v1/machines/{machine}/service-groups",
+      "uri": "api/v1/service-groups",
       "name": null,
       "action": "Closure",
       "middleware": [
@@ -2372,7 +2372,7 @@
         "self-hosted": null
       },
       "method": "PATCH",
-      "uri": "api/v1/machines/{machine}/service-groups/{group}",
+      "uri": "api/v1/service-groups/{group}",
       "name": null,
       "action": "Closure",
       "middleware": [
@@ -2394,7 +2394,7 @@
         "self-hosted": null
       },
       "method": "DELETE",
-      "uri": "api/v1/machines/{machine}/service-groups/{group}",
+      "uri": "api/v1/service-groups/{group}",
       "name": null,
       "action": "Closure",
       "middleware": [
@@ -2416,7 +2416,7 @@
         "self-hosted": null
       },
       "method": "PUT",
-      "uri": "api/v1/machines/{machine}/service-groups/{group}/icon",
+      "uri": "api/v1/service-groups/{group}/icon",
       "name": null,
       "action": "Closure",
       "middleware": [
@@ -2438,7 +2438,7 @@
         "self-hosted": null
       },
       "method": "DELETE",
-      "uri": "api/v1/machines/{machine}/service-groups/{group}/icon",
+      "uri": "api/v1/service-groups/{group}/icon",
       "name": null,
       "action": "Closure",
       "middleware": [
@@ -18710,7 +18710,7 @@
         "self-hosted": "localhost"
       },
       "method": "POST",
-      "uri": "{workspace:slug}/machines/{machine}/service-groups",
+      "uri": "{workspace:slug}/service-groups",
       "name": "workspace.service-groups.store",
       "action": "App\\Http\\Controllers\\ServiceGroupController@store",
       "middleware": [
@@ -18762,7 +18762,7 @@
         "self-hosted": "localhost"
       },
       "method": "PUT",
-      "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}",
+      "uri": "{workspace:slug}/service-groups/{group}",
       "name": "workspace.service-groups.update",
       "action": "App\\Http\\Controllers\\ServiceGroupController@update",
       "middleware": [
@@ -18814,7 +18814,7 @@
         "self-hosted": "localhost"
       },
       "method": "DELETE",
-      "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}",
+      "uri": "{workspace:slug}/service-groups/{group}",
       "name": "workspace.service-groups.destroy",
       "action": "App\\Http\\Controllers\\ServiceGroupController@destroy",
       "middleware": [
@@ -18866,7 +18866,7 @@
         "self-hosted": "localhost"
       },
       "method": "POST",
-      "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}/icon",
+      "uri": "{workspace:slug}/service-groups/{group}/icon",
       "name": "workspace.service-groups.icon.update",
       "action": "App\\Http\\Controllers\\ServiceGroupController@updateIcon",
       "middleware": [
@@ -18920,7 +18920,7 @@
         "self-hosted": "localhost"
       },
       "method": "DELETE",
-      "uri": "{workspace:slug}/machines/{machine}/service-groups/{group}/icon",
+      "uri": "{workspace:slug}/service-groups/{group}/icon",
       "name": "workspace.service-groups.icon.destroy",
       "action": "App\\Http\\Controllers\\ServiceGroupController@destroyIcon",
       "middleware": [

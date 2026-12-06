@@ -36,8 +36,11 @@ async function scan(machine: Machine, services: Service[]): Promise<void> {
     ).assertOk();
 }
 
+/** The keys as a group lists them for the machine; `group:` refs stay as they are. */
+const refs = (machine: Machine, keys: string[]): string[] => keys.map((key) => (key.startsWith('group:') ? key : ServiceGroup.serviceRef(machine.id, key)));
+
 async function group(machine: Machine, name: string, services: string[], parent?: ServiceGroup): Promise<ServiceGroup> {
-    return ServiceGroup.put(machine, new ServiceGroup(), name, services, parent);
+    return ServiceGroup.put(machine.workspace_id, new ServiceGroup(), name, refs(machine, services), parent);
 }
 
 test('a compose container recreated with a new id stays in its group', async () => {
@@ -55,7 +58,7 @@ test('a compose container recreated with a new id stays in its group', async () 
         { key: 'systemd:nginx.service', name: 'nginx.service' },
     ]);
 
-    expect((await shop.fresh())!.services).toEqual(['docker:cccccccccccc', 'docker:bbbbbbbbbbbb', 'systemd:nginx.service', `group:${inner.id}`]);
+    expect((await shop.fresh())!.services).toEqual(refs(machine, ['docker:cccccccccccc', 'docker:bbbbbbbbbbbb', 'systemd:nginx.service', `group:${inner.id}`]));
     expect(((await machine.fresh())!.inventory as { services: Service[] }).services[0].key).toBe('docker:cccccccccccc');
 });
 
@@ -66,7 +69,7 @@ test('a replaced Swarm task stays in its group and keeps its name', async () => 
 
     await scan(machine, [{ key: 'docker:dddddddddddd', name: `/${SWARM_NEW}` }]);
 
-    expect((await bot.fresh())!.services).toEqual(['docker:dddddddddddd']);
+    expect((await bot.fresh())!.services).toEqual(refs(machine, ['docker:dddddddddddd']));
     expect(ServiceLabels.for((await machine.fresh())!, { key: 'docker:dddddddddddd', name: `/${SWARM_NEW}` })).toBe('Shop worker');
 });
 
@@ -84,8 +87,8 @@ test('a container that is gone, or matches two containers, stays listed as befor
         { key: 'docker:dddddddddddd', name: `/${SWARM_OTHER}` },
     ]);
 
-    expect((await gone.fresh())!.services).toEqual(['docker:aaaaaaaaaaaa']);
-    expect((await twice.fresh())!.services).toEqual(['docker:bbbbbbbbbbbb']);
+    expect((await gone.fresh())!.services).toEqual(refs(machine, ['docker:aaaaaaaaaaaa']));
+    expect((await twice.fresh())!.services).toEqual(refs(machine, ['docker:bbbbbbbbbbbb']));
 });
 
 test('a container caught between removed and recreated by a scan still stays in its group', async () => {
@@ -93,11 +96,11 @@ test('a container caught between removed and recreated by a scan still stays in 
     const shop = await group(machine, 'Shop', ['docker:aaaaaaaaaaaa']);
 
     await scan(machine, []);
-    expect((await shop.fresh())!.services).toEqual(['docker:aaaaaaaaaaaa']);
+    expect((await shop.fresh())!.services).toEqual(refs(machine, ['docker:aaaaaaaaaaaa']));
     expect(await Cache.get(`service-groups:missing:${machine.id}`)).toEqual({ 'docker:aaaaaaaaaaaa': 'container:shop-web-1' });
 
     await scan(machine, [{ key: 'docker:cccccccccccc', name: '/shop-web-1' }]);
-    expect((await shop.fresh())!.services).toEqual(['docker:cccccccccccc']);
+    expect((await shop.fresh())!.services).toEqual(refs(machine, ['docker:cccccccccccc']));
     expect(await Cache.get(`service-groups:missing:${machine.id}`)).toBeNull();
 });
 
@@ -106,7 +109,7 @@ test('a missing container taken out of its group is forgotten', async () => {
     const shop = await group(machine, 'Shop', ['docker:aaaaaaaaaaaa']);
 
     await scan(machine, []);
-    await ServiceGroup.put(machine, shop, 'Shop', []);
+    await ServiceGroup.put(machine.workspace_id, shop, 'Shop', []);
     await scan(machine, []);
     expect(await Cache.get(`service-groups:missing:${machine.id}`)).toBeNull();
 
@@ -121,8 +124,26 @@ test('a container already in a group is not taken into another', async () => {
 
     await scan(machine, [{ key: 'docker:cccccccccccc', name: '/shop-web-1' }]);
 
-    expect((await old.fresh())!.services).toEqual(['docker:aaaaaaaaaaaa']);
-    expect((await placed.fresh())!.services).toEqual(['docker:cccccccccccc']);
+    expect((await old.fresh())!.services).toEqual(refs(machine, ['docker:aaaaaaaaaaaa']));
+    expect((await placed.fresh())!.services).toEqual(refs(machine, ['docker:cccccccccccc']));
+});
+
+test('only the scanned machine’s members follow; the same key on another machine stays', async () => {
+    const machine = await machineWith([{ key: 'docker:aaaaaaaaaaaa', name: '/shop-web-1' }]);
+    const other = await MachineFactory.new().create({ workspace_id: machine.workspace_id });
+    const shop = await ServiceGroup.put(machine.workspace_id, new ServiceGroup(), 'Shop', [
+        ServiceGroup.serviceRef(machine.id, 'docker:aaaaaaaaaaaa'),
+        ServiceGroup.serviceRef(other.id, 'docker:aaaaaaaaaaaa'),
+        ServiceGroup.externalRef(5),
+    ]);
+
+    await scan(machine, [{ key: 'docker:cccccccccccc', name: '/shop-web-1' }]);
+
+    expect((await shop.fresh())!.services).toEqual([
+        ServiceGroup.serviceRef(machine.id, 'docker:cccccccccccc'),
+        ServiceGroup.serviceRef(other.id, 'docker:aaaaaaaaaaaa'),
+        ServiceGroup.externalRef(5),
+    ]);
 });
 
 test('the identity of a Swarm task leaves out only the task id', () => {

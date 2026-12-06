@@ -41,11 +41,11 @@ export class ArrangeStatusPage extends Tool {
     description(): string {
         return (
             'Organises a machine’s status page in one go, for “tidy up my status page”. Call get_status_page first to see the services (and their suggested names) and the sections there now. ' +
-            '`sections`: [{name, services, icon_url?}]: each section is one of the machine’s service groups, so this also groups those services in the dashboard’s service list (a service sits in one group at most; listing it here moves it out of any other). A section with the name of an existing group (any case) updates that group; others are created. Each section holds exactly the services you list (keys, names, labels or app:<name>), and they’re shown on the page. ' +
+            '`sections`: [{name, services, icon_url?}]: each section is a service group, so this also groups those services in the workspace’s services list (a service sits in one group at most; listing it here moves it out of any other). Groups belong to the workspace and can hold services from other machines too; a status page shows the part on its machine. A section with the name of an existing group (any case) updates that group; others are created. Each section holds exactly the services you list on this machine (keys, names, labels or app:<name>), and they’re shown on the page; what the group holds elsewhere stays. ' +
             'On the page, monitors always lead in their own section (“Websites”, or “Endpoints” when some aren’t websites), so they can’t go in a section; then sections follow in alphabetical order of name (not the order you give: name them to sort the way you want), then services in no section (headed “Services” when there are monitors). Within a section, services keep the order the machine reports them in. Long pages (more than two sections and eight items) fold each section to one line, opened when something in it is wrong. ' +
             '`labels`: [{service, label}] names on the page for services or monitors (≤60; empty for the suggested name). `hide_unlisted`: hide every service not in one of these sections. `monitors`: exactly which monitors show (the rest are hidden); left out, monitors keep their settings. `include_new`: whether services found later show by default. ' +
             '`icon_url`: a public https:// PNG/JPEG/WebP/GIF for the group in the dashboard (the public page doesn’t show icons); null removes the group’s icon. ' +
-            '`remove_other_groups`: delete the machine’s groups that aren’t in sections (their services go back to the main list); it needs `confirm` set to the machine’s name: ask the person first, since they may have made those groups themselves. ' +
+            '`remove_other_groups`: the groups with services on this machine that aren’t sections lose those services (they go back to the main list); a group holding nothing else is deleted. It needs `confirm` set to the machine’s name: ask the person first, since they may have made those groups themselves. ' +
             'Doesn’t publish the page or change its address (update_status_page does). Creates the page, switched off, if there’s none. Returns the sections and a preview of the page.'
         );
     }
@@ -84,7 +84,7 @@ export class ArrangeStatusPage extends Tool {
                     200,
                 ),
                 include_new: Schema.boolean('Show services and monitors found from now on, by default.'),
-                remove_other_groups: Schema.boolean('Delete the machine’s service groups that aren’t among these sections. Needs confirm.'),
+                remove_other_groups: Schema.boolean('Take this machine’s services out of the groups that aren’t among these sections, deleting groups left with nothing. Needs confirm.'),
                 confirm: Schema.confirm('the machine’s name (only with remove_other_groups)'),
             },
             ['machine', 'sections'],
@@ -196,11 +196,15 @@ export class ArrangeStatusPage extends Tool {
             }
         }
         const matchedIds = [...matched.values()].map((g) => g.id);
-        const removing = valid.remove_other_groups ? existing.filter((g) => !matchedIds.includes(g.id)) : [];
-        if (removing.length > 0 && phpTrim(String(valid.confirm ?? '')) !== machine.name) {
+        // Groups belong to the workspace: the ones with services here that aren't sections. A group
+        // holding only this machine's services goes; one holding more just loses this machine's.
+        const others = valid.remove_other_groups ? existing.filter((g) => !matchedIds.includes(g.id) && g.servicesOn(machine.id).length > 0) : [];
+        const removing = others.filter((g) => (g.services ?? []).every((member) => ServiceGroup.machineOf(member) === machine.id));
+        const stripping = others.filter((g) => !removing.includes(g));
+        if (others.length > 0 && phpTrim(String(valid.confirm ?? '')) !== machine.name) {
             throw new ToolError(
                 'Removing the other groups (' +
-                    removing.map((g) => `“${g.name}”`).join(', ') +
+                    others.map((g) => `“${g.name}”`).join(', ') +
                     `), with their icons, needs confirm set to the machine’s name, “${machine.name}”. Ask the person first: they may have made those groups themselves.`,
             );
         }
@@ -244,23 +248,21 @@ export class ArrangeStatusPage extends Tool {
             }
         }
 
-        const before = await this.snapshot(machine.id);
+        const before = await this.snapshot(machine.workspace_id);
         const [saved, groups] = await transaction(async (): Promise<[{ created: boolean; changed: string[] }, Map<string, ServiceGroup>]> => {
-            if (aliases.length > 0) {
-                for (const group of (await machine.serviceGroups().get()) as ServiceGroup[]) {
-                    const services = (group.services ?? []) as string[];
-                    const remaining = services.filter((s) => !aliases.includes(s));
-                    if (differs(remaining, services)) {
-                        await group.forceFill({ services: remaining }).save();
-                    }
-                }
+            const here = (keys: string[]) => keys.map((key) => ServiceGroup.serviceRef(machine.id, key));
+            const dropped = new Set([...here(aliases), ...stripping.flatMap((g) => here(g.servicesOn(machine.id))), ...removing.map((g) => ServiceGroup.ref(g.id))]);
+            if (dropped.size > 0) {
+                await ServiceGroup.forget(machine.workspace_id, (member) => dropped.has(member));
             }
             for (const group of removing) {
                 await group.delete();
             }
             const made = new Map<string, ServiceGroup>();
             for (const [lower, section] of sections) {
-                made.set(lower, await ServiceGroup.put(machine, matched.get(lower) ?? new ServiceGroup(), section.name, section.keys));
+                const group = matched.get(lower) ?? new ServiceGroup();
+                if (group.exists) await group.refresh();
+                made.set(lower, await ServiceGroup.put(machine.workspace_id, group, section.name, here(section.keys), undefined, machine.id));
             }
 
             return [await StatusPages.saveMachinePage(context, machine, page, data), made];
@@ -278,13 +280,13 @@ export class ArrangeStatusPage extends Tool {
             const group = groups.get(lower)!;
             const previous = group.icon_path as string | null | undefined;
             const file = icons.get(lower) ?? null;
-            await group.forceFill({ icon_path: file !== null ? await Storage.disk('public').putFile(`service-icons/${machine.id}`, file) : null }).save();
+            await group.forceFill({ icon_path: file !== null ? await Storage.disk('public').putFile(ServiceGroup.iconDirectory(machine.workspace_id), file) : null }).save();
             if (previous !== null && previous !== undefined) {
                 await Storage.disk('public').delete(previous);
             }
         }
 
-        const groupsChanged = differs(before, await this.snapshot(machine.id));
+        const groupsChanged = differs(before, await this.snapshot(machine.workspace_id));
         if (groupsChanged && !saved.created && saved.changed.length === 0) {
             await context.record('status_page.update', page.title || machine.name, machine);
         }
@@ -299,6 +301,7 @@ export class ArrangeStatusPage extends Tool {
             created: saved.created,
             changed: [...new Set([...saved.changed, ...(groupsChanged ? ['sections'] : [])])],
             removedGroups: removing.map((g) => g.name),
+            groupsLeftWithOtherServices: stripping.map((g) => g.name),
             sections: await StatusPages.groups(machine, report),
             page: await StatusPages.settings(page),
             preview: StatusPages.preview(preview),
@@ -330,7 +333,7 @@ export class ArrangeStatusPage extends Tool {
         return notes;
     }
 
-    private async snapshot(machineId: number): Promise<[number, string, unknown, unknown][]> {
-        return ((await ServiceGroup.query().where('machine_id', machineId).orderBy('id').get()) as ServiceGroup[]).map((g) => [g.id, g.name, g.services, g.icon_path ?? null]);
+    private async snapshot(workspaceId: number): Promise<[number, string, unknown, unknown][]> {
+        return ((await ServiceGroup.query().where('workspace_id', workspaceId).orderBy('id').get()) as ServiceGroup[]).map((g) => [g.id, g.name, g.services, g.icon_path ?? null]);
     }
 }

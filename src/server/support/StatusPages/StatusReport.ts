@@ -159,7 +159,7 @@ export class StatusReport {
         const config = this.config();
         const groups: Record<string, string> = {};
         for (const group of await machine.related<ServiceGroup[]>('serviceGroups')) {
-            for (const key of group.services ?? []) {
+            for (const key of group.servicesOn(machine.id)) {
                 groups[key] ??= group.name;
             }
         }

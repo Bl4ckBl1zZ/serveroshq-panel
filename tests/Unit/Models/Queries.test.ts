@@ -202,12 +202,13 @@ describe('pruning and bookkeeping', () => {
         expect(await ImpersonationSession.query().pluck('id')).toEqual([cited.id]);
     });
 
-    it('moves services between a machine’s groups', async () => {
+    it('moves services between a workspace’s groups', async () => {
         const machine = await MachineFactory.new().create();
-        const a = await ServiceGroup.put(machine, new ServiceGroup(), 'Web', ['nginx', 'php', 'php']);
-        const b = await ServiceGroup.put(machine, new ServiceGroup(), 'Workers', ['php', 'queue']);
-        expect((await ServiceGroup.findOrFail(a.id)).services).toEqual(['nginx']);
-        expect((await ServiceGroup.findOrFail(b.id)).services).toEqual(['php', 'queue']);
+        const on = (key: string) => ServiceGroup.serviceRef(machine.id, key);
+        const a = await ServiceGroup.put(machine.workspace_id, new ServiceGroup(), 'Web', [on('nginx'), on('php'), on('php')]);
+        const b = await ServiceGroup.put(machine.workspace_id, new ServiceGroup(), 'Workers', [on('php'), on('queue')]);
+        expect((await ServiceGroup.findOrFail(a.id)).services).toEqual([on('nginx')]);
+        expect((await ServiceGroup.findOrFail(b.id)).services).toEqual([on('php'), on('queue')]);
     });
 
     it('denies pending join requests and keeps a denied one', async () => {

@@ -2688,8 +2688,8 @@
                 "type": "HasMany",
                 "declared_in": "app/Models/Machine.php:204",
                 "related": "App\\Models\\ServiceGroup",
-                "foreignKeyName": "machine_id",
-                "localKeyName": "id"
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "workspace_id"
             },
             {
                 "name": "statusPage",
@@ -4522,11 +4522,11 @@
         "prunable": false,
         "relations": [
             {
-                "name": "machine",
+                "name": "workspace",
                 "type": "BelongsTo",
                 "declared_in": "app/Models/ServiceGroup.php:34",
-                "related": "App\\Models\\Machine",
-                "foreignKeyName": "machine_id",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
                 "ownerKeyName": "id"
             }
         ]
@@ -5890,6 +5890,14 @@
                 "type": "HasMany",
                 "declared_in": "app/Models/Workspace.php:295",
                 "related": "App\\Models\\GitHubInstallation",
+                "foreignKeyName": "workspace_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "serviceGroups",
+                "type": "HasMany",
+                "declared_in": "app/Models/Workspace.php:300",
+                "related": "App\\Models\\ServiceGroup",
                 "foreignKeyName": "workspace_id",
                 "localKeyName": "id"
             },

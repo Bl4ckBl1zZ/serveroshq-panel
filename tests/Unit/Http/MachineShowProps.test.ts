@@ -124,7 +124,7 @@ async function seed(): Promise<Workspace> {
     await new MaintenanceWindow()
         .forceFill({ workspace_id: workspace.id, machine_id: 201, created_by: workspace.owner_id, state: 'scheduled', reason: 'Kernel update', starts_at: now().addDays(1), ends_at: now().addDays(1).addHours(1) })
         .save();
-    await ServiceGroup.put(machine, new ServiceGroup(), 'Web', ['systemd:nginx.service', 'docker:aaa']);
+    await ServiceGroup.put(workspace, new ServiceGroup(), 'Web', [ServiceGroup.serviceRef(machine.id, 'systemd:nginx.service'), ServiceGroup.serviceRef(machine.id, 'docker:aaa')]);
     const project = (await workspace.projects().create({ name: 'Shop' })) as Project;
     await new ProjectNode().forceFill({ project_id: project.id, environment_id: (await project.production()).id, machine_id: 201, name: 'web', kind: 'app' }).save();
     await workspace.forceFill({ dismissed_issues: { 'machine-201-memory': null } }).save();

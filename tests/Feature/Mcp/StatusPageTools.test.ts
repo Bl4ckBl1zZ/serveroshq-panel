@@ -33,6 +33,9 @@ const owner = async (workspace: Workspace): Promise<User> => (await workspace.re
 const data = (result: { data: unknown }): Row => result.data as Row;
 const canonical = (values: unknown[]): string[] => values.map(String).sort();
 const main = (): string => String(appConfig('app.url') ?? '').replace(/\/+$/, '');
+/** A group of the machine's workspace holding these services of the machine. */
+const putGroup = (machine: Machine, name: string, keys: string[]): Promise<ServiceGroup> =>
+    ServiceGroup.put(machine.workspace_id, new ServiceGroup(), name, keys.map((key) => ServiceGroup.serviceRef(machine.id, key)));
 const pageOf = async (machine: Machine): Promise<StatusPage> => (await (await machine.fresh())!.related<StatusPage | null>('statusPage'))!;
 
 function statusToolsService(key: string, name: string, status = 'running', details: Row = []): Row {
@@ -139,7 +142,7 @@ test('list_status_pages shows each machine’s page and the fleet page', async (
     const [workspace, web, key] = await statusToolsSetup(Plan.Business);
     await statusToolsMachine(workspace, 'db-1');
     await statusToolsPage(web, { title: 'Acme status', services: { 'docker:bbb': { shown: false, label: null } } });
-    await ServiceGroup.put(web, new ServiceGroup(), 'Web', ['docker:aaa']);
+    await putGroup(web, 'Web', ['docker:aaa']);
 
     let result = data(await mcpCall(workspace, key, 'list_status_pages'));
     const rows = Object.fromEntries((result.machines as Row[]).map((r) => [r.machine.name, r]));
@@ -213,7 +216,7 @@ test('get_status_page shows what a saved page shows, with labels and sections', 
             'docker:bbb': { shown: false, label: null },
         },
     });
-    const web = await ServiceGroup.put(machine, new ServiceGroup(), 'Web', ['docker:aaa', 'systemd:nginx.service']);
+    const web = await putGroup(machine, 'Web', ['docker:aaa', 'systemd:nginx.service']);
 
     const result = data(await mcpCall(workspace, await statusToolsViewer(workspace), 'get_status_page', { machine: String(machine.id) }));
     const services = Object.fromEntries((result.services as Row[]).map((s) => [s.key, s]));
@@ -447,8 +450,12 @@ test('arrange_status_page organises the page into sections and groups the dashbo
     });
     expect(data(result).notes[0]).toBe('On the page, top to bottom: “Data”, “Web”.');
 
-    const groups = (await ServiceGroup.query().where('machine_id', machine.id).orderBy('name').get()) as ServiceGroup[];
+    const groups = (await ServiceGroup.query().where('workspace_id', machine.workspace_id).orderBy('name').get()) as ServiceGroup[];
     expect(Object.fromEntries(groups.map((g) => [g.name, g.services]))).toEqual({
+        Data: [`machine:${machine.id}:docker:ccc`, `machine:${machine.id}:docker:ddd`],
+        Web: [`machine:${machine.id}:docker:aaa`, `machine:${machine.id}:systemd:nginx.service`],
+    });
+    expect(Object.fromEntries(groups.map((g) => [g.name, g.servicesOn(machine.id)]))).toEqual({
         Data: ['docker:ccc', 'docker:ddd'],
         Web: ['docker:aaa', 'systemd:nginx.service'],
     });
@@ -479,9 +486,9 @@ test('arrange_status_page reuses groups by name, moves services between them, an
     const [workspace, machine, key] = await statusToolsSetup();
     Storage.fake('public');
     await Storage.disk('public').put('service-icons/old.png', 'icon');
-    const web = await ServiceGroup.put(machine, new ServiceGroup(), 'Web', ['docker:aaa']);
+    const web = await putGroup(machine, 'Web', ['docker:aaa']);
     await web.forceFill({ icon_path: 'service-icons/old.png' }).save();
-    const cache = await ServiceGroup.put(machine, new ServiceGroup(), 'Cache', ['docker:ddd', 'docker:bbb']);
+    const cache = await putGroup(machine, 'Cache', ['docker:ddd', 'docker:bbb']);
 
     let result = await mcpCall(workspace, key, 'arrange_status_page', {
         machine: 'web-1',
@@ -491,9 +498,9 @@ test('arrange_status_page reuses groups by name, moves services between them, an
     expect(result.error).toBe(false);
     expect(data(result).created).toBe(true);
     expect((await web.fresh())!.name).toBe('WEB');
-    expect((await web.fresh())!.services).toEqual(['docker:aaa', 'docker:ddd']);
+    expect((await web.fresh())!.servicesOn(machine.id)).toEqual(['docker:aaa', 'docker:ddd']);
     expect((await web.fresh())!.icon_path).toBe('service-icons/old.png');
-    expect((await cache.fresh())!.services).toEqual(['docker:bbb']);
+    expect((await cache.fresh())!.servicesOn(machine.id)).toEqual(['docker:bbb']);
     expect((await pageOf(machine)).enabled).toBe(false);
     expect(statusToolsSections(data(result).preview)).toEqual([['WEB', ['Umami', 'Redis']]]);
     expect((data(result).notes as string[]).join(' ')).toContain('switched off');
@@ -508,7 +515,7 @@ test('arrange_status_page reuses groups by name, moves services between them, an
     result = await mcpCall(workspace, key, 'arrange_status_page', { ...remove, confirm: 'web-1' });
     expect(data(result).removedGroups).toEqual(['Cache']);
     expect(await ServiceGroup.query().pluck('name')).toEqual(['Web']);
-    expect((await web.fresh())!.services).toEqual(['docker:aaa']);
+    expect((await web.fresh())!.servicesOn(machine.id)).toEqual(['docker:aaa']);
     Storage.disk('public').assertMissing('service-icons/cache.png');
     Storage.disk('public').assertExists('service-icons/old.png');
 });
@@ -596,7 +603,7 @@ test('arrange_status_page sets section icons from the web, safely', async () => 
     });
     const group = await ServiceGroup.query().sole();
     expect(result.error).toBe(false);
-    expect(String(group.icon_path).startsWith(`service-icons/${machine.id}/`)).toBe(true);
+    expect(String(group.icon_path).startsWith(`service-group-icons/${machine.workspace_id}/`)).toBe(true);
     expect(data(result).sections[0].iconUrl).toBe(Storage.disk('public').url(group.icon_path as string));
     Storage.disk('public').assertExists(group.icon_path as string);
 
@@ -609,7 +616,7 @@ test('arrange_status_page sets section icons from the web, safely', async () => 
     });
     expect(bad.text).toContain('isn’t a PNG');
     expect(await ServiceGroup.query().count()).toBe(1);
-    expect((await group.fresh())!.services).toEqual(['docker:aaa']);
+    expect((await group.fresh())!.servicesOn(machine.id)).toEqual(['docker:aaa']);
     expect(
         (
             await mcpCall(workspace, key, 'arrange_status_page', {
@@ -642,7 +649,7 @@ test('arrange_status_page takes deployed apps out of groups the dashboard filed 
         log: [],
         command: { job: { type: 'deploy', service: 'shop', repo: 'https://github.com/acme/shop', commit } },
     });
-    const old = await ServiceGroup.put(machine, new ServiceGroup(), 'Apps', ['app:shop', 'docker:ccc']);
+    const old = await putGroup(machine, 'Apps', ['app:shop', 'docker:ccc']);
     const key = await mcpKey(workspace);
 
     const services = Object.fromEntries((data(await mcpCall(workspace, key, 'get_status_page', { machine: 'web-1' })).services as Row[]).map((s) => [s.key, s]));
@@ -652,8 +659,8 @@ test('arrange_status_page takes deployed apps out of groups the dashboard filed 
     const result = await mcpCall(workspace, key, 'arrange_status_page', { machine: 'web-1', sections: [{ name: 'Shop', services: ['app:shop'] }], hide_unlisted: true });
 
     expect(result.error).toBe(false);
-    expect((await old.fresh())!.services).toEqual(['docker:ccc']);
-    expect((await ServiceGroup.query().where('name', 'Shop').sole()).services).toEqual(['docker:new']);
+    expect((await old.fresh())!.servicesOn(machine.id)).toEqual(['docker:ccc']);
+    expect((await ServiceGroup.query().where('name', 'Shop').sole()).servicesOn(machine.id)).toEqual(['docker:new']);
     expect(statusToolsSections(data(result).preview)).toEqual([['Shop', ['Shop']]]);
 });
 
@@ -674,7 +681,7 @@ test('the fleet page is read and changed like its settings page', async () => {
     const [workspace, web, key] = await statusToolsSetup(Plan.Business);
     const db = await statusToolsMachine(workspace, 'db-1', [statusToolsService('docker:pg', 'postgres')]);
     await statusToolsPage(web, { enabled: false, services: { 'docker:bbb': { shown: false, label: null } } });
-    await ServiceGroup.put(web, new ServiceGroup(), 'Web', ['docker:aaa']);
+    await putGroup(web, 'Web', ['docker:aaa']);
 
     const fleetData = data(await mcpCall(workspace, await statusToolsViewer(workspace), 'get_fleet_status_page'));
     expect(fleetData.planAllows).toBe(true);

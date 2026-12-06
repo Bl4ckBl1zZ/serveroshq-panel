@@ -34,6 +34,7 @@ import { Membership } from './Membership';
 import { Monitor } from './Monitor';
 import { Project } from './Project';
 import { StatusIncident } from './StatusIncident';
+import { ServiceGroup } from './ServiceGroup';
 import { Tag } from './Tag';
 import { User } from './User';
 import { Workflow } from './Workflow';
@@ -199,6 +200,11 @@ export class Workspace extends Model {
 
     githubInstallations(): HasMany<GitHubInstallation> {
         return this.hasMany(GitHubInstallation, 'workspace_id', 'id');
+    }
+
+    /** The folders of the Services list: services from any machine, external services and other groups. */
+    serviceGroups(): HasMany<ServiceGroup> {
+        return this.hasMany(ServiceGroup, 'workspace_id', 'id');
     }
 
     containerRegistries(): HasMany<ContainerRegistry> {

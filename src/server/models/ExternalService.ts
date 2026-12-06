@@ -18,6 +18,7 @@ import { Integration } from "./Integration";
 import { Monitor } from "./Monitor";
 import { RailwayService } from "./RailwayService";
 import { publicStorageUrl } from "./seams";
+import { ServiceGroup } from "./ServiceGroup";
 import { Workspace } from "./Workspace";
 
 export type ExternalServiceSource = "placeholder" | "monitored" | "integrated";
@@ -109,6 +110,14 @@ export class ExternalService extends Model {
 
     links(): HasMany<ExternalServiceLink> {
         return this.hasMany(ExternalServiceLink, "external_service_id", "id");
+    }
+
+    protected static override booted(): void {
+        // It leaves the workspace's service groups.
+        this.deleted(async (service: ExternalService) => {
+            const ref = ServiceGroup.externalRef(service.id);
+            await ServiceGroup.forget(service.workspace_id, (member) => member === ref);
+        });
     }
 
     /** Railway's ids for it and what Railway last said, when it was imported from Railway. */

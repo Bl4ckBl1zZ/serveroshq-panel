@@ -21,7 +21,7 @@ import { DaemonJob } from '@/server/models/DaemonJob';
 import { MachineSample } from '@/server/models/MachineSample';
 import { MaintenanceWindow } from '@/server/models/MaintenanceWindow';
 import { ProjectNode } from '@/server/models/ProjectNode';
-import type { ServiceGroup } from '@/server/models/ServiceGroup';
+import { ServiceGroup } from '@/server/models/ServiceGroup';
 import type { User } from '@/server/models/User';
 import { ConsoleLock } from '@/server/support/ConsoleLock';
 import { ExternalServices } from '@/server/support/ExternalServices/ExternalServices';
@@ -115,7 +115,12 @@ export const show: Handler = async (req) => {
         cloudServer: () => (seesConsole ? CloudServers.machineProps(machine) : null),
         tailnet: () => (seesConsole ? TailscaleDevices.machineProps(machine) : null),
         dokploy: async () => (await Gate.allows('manageSettings', workspace)) && DokployInstalls.on(machine),
-        serviceGroups: async () => (await machine.serviceGroups().orderBy('name').get()).map((group: ServiceGroup) => group.toPageProps()),
+        // The workspace's groups that hold something here, each with only what is on this machine.
+        serviceGroups: async () => {
+            const shown = ServiceGroup.onMachine(await ServiceGroup.of(workspace), machine.id);
+
+            return shown.map((group) => group.toMachineProps(machine.id, shown));
+        },
         // The external services this machine's services use, and what the readme's Link dialog offers.
         externalServices: async () => ({
             linked: await ExternalServices.forMachine(machine),

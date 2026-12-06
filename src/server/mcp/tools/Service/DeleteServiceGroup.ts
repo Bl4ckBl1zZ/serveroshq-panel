@@ -14,19 +14,17 @@ export class DeleteServiceGroup extends ServiceTool {
 
     async handle(context: McpContext, args: Bag): Promise<Bag> {
         const data = await this.validate(args, {
-            machine: ['required', ServiceWork.reference()],
             group: ['required', ServiceWork.reference()],
             confirm: ['nullable', 'string', 'max:200'],
         } as never);
-        const machine = await context.machine(data.machine);
-        const group = await ServiceGroups.find(machine, data.group);
+        const group = await ServiceGroups.find(context, data.group);
         ServiceWork.confirm(data, [group.name], 'group');
         if (group.icon_path !== null && group.icon_path !== undefined) await Storage.disk('public').delete(group.icon_path);
-        await ServiceGroup.remove(machine, group);
-        await context.record('service_group.delete', group.name, machine);
+        await ServiceGroup.remove(group);
+        await context.record('service_group.delete', group.name);
 
         return {
-            deleted: { id: group.id, name: group.name, machine: { id: machine.id, name: machine.name } },
+            deleted: { id: group.id, name: group.name },
             servicesUngrouped: group.memberServices().length,
         };
     }

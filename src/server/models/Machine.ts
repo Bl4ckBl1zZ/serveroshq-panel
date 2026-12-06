@@ -3,6 +3,7 @@
  *
  * Hooks, in PHP's order (trait boot first, then booted()):
  *   - deleted (HasTags): its tag links go with it (the link table has no foreign key).
+ *   - deleted: its services leave the workspace's service groups (ServiceGroup.forget()).
  *   - creating: refuses a machine over the workspace's allowance (MachineLimitReached),
  *     unless a package hosts it (`hosted_by`).
  *   - deleting: AppNodes::machineLeaving() (hooks/Machine.ts), ported like PHP's.
@@ -216,8 +217,12 @@ export class Machine extends Model {
         return this.hasMany(ImageVulnerability, 'machine_id', 'id');
     }
 
+    /**
+     * The workspace's service groups. They aren't tied to a machine: servicesOn(this.id) is what
+     * one holds here, and ServiceGroup.onMachine() picks the ones this machine's page shows.
+     */
     serviceGroups(): HasMany<ServiceGroup> {
-        return this.hasMany(ServiceGroup, 'machine_id', 'id');
+        return this.hasMany(ServiceGroup, 'workspace_id', 'workspace_id');
     }
 
     statusPage(): HasOne<StatusPage> {
@@ -248,6 +253,10 @@ export class Machine extends Model {
         // HasTags::bootHasTags
         this.deleted(async (machine: Machine) => {
             await machine.tags().detach();
+        });
+        // Its services leave the workspace's service groups.
+        this.deleted(async (machine: Machine) => {
+            await ServiceGroup.forget(machine.workspace_id, (member) => ServiceGroup.machineOf(member) === machine.id);
         });
         this.creating(async (machine: Machine) => {
             if (machine.hosted_by == null) {

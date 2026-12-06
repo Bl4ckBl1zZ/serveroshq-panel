@@ -11,6 +11,7 @@ import { addRestartsToMachines } from '@/server/db/migrations/2027_01_02_000200_
 import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_index_app_remotes_job_id';
 import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_000100_add_logins_to_external_services';
 import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_create_railway_services';
+import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05_000000_move_service_groups_to_workspaces';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -245,6 +246,36 @@ describe('migrations after the baseline', () => {
         await sql`drop table external_services`.execute(db);
         await createRailwayServices.up(db);
         expect(await hasTable(db, 'railway_services')).toBe(false);
+    });
+
+    it('moves service groups from machines to their workspaces, and back', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await moveServiceGroupsToWorkspaces.down!(db);
+        expect(await columnListing(db, 'service_groups')).toEqual(['id', 'machine_id', 'name', 'services', 'created_at', 'updated_at', 'icon_path']);
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into machines (id, workspace_id, name, ip_address, provider, environment, created_at, updated_at) values (7, 3, 'web-1', '192.0.2.10', 'other', 'production', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into service_groups (id, machine_id, name, services) values (1, 7, 'Shop', '["docker:aaa","app:shop","group:2"]'), (2, 7, 'Inner', '[]')`.execute(db);
+
+        await moveServiceGroupsToWorkspaces.up(db);
+        expect(await columnListing(db, 'service_groups')).toEqual(['id', 'name', 'services', 'created_at', 'updated_at', 'icon_path', 'workspace_id']);
+        const moved = await sql<{ id: number; workspace_id: number; services: string }>`select id, workspace_id, services from service_groups order by id`.execute(db);
+        expect(moved.rows.map((r) => [r.id, r.workspace_id, JSON.parse(r.services)])).toEqual([
+            [1, 3, ['machine:7:docker:aaa', 'machine:7:app:shop', 'group:2']],
+            [2, 3, []],
+        ]);
+
+        // Already moved: nothing to do.
+        await moveServiceGroupsToWorkspaces.up(db);
+
+        // Back on the machine of its first service; one with no service on a machine goes.
+        await sql`update service_groups set services = '["external:4","machine:7:docker:aaa","machine:8:docker:bbb","group:2"]' where id = 1`.execute(db);
+        await moveServiceGroupsToWorkspaces.down!(db);
+        const back = await sql<{ id: number; machine_id: number; services: string }>`select id, machine_id, services from service_groups order by id`.execute(db);
+        expect(back.rows.map((r) => [r.id, r.machine_id, JSON.parse(r.services)])).toEqual([[1, 7, ['docker:aaa', 'group:2']]]);
     });
 });
 

@@ -81,8 +81,7 @@ export const index: Handler = async (req) => {
     return inertia('workspace/Services', {
         workspace: await workspace.toPageProps(),
         services,
-        groups: (await ServiceGroup.query().whereIn('machine_id', ids).orderBy('name').get())
-            .map((group) => ({ ...group.toPageProps(), machineId: group.machine_id })),
+        groups: (await ServiceGroup.of(workspace)).map((group) => group.toPageProps()),
         machines: machines.map((machine) => {
             const facts = isRecord(machine.facts) ? machine.facts : {};
             const memory = facts.memory_bytes;

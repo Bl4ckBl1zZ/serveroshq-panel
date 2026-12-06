@@ -661,55 +661,55 @@
         },
         {
             "method": "GET",
-            "path": "machines/{machine}/service-groups",
+            "path": "service-groups",
             "tool": "list_service_groups",
             "tag": "Service groups",
-            "url": "/api/v1/machines/{machine}/service-groups",
+            "url": "/api/v1/service-groups",
             "tool_class": "App\\Mcp\\Tools\\Service\\ListServiceGroups",
             "scope": "workspace:read"
         },
         {
             "method": "POST",
-            "path": "machines/{machine}/service-groups",
+            "path": "service-groups",
             "tool": "create_service_group",
             "tag": "Service groups",
-            "url": "/api/v1/machines/{machine}/service-groups",
+            "url": "/api/v1/service-groups",
             "tool_class": "App\\Mcp\\Tools\\Service\\CreateServiceGroup",
             "scope": "workspace:write"
         },
         {
             "method": "PATCH",
-            "path": "machines/{machine}/service-groups/{group}",
+            "path": "service-groups/{group}",
             "tool": "update_service_group",
             "tag": "Service groups",
-            "url": "/api/v1/machines/{machine}/service-groups/{group}",
+            "url": "/api/v1/service-groups/{group}",
             "tool_class": "App\\Mcp\\Tools\\Service\\UpdateServiceGroup",
             "scope": "workspace:write"
         },
         {
             "method": "DELETE",
-            "path": "machines/{machine}/service-groups/{group}",
+            "path": "service-groups/{group}",
             "tool": "delete_service_group",
             "tag": "Service groups",
-            "url": "/api/v1/machines/{machine}/service-groups/{group}",
+            "url": "/api/v1/service-groups/{group}",
             "tool_class": "App\\Mcp\\Tools\\Service\\DeleteServiceGroup",
             "scope": "workspace:write"
         },
         {
             "method": "PUT",
-            "path": "machines/{machine}/service-groups/{group}/icon",
+            "path": "service-groups/{group}/icon",
             "tool": "set_service_group_icon",
             "tag": "Service groups",
-            "url": "/api/v1/machines/{machine}/service-groups/{group}/icon",
+            "url": "/api/v1/service-groups/{group}/icon",
             "tool_class": "App\\Mcp\\Tools\\Service\\SetServiceGroupIcon",
             "scope": "workspace:write"
         },
         {
             "method": "DELETE",
-            "path": "machines/{machine}/service-groups/{group}/icon",
+            "path": "service-groups/{group}/icon",
             "tool": "remove_service_group_icon",
             "tag": "Service groups",
-            "url": "/api/v1/machines/{machine}/service-groups/{group}/icon",
+            "url": "/api/v1/service-groups/{group}/icon",
             "tool_class": "App\\Mcp\\Tools\\Service\\RemoveServiceGroupIcon",
             "scope": "workspace:write"
         },

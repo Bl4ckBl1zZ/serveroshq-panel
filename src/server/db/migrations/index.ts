@@ -18,6 +18,7 @@ import { addRestartsToMachines } from './2027_01_02_000200_add_restarts_to_machi
 import { createExternalServices } from './2027_01_03_000000_create_external_services';
 import { addLoginsToExternalServices } from './2027_01_03_000100_add_logins_to_external_services';
 import { createRailwayServices } from './2027_01_04_000000_create_railway_services';
+import { moveServiceGroupsToWorkspaces } from './2027_01_05_000000_move_service_groups_to_workspaces';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -29,4 +30,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_03_000000_create_external_services': createExternalServices,
     '2027_01_03_000100_add_logins_to_external_services': addLoginsToExternalServices,
     '2027_01_04_000000_create_railway_services': createRailwayServices,
+    '2027_01_05_000000_move_service_groups_to_workspaces': moveServiceGroupsToWorkspaces,
 };
