@@ -17,7 +17,6 @@ import SignedInDevices from '@/ui/components/SignedInDevices';
 import type { SignedInDevice } from '@/ui/components/SignedInDevices';
 import PickerMenu from '@/ui/components/workspace/PickerMenu';
 import type { PickerOption } from '@/ui/components/workspace/PickerMenu';
-import PlanLock from '@/ui/components/workspace/PlanLock';
 import SettingsRow from '@/ui/components/workspace/SettingsRow';
 import SubmitButton from '@/ui/components/workspace/SubmitButton';
 import Tile from '@/ui/components/workspace/Tile';
@@ -224,77 +223,70 @@ export default function Security(props: Props) {
                             </p>
                         </div>
 
-                        <PlanLock
-                            locked={!google.available}
-                            feature={trans('Verified domains')}
-                            plan="pro"
-                            description={trans('Let your team in with their company Google accounts, and require Google sign-in.')}
-                        >
-                            <div className="flex flex-col gap-3">
-                                <div className="ds-tile ds-tile-rows flex flex-col">
-                                    <div className="ds-tile-row flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3.5">
-                                        <div className="flex min-w-0 flex-col gap-0.5">
-                                            <span className="text-[13.5px]/5 font-medium">{trans('Who can join')}</span>
-                                            <span className="text-[13px]/5 text-(--ds-text-muted)">
-                                                {verifiedDomains.length
-                                                    ? trans('For people who sign in with a Google account on a verified domain.')
-                                                    : trans('Starts working once a domain is verified.')}
-                                            </span>
+                        <div className="flex flex-col gap-3">
+                            <div className="ds-tile ds-tile-rows flex flex-col">
+                                <div className="ds-tile-row flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3.5">
+                                    <div className="flex min-w-0 flex-col gap-0.5">
+                                        <span className="text-[13.5px]/5 font-medium">{trans('Who can join')}</span>
+                                        <span className="text-[13px]/5 text-(--ds-text-muted)">
+                                            {verifiedDomains.length
+                                                ? trans('For people who sign in with a Google account on a verified domain.')
+                                                : trans('Starts working once a domain is verified.')}
+                                        </span>
+                                    </div>
+                                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                                        <div className="w-full sm:w-72">
+                                            <PickerMenu<JoinMode>
+                                                id="domain-join"
+                                                value={joinMode}
+                                                options={joinOptions}
+                                                onValueChange={(value) => {
+                                                    setJoinMode(value);
+                                                    saveJoin(value, joinRole);
+                                                }}
+                                            />
                                         </div>
-                                        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                                            <div className="w-full sm:w-72">
-                                                <PickerMenu<JoinMode>
-                                                    id="domain-join"
-                                                    value={joinMode}
-                                                    options={joinOptions}
+                                        {joinMode !== 'off' ? (
+                                            <div className="w-full sm:w-40">
+                                                <PickerMenu<string>
+                                                    id="domain-join-role"
+                                                    value={joinRole}
+                                                    options={roleOptions}
                                                     onValueChange={(value) => {
-                                                        setJoinMode(value);
-                                                        saveJoin(value, joinRole);
+                                                        setJoinRole(value);
+                                                        saveJoin(joinMode, value);
                                                     }}
                                                 />
                                             </div>
-                                            {joinMode !== 'off' ? (
-                                                <div className="w-full sm:w-40">
-                                                    <PickerMenu<string>
-                                                        id="domain-join-role"
-                                                        value={joinRole}
-                                                        options={roleOptions}
-                                                        onValueChange={(value) => {
-                                                            setJoinRole(value);
-                                                            saveJoin(joinMode, value);
-                                                        }}
-                                                    />
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                        <InputError className="w-full" message={joinError ?? undefined} />
-                                    </div>
-
-                                    <div className="ds-tile-row flex flex-col gap-2 px-5 py-3.5">
-                                        <div className="flex items-start justify-between gap-6">
-                                            <div className="flex min-w-0 flex-col gap-0.5">
-                                                <span className="text-[13.5px]/5 font-medium">{trans('Require Google sign-in')}</span>
-                                                <span className="text-[13px]/5 text-(--ds-text-muted)">
-                                                    {trans('Members get in only after signing in with Google on one of your domains. The owner can always get in.')}
-                                                </span>
-                                            </div>
-                                            <ToggleSwitch
-                                                value={requireGoogle}
-                                                label={trans('Require Google sign-in')}
-                                                disabled={!requireGoogle && !verifiedDomains.length}
-                                                onValueChange={saveRequireGoogle}
-                                            />
-                                        </div>
-                                        {!requireGoogle && verifiedDomains.length && !google.isOwner && !google.signedInWithDomain ? (
-                                            <p className="text-[12.5px]/5 text-(--ds-text-faint)">
-                                                {trans('To turn it on, sign in with Google on :domains first, so you can still get in.', { domains: verifiedDomains.join(', ') })}
-                                            </p>
                                         ) : null}
-                                        <InputError message={requireGoogleError ?? undefined} />
                                     </div>
+                                    <InputError className="w-full" message={joinError ?? undefined} />
+                                </div>
+
+                                <div className="ds-tile-row flex flex-col gap-2 px-5 py-3.5">
+                                    <div className="flex items-start justify-between gap-6">
+                                        <div className="flex min-w-0 flex-col gap-0.5">
+                                            <span className="text-[13.5px]/5 font-medium">{trans('Require Google sign-in')}</span>
+                                            <span className="text-[13px]/5 text-(--ds-text-muted)">
+                                                {trans('Members get in only after signing in with Google on one of your domains. The owner can always get in.')}
+                                            </span>
+                                        </div>
+                                        <ToggleSwitch
+                                            value={requireGoogle}
+                                            label={trans('Require Google sign-in')}
+                                            disabled={!requireGoogle && !verifiedDomains.length}
+                                            onValueChange={saveRequireGoogle}
+                                        />
+                                    </div>
+                                    {!requireGoogle && verifiedDomains.length && !google.isOwner && !google.signedInWithDomain ? (
+                                        <p className="text-[12.5px]/5 text-(--ds-text-faint)">
+                                            {trans('To turn it on, sign in with Google on :domains first, so you can still get in.', { domains: verifiedDomains.join(', ') })}
+                                        </p>
+                                    ) : null}
+                                    <InputError message={requireGoogleError ?? undefined} />
                                 </div>
                             </div>
-                        </PlanLock>
+                        </div>
                     </section>
                 ) : null}
 

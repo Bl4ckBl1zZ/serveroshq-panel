@@ -14,10 +14,9 @@ import type { PickerOption } from '@/ui/components/workspace/PickerMenu';
 import SubmitButton from '@/ui/components/workspace/SubmitButton';
 import Tile from '@/ui/components/workspace/Tile';
 import { getInitials } from '@/ui/composables/useInitials';
-import { licenseSettingsPath, useSelfHosted } from '@/ui/composables/useSelfHosted';
 import { packageModules } from '@/ui/extensions';
 import { trans } from '@/ui/lib/i18n';
-import { Form, Head, Link, router, useForm, usePage } from '@/ui/lib/inertia';
+import { Form, Head, router, useForm, usePage } from '@/ui/lib/inertia';
 import {
     SolarMail as Mail,
     SolarPencil as Pencil,
@@ -83,9 +82,6 @@ function formatDate(value: string | null): string {
 const selectClass =
     'h-8 rounded-md border border-input bg-transparent pr-2.5 pl-3 text-[13px]/4 text-(--ds-text) shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed dark:bg-input/30';
 
-const proBadge =
-    'rounded-[4px] border border-(--ds-blue-border) bg-(--ds-blue-bg)/70 px-1.5 py-0.5 font-body text-[10px]/3 font-medium tracking-[0.08em] text-(--ds-blue-strong) uppercase';
-
 export default function Members(props: Props) {
     const {
         workspace,
@@ -102,7 +98,6 @@ export default function Members(props: Props) {
         joinRole,
     } = props;
     const page = usePage<{ errors: Record<string, string | undefined> }>();
-    const selfHosted = useSelfHosted();
 
     const slug = workspace.slug;
 
@@ -289,9 +284,6 @@ export default function Members(props: Props) {
                                     </div>
                                     <InputError message={errors.email} />
                                     <InputError message={errors.role} />
-                                    {!hasStaffRoles ? (
-                                        <p className="text-xs/4 text-(--ds-text-faint)">{` ${trans('Member and Viewer roles are on Pro and Scale. On your plan, people join as Admins.')} `}</p>
-                                    ) : null}
                                 </>
                             )}
                         </Form>
@@ -440,7 +432,6 @@ export default function Members(props: Props) {
                             <div key={role.value} className="ds-tile-inner px-4 py-3">
                                 <dt className="flex items-center gap-2 text-[13px]/5 font-medium">
                                     {role.label}
-                                    {role.staff && !hasStaffRoles ? <span className={proBadge}>{` ${trans('Pro')} `}</span> : null}
                                 </dt>
                                 <dd className="text-[13px]/5 text-(--ds-text-muted)">{role.description}</dd>
                             </div>
@@ -452,25 +443,8 @@ export default function Members(props: Props) {
                             <div className="flex flex-col">
                                 <span className="flex items-center gap-2 text-[13px]/5 font-medium">
                                     {' ' + trans('Your roles')}
-                                    {!hasCustomRoles && !selfHosted ? <span className={proBadge}>{trans('Scale')}</span> : null}
                                 </span>
-                                {selfHosted ? (
-                                    <span className="text-[13px]/5 text-(--ds-text-muted)">
-                                        {trans('Pick exactly what a role can do. If the workspace’s license is removed, people with these roles become Viewers.')}
-                                        {!hasCustomRoles ? (
-                                            <>
-                                                {` ${trans('Custom roles need a ServerOS license.')} `}
-                                                <Link href={licenseSettingsPath()} className="underline underline-offset-2">
-                                                    {trans('Add one in Settings › License')}
-                                                </Link>
-                                            </>
-                                        ) : null}
-                                    </span>
-                                ) : (
-                                    <span className="text-[13px]/5 text-(--ds-text-muted)">
-                                        {` ${trans('Pick exactly what a role can do. If the workspace leaves Scale, people with these roles become Viewers.')} `}
-                                    </span>
-                                )}
+                                <span className="text-[13px]/5 text-(--ds-text-muted)">{trans('Pick exactly what a role can do.')}</span>
                             </div>
                             {hasCustomRoles && canManageMembers && !showRoleForm ? (
                                 <AppButton size="sm" onClick={() => startRole(null)}>

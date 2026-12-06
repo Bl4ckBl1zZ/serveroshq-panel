@@ -9,7 +9,6 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
 import type { WorkspaceInvitation } from '@/server/models/WorkspaceInvitation';
-import { Edition } from '@/server/support/Edition';
 import type { McpContext } from '../../McpContext';
 import { Schema, type JsonSchema } from '../../Schema';
 import { ToolError } from '../../ToolError';
@@ -100,7 +99,7 @@ export const Team = {
             );
         }
 
-        const noCustom = () => new ToolError(Edition.selfHosted() ? 'Custom roles need a ServerOS license (Settings › License).' : 'Custom roles are on Scale.');
+        const noCustom = () => new ToolError('Custom roles need a plan. Choose one first.');
         let custom: WorkspaceCustomRole | null;
         const m = /^custom:(\d+)$/.exec(lower);
         if (m !== null) {

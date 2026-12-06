@@ -181,13 +181,13 @@ extensions.addMiddleware(Extensions.WORKSPACE_SIGN_IN, requireWorkspaceSso);
 extensions.addMiddleware(Extensions.WORKSPACE, 'require-card-for-trial'); // a name from registerMiddleware()
 ```
 
-| Slot                           | Runs                                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Slot                           | Runs                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `Extensions.WORKSPACE_SIGN_IN` | In the workspace group's sign-in checks, after the Google sign-in check and before two-factor (the panel's SSO requirement). |
-| `Extensions.WORKSPACE`         | In the workspace group's middleware, after two-factor and before the visit is recorded.                |
-| `Extensions.WEB`               | On every request with the `web` group, after the account guard.                                        |
-| `Extensions.WEB_END`           | On every request with the `web` group, last in it.                                                     |
-| `Extensions.PASSWORD_SIGN_IN`  | In the password sign-in steps, before the code prompt. Steps take `(req, next)` like middleware.       |
+| `Extensions.WORKSPACE`         | In the workspace group's middleware, after two-factor and before the visit is recorded.                                      |
+| `Extensions.WEB`               | On every request with the `web` group, after the account guard.                                                              |
+| `Extensions.WEB_END`           | On every request with the `web` group, last in it.                                                                           |
+| `Extensions.PASSWORD_SIGN_IN`  | In the password sign-in steps, before the code prompt. Steps take `(req, next)` like middleware.                             |
 
 ## OAuth audiences
 

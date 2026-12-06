@@ -112,6 +112,6 @@ test('a workspace with no plan cannot use staff roles', async () => {
     const admin = await joinAs(workspace, 'admin');
 
     (await actingAs(await ownerOf(workspace)).patch(membersUrl(workspace, `/${admin.id}`), { role: 'member' })).assertSessionHasErrors({
-        role: 'Member and Viewer roles aren’t included in this workspace’s plan.',
+        role: 'Member and Viewer roles need a plan. Choose one first.',
     });
 });
