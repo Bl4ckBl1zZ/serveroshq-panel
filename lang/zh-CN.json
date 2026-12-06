@@ -4271,6 +4271,7 @@
     "Organisation name": "组织名称",
     "Organisation name, like acme": "组织名称，例如 acme",
     "Organization": "组织",
+    "Organization permissions: Members set to Read-only, so the panel can confirm an organisation owner.": "Organization permissions：将“Members”设为“Read-only”，以便面板确认组织所有者。",
     "Organization slug": "组织标识",
     "Origin Is Unreachable": "源站不可达",
     "Other": "其他",

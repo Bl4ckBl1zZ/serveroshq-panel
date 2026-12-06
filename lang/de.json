@@ -4271,6 +4271,7 @@
     "Organisation name": "Name der Organisation",
     "Organisation name, like acme": "Name der Organisation, z. B. acme",
     "Organization": "Organisation",
+    "Organization permissions: Members set to Read-only, so the panel can confirm an organisation owner.": "Organization permissions: Members auf Read-only setzen, damit das Panel einen Eigentümer der Organisation bestätigen kann.",
     "Organization slug": "Organisations-Slug",
     "Origin Is Unreachable": "Ursprungsserver nicht erreichbar",
     "Other": "Andere",

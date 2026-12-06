@@ -4271,6 +4271,7 @@
     "Organisation name": "संगठन का नाम",
     "Organisation name, like acme": "संगठन का नाम, जैसे acme",
     "Organization": "ऑर्गनाइज़ेशन",
+    "Organization permissions: Members set to Read-only, so the panel can confirm an organisation owner.": "Organization permissions: Members को Read-only पर रखें, ताकि पैनल संगठन के मालिक की पुष्टि कर सके।",
     "Organization slug": "ऑर्गनाइज़ेशन slug",
     "Origin Is Unreachable": "ओरिजिन तक नहीं पहुँच सकते",
     "Other": "अन्य",
