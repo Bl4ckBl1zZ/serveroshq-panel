@@ -11,6 +11,8 @@ import type { SelectMenuGroup, SelectMenuOption } from '@/ui/components/ui/selec
 import AppButton from '@/ui/components/workspace/AppButton';
 import PickerMenu from '@/ui/components/workspace/PickerMenu';
 import type { PickerOption } from '@/ui/components/workspace/PickerMenu';
+import ScimProvisioning from '@/ui/components/workspace/ScimProvisioning';
+import type { ScimSettings } from '@/ui/components/workspace/ScimProvisioning';
 import SubmitButton from '@/ui/components/workspace/SubmitButton';
 import Tile from '@/ui/components/workspace/Tile';
 import { getInitials } from '@/ui/composables/useInitials';
@@ -69,6 +71,7 @@ type Props = {
     requireTwoFactor: boolean;
     joinRequests: JoinRequest[];
     joinRole: string;
+    scim?: ScimSettings | null;
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -431,6 +434,8 @@ export default function Members(props: Props) {
                         </ul>
                     </Tile>
                 ) : null}
+
+                {props.scim ? <ScimProvisioning workspaceName={workspace.name} scim={props.scim} roleOptions={joinRoleOptions} /> : null}
 
                 <ExtensionSlot parts={slotParts} name="workspace/settings/Members/after-invitations" workspaceName={workspace.name} roleOptions={joinRoleOptions} />
 
