@@ -17,6 +17,7 @@ import { completeSso } from '@/server/db/migrations/2027_01_06_001100_complete_s
 import { giveSsoConnectionsTheirOwnRedirectUri } from '@/server/db/migrations/2027_01_06_001300_give_sso_connections_their_own_redirect_uri';
 import { addSessionsEndedAtToUsers } from '@/server/db/migrations/2027_01_06_001400_add_sessions_ended_at_to_users';
 import { addCeilingToWorkspaceSsoConnections } from '@/server/db/migrations/2027_01_06_001500_add_ceiling_to_workspace_sso_connections';
+import { addProvedTrustToWorkspaceSsoConnections } from '@/server/db/migrations/2027_01_06_001600_add_proved_trust_to_workspace_sso_connections';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
@@ -375,6 +376,19 @@ describe('migrations after the baseline', () => {
 
         await addCeilingToWorkspaceSsoConnections.down!(db);
         expect(await columnListing(db, 'workspace_sso_connections')).not.toContain('ceiling');
+    });
+
+    it('adds workspace_sso_connections.proved_trust once', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'workspace_sso_connections')).toContain('proved_trust');
+
+        // An install that ran the PHP migration: nothing to do.
+        await addProvedTrustToWorkspaceSsoConnections.up(db);
+        expect((await columnListing(db, 'workspace_sso_connections')).filter((c) => c === 'proved_trust')).toHaveLength(1);
+
+        await addProvedTrustToWorkspaceSsoConnections.down!(db);
+        expect(await columnListing(db, 'workspace_sso_connections')).not.toContain('proved_trust');
     });
 });
 

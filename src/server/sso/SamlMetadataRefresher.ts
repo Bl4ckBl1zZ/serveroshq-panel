@@ -13,6 +13,7 @@ import { WorkspaceSsoConnection } from './models/WorkspaceSsoConnection';
 import { SamlClient, type SamlIdpMetadata } from './SamlClient';
 import { blank } from './SamlToolkit';
 import { SsoException } from './SsoException';
+import { SsoTrust } from './SsoTrust';
 
 export class SamlMetadataRefresher {
     static phpClass = 'App\\Sso\\SamlMetadataRefresher';
@@ -47,6 +48,7 @@ export class SamlMetadataRefresher {
         }
 
         const before = connection.idp_certificates ?? [];
+        const proved = SsoTrust.proved(connection);
         const after = parsed.certificates;
         const fromMetadata = blank(connection.idp_slo_url) || connection.idp_slo_url === connection.idp_metadata_slo_url;
         const useSlo = fromMetadata && parsed.sloUrl !== null;
@@ -61,6 +63,8 @@ export class SamlMetadataRefresher {
                 idp_metadata_error: null,
             })
             .save();
+        // A certificate nobody here has seen is new trust wherever it came from.
+        await SsoTrust.settle(connection, proved, true);
 
         // array_diff(): by value, every occurrence.
         const added = after.filter((cert) => !before.includes(cert));

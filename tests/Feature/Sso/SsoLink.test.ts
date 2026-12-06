@@ -14,7 +14,7 @@ import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { AccountEventLine } from '@/server/support/Audit/AccountEventLine';
 import { GoogleTeamAccess } from '@/server/support/Auth/GoogleTeamAccess';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, assertAuthenticatedAs, assertGuest, config, get, getJson, matchArray, pestTest, post, postJson, testSession, travel, type TestResponse } from '@tests/harness';
+import { actingAs, assertAuthenticatedAs, assertGuest, config, get, getJson, matchArray, pestTest, post, postJson, put, testSession, travel, type TestResponse } from '@tests/harness';
 import { logout } from '@tests/Support/Socialite';
 import {
     SSO_ISSUER,
@@ -292,5 +292,89 @@ test('another OIDC issuer unlinks them too', async () => {
 
     (await actingAs(owner).put(ssoHost(workspace, `/settings/sso/${connection.uid}`), { issuer: SSO_ISSUER })).assertSessionHasNoErrors();
 
+    expect(await connection.identities().count()).toBe(0);
+});
+
+test('emptying the certificates first and adding one later still unlinks, and the new key doesn’t sign in as the owner', async () => {
+    const workspace = await ssoWorkspace('saml');
+    const owner = await linkOwner(workspace);
+    const admin = await UserFactory.new().create({ email: 'admin@acme.com' });
+    await workspace.members().attach(admin.id, { role: 'admin' });
+    const connection = await ssoConnection(workspace);
+    await connection.identities().create({ user_id: owner.id, subject: 'boss@acme.com', email: 'boss@acme.com' });
+    const made = await UserFactory.new().withoutPassword().create({ email: 'ada@acme.com' });
+    await connection.identities().create({ user_id: made.id, subject: 'ada@acme.com', email: 'ada@acme.com' });
+    const url = ssoHost(workspace, `/settings/sso/${connection.uid}`);
+
+    (await actingAs(admin).put(url, { idp_certificates: '' })).assertSessionHasNoErrors();
+    expect(await connection.identities().count()).toBe(2);
+    expect((await connection.refresh()).proved_trust).toHaveLength(2);
+
+    (await actingAs(admin).put(url, { idp_certificates: ssoSamlKeys('mallory').cert })).assertSessionHasNoErrors();
+    expect(await connection.identities().pluck('user_id')).toEqual([made.id]);
+    expect((await Activity.query().where('action', 'sso.identities_reset').sole()).meta).toEqual({ count: 1 });
+
+    await logout();
+    testSession().flush();
+    const [requestId, relay] = await ssoSamlStart(workspace);
+    await ssoSamlPost(
+        await connection.refresh(),
+        ssoSamlResponse(connection, {
+            inResponseTo: requestId,
+            keys: ssoSamlKeys('mallory'),
+            nameId: 'boss@acme.com',
+            email: 'boss@acme.com',
+        }),
+        relay,
+    );
+    await assertGuest();
+});
+
+test('a certificate taken out and put back later is new trust again', async () => {
+    const workspace = await ssoWorkspace('saml');
+    const owner = await linkOwner(workspace);
+    const connection = await ssoConnection(workspace);
+    const url = ssoHost(workspace, `/settings/sso/${connection.uid}`);
+    const pem = (...names: string[]): string => names.map((name) => ssoSamlKeys(name).cert).join('\n');
+    actingAs(owner);
+
+    (await put(url, { idp_certificates: pem('idp', 'old') })).assertSessionHasNoErrors();
+    (await put(url, { idp_certificates: pem('idp') })).assertSessionHasNoErrors();
+    await connection.identities().create({ user_id: owner.id, subject: 'boss@acme.com', email: 'boss@acme.com' });
+
+    (await put(url, { idp_certificates: pem('idp', 'old') })).assertSessionHasNoErrors();
+    expect(await connection.identities().count()).toBe(0);
+});
+
+test('emptying the entity ID or the issuer first is no way round either, and another client unlinks too', async () => {
+    let workspace = await ssoWorkspace('saml');
+    let owner = await linkOwner(workspace);
+    let connection = await ssoConnection(workspace);
+    await connection.identities().create({ user_id: owner.id, subject: 'boss@acme.com', email: 'boss@acme.com' });
+    let url = ssoHost(workspace, `/settings/sso/${connection.uid}`);
+    actingAs(owner);
+
+    (await put(url, { idp_entity_id: '' })).assertSessionHasNoErrors();
+    expect(await connection.identities().count()).toBe(1);
+    (await put(url, { idp_entity_id: 'https://other-idp.example.com/metadata' })).assertSessionHasNoErrors();
+    expect(await connection.identities().count()).toBe(0);
+
+    workspace = await ssoWorkspace('oidc', {}, undefined, 'beta.com');
+    owner = await ownerOf(workspace);
+    connection = await ssoConnection(workspace);
+    await connection.forceFill({ issuer: 'https://old-idp.example.com' }).save();
+    await connection.identities().create({ user_id: owner.id, subject: 'idp-boss', email: owner.email });
+    url = ssoHost(workspace, `/settings/sso/${connection.uid}`);
+    actingAs(owner);
+
+    (await put(url, { issuer: '' })).assertSessionHasNoErrors();
+    expect(await connection.identities().count()).toBe(1);
+    (await put(url, { issuer: SSO_ISSUER })).assertSessionHasNoErrors();
+    expect(await connection.identities().count()).toBe(0);
+
+    await connection.identities().create({ user_id: owner.id, subject: 'idp-boss', email: owner.email });
+    (await put(url, { client_secret: 'a-new-secret' })).assertSessionHasNoErrors();
+    expect(await connection.identities().count()).toBe(1);
+    (await put(url, { client_id: 'another-client' })).assertSessionHasNoErrors();
     expect(await connection.identities().count()).toBe(0);
 });

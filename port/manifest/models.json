@@ -6726,6 +6726,7 @@
             "sync_roles": "boolean",
             "shared_redirect_uri": "boolean",
             "ceiling": "array",
+            "proved_trust": "array",
             "tested_at": "datetime",
             "last_used_at": "datetime"
         },
@@ -6754,6 +6755,7 @@
             "sync_roles": "boolean",
             "shared_redirect_uri": "boolean",
             "ceiling": "array",
+            "proved_trust": "array",
             "tested_at": "datetime",
             "last_used_at": "datetime"
         },

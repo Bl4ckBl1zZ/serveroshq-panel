@@ -275,6 +275,30 @@ test('the daily metadata refresh picks up new certificates and notes only real c
     expect(await Activity.query().where('action', 'sso.metadata_certificates_changed').count()).toBe(1);
 });
 
+test('a certificate the daily refresh brings in unlinks the accounts that have their own way in', async () => {
+    const workspace = await ssoWorkspace('saml', { idp_metadata_url: 'https://idp.example.com/metadata' });
+    const connection = await ssoConnection(workspace);
+    const owner = (await workspace.related<User>('owner'))!;
+    await connection.identities().create({ user_id: owner.id, subject: 'boss', email: owner.email });
+    const made = await UserFactory.new().withoutPassword().create({ email: 'ada@acme.com' });
+    await connection.identities().create({ user_id: made.id, subject: 'ada@acme.com', email: 'ada@acme.com' });
+    ownHttpFakes();
+    const globals = { metadata: metadataXml([ssoCertBody(ssoSamlKeys())]) };
+    Http.fake({ 'https://idp.example.com/metadata': () => Http.response(globals.metadata) });
+
+    await artisan('sso:refresh-metadata').assertSuccessful();
+    expect(await connection.identities().count()).toBe(2);
+
+    globals.metadata = metadataXml([ssoCertBody(ssoSamlKeys('next'))]);
+    await artisan('sso:refresh-metadata').assertSuccessful();
+
+    expect((await connection.refresh()).idp_certificates).toEqual([ssoCertBody(ssoSamlKeys('next'))]);
+    expect(await connection.identities().pluck('user_id')).toEqual([made.id]);
+    const line = await Activity.query().where('action', 'sso.identities_reset').sole();
+    expect(line.meta).toEqual({ count: 1 });
+    expect(line.user_id).toBeNull();
+});
+
 test('when the metadata can’t be read, the saved copy stays and the log hears it once', async () => {
     const workspace = await ssoWorkspace('saml', { idp_metadata_url: 'https://idp.example.com/metadata' });
     const connection = await ssoConnection(workspace);

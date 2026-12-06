@@ -923,6 +923,7 @@ export interface WorkspaceSsoConnectionsTable {
     idp_metadata_error: string | null;
     shared_redirect_uri: Generated<Bool>;
     ceiling: string | null;
+    proved_trust: string | null;
 }
 
 export interface WorkspaceSsoRoleMappingsTable {

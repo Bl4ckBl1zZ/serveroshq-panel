@@ -4428,7 +4428,8 @@ CREATE TABLE public.workspace_sso_connections (
     idp_metadata_refreshed_at timestamp(0) without time zone,
     idp_metadata_error character varying(500),
     shared_redirect_uri boolean DEFAULT false NOT NULL,
-    ceiling json
+    ceiling json,
+    proved_trust json
 );
 
 

@@ -62,6 +62,7 @@ export interface WorkspaceSsoConnectionAttributes {
     sync_roles: boolean;
     shared_redirect_uri: boolean;
     ceiling: string[] | null;
+    proved_trust: string[] | null;
     tested_at: Carbon | null;
     last_used_at: Carbon | null;
     created_at: Carbon | null;
@@ -103,6 +104,7 @@ export class WorkspaceSsoConnection extends Model {
         sync_roles: 'boolean',
         shared_redirect_uri: 'boolean',
         ceiling: 'array',
+        proved_trust: 'array',
         tested_at: 'datetime',
         last_used_at: 'datetime',
     } as const;

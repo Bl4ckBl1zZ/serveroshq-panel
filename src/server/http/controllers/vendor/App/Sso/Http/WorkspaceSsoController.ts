@@ -30,7 +30,7 @@ import { SamlClient } from '@/server/sso/SamlClient';
 import { SsoException } from '@/server/sso/SsoException';
 import { SsoHttp } from '@/server/sso/SsoHttp';
 import { SsoSession } from '@/server/sso/SsoSession';
-import { SsoSignIn } from '@/server/sso/SsoSignIn';
+import { SsoTrust } from '@/server/sso/SsoTrust';
 import { WorkspaceSso } from '@/server/sso/WorkspaceSso';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
@@ -184,6 +184,7 @@ export const update: Handler = async (req: Request, params: RouteParams) => {
     await Gate.authorize('manageSettings', workspace);
     const model = await connectionFor(workspace, params.connection);
     const wasEnabled = Boolean(model.enabled);
+    const proved = SsoTrust.proved(model);
 
     const data: Data = await req.validate({
         name: ['sometimes', 'required', 'string', 'max:80'],
@@ -253,9 +254,8 @@ export const update: Handler = async (req: Request, params: RouteParams) => {
     const identity = ['issuer', 'client_id', 'client_secret', 'idp_entity_id', 'idp_sso_url', 'idp_certificates', 'want_assertions_signed', 'sign_requests', 'require_encrypted_assertions'];
     const changed = Object.keys(model.getDirty());
     if (changed.some((field) => identity.includes(field))) model.tested_at = null;
-    const newTrust = trustsSomethingNew(model);
     await model.save();
-    if (newTrust) await unlinkProvedAccounts(workspace, model);
+    await SsoTrust.settle(model, proved);
     if (domainsChanged) {
         await model.domains().sync(ids);
         changed.push('domains');
@@ -268,7 +268,7 @@ export const update: Handler = async (req: Request, params: RouteParams) => {
     }
 
     const hidden = [
-        'discovery', 'discovery_fetched_at', 'jwks', 'jwks_fetched_at', 'sp_private_key', 'sp_certificate', 'shared_redirect_uri', 'ceiling',
+        'discovery', 'discovery_fetched_at', 'jwks', 'jwks_fetched_at', 'sp_private_key', 'sp_certificate', 'shared_redirect_uri', 'ceiling', 'proved_trust',
         'sp_encryption_certificate', 'sp_encryption_private_key', 'tested_at', 'idp_metadata_refreshed_at', 'idp_metadata_error',
     ];
     await Activity.record(workspace, 'sso.connection_update', model.name, null, null, { changed: changed.filter((field) => !hidden.includes(field)) });
@@ -509,25 +509,6 @@ export const signInAgain: Handler = async (req: Request) => {
 
 function toBool(value: unknown): boolean {
     return value === true || value === 1 || value === '1' || value === 'true' || value === 'on' || value === 'yes';
-}
-
-function trustsSomethingNew(connection: WorkspaceSsoConnection): boolean {
-    if (!connection.exists) return false;
-    if (connection.isOidc()) return connection.isDirty('issuer') && filled(connection.getOriginal('issuer'));
-    if (connection.isDirty('idp_entity_id') && filled(connection.getOriginal('idp_entity_id'))) return true;
-    const before = (connection.getOriginal('idp_certificates') as string[] | null) ?? [];
-    return before.length > 0 && (connection.idp_certificates ?? []).some((cert) => !before.includes(cert));
-}
-
-async function unlinkProvedAccounts(workspace: Workspace, connection: WorkspaceSsoConnection): Promise<void> {
-    let count = 0;
-    for (const identity of (await connection.identities().with('user').get()) as SsoIdentity[]) {
-        if (await SsoSignIn.needsProof(await identity.related<User>('user'), connection)) {
-            await identity.delete();
-            count++;
-        }
-    }
-    if (count > 0) await Activity.record(workspace, 'sso.identities_reset', connection.name, null, null, { count });
 }
 
 async function fillOidc(connection: WorkspaceSsoConnection, data: Data): Promise<void> {

@@ -2307,6 +2307,7 @@ CREATE TABLE `workspace_sso_connections` (
   `idp_metadata_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `shared_redirect_uri` tinyint(1) NOT NULL DEFAULT '0',
   `ceiling` json DEFAULT NULL,
+  `proved_trust` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `workspace_sso_connections_uid_unique` (`uid`),
   KEY `workspace_sso_connections_workspace_id_index` (`workspace_id`),
