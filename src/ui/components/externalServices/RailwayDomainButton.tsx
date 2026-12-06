@@ -14,7 +14,7 @@ import { toast } from '@/ui/lib/toast';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import { domain } from '@/ui/routes/workspace/external-services/railway';
 
-export type RailwayDomainButtonProps = {
+type RailwayDomainButtonProps = {
     workspaceSlug: string;
     /** The external service's id. */
     serviceId: number;

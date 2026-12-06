@@ -19,6 +19,7 @@ import type { Workspace } from "@/server/models/Workspace";
 import { Storage } from "@/server/storage";
 import { WorkspaceExport } from "@/server/support/Code/WorkspaceExport";
 import { ServiceLabels } from "@/server/support/Deploys/ServiceLabels";
+import { finite } from "@/server/support/Integrations/Railway/read";
 
 /**
  * up, down, pending and paused come from a monitor, or from Railway for a service imported from
@@ -60,7 +61,7 @@ export interface LinkRow {
  * (nulls when Railway had none) and what it has cost this billing period at Railway's list
  * prices.
  */
-export interface ExternalRailway {
+interface ExternalRailway {
     /** vCPUs in use, and the most it can use. */
     cpu: number | null;
     cpuLimit: number | null;
@@ -121,11 +122,6 @@ function text(data: Record<string, unknown>, key: string): string | null {
     const trimmed = String(value).trim();
 
     return trimmed === "" ? null : trimmed;
-}
-
-/** A finite number, or null. */
-function finite(value: unknown): number | null {
-    return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 export const ExternalServices = {

@@ -15,6 +15,7 @@ import { rtrim } from '@/server/laravel/php';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { asList, asRecord, mbSubstr } from '../php';
 import { type Json, ProviderClient } from '../ProviderClient';
+import { text } from './read';
 import { readsOnly } from './RailwayQueries';
 
 export class RailwayClient extends ProviderClient {
@@ -78,7 +79,7 @@ export class RailwayClient extends ProviderClient {
     private fromErrors(errors: unknown[], status: number): IntegrationFailed {
         const first = asRecord(errors[0]);
         const code = String(asRecord(first.extensions).code ?? '').toUpperCase();
-        const said = typeof first.message === 'string' ? first.message.trim() : '';
+        const said = text(first.message).trim();
         const lower = said.toLowerCase();
 
         if (lower.startsWith('not authorized')) {

@@ -15,7 +15,7 @@ import { useForm } from '@/ui/lib/inertia';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import { destroy } from '@/ui/routes/workspace/external-services/railway';
 
-export type RailwayDeleteDialogProps = {
+type RailwayDeleteDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     workspaceSlug: string;

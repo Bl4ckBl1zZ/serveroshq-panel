@@ -9,6 +9,7 @@
  */
 import { isRow, rows } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
+import { finite, textOrNull } from './read';
 import type { RailwayClient } from './RailwayClient';
 import { RailwayBilling, RailwayEstimatedUsage, RailwayUsage } from './RailwayQueries';
 import { RailwayPrices } from './RailwayPrices';
@@ -18,7 +19,7 @@ export interface RailwayPeriod {
     end: string;
 }
 
-export interface RailwayUsageEntry {
+interface RailwayUsageEntry {
     projectId: string;
     /** Null when Railway didn't tag it with an environment. */
     environmentId: string | null;
@@ -38,34 +39,30 @@ export interface RailwayWorkspaceUsage {
 }
 
 /** A service as RailwayCost matches it: the key is whatever the caller needs back. */
-export interface RailwayCostTarget<K> {
+interface RailwayCostTarget<K> {
     key: K;
     projectId: string;
     environmentId: string;
     serviceId: string;
 }
 
-const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
-
-const number = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
-
 export class RailwayCost {
     /** The workspace's usage, estimate and bill. Usage is needed; the other two are null when Railway won't give them. @throws IntegrationFailed */
     static async read(client: RailwayClient, workspaceId: string): Promise<RailwayWorkspaceUsage> {
         const usage = rows((await client.query(RailwayUsage, { workspaceId })).usage).flatMap((entry): RailwayUsageEntry[] => {
             const tags = isRow(entry.tags) ? entry.tags : {};
-            const projectId = text(tags.projectId);
+            const projectId = textOrNull(tags.projectId);
 
             return projectId === null
                 ? []
-                : [{ projectId, environmentId: text(tags.environmentId), serviceId: text(tags.serviceId), measurement: String(entry.measurement ?? ''), value: number(entry.value) }];
+                : [{ projectId, environmentId: textOrNull(tags.environmentId), serviceId: textOrNull(tags.serviceId), measurement: String(entry.measurement ?? ''), value: finite(entry.value) ?? 0 }];
         });
 
         const estimated = await RailwayCost.optional(async () => rows((await client.query(RailwayEstimatedUsage, { workspaceId })).estimatedUsage));
         const estimates: Record<string, number> | null = estimated === null ? null : {};
         for (const entry of estimated ?? []) {
-            const projectId = text(entry.projectId);
-            if (projectId !== null && estimates !== null) estimates[projectId] = (estimates[projectId] ?? 0) + RailwayPrices.dollars(String(entry.measurement ?? ''), number(entry.estimatedValue));
+            const projectId = textOrNull(entry.projectId);
+            if (projectId !== null && estimates !== null) estimates[projectId] = (estimates[projectId] ?? 0) + RailwayPrices.dollars(String(entry.measurement ?? ''), finite(entry.estimatedValue) ?? 0);
         }
 
         const customer = await RailwayCost.optional(async () => {
@@ -74,13 +71,15 @@ export class RailwayCost {
             return isRow(workspace) && isRow(workspace.customer) ? workspace.customer : null;
         });
         const period = isRow(customer?.billingPeriod) ? customer.billingPeriod : null;
-        const start = text(period?.start);
-        const end = text(period?.end);
+        const start = textOrNull(period?.start);
+        const end = textOrNull(period?.end);
+
+        const current = finite(customer?.currentUsage);
 
         return {
             usage,
             estimates: estimates === null ? null : Object.fromEntries(Object.entries(estimates).map(([id, dollars]) => [id, RailwayPrices.round(dollars)])),
-            current: typeof customer?.currentUsage === 'number' && Number.isFinite(customer.currentUsage) ? RailwayPrices.round(customer.currentUsage) : null,
+            current: current === null ? null : RailwayPrices.round(current),
             period: start !== null && end !== null ? { start, end } : null,
         };
     }

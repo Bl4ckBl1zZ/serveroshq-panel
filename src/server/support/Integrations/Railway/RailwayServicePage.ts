@@ -19,7 +19,7 @@ import { RailwayInventory } from './RailwayInventory';
 import { RailwayMetrics, type RailwayHistory, type RailwayLatest, type RailwayRange } from './RailwayMetrics';
 import type { RailwayDetails, RailwayServiceCost } from './RailwaySync';
 
-export interface RailwayOverview {
+interface RailwayOverview {
     project: { id: string; name: string };
     environment: { id: string; name: string };
     service: { id: string; name: string };
@@ -35,12 +35,12 @@ export interface RailwayOverview {
 }
 
 /** The `railwayLimits` prop: null `limits` when Railway couldn't be read, and why. */
-export interface RailwayLimitsProp {
+interface RailwayLimitsProp {
     limits: RailwayLimits | null;
     error: string | null;
 }
 
-export interface RailwayDeploymentRow {
+interface RailwayDeploymentRow {
     id: string;
     status: string;
     state: RailwayDeployment['state'];
@@ -53,12 +53,12 @@ export interface RailwayDeploymentRow {
     current: boolean;
 }
 
-export interface RailwayDeployments {
+interface RailwayDeployments {
     list: RailwayDeploymentRow[];
     error: string | null;
 }
 
-export interface RailwayHistoryProp extends RailwayHistory {
+interface RailwayHistoryProp extends RailwayHistory {
     error: string | null;
 }
 

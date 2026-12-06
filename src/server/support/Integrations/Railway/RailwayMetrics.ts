@@ -23,7 +23,7 @@ import { RailwayServiceMetrics } from './RailwayQueries';
 export type RailwayRange = '1h' | '6h' | '24h' | '7d' | '30d';
 
 /** One reading of each measurement; null where Railway had none. */
-export interface RailwayReading {
+interface RailwayReading {
     cpu: number | null;
     cpuLimit: number | null;
     memoryGb: number | null;
@@ -38,7 +38,7 @@ export interface RailwayLatest extends RailwayReading {
     at: string | null;
 }
 
-export interface RailwayPoint extends RailwayReading {
+interface RailwayPoint extends RailwayReading {
     /** Unix seconds. */
     ts: number;
 }

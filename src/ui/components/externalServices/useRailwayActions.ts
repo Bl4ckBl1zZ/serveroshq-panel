@@ -12,10 +12,10 @@ import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import railwayRoutes from '@/ui/routes/workspace/external-services/railway';
 
 /** What an action reloads: the service too, as its status in the title follows Railway's. */
-export const RAILWAY_RELOAD = ['service', 'railway', 'railwayDeployments', 'errors', 'flash'];
+const RAILWAY_RELOAD = ['service', 'railway', 'railwayDeployments', 'errors', 'flash'];
 
 /** ...and a resize, the limits it changed (only read again then: they cost a Railway request). */
-export const RAILWAY_RESIZE_RELOAD = [...RAILWAY_RELOAD, 'railwayLimits'];
+const RAILWAY_RESIZE_RELOAD = [...RAILWAY_RELOAD, 'railwayLimits'];
 
 /** The request running now. */
 export type RailwayBusy = RailwayAction | 'resize' | null;

@@ -13,9 +13,8 @@
  * costs none (`service` and `railway`), the deployments only while something deploys, never the
  * limits, and the short ranges' charts at most every five minutes.
  */
-import type { DashStatus } from '@/ui/components/dash/StatusBadge';
 import { vcpus } from '@/ui/components/externalServices/externalServices';
-import type { RailwayDeployment as RailwayInventoryDeployment, RailwayRunning, RailwayServiceStatus } from '@/ui/components/integrations/railway';
+import type { RailwayService, RailwayServiceStatus } from '@/ui/components/integrations/railway';
 import { bytesLabel } from '@/ui/components/machines/machineFormat';
 import { describe } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
@@ -52,23 +51,14 @@ export type RailwayVolume = {
     usedMb: number | null;
 };
 
-/** What the last sync saw (`railway_services.details`). Rows imported before a sync have no `volumes`. */
-export type RailwayDetails = {
-    status: RailwayServiceStatus;
-    /** The newest deployment made. */
-    deployment: RailwayInventoryDeployment | null;
-    /** The deployment running now, which a newer one that failed or was cancelled doesn't replace. */
-    running?: RailwayRunning | null;
-    source: { image: string | null; repo: string | null } | null;
-    domains: string[];
-    region: string | null;
-    replicas: number | null;
+/** What the last sync saw (`railway_services.details`): the service as the account page lists it, with its volumes. Rows imported before a sync have no `volumes`. */
+type RailwayDetails = Pick<RailwayService, 'status' | 'deployment' | 'running' | 'source' | 'domains' | 'region' | 'replicas'> & {
     dashboard: string;
-    volumes?: RailwayVolume[];
+    volumes: RailwayVolume[];
 };
 
 /** CPU in vCPUs, memory and disk in GB, network in GB per sample; null where Railway had none. */
-export type RailwayReading = {
+type RailwayReading = {
     cpu: number | null;
     cpuLimit: number | null;
     memoryGb: number | null;
@@ -79,20 +69,18 @@ export type RailwayReading = {
 };
 
 /** The newest reading the sync kept, and when the newest of its values was taken. */
-export type RailwayLatest = RailwayReading & { at: string | null };
+type RailwayLatest = RailwayReading & { at: string | null };
 
-export type RailwayPoint = RailwayReading & {
+type RailwayPoint = RailwayReading & {
     /** Unix seconds. */
     ts: number;
 };
-
-export type RailwayPeriod = { start: string; end: string };
 
 export type RailwayCost = {
     /** Dollars this billing period, or null when it couldn't be told apart from another imported service's. */
     amount: number | null;
     at: string;
-    period: RailwayPeriod | null;
+    period: { start: string; end: string } | null;
 };
 
 /** The CPU (vCPU) and memory (GB) each replica may use, and whether they're set for this service rather than the plan's. */
@@ -167,8 +155,6 @@ export type RailwayLogs = {
     lines: RailwayLogLine[];
 };
 
-export type RailwayLogsError = { error: string };
-
 /** The props ExternalServiceShow gets for Railway. Deferred and optional ones are missing until loaded. */
 export type RailwayPageProps = {
     railway?: RailwayOverview | null;
@@ -190,7 +176,7 @@ export const RAILWAY_HISTORY_EVERY = 300_000;
 type DeploymentStates = { list: Pick<RailwayDeploymentRow, 'state'>[] };
 
 /** Whether the service or one of its deployments is on its way somewhere. */
-export function railwayDeploying(overview: Pick<RailwayOverview, 'details'> | null | undefined, deployments: DeploymentStates | null | undefined): boolean {
+function railwayDeploying(overview: Pick<RailwayOverview, 'details'> | null | undefined, deployments: DeploymentStates | null | undefined): boolean {
     return overview?.details?.status === 'pending' || (deployments?.list ?? []).some((deployment) => deployment.state === 'pending');
 }
 
@@ -239,22 +225,6 @@ export function railwayNetworkTitle(range: RailwayRange): string {
     }
 }
 
-/** A deployment's state as a badge. A pending one is deploying; a stopped or replaced one is stopped. */
-export function railwayDeploymentBadge(state: RailwayServiceStatus): { status: DashStatus; label: string } {
-    switch (state) {
-        case 'up':
-            return { status: 'live', label: trans('Up') };
-        case 'down':
-            return { status: 'down', label: trans('Down') };
-        case 'pending':
-            return { status: 'deploying', label: trans('Deploying') };
-        case 'paused':
-            return { status: 'stopped', label: trans('Stopped') };
-        default:
-            return { status: 'stopped', label: trans('Unknown') };
-    }
-}
-
 /** Railway's own word for a deployment's status, as a word rather than a constant: SUCCESS is Success, NEEDS_APPROVAL Needs approval. */
 export function railwayStatusWord(status: string): string {
     const words = status.trim().toLowerCase().replace(/_+/g, ' ');
@@ -294,7 +264,7 @@ export type RailwaySizeForm = { vcpus: string; memoryGb: string; replicas: strin
 export type RailwaySizeNow = { vcpus: number | null; memoryGb: number | null; replicas: number | null };
 
 /** A typed number, a decimal comma taken as a point; null when the field is empty or isn't a number. */
-export function railwayNumber(value: string): number | null {
+function railwayNumber(value: string): number | null {
     const text = value.trim().replace(',', '.');
     if (text === '') return null;
     const number = Number(text);

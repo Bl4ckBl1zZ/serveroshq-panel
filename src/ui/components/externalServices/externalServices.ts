@@ -34,7 +34,7 @@ export type ExternalLink = {
  * A service imported from Railway, as the last sync saw it: CPU in vCPUs, memory in bytes,
  * and dollars this billing period at Railway's list prices. Null where Railway had nothing.
  */
-export type ExternalRailway = {
+type ExternalRailway = {
     cpu: number | null;
     cpuLimit: number | null;
     memoryBytes: number | null;
@@ -194,7 +194,7 @@ export function externalSubtitle(
 }
 
 /** Where in Railway it runs: "shop / production". */
-export function railwayPlace(
+function railwayPlace(
     railway: Pick<ExternalRailway, "project" | "environment">,
 ): string {
     return `${railway.project} / ${railway.environment}`;

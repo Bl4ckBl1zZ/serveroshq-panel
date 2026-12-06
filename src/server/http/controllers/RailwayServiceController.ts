@@ -17,8 +17,8 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { IntegrationFailed } from '@/server/support/Integrations/IntegrationFailed';
-import { RAILWAY_ACTIONS, RailwayActions, type RailwayAction, type RailwayLogKind, type RailwaySize as Size } from '@/server/support/Integrations/Railway/RailwayActions';
-import { RailwaySize } from '@/server/support/Integrations/Railway/RailwaySize';
+import { RAILWAY_ACTIONS, RailwayActions, type RailwayAction, type RailwayLogKind } from '@/server/support/Integrations/Railway/RailwayActions';
+import { RailwaySize, type RailwaySizeParts as Size } from '@/server/support/Integrations/Railway/RailwaySize';
 import { Inertia } from '../inertia';
 import type { Request } from '../Request';
 import { back } from '../redirect';
@@ -28,7 +28,7 @@ import type { Handler } from '../types';
 export const audit: ControllerAudit = { action: Audited, resources: Audited };
 
 /** The workspace, the external service and its Railway row; 404 for another workspace's service or one not imported from Railway. */
-async function railwayOf(req: Request): Promise<[Workspace, ExternalService, RailwayService]> {
+export async function railwayOf(req: Request): Promise<[Workspace, ExternalService, RailwayService]> {
     const workspace = req.routeParameter<Workspace>('workspace');
     const service = req.routeParameter<ExternalService>('externalService');
     abortUnless(service.workspace_id === workspace.id, 404);
@@ -38,13 +38,13 @@ async function railwayOf(req: Request): Promise<[Workspace, ExternalService, Rai
     return [workspace, service, row!];
 }
 
-/** Railway's failure as an error under `railway`. */
-async function call<T>(work: () => Promise<T>): Promise<T> {
+/** Railway's failure as an error under `key`. */
+export async function call<T>(work: () => Promise<T>, key = 'railway'): Promise<T> {
     try {
         return await work();
     } catch (e) {
         if (!(e instanceof IntegrationFailed)) throw e;
-        throw ValidationException.withMessages({ railway: e.message });
+        throw ValidationException.withMessages({ [key]: e.message });
     }
 }
 

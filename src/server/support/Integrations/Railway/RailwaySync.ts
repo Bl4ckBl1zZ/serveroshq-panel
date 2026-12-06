@@ -35,37 +35,27 @@ import type { Workspace } from '@/server/models/Workspace';
 import { isRow, type Row, row, rows } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbSubstr } from '../php';
+import { finite, nodes, pool, textOrNull } from './read';
 import { RailwayClient } from './RailwayClient';
 import { RailwayCost, type RailwayPeriod, type RailwayWorkspaceUsage } from './RailwayCost';
-import { type InventoryDeployment, type InventoryProject, type InventoryRunning, RailwayInventory } from './RailwayInventory';
+import { type InventoryProject, type InventoryService, RailwayInventory } from './RailwayInventory';
 import { RailwayMetrics } from './RailwayMetrics';
 import { RailwayPrices } from './RailwayPrices';
 import { RailwayServiceMetrics, RailwayTokenContext } from './RailwayQueries';
-import type { RailwayServiceStatus } from './RailwayStatus';
 import { RailwayToken } from './RailwayToken';
 
-export interface RailwayVolume {
+interface RailwayVolume {
     mountPath: string;
     sizeMb: number | null;
     usedMb: number | null;
 }
 
-/** `railway_services.details`. */
-export interface RailwayDetails {
-    /** From the latest deployment and the one running now (RailwayStatus.ofService()). */
-    status: RailwayServiceStatus;
-    /** The newest deployment made. */
-    deployment: InventoryDeployment | null;
-    /** The deployment running now, which a newer one that failed or was cancelled doesn't replace. */
-    running: InventoryRunning | null;
-    source: { image: string | null; repo: string | null } | null;
-    domains: string[];
-    region: string | null;
-    replicas: number | null;
+/** `railway_services.details`: the service as the inventory read it, with its volumes. */
+export type RailwayDetails = Pick<InventoryService, 'status' | 'deployment' | 'running' | 'source' | 'domains' | 'region' | 'replicas'> & {
     /** The service in Railway's dashboard (the key the import writes too). */
     dashboard: string;
     volumes: RailwayVolume[];
-}
+};
 
 /** `railway_services.cost`. */
 export interface RailwayServiceCost {
@@ -76,7 +66,7 @@ export interface RailwayServiceCost {
 }
 
 /** One Railway workspace in `integrations.settings.railway.costs`. */
-export interface RailwayWorkspaceCost {
+interface RailwayWorkspaceCost {
     name: string | null;
     /** Dollars billed so far this period, or null when the token can't read the bill. */
     current: number | null;
@@ -93,7 +83,7 @@ export interface RailwayWorkspaceCost {
 }
 
 /** `integrations.settings.railway`. */
-export interface RailwaySettings {
+interface RailwaySettings {
     costs: Record<string, RailwayWorkspaceCost>;
     /** When costs were last read. */
     costsAt: string | null;
@@ -224,7 +214,7 @@ export class RailwaySync {
         let checked = false;
         const check = async (): Promise<void> => {
             checked = true;
-            await this.check(pass.integration);
+            await RailwayToken.check(pass.integration);
         };
 
         try {
@@ -236,11 +226,6 @@ export class RailwaySync {
             if (!checked && e instanceof IntegrationFailed && e.refusedCredentials()) await check();
             throw e;
         }
-    }
-
-    /** Check again's check (RailwayToken). @throws IntegrationFailed what it failed with */
-    private async check(integration: Integration): Promise<void> {
-        await RailwayToken.check(integration);
     }
 
     /** Each project's services: their state and names. */
@@ -336,7 +321,7 @@ export class RailwaySync {
                         ...row(pass.changes.get(service.id)?.details),
                         volumes: volumes
                             .filter((volume) => volume.serviceId === service.service_id)
-                            .map((volume): RailwayVolume => ({ mountPath: String(volume.mountPath ?? ''), sizeMb: megabytes(volume.sizeMB), usedMb: megabytes(volume.currentSizeMB) })),
+                            .map((volume): RailwayVolume => ({ mountPath: String(volume.mountPath ?? ''), sizeMb: finite(volume.sizeMB), usedMb: finite(volume.currentSizeMB) })),
                     };
                 }
                 staged.set(service.id, changes);
@@ -367,8 +352,8 @@ export class RailwaySync {
             const unknown = groups.get('') ?? [];
             groups.delete('');
             try {
-                const workspaces = rows(row((await pass.client.query(RailwayTokenContext)).apiToken).workspaces).filter((workspace) => typeof workspace.id === 'string' && workspace.id !== '');
-                for (const workspace of workspaces) names.set(String(workspace.id), typeof workspace.name === 'string' && workspace.name !== '' ? workspace.name : null);
+                const workspaces = rows(row((await pass.client.query(RailwayTokenContext)).apiToken).workspaces).filter((workspace) => textOrNull(workspace.id) !== null);
+                for (const workspace of workspaces) names.set(String(workspace.id), textOrNull(workspace.name));
                 if (workspaces.length === 1 && unknown.length > 0) groups.set(String(workspaces[0].id), [...(groups.get(String(workspaces[0].id)) ?? []), ...unknown]);
             } catch (e) {
                 if (!(e instanceof IntegrationFailed) || stops(e)) throw e;
@@ -448,11 +433,6 @@ export class RailwaySync {
 /** Errors that stop the whole sync rather than one project's or environment's part. */
 const stops = (e: IntegrationFailed): boolean => e.reason === IntegrationFailed.RATE_LIMITED || e.refusedCredentials();
 
-/** The connection's nodes, from `edges { node }`. */
-const nodes = (connection: Row): Row[] => rows(connection.edges).flatMap((edge) => (isRow(edge.node) ? [edge.node] : []));
-
-const megabytes = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
-
 function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
     const groups = new Map<string, T[]>();
     for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
@@ -462,22 +442,4 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
 
 function merge(into: Map<number, Row>, staged: Map<number, Row>): void {
     for (const [id, changes] of staged) into.set(id, { ...into.get(id), ...changes });
-}
-
-/** work() over every item, at most `size` at once. After a failure no new item starts; the first failure is thrown once the running ones are done. */
-async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void>): Promise<void> {
-    let next = 0;
-    let failure: { error: unknown } | null = null;
-    const worker = async (): Promise<void> => {
-        while (failure === null && next < items.length) {
-            const item = items[next++];
-            try {
-                await work(item);
-            } catch (e) {
-                failure ??= { error: e };
-            }
-        }
-    };
-    await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
-    if (failure !== null) throw (failure as { error: unknown }).error;
 }

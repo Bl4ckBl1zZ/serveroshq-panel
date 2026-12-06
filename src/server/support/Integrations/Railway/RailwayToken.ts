@@ -7,10 +7,14 @@
  *
  *   await RailwayToken.check(integration);   // throws the token's words when Railway turned it down
  *   throw await RailwayToken.refusal(integration, e, __('Railway didn’t let this token do that. …'));
+ *   await RailwayToken.mutate(integration, client, RailwayRestartDeployment, { id });
  */
+import { __ } from '@/server/laravel/translator';
 import type { Integration } from '@/server/models/Integration';
+import type { Row } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { CloudServers } from '../Servers/CloudServers';
+import type { RailwayClient } from './RailwayClient';
 
 export const RailwayToken = {
     /** Check again's check. A failure (but a rate limit) is kept on the account as Check again keeps it. @throws IntegrationFailed what it failed with */
@@ -44,5 +48,17 @@ export const RailwayToken = {
         if (refused.reason !== IntegrationFailed.PERMISSION) return refused;
 
         return (await RailwayToken.turnedDown(integration)) ?? new IntegrationFailed(words, IntegrationFailed.PERMISSION, refused.status);
+    },
+
+    /** A change: its `data`, or Railway's "Not Authorized" as the token's role unless the token itself was turned down (refusal()). @throws IntegrationFailed */
+    async mutate(integration: Integration, client: RailwayClient, document: string, variables: Row): Promise<Row> {
+        try {
+            return await client.mutate(document, variables);
+        } catch (e) {
+            if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.PERMISSION) {
+                throw await RailwayToken.refusal(integration, e, __('Railway didn’t let this token do that. Its role in the Railway workspace may not allow it.'));
+            }
+            throw e;
+        }
     },
 };

@@ -6,9 +6,9 @@
  *
  * Every action reads the deployments fresh first (the sync's copy can be five minutes old),
  * so it acts on what runs now, and a deployment named by id has to be one of this service's
- * in this environment. Mutations go through RailwayClient.mutate(), which never sends one
- * twice. After a change the service is marked pending when a deploy starts (merged into the
- * row as it is now, mergeDetails()), and that row is read again a little later
+ * in this environment. Mutations go through RailwayToken.mutate(), and RailwayClient.mutate()
+ * never sends one twice. After a change the service is marked pending when a deploy starts
+ * (merged into the row as it is now, mergeDetails()), and that row is read again a little later
  * (RefreshRailwayService) so it catches up. A refusal is told apart from a revoked token
  * (RailwayToken).
  *
@@ -36,6 +36,7 @@ import { RailwayService } from '@/server/models/RailwayService';
 import { isRow, type Row, row as asRow, rows } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbSubstr } from '../php';
+import { nodes, text } from './read';
 import { RailwayClient } from './RailwayClient';
 import {
     RailwayBuildLogs,
@@ -82,21 +83,18 @@ export interface RailwayLimits {
     override: boolean;
 }
 
-/** A size asked for or had: any of CPU, memory and replicas. */
-export type RailwaySize = RailwaySizeParts;
-
-export interface RailwayResized {
+interface RailwayResized {
     /** What it had, for the keys asked for (null where it wasn't known). */
-    from: RailwaySize;
+    from: RailwaySizeParts;
     /** What Railway took. Missing keys didn't change. */
-    to: RailwaySize;
+    to: RailwaySizeParts;
     /** Whether a deploy was started to apply it. */
     redeployed: boolean;
     /** Why a later step failed after Railway took the earlier ones, or null. */
     error: string | null;
 }
 
-export interface RailwayLogLine {
+interface RailwayLogLine {
     timestamp: string;
     message: string;
     severity: string | null;
@@ -139,10 +137,6 @@ export class RailwayActions {
 
     static make(): RailwayActions {
         return app.bound(RailwayActions.KEY) ? app.make<RailwayActions>(RailwayActions.KEY) : new RailwayActions();
-    }
-
-    static isAction(value: unknown): value is RailwayAction {
-        return typeof value === 'string' && (RAILWAY_ACTIONS as readonly string[]).includes(value);
     }
 
     static deploymentsKey(row: RailwayService): string {
@@ -191,6 +185,11 @@ export class RailwayActions {
         return integration;
     }
 
+    /** The service's name in Services, else Railway's. */
+    static async nameOf(row: RailwayService): Promise<string> {
+        return (await row.related<ExternalService | null>('externalService'))?.name ?? row.service_name;
+    }
+
     /**
      * Asks Railway to do `action` with the service. `deploymentId` is the deployment to roll back
      * to or cancel. Refusals (nothing running, a deployment that isn't the service's) are a
@@ -202,7 +201,7 @@ export class RailwayActions {
     async run(row: RailwayService, action: RailwayAction, deploymentId: string | null = null): Promise<RailwayDeployment | null> {
         const integration = await RailwayActions.integrationOf(row);
         const client = new RailwayClient(integration.credential('token'));
-        const name = await nameOf(row);
+        const name = await RailwayActions.nameOf(row);
         const list = await this.deployments(row, true);
         const refuse = (message: string): never => {
             throw ValidationException.withMessages({ railway: message });
@@ -216,15 +215,15 @@ export class RailwayActions {
                 target = RailwayActions.current(list);
                 if (target === null) refuse(__(':name has no running deployment at Railway.', { name }));
                 if (target!.stopped) refuse(action === 'restart' ? __(':name is stopped. Redeploy it to start it again.', { name }) : __(':name is stopped already.', { name }));
-                await mutate(integration, client, action === 'restart' ? RailwayRestartDeployment : RailwayStopDeployment, { id: target!.id });
+                await RailwayToken.mutate(integration, client, action === 'restart' ? RailwayRestartDeployment : RailwayStopDeployment, { id: target!.id });
                 break;
             }
             case 'redeploy':
                 if (list.length === 0) refuse(__(':name hasn’t been deployed at Railway yet. Deploy the latest commit instead.', { name }));
-                await mutate(integration, client, RailwayRedeployService, ids);
+                await RailwayToken.mutate(integration, client, RailwayRedeployService, ids);
                 break;
             case 'deploy_latest':
-                await mutate(integration, client, RailwayDeployLatest, ids);
+                await RailwayToken.mutate(integration, client, RailwayDeployLatest, ids);
                 break;
             case 'rollback':
             case 'cancel': {
@@ -232,7 +231,7 @@ export class RailwayActions {
                 if (target === null) refuse(__('Railway doesn’t list that deploy for :name. Refresh and try again.', { name }));
                 if (action === 'rollback' && !target!.canRollback) refuse(__('Railway can’t roll :name back to that deploy. It may be older than your plan keeps.', { name }));
                 if (action === 'cancel' && !RailwayActions.cancellable(target!)) refuse(__('That deploy of :name isn’t queued or building any more.', { name }));
-                await mutate(integration, client, action === 'rollback' ? RailwayRollbackDeployment : RailwayCancelDeployment, { id: target!.id });
+                await RailwayToken.mutate(integration, client, action === 'rollback' ? RailwayRollbackDeployment : RailwayCancelDeployment, { id: target!.id });
                 break;
             }
         }
@@ -252,11 +251,12 @@ export class RailwayActions {
      * @throws ValidationException
      * @throws IntegrationFailed
      */
-    async resize(row: RailwayService, size: RailwaySize): Promise<RailwayResized> {
+    async resize(row: RailwayService, size: RailwaySizeParts): Promise<RailwayResized> {
         const integration = await RailwayActions.integrationOf(row);
         const client = new RailwayClient(integration.credential('token'));
-        const name = await nameOf(row);
-        const asked: RailwaySize = {};
+        const name = await RailwayActions.nameOf(row);
+        const ids = { serviceId: row.service_id, environmentId: row.environment_id };
+        const asked: RailwaySizeParts = {};
         if (size.vcpus !== undefined && size.vcpus !== null) asked.vcpus = Math.round(size.vcpus * 100) / 100;
         if (size.memoryGb !== undefined && size.memoryGb !== null) asked.memoryGb = Math.round(size.memoryGb * 100) / 100;
         if (size.replicas !== undefined && size.replicas !== null) asked.replicas = Math.trunc(size.replicas);
@@ -275,15 +275,15 @@ export class RailwayActions {
                 if (!(e instanceof IntegrationFailed)) throw e;
             }
         }
-        const from: RailwaySize = {};
+        const from: RailwaySizeParts = {};
         if (asked.vcpus !== undefined) from.vcpus = had?.vcpus ?? null;
         if (asked.memoryGb !== undefined) from.memoryGb = had?.memoryGb ?? null;
         if (asked.replicas !== undefined) from.replicas = typeof details.replicas === 'number' ? details.replicas : null;
-        if ((Object.keys(asked) as (keyof RailwaySize)[]).every((key) => from[key] !== null && Math.abs(Number(from[key]) - Number(asked[key])) < 0.001)) {
+        if ((Object.keys(asked) as (keyof RailwaySizeParts)[]).every((key) => from[key] !== null && Math.abs(Number(from[key]) - Number(asked[key])) < 0.001)) {
             throw ValidationException.withMessages({ railway: __('That’s the size it has now.') });
         }
 
-        const to: RailwaySize = {};
+        const to: RailwaySizeParts = {};
         let error: string | null = null;
         const step = async (work: () => Promise<void>): Promise<void> => {
             if (error !== null) return;
@@ -298,10 +298,9 @@ export class RailwayActions {
 
         if (asked.vcpus !== undefined || asked.memoryGb !== undefined) {
             await step(async () => {
-                await mutate(integration, client, RailwaySetLimits, {
+                await RailwayToken.mutate(integration, client, RailwaySetLimits, {
                     input: {
-                        serviceId: row.service_id,
-                        environmentId: row.environment_id,
+                        ...ids,
                         ...(asked.vcpus !== undefined ? { vCPUs: asked.vcpus } : {}),
                         ...(asked.memoryGb !== undefined ? { memoryGB: asked.memoryGb } : {}),
                     },
@@ -312,7 +311,7 @@ export class RailwayActions {
         }
         if (asked.replicas !== undefined) {
             await step(async () => {
-                await mutate(integration, client, RailwaySetReplicas, { serviceId: row.service_id, environmentId: row.environment_id, numReplicas: asked.replicas });
+                await RailwayToken.mutate(integration, client, RailwaySetReplicas, { ...ids, numReplicas: asked.replicas });
                 to.replicas = asked.replicas;
             });
         }
@@ -321,7 +320,7 @@ export class RailwayActions {
         await step(async () => {
             const running = RailwayActions.current(await this.deployments(row, true));
             if (running === null || running.stopped) return;
-            await mutate(integration, client, RailwayRedeployService, { serviceId: row.service_id, environmentId: row.environment_id });
+            await RailwayToken.mutate(integration, client, RailwayRedeployService, ids);
             redeployed = true;
         });
 
@@ -351,8 +350,7 @@ export class RailwayActions {
                 serviceId: row.service_id,
             });
 
-            return rows(asRow(data.deployments).edges)
-                .flatMap((edge) => (isRow(edge.node) ? [edge.node] : []))
+            return nodes(asRow(data.deployments))
                 .filter((node) => (node.serviceId ?? row.service_id) === row.service_id && (node.environmentId ?? row.environment_id) === row.environment_id)
                 .map((node) => deployment(node))
                 .filter((node) => node.id !== '');
@@ -380,7 +378,7 @@ export class RailwayActions {
         return rows(kind === 'build' ? data.buildLogs : data.deploymentLogs)
             .slice(-RailwayActions.LOG_LINES)
             .map((line) => ({
-                timestamp: typeof line.timestamp === 'string' ? line.timestamp : '',
+                timestamp: text(line.timestamp),
                 message: mbSubstr(clean(line.message), 0, RailwayActions.LINE_LENGTH),
                 severity: typeof line.severity === 'string' && line.severity !== '' ? clean(line.severity).toLowerCase() : null,
             }));
@@ -411,7 +409,6 @@ export class RailwayActions {
         return { vcpus, memoryGb, override: Object.keys(isRow(set.containers) ? set.containers : set).length > 0 };
     }
 
-    /** Forgets what's kept for the service. */
     async forget(row: RailwayService): Promise<void> {
         await Cache.forget(RailwayActions.deploymentsKey(row));
         await Cache.forget(RailwayActions.limitsKey(row));
@@ -427,25 +424,6 @@ export class RailwayActions {
         await Cache.forget(RailwayActions.deploymentsKey(row));
         await RailwayActions.refreshSoon(row);
     }
-}
-
-/**
- * A mutation. Railway's "Not Authorized" there is the token's role, unless the token itself
- * was turned down (RailwayToken: the account is failing then, and its words say so).
- */
-async function mutate(integration: Integration, client: RailwayClient, document: string, variables: Row): Promise<void> {
-    try {
-        await client.mutate(document, variables);
-    } catch (e) {
-        if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.PERMISSION) {
-            throw await RailwayToken.refusal(integration, e, __('Railway didn’t let this token do that. Its role in the Railway workspace may not allow it.'));
-        }
-        throw e;
-    }
-}
-
-async function nameOf(row: RailwayService): Promise<string> {
-    return (await row.related<ExternalService | null>('externalService'))?.name ?? row.service_name;
 }
 
 function deployment(node: Row): RailwayDeployment {
@@ -481,10 +459,6 @@ function json(value: unknown): Row {
     return asRow(value);
 }
 
-function text(value: unknown): string {
-    return typeof value === 'string' ? value : '';
-}
-
 function positive(value: unknown): number | null {
     const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
 
@@ -492,5 +466,5 @@ function positive(value: unknown): number | null {
 }
 
 function clean(value: unknown): string {
-    return (typeof value === 'string' ? value : '').replace(ANSI, '');
+    return text(value).replace(ANSI, '');
 }

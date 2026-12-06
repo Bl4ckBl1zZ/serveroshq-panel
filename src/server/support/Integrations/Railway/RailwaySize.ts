@@ -6,6 +6,7 @@
  *   RailwaySize.label({ replicas: 3 })             // '3 replicas'
  */
 import { __, transChoice } from '@/server/laravel/translator';
+import { finite } from './read';
 
 /** Any of CPU (vCPUs), memory (GB) and replicas. */
 export interface RailwaySizeParts {
@@ -33,9 +34,8 @@ export const RailwaySize = {
     /** The size from Activity meta (`vcpus`, `memory_gb`, `replicas`). */
     fromMeta(value: unknown): RailwaySizeParts {
         const meta = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-        const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-        return { vcpus: n(meta.vcpus), memoryGb: n(meta.memory_gb), replicas: n(meta.replicas) };
+        return { vcpus: finite(meta.vcpus), memoryGb: finite(meta.memory_gb), replicas: finite(meta.replicas) };
     },
 
     /** The size as Activity meta keeps it: snake case, only the parts given. */

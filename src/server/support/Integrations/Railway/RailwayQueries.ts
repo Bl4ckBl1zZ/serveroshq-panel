@@ -158,10 +158,10 @@ export const RailwayEnvironmentDetail = `query RailwayEnvironmentDetail($project
 ${SERVICE_INSTANCE}`;
 
 /** What RailwayServiceMetrics asks for, in Railway's names. */
-export const METRIC_MEASUREMENTS = ['CPU_USAGE', 'CPU_LIMIT', 'MEMORY_USAGE_GB', 'MEMORY_LIMIT_GB', 'DISK_USAGE_GB', 'NETWORK_RX_GB', 'NETWORK_TX_GB'] as const;
+const METRIC_MEASUREMENTS = ['CPU_USAGE', 'CPU_LIMIT', 'MEMORY_USAGE_GB', 'MEMORY_LIMIT_GB', 'DISK_USAGE_GB', 'NETWORK_RX_GB', 'NETWORK_TX_GB'] as const;
 
 /** What the usage documents ask for: everything Railway bills a service for. */
-export const USAGE_MEASUREMENTS = ['CPU_USAGE', 'MEMORY_USAGE_GB', 'NETWORK_TX_GB', 'DISK_USAGE_GB', 'BACKUP_USAGE_GB'] as const;
+const USAGE_MEASUREMENTS = ['CPU_USAGE', 'MEMORY_USAGE_GB', 'NETWORK_TX_GB', 'DISK_USAGE_GB', 'BACKUP_USAGE_GB'] as const;
 
 /**
  * Every service's samples in one environment, or one service's with `serviceId`. Service ids
@@ -410,11 +410,6 @@ export const RailwayServiceDomainCreate = `mutation RailwayServiceDomainCreate($
 export const RailwayServiceDelete = `mutation RailwayServiceDelete($id: String!, $environmentId: String) {
     serviceDelete(id: $id, environmentId: $environmentId)
 }`;
-
-/** The operation's name, like RailwayProjects, or null when the document has none. */
-export function operationName(document: string): string | null {
-    return /^\s*(?:query|mutation|subscription)\s+([A-Za-z_][A-Za-z0-9_]*)/m.exec(stripComments(document))?.[1] ?? null;
-}
 
 /** Whether the document's operation only reads, which Railway says is safe to send again. */
 export function readsOnly(document: string): boolean {

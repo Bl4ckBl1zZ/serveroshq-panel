@@ -35,6 +35,7 @@ import { Edition } from '@/server/support/Edition';
 import { extensions } from '@/server/support/Extensions/Extensions';
 import { ExternalServices, type ExternalStatus } from '@/server/support/ExternalServices/ExternalServices';
 import { WorkspaceHealth, type Issue } from '@/server/support/Health/WorkspaceHealth';
+import { finite } from '@/server/support/Integrations/Railway/read';
 import { RailwayPrices } from '@/server/support/Integrations/Railway/RailwayPrices';
 import { RailwaySync } from '@/server/support/Integrations/Railway/RailwaySync';
 import { SupportAsk } from '@/server/support/Licensing/SupportAsk';
@@ -84,7 +85,7 @@ interface Security {
 }
 
 /** The Railway card: the workspace's services imported from Railway, and every Railway account's costs. */
-export interface HomeRailway {
+interface HomeRailway {
     services: number;
     up: number;
     down: number;
@@ -430,7 +431,7 @@ async function railwayFor(workspace: Workspace): Promise<HomeRailway | null> {
     let billed = true;
     let period: HomeRailway['cost']['period'] = null;
     for (const read of costs.values()) {
-        const amounts = { current: dollars(read.current), usage: dollars(read.usage), estimate: dollars(read.estimate) };
+        const amounts = { current: finite(read.current), usage: finite(read.usage), estimate: finite(read.estimate) };
         if (amounts.current === null && (amounts.usage !== null || amounts.estimate !== null)) billed = false;
         for (const key of ['current', 'usage', 'estimate'] as const) {
             const amount = amounts[key];
@@ -468,10 +469,6 @@ async function railwayFor(workspace: Workspace): Promise<HomeRailway | null> {
             })),
         syncedAt,
     };
-}
-
-function dollars(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 /** A Railway workspace's billing period, or null when it didn't say. */

@@ -15,7 +15,6 @@ import {
     RAILWAY_POLL_DEPLOYING,
     RAILWAY_POLL_IDLE,
     RAILWAY_RANGES,
-    railwayDeploymentBadge,
     railwayDomainHref,
     railwayHistoryRefreshes,
     railwayLogKindFor,
@@ -33,7 +32,7 @@ import {
 import { railwayError } from '@/ui/components/externalServices/useRailwayActions';
 import { railwaySpent, railwayStates } from '@/ui/components/home/home';
 import { money } from '@/ui/components/integrations/integrations';
-import { railwayKey, railwaySource, railwayStatus } from '@/ui/components/integrations/railway';
+import { railwayDeploymentBadge, railwayKey, railwaySource, railwayStatus } from '@/ui/components/integrations/railway';
 import { bytesLabel } from '@/ui/components/machines/machineFormat';
 
 const usage = { cpu: 0.25, cpuLimit: 8, memoryBytes: 512 * 1024 ** 2, memoryLimitBytes: 8 * 1024 ** 3, cost: 1.23, at: null, project: 'shop', environment: 'production' };

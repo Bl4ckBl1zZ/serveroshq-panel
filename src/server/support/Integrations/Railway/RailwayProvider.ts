@@ -9,20 +9,19 @@ import { transChoice } from '@/server/laravel/translator';
 import type { Integration } from '@/server/models/Integration';
 import type { Workspace } from '@/server/models/Workspace';
 import { Capability } from '../Capability';
-import { rows } from '../cloud';
+import { type Row, rows } from '../cloud';
 import { ConnectedAccount } from '../ConnectedAccount';
 import { ConnectField } from '../ConnectField';
 import type { AccountPageOptions, HasAccountPage } from '../HasAccountPage';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbStrimwidth } from '../php';
 import { Provider, type ProviderContract } from '../Provider';
+import { text } from './read';
 import { RailwayClient } from './RailwayClient';
 import { RailwayCreate } from './RailwayCreate';
 import { RailwayImport } from './RailwayImport';
 import { type Inventory, RailwayInventory } from './RailwayInventory';
 import { RailwayTokenContext } from './RailwayQueries';
-
-type Row = Record<string, unknown>;
 
 const meta = (integration: Integration): Row => (integration.meta ?? {}) as Row;
 
@@ -75,7 +74,7 @@ export class RailwayProvider extends Provider implements HasAccountPage {
 
         const apiToken = (data.apiToken ?? {}) as Row;
         const names = rows(apiToken.workspaces)
-            .map((workspace) => (typeof workspace.name === 'string' ? workspace.name.trim() : ''))
+            .map((workspace) => text(workspace.name).trim())
             .filter((name) => name !== '');
         if (names.length === 0) {
             throw new IntegrationFailed(

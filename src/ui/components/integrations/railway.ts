@@ -1,15 +1,18 @@
-/** A Railway account's deferred `account` prop (RailwayProvider.accountPage() on the server). */
+/**
+ * A Railway account's deferred `account` prop (RailwayProvider.accountPage() on the server), and
+ * a service's state as a badge, there and on the service's page (externalServices/railway.ts).
+ */
 import type { DashStatus } from '@/ui/components/dash/StatusBadge';
 import { trans } from '@/ui/lib/i18n';
 
 export type RailwayServiceStatus = 'up' | 'down' | 'pending' | 'paused' | 'unknown';
 
-export type RailwayWorkspace = {
+type RailwayWorkspace = {
     id: string;
     name: string;
 };
 
-export type RailwayDeployment = {
+type RailwayDeployment = {
     id: string;
     status: string;
     createdAt: string;
@@ -19,7 +22,7 @@ export type RailwayDeployment = {
 };
 
 /** The deployment a service runs now, which isn't always its latest. */
-export type RailwayRunning = {
+type RailwayRunning = {
     id: string;
     status: string;
     createdAt: string;
@@ -44,7 +47,7 @@ export type RailwayService = {
     url: string;
 };
 
-export type RailwayEnvironment = {
+type RailwayEnvironment = {
     id: string;
     name: string;
     /** A pull request environment. */
@@ -53,7 +56,7 @@ export type RailwayEnvironment = {
     services: RailwayService[];
 };
 
-export type RailwayProject = {
+type RailwayProject = {
     id: string;
     name: string;
     url: string;
@@ -69,7 +72,7 @@ export type RailwayInventory = {
     fetchedAt: string;
 };
 
-export type RailwayImported = {
+type RailwayImported = {
     externalServiceId: number;
     href: string;
 };
@@ -119,8 +122,10 @@ export function railwayKey(environmentId: string, serviceId: string): string {
     return `${environmentId}:${serviceId}`;
 }
 
-export function railwayStatus(service: Pick<RailwayService, 'status' | 'deployment'>): { status: DashStatus; label: string } {
-    switch (service.status) {
+type Badge = { status: DashStatus; label: string };
+
+function badge(state: RailwayServiceStatus, paused: string, unknown: string): Badge {
+    switch (state) {
         case 'up':
             return { status: 'live', label: trans('Up') };
         case 'down':
@@ -128,10 +133,20 @@ export function railwayStatus(service: Pick<RailwayService, 'status' | 'deployme
         case 'pending':
             return { status: 'deploying', label: trans('Deploying') };
         case 'paused':
-            return { status: 'stopped', label: trans('Paused') };
+            return { status: 'stopped', label: paused };
         default:
-            return { status: 'stopped', label: service.deployment === null ? trans('Not deployed yet') : trans('Unknown') };
+            return { status: 'stopped', label: unknown };
     }
+}
+
+/** A service's state as a badge. One that never deployed is not deployed yet. */
+export function railwayStatus(service: Pick<RailwayService, 'status' | 'deployment'>): Badge {
+    return badge(service.status, trans('Paused'), service.deployment === null ? trans('Not deployed yet') : trans('Unknown'));
+}
+
+/** A deployment's state as a badge. A pending one is deploying; a stopped or replaced one is stopped. */
+export function railwayDeploymentBadge(state: RailwayServiceStatus): Badge {
+    return badge(state, trans('Stopped'), trans('Unknown'));
 }
 
 /** What it runs from: its image, else its repository. */

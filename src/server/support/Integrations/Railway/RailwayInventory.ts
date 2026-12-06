@@ -17,13 +17,14 @@ import { Cache } from '@/server/laravel/cache';
 import { now, nowMs } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
 import type { Integration } from '@/server/models/Integration';
-import { isRow, rawurlencode, type Row, rows } from '../cloud';
+import { isRow, rawurlencode, type Row, row, rows } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
+import { finite, nodes, pool, text, textOrNull } from './read';
 import { RailwayClient } from './RailwayClient';
 import { RailwayEnvironmentDetail, RailwayProjectDetail, RailwayProjects, RailwayTokenContext } from './RailwayQueries';
 import { type RailwayServiceStatus, RailwayStatus } from './RailwayStatus';
 
-export interface InventoryWorkspace {
+interface InventoryWorkspace {
     id: string;
     name: string;
 }
@@ -97,7 +98,7 @@ interface ListedProject {
 }
 
 /** One project read on its own (readProject()). */
-export interface ProjectRead {
+interface ProjectRead {
     /** Null when Railway doesn't have it. */
     project: InventoryProject | null;
     /** Whether it was read whole, so every environment of it is there; false when it was read an environment at a time. */
@@ -190,8 +191,8 @@ export class RailwayInventory {
             .map((workspace) => ({ id: text(workspace.id), name: text(workspace.name) }))
             .filter((workspace) => workspace.id !== '');
 
-        const listed = await pooled(workspaces, RailwayInventory.IN_FLIGHT, (workspace) => this.projects(client, workspace));
-        const projects = (await pooled(
+        const listed = await pool(workspaces, RailwayInventory.IN_FLIGHT, (workspace) => this.projects(client, workspace));
+        const projects = (await pool(
             listed.flatMap((pages) => pages.projects.sort(byName)),
             RailwayInventory.IN_FLIGHT,
             async (project) => (await this.project(client, project, integration)).project,
@@ -351,20 +352,11 @@ export class RailwayInventory {
             source,
             domains: [...new Set([...rows(domains.customDomains), ...rows(domains.serviceDomains)].map((domain) => text(domain.domain)).filter((domain) => domain !== ''))],
             region: textOrNull(instance.region),
-            replicas: typeof instance.numReplicas === 'number' && Number.isFinite(instance.numReplicas) ? instance.numReplicas : null,
+            replicas: finite(instance.numReplicas),
             url: RailwayInventory.serviceUrl(projectId, serviceId, inEnvironment),
         };
     }
 }
-
-const row = (value: unknown): Row => (isRow(value) ? value : {});
-
-const text = (value: unknown): string => (typeof value === 'string' ? value : '');
-
-const textOrNull = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
-
-/** A connection's nodes, from `edges { node }`. */
-const nodes = (connection: Row): Row[] => rows(connection.edges).flatMap((edge) => (isRow(edge.node) ? [edge.node] : []));
 
 const hasNextPage = (connection: Row): boolean => row(connection.pageInfo).hasNextPage === true;
 
@@ -373,25 +365,4 @@ function byName(a: { name: string }, b: { name: string }): number {
     const y = b.name.toLowerCase();
 
     return x === y ? 0 : x < y ? -1 : 1;
-}
-
-/** work() over every item, at most `size` at once, in the items' order. Stops taking new items after a failure. */
-async function pooled<T, R>(items: T[], size: number, work: (item: T) => Promise<R>): Promise<R[]> {
-    const results: R[] = new Array<R>(items.length);
-    let next = 0;
-    let failed = false;
-    const worker = async (): Promise<void> => {
-        while (!failed && next < items.length) {
-            const index = next++;
-            try {
-                results[index] = await work(items[index]);
-            } catch (e) {
-                failed = true;
-                throw e;
-            }
-        }
-    };
-    await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
-
-    return results;
 }

@@ -11,20 +11,17 @@ import { Gate } from '@/server/auth/gate';
 import { __ } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
-import type { ExternalService } from '@/server/models/ExternalService';
 import { Integration } from '@/server/models/Integration';
-import type { RailwayService } from '@/server/models/RailwayService';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { Capability } from '@/server/support/Integrations/Capability';
-import { IntegrationFailed } from '@/server/support/Integrations/IntegrationFailed';
 import { RailwayCreate, type RailwayNewService, type RailwaySource } from '@/server/support/Integrations/Railway/RailwayCreate';
 import { Inertia } from '../inertia';
-import type { Request } from '../Request';
 import { back, toRoute } from '../redirect';
-import { abortIf, abortUnless } from '../responses';
+import { abortUnless } from '../responses';
 import type { Handler } from '../types';
+import { call, railwayOf } from './RailwayServiceController';
 
 export const audit: ControllerAudit = { store: Audited, domain: Audited, destroy: Audited };
 
@@ -38,27 +35,6 @@ const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
 
 /** What Git takes in a branch name, roughly: no spaces or ~ ^ : ? * [ \. */
 const BRANCH = /^[^\s~^:?*[\\]+$/;
-
-/** Railway's failure as an error under `railway`. */
-async function call<T>(work: () => Promise<T>): Promise<T> {
-    try {
-        return await work();
-    } catch (e) {
-        if (!(e instanceof IntegrationFailed)) throw e;
-        throw ValidationException.withMessages({ railway: e.message });
-    }
-}
-
-/** The workspace, the external service and its Railway row; 404 for another workspace's service or one not imported from Railway. */
-async function railwayOf(req: Request): Promise<[Workspace, ExternalService, RailwayService]> {
-    const workspace = req.routeParameter<Workspace>('workspace');
-    const service = req.routeParameter<ExternalService>('externalService');
-    abortUnless(service.workspace_id === workspace.id, 404);
-    const row = await service.related<RailwayService | null>('railway');
-    abortIf(row === null, 404);
-
-    return [workspace, service, row!];
-}
 
 const given = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
 

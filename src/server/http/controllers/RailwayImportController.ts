@@ -14,12 +14,12 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
-import { IntegrationFailed } from '@/server/support/Integrations/IntegrationFailed';
 import { RailwayImport, type RailwayPick } from '@/server/support/Integrations/Railway/RailwayImport';
 import { Inertia } from '../inertia';
 import { back } from '../redirect';
 import { abortUnless } from '../responses';
 import type { Handler } from '../types';
+import { call } from './RailwayServiceController';
 
 export const audit: ControllerAudit = { store: Audited };
 
@@ -51,13 +51,7 @@ export const store: Handler = async (req) => {
     }));
     const user = req.user<User>()!;
 
-    let made;
-    try {
-        made = await RailwayImport.make().import(integration, workspace, picks, user);
-    } catch (e) {
-        if (!(e instanceof IntegrationFailed)) throw e;
-        throw ValidationException.withMessages({ services: e.message });
-    }
+    const made = await call(() => RailwayImport.make().import(integration, workspace, picks, user), 'services');
 
     if (made.length === 0) {
         AuditContext.nothingChanged();
