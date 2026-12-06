@@ -246,6 +246,9 @@ export class Extensions {
 
     private exceptionRenderers: ExceptionRenderer[] = [];
 
+    /** Set on a request whose error an extension answered itself. */
+    static readonly RENDERED = 'extension_rendered_error';
+
     addExceptionRenderer(render: ExceptionRenderer): void {
         this.exceptionRenderers.push(render);
     }
@@ -253,7 +256,12 @@ export class Extensions {
     async renderException(e: unknown, req: Request): Promise<ResponseLike | HttpResponse | null> {
         for (const render of this.exceptionRenderers) {
             const response = await render(e, req);
-            if (response !== null && response !== undefined) return response;
+            if (response !== null && response !== undefined) {
+                // The extension's answer is the whole page: ErrorPage leaves it as it is.
+                req.attributes.set(Extensions.RENDERED, true);
+
+                return response;
+            }
         }
         return null;
     }
