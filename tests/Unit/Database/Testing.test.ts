@@ -30,7 +30,7 @@ describe('test database images', () => {
         expect(await a.kysely.selectFrom('users').select('email').execute()).toEqual([{ email: 'ada@example.com' }]);
         expect(await b.kysely.selectFrom('users').select('email').execute()).toEqual([]);
         const tables = await sql<{ n: number }>`select count(*) as n from sqlite_master where type = 'table' and name not like 'sqlite_%' and name not like 'kysely_%'`.execute(b.kysely);
-        expect(tables.rows[0].n).toBe(116);
+        expect(tables.rows[0].n).toBe(120);
         const ran = await b.kysely.selectFrom('migrations').select((eb) => eb.fn.countAll<number>().as('n')).executeTakeFirstOrThrow();
         expect(ran.n).toBeGreaterThan(100);
     });

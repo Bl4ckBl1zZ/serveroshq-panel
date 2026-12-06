@@ -12,6 +12,7 @@ import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_i
 import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_000100_add_logins_to_external_services';
 import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_create_railway_services';
 import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05_000000_move_service_groups_to_workspaces';
+import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000_create_scim_provisioning';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -22,7 +23,7 @@ const repo = path.resolve(__dirname, '..', '..', '..');
 const schemaSql = fs.readFileSync(path.join(repo, 'port/manifest/schema.sql'), 'utf8');
 const laravelTables = [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS "(\w+)"/gm)].map((m) => m[1]);
 /** The tables migrations made after the port add to schema.sql; the baseline has only Laravel's. */
-const PORT_TABLES = ['external_service_links', 'external_services', 'railway_services'];
+const PORT_TABLES = ['external_service_links', 'external_services', 'railway_services', 'workspace_scim_tokens', 'scim_users', 'scim_groups', 'scim_group_members'];
 
 const open: Database[] = [];
 
@@ -45,7 +46,7 @@ describe('baseline migration on sqlite', () => {
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(116);
+        expect(laravelTables).toHaveLength(120);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
         expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
@@ -103,7 +104,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(116);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(120);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 
@@ -276,6 +277,37 @@ describe('migrations after the baseline', () => {
         await moveServiceGroupsToWorkspaces.down!(db);
         const back = await sql<{ id: number; machine_id: number; services: string }>`select id, machine_id, services from service_groups order by id`.execute(db);
         expect(back.rows.map((r) => [r.id, r.machine_id, JSON.parse(r.services)])).toEqual([[1, 7, ['docker:aaa', 'group:2']]]);
+    });
+    it('creates the SCIM tables and workspace columns once, keeps the workspaces on the way down, and leaves a database without workspaces alone', async () => {
+        const scim = ['workspace_scim_tokens', 'scim_users', 'scim_groups', 'scim_group_members'];
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        for (const table of scim) expect(await hasTable(db, table)).toBe(true);
+        expect((await columnListing(db, 'workspaces')).slice(-2)).toEqual(['scim_default_role', 'scim_default_custom_role_id']);
+
+        // An install that ran database/migrations/2026_11_20_000000_create_scim_provisioning.php.
+        await createScimProvisioning.up(db);
+        expect((await columnListing(db, 'workspaces')).filter((c) => c.startsWith('scim_'))).toEqual(['scim_default_role', 'scim_default_custom_role_id']);
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        const role = await sql<{ scim_default_role: string }>`select scim_default_role from workspaces where id = 3`.execute(db);
+        expect(role.rows[0].scim_default_role).toBe('member');
+
+        await createScimProvisioning.down!(db);
+        for (const table of scim) expect(await hasTable(db, table)).toBe(false);
+        expect((await columnListing(db, 'workspaces')).filter((c) => c.startsWith('scim_'))).toEqual([]);
+        const kept = await sql<{ name: string }>`select name from workspaces where id = 3`.execute(db);
+        expect(kept.rows.map((r) => r.name)).toEqual(['Acme']);
+        await createScimProvisioning.down!(db);
+
+        await createScimProvisioning.up(db);
+        expect((await columnListing(db, 'workspaces')).filter((c) => c.startsWith('scim_'))).toEqual(['scim_default_role', 'scim_default_custom_role_id']);
+
+        const { db: bare } = memoryDb();
+        await createScimProvisioning.up(bare);
+        expect(await hasTable(bare, 'scim_users')).toBe(false);
     });
 });
 

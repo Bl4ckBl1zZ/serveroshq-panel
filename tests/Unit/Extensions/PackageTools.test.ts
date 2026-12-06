@@ -105,6 +105,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_03_000100_add_logins_to_external_services',
                 'Migrated  2027_01_04_000000_create_railway_services',
                 'Migrated  2027_01_05_000000_move_service_groups_to_workspaces',
+                'Migrated  2027_01_06_002000_create_scim_provisioning',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

@@ -197,6 +197,52 @@ export interface RailwayServicesTable {
     updated_at: Timestamp | null;
 }
 
+export interface WorkspaceScimTokensTable {
+    id: Generated<number>;
+    workspace_id: number;
+    name: string;
+    token_hash: string;
+    token_prefix: string;
+    last_used_at: Timestamp | null;
+    last_used_ip: string | null;
+    created_by: number | null;
+    revoked_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface ScimUsersTable {
+    id: Generated<number>;
+    uuid: string;
+    workspace_id: number;
+    user_id: number;
+    external_id: string | null;
+    user_name: string;
+    user_name_key: string;
+    active: Generated<Bool>;
+    created_user: Generated<Bool>;
+    resource: string | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface ScimGroupsTable {
+    id: Generated<number>;
+    uuid: string;
+    workspace_id: number;
+    external_id: string | null;
+    display_name: string;
+    display_name_key: string;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface ScimGroupMembersTable {
+    scim_group_id: number;
+    scim_user_id: number;
+    created_at: Timestamp | null;
+}
+
 export interface BackupDestinationsTable {
     id: Generated<number>;
     workspace_id: number;
@@ -873,6 +919,8 @@ export interface WorkspacesTable {
     alert_telegram_chat: string | null;
     alert_telegram_token: string | null;
     code_repository: string | null;
+    scim_default_role: Generated<string>;
+    scim_default_custom_role_id: number | null;
 }
 
 export interface WorkspaceJoinRequestsTable {
@@ -1838,6 +1886,10 @@ export interface DB {
     external_services: ExternalServicesTable;
     external_service_links: ExternalServiceLinksTable;
     railway_services: RailwayServicesTable;
+    workspace_scim_tokens: WorkspaceScimTokensTable;
+    scim_users: ScimUsersTable;
+    scim_groups: ScimGroupsTable;
+    scim_group_members: ScimGroupMembersTable;
     backup_destinations: BackupDestinationsTable;
     backups: BackupsTable;
     log_entries: LogEntriesTable;

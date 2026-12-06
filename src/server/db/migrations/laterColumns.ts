@@ -12,6 +12,13 @@ import type { ColumnSpec } from './blueprint';
 /** machines.restarts (2027_01_02_000200_add_restarts_to_machines). */
 export const MACHINES_RESTARTS: ColumnSpec = { name: 'restarts', type: 'json', nullable: true };
 
+/** workspaces.scim_default_role (2027_01_06_002000_create_scim_provisioning). */
+export const WORKSPACES_SCIM_DEFAULT_ROLE: ColumnSpec = { name: 'scim_default_role', type: 'string', length: 16, default: 'member' };
+
+/** workspaces.scim_default_custom_role_id (2027_01_06_002000_create_scim_provisioning). A SQLite rebuild keeps the column, not its foreign key. */
+export const WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID: ColumnSpec = { name: 'scim_default_custom_role_id', type: 'bigInteger', unsigned: true, nullable: true };
+
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     machines: [MACHINES_RESTARTS],
+    workspaces: [WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],
 };
