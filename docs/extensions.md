@@ -56,7 +56,7 @@ Paths are the package's own (`resources/js/...`), so a package keeps the layout 
 
 ## What a workspace may use
 
-Ask the workspace, never the plan: `workspace.hasFeature(Feature.Sso)`, `workspace.limitOf(Limit.Machines)`, `workspace.isActive()`. The `entitlements` binding answers from the plan on serveros.com (`SERVEROS_EDITION=cloud`) and from the edition on a self-hosted install (`SERVEROS_EDITION=self-hosted`).
+Ask the workspace, never the plan: `workspace.hasFeature(Feature.CustomDomains)`, `workspace.limitOf(Limit.Machines)`, `workspace.isActive()`. The `entitlements` binding answers from the plan on serveros.com (`SERVEROS_EDITION=cloud`) and from the edition on a self-hosted install (`SERVEROS_EDITION=self-hosted`).
 
 On a self-hosted install with panel-ee, a workspace's ServerOS Business license adds to the free edition: panel-ee binds its own `entitlements` in front of `SelfHostedEntitlements`, adding the key's features and machine allowance. Keys are signed by serveros.com's license server and checked offline.
 

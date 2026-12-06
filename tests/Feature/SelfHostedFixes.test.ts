@@ -130,7 +130,8 @@ test('locked paid features on a self-hosted install say they need a license, not
             machines: null,
         })
     ).assertSessionHasErrors({ enabled: 'One status page for every machine needs a ServerOS license.' });
-    (await actingAs(await ownerOf(workspace)).post(fixesUrl(workspace, '/settings/roles'), { name: 'Ops', permissions: ['manage-machines'] })).assertForbidden();
+    (await actingAs(await ownerOf(workspace)).post(fixesUrl(workspace, '/settings/roles'), { name: 'Ops', permissions: ['manage-machines'] })).assertSessionHasNoErrors();
+    expect(await workspace.customRoles().count()).toBe(1);
 
     const text = JSON.stringify((await mcpCall(workspace, await mcpKey(workspace), 'get_fleet_status_page')).data);
     expect(text).toContain('needs a ServerOS license');

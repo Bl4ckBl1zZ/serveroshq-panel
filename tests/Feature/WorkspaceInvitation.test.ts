@@ -1,6 +1,5 @@
 /** tests/Feature/WorkspaceInvitationTest.php */
 import { expect, test } from 'vitest';
-import { Plan } from '@/server/enums/Plan';
 import { config as readConfig } from '@/server/laravel/config';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
@@ -66,9 +65,9 @@ test('existing members cannot be invited', async () => {
     (await actingAs(await ownerOf(workspace)).post(inviteUrl(workspace), { email: (await ownerOf(workspace)).email, role: 'admin' })).assertSessionHasErrors('email');
 });
 
-test('starter workspaces can only invite admins', async () => {
+test('a workspace with no plan can only invite admins', async () => {
     Notification.fake();
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
+    const workspace = await WorkspaceFactory.new().trialExpired().create();
 
     (await actingAs(await ownerOf(workspace)).post(inviteUrl(workspace), { email: 'sam@example.com', role: 'member' })).assertSessionHasErrors('role');
 

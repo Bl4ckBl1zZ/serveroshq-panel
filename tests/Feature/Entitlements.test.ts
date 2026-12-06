@@ -30,7 +30,10 @@ test('serveros.com is the default edition, where the plan decides', async () => 
     expect(business.hasFeature(Feature.Sso)).toBe(true);
     expect(business.hasFeature(Feature.CustomRoles)).toBe(true);
     expect(business.limitOf(Limit.Machines)).toBe(25);
-    expect(essential.hasFeature(Feature.StaffRoles)).toBe(false);
+    expect(essential.hasFeature(Feature.StaffRoles)).toBe(true);
+    expect(essential.hasFeature(Feature.CustomRoles)).toBe(true);
+    expect(essential.hasFeature(Feature.Sso)).toBe(true);
+    expect(essential.hasFeature(Feature.Scim)).toBe(true);
     expect(essential.hasFeature(Feature.Automations)).toBe(false);
     expect(essential.limitOf(Limit.Machines)).toBe(2);
     expect(essential.limitOf(Limit.ApiRequestsPerMinute)).toBe(Math.trunc(Number(config('api.rate_limits.starter'))));
@@ -108,9 +111,9 @@ test('a self-hosted workspace is active without a plan, with the free features a
     expect(workspace.hasFeature(Feature.StaffRoles)).toBe(true);
     expect(workspace.hasFeature(Feature.StatusPages)).toBe(true);
     expect(workspace.hasFeature(Feature.Automations)).toBe(true);
-    expect(workspace.hasSso()).toBe(false);
-    expect(workspace.hasScim()).toBe(false);
-    expect(workspace.hasCustomRoles()).toBe(false);
+    expect(workspace.hasSso()).toBe(true);
+    expect(workspace.hasScim()).toBe(true);
+    expect(workspace.hasCustomRoles()).toBe(true);
     expect(workspace.hasCustomDomains()).toBe(false);
     expect(workspace.hasFleetStatusPage()).toBe(false);
     expect(await workspace.canAddMachine()).toBe(true);

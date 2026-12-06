@@ -1,6 +1,5 @@
 /** tests/Feature/WorkspaceMembersTest.php */
 import { expect, test } from 'vitest';
-import { Plan } from '@/server/enums/Plan';
 import { config as readConfig } from '@/server/laravel/config';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
@@ -108,8 +107,8 @@ test('people outside the workspace are not found', async () => {
     (await actingAs(await ownerOf(workspace)).patch(membersUrl(workspace, `/${stranger.id}`), { role: 'admin' })).assertNotFound();
 });
 
-test('starter workspaces cannot use staff roles', async () => {
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
+test('a workspace with no plan cannot use staff roles', async () => {
+    const workspace = await WorkspaceFactory.new().trialExpired().create();
     const admin = await joinAs(workspace, 'admin');
 
     (await actingAs(await ownerOf(workspace)).patch(membersUrl(workspace, `/${admin.id}`), { role: 'member' })).assertSessionHasErrors({

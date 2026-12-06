@@ -96,9 +96,6 @@ test('a custom role that grants managing members can use the member tools', asyn
 
     expect(names).toEqual(expect.arrayContaining(['invite_member', 'change_member_role', 'remove_member', 'cancel_invitation']));
     expect(names).not.toContain('update_workspace');
-
-    await workspace.forceFill({ plan: Plan.Pro }).save();
-    expect(pluck((await mcpRequest(workspace, await mcpKey(workspace, sam), 'tools/list')).json('result.tools'), 'name')).not.toContain('invite_member');
 });
 
 test('list_members lists members by role, then invites, as the Members page does', async () => {
@@ -169,21 +166,16 @@ test('list_members shows two-factor as the Members page does when the workspace 
     expect(members.Bea).toMatchObject({ twoFactor: true, needsTwoFactor: false });
 });
 
-test('list_members shows custom role names on Scale, and the base role off it', async () => {
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Business).create();
+test('list_members shows custom role names on every plan', async () => {
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
     const role = await customRole(workspace, { name: 'Billing manager', permissions: ['manage-billing'] });
     await teamToolsJoin(workspace, 'viewer', { name: 'Sam' }, role);
     await WorkspaceInvitationFactory.new().for(workspace).create({ email: 'kim@example.com', role: 'viewer', custom_role_id: role.id });
 
-    let d = data(await mcpCall(workspace, await mcpKey(workspace), 'list_members'));
+    const d = data(await mcpCall(workspace, await mcpKey(workspace), 'list_members'));
     const sam = rows(d.members).find((m) => m.name === 'Sam');
     matchArray(sam, { role: 'viewer', roleLabel: 'Billing manager', customRole: { id: role.id, name: 'Billing manager' } });
     matchArray(rows(d.invitations)[0], { roleLabel: 'Billing manager', customRole: { id: role.id, name: 'Billing manager' } });
-
-    await workspace.forceFill({ plan: Plan.Pro }).save();
-    d = data(await mcpCall(workspace, await mcpKey(workspace), 'list_members'));
-    expect(rows(d.members).find((m) => m.name === 'Sam')).toMatchObject({ roleLabel: 'Viewer', customRole: null });
-    expect(rows(d.invitations)[0].roleLabel).toBe('Viewer');
 });
 
 test('viewers can list members but may not change anything', async () => {
@@ -205,7 +197,7 @@ test('viewers can list members but may not change anything', async () => {
     expect(await workspace.invitations().count()).toBe(0);
 });
 
-test('list_roles explains the built-in roles and what the plan offers', async () => {
+test('list_roles explains the built-in roles, the same on every plan', async () => {
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     await teamToolsJoin(workspace, 'admin');
     await teamToolsJoin(workspace, 'viewer');
@@ -221,7 +213,7 @@ test('list_roles explains the built-in roles and what the plan offers', async ()
     expect(roles.member.permissions).toEqual([{ value: 'manage-machines', label: 'Connect and manage machines' }]);
     expect(roles.viewer).toMatchObject({ description: 'Read-only access.', permissions: [], available: true, members: 2 });
     expect(d.hasStaffRoles).toBe(true);
-    expect(d.hasCustomRoles).toBe(false);
+    expect(d.hasCustomRoles).toBe(true);
     expect(d.customRoles).toEqual([]);
     expect(d.you).toEqual({ role: 'owner', roleLabel: 'Owner', canManageMembers: true });
     expect(d.permissions).toHaveLength(4);
@@ -230,21 +222,22 @@ test('list_roles explains the built-in roles and what the plan offers', async ()
     d = data(await mcpCall(essential, await mcpKey(essential), 'list_roles'));
     roles = keyBy(d.roles, 'value');
     expect(roles.admin.available).toBe(true);
-    expect(roles.member.available).toBe(false);
-    expect(roles.viewer.available).toBe(false);
-    expect(d.hasStaffRoles).toBe(false);
-    expect((d.notes as string[]).join(' ')).toContain('Member and Viewer roles are on Pro and Scale');
+    expect(roles.member.available).toBe(true);
+    expect(roles.viewer.available).toBe(true);
+    expect(d.hasStaffRoles).toBe(true);
+    expect(d.hasCustomRoles).toBe(true);
+    expect((d.notes as string[]).join(' ')).not.toContain('Pro and Scale');
 });
 
-test('list_roles lists the workspace’s own roles, and says when the plan no longer uses them', async () => {
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Business).create();
+test('list_roles lists the workspace’s own roles', async () => {
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
     const ops = await customRole(workspace, { name: 'Ops', description: 'Runs the servers', permissions: ['manage-machines', 'manage-settings'] });
     await customRole(workspace, { name: 'Auditor', permissions: [] });
     await teamToolsJoin(workspace, 'viewer', {}, ops);
     await teamToolsJoin(workspace, 'viewer', {}, ops);
     await teamToolsJoin(workspace, 'viewer');
 
-    let d = data(await mcpCall(workspace, await mcpKey(workspace), 'list_roles'));
+    const d = data(await mcpCall(workspace, await mcpKey(workspace), 'list_roles'));
     const custom = keyBy(d.customRoles, 'name');
     expect(d.hasCustomRoles).toBe(true);
     expect(Object.keys(custom)).toEqual(['Auditor', 'Ops']);
@@ -252,13 +245,6 @@ test('list_roles lists the workspace’s own roles, and says when the plan no lo
     expect(pluck(custom.Ops.permissions, 'value')).toEqual(['manage-settings', 'manage-machines']);
     expect(custom.Auditor).toMatchObject({ permissions: [], members: 0 });
     expect(rows(d.roles).find((r) => r.value === 'viewer')!.members).toBe(1);
-
-    await workspace.forceFill({ plan: Plan.Pro }).save();
-    d = data(await mcpCall(workspace, await mcpKey(workspace), 'list_roles'));
-    expect(d.hasCustomRoles).toBe(false);
-    expect(rows(d.customRoles).every((r) => r.inUse === false)).toBe(true);
-    expect(rows(d.roles).find((r) => r.value === 'viewer')!.members).toBe(3);
-    expect((d.notes as string[]).join(' ')).toContain('Custom roles are on Scale');
 });
 
 test('invite_member invites by email with a role, sends the email and records it', async () => {
@@ -318,27 +304,17 @@ test('inviting the same email again refreshes the invite and sends it again', as
     Notification.assertSentOnDemandTimes(WorkspaceInvitationSent, 2);
 });
 
-test('invite_member follows the plan’s role rules and refuses existing members', async () => {
+test('invite_member gives every role on every plan and refuses existing members', async () => {
     Notification.fake();
     const essential = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
     const key = await mcpKey(essential);
     const owner = await ownerOf(essential);
 
-    expect((await mcpCall(essential, key, 'invite_member', { email: 'sam@example.com', role: 'member' })).text).toContain(
-        'Member and Viewer roles are on Pro and Scale. Invite them as an Admin, or upgrade.',
-    );
-    expect((await mcpCall(essential, key, 'invite_member', { email: 'sam@example.com', role: 'viewer' })).error).toBe(true);
-    expect(await essential.invitations().count()).toBe(0);
-
-    expect((await mcpCall(essential, key, 'invite_member', { email: 'sam@example.com', role: 'admin' })).error).toBe(false);
-    expect(((await essential.invitations().sole()) as WorkspaceInvitation).role).toBe('admin');
+    expect((await mcpCall(essential, key, 'invite_member', { email: 'sam@example.com', role: 'member' })).error).toBe(false);
+    expect(((await essential.invitations().sole()) as WorkspaceInvitation).role).toBe('member');
 
     const result = await mcpCall(essential, key, 'invite_member', { email: owner.email.toUpperCase(), role: 'admin' });
     expect(result.text).toContain('They’re already in this workspace.');
-
-    const both = (await mcpCall(essential, key, 'invite_member', { email: owner.email, role: 'viewer' })).text;
-    expect(both).toContain('Member and Viewer roles');
-    expect(both).toContain('already in this workspace');
 
     Notification.assertSentOnDemandTimes(WorkspaceInvitationSent, 1);
 });
@@ -358,9 +334,9 @@ test('invite_member checks its arguments', async () => {
     Notification.assertNothingSent();
 });
 
-test('invite_member gives custom roles on Scale only, and only this workspace’s', async () => {
+test('invite_member gives custom roles, and only this workspace’s', async () => {
     Notification.fake();
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Business).create();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
     const role = await customRole(workspace, { name: 'Billing manager', permissions: ['manage-billing'] });
     const other = await WorkspaceFactory.new().onPlan(Plan.Business).create();
     const theirs = await customRole(other, { name: 'Theirs', permissions: ['manage-machines'] });
@@ -378,10 +354,6 @@ test('invite_member gives custom roles on Scale only, and only this workspace’
 
     expect((await mcpCall(workspace, key, 'invite_member', { email: 'max@example.com', role: `custom:${theirs.id}` })).text).toContain('That role no longer exists');
     expect((await mcpCall(workspace, key, 'invite_member', { email: 'max@example.com', role: 'Theirs' })).text).toContain('Pick a role');
-
-    await workspace.forceFill({ plan: Plan.Pro }).save();
-    expect((await mcpCall(workspace, key, 'invite_member', { email: 'max@example.com', role: `custom:${role.id}` })).text).toContain('Custom roles are on Scale.');
-    expect((await mcpCall(workspace, key, 'invite_member', { email: 'max@example.com', role: 'Billing manager' })).text).toContain('Custom roles are on Scale.');
     expect(await WorkspaceInvitation.query().where('email', 'max@example.com').exists()).toBe(false);
 });
 
@@ -484,13 +456,11 @@ test('change_member_role protects the owner and your own role', async () => {
     expect(await workspace.roleOf(admin)).toBe('admin');
 });
 
-test('change_member_role follows the plan and keeps to this workspace', async () => {
+test('change_member_role gives every role on every plan and keeps to this workspace', async () => {
     const essential = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
     const admin = await teamToolsJoin(essential, 'admin');
-    expect((await mcpCall(essential, await mcpKey(essential), 'change_member_role', { member: admin.email, role: 'member' })).text).toContain(
-        'Member and Viewer roles are on Pro and Scale.',
-    );
-    expect(await essential.roleOf(admin)).toBe('admin');
+    expect((await mcpCall(essential, await mcpKey(essential), 'change_member_role', { member: admin.email, role: 'member' })).error).toBe(false);
+    expect(await essential.roleOf(admin)).toBe('member');
 
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Business).create();
     const sam = await teamToolsJoin(workspace, 'member', { name: 'Sam' });
@@ -514,9 +484,6 @@ test('change_member_role follows the plan and keeps to this workspace', async ()
     expect((await mcpCall(workspace, key, 'change_member_role', { member: String(stranger.id), role: 'viewer' })).text).toContain('No member');
     expect((await mcpCall(workspace, key, 'change_member_role', { member: 'stranger@example.com', role: 'viewer' })).text).toContain('No member');
     expect(await other.roleOf(stranger)).toBe('admin');
-
-    await workspace.forceFill({ plan: Plan.Pro }).save();
-    expect((await mcpCall(workspace, key, 'change_member_role', { member: sam.email, role: 'Billing manager' })).text).toContain('Custom roles are on Scale.');
 });
 
 test('change_member_role says when the person has only been invited, or names several people', async () => {
