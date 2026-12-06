@@ -5,9 +5,13 @@ import { Str } from '@/server/laravel/str';
 import { AgentFix } from '@/server/models/AgentFix';
 import { Backup } from '@/server/models/Backup';
 import { BackupDestination } from '@/server/models/BackupDestination';
+import { ExternalService } from '@/server/models/ExternalService';
+import { Integration } from '@/server/models/Integration';
 import type { Machine } from '@/server/models/Machine';
 import { MachinePackageUpdate } from '@/server/models/MachinePackageUpdate';
 import { MachineVulnerability } from '@/server/models/MachineVulnerability';
+import { Monitor } from '@/server/models/Monitor';
+import { RailwayService } from '@/server/models/RailwayService';
 import type { User } from '@/server/models/User';
 import { Vulnerability } from '@/server/models/Vulnerability';
 import type { Workspace } from '@/server/models/Workspace';
@@ -295,4 +299,175 @@ test('outsiders cannot skip a workspace setup guide', async () => {
     const workspace = await WorkspaceFactory.new().create();
 
     (await actingAs(await UserFactory.new().create()).post(`${homeUrl(workspace)}onboarding/dismiss`)).assertForbidden();
+});
+
+type RailwayRead = { current: number | null; usage: number | null; estimate: number | null; period: { start: string; end: string } | null };
+
+/** A Railway account with the costs and last sync RailwaySync keeps in its settings. */
+async function railwayAccount(workspace: Workspace, label: string, costs: Record<string, RailwayRead> | null, syncedAt: string | null = null, status = 'connected'): Promise<Integration> {
+    return Integration.forceCreate({
+        workspace_id: workspace.id,
+        provider: 'railway',
+        label,
+        credentials: { token: `token-${label}` },
+        fingerprint: `fingerprint-${label}`,
+        status,
+        settings:
+            costs === null
+                ? null
+                : {
+                      railway: {
+                          costs: Object.fromEntries(Object.entries(costs).map(([id, read]) => [id, { name: id, projects: {}, at: '2026-12-05T09:00:00+00:00', error: null, ...read }])),
+                          costsAt: '2026-12-05T09:00:00+00:00',
+                          syncedAt,
+                          error: null,
+                      },
+                  },
+    });
+}
+
+/** A service imported from the account, as the last sync left it. */
+async function railwayService(
+    account: Integration,
+    name: string,
+    status: string | null,
+    reading: { cpu: number | null; memoryGb: number | null } | null = null,
+    cost: number | null = null,
+): Promise<ExternalService> {
+    const service = await ExternalService.forceCreate({ workspace_id: account.workspace_id, integration_id: account.id, name, kind: 'app', provider: 'Railway', logo: 'railway' });
+    await RailwayService.forceCreate({
+        workspace_id: account.workspace_id,
+        integration_id: account.id,
+        external_service_id: service.id,
+        project_id: 'prj_1',
+        project_name: 'Shop',
+        environment_id: 'env_1',
+        environment_name: 'production',
+        service_id: `svc_${name}`,
+        service_name: name,
+        details: status === null ? null : { status },
+        metrics: reading === null ? null : { ...reading, cpuLimit: 8, memoryLimitGb: 8, diskGb: null, networkRxGb: null, networkTxGb: null, at: '2026-12-05T09:58:00+00:00' },
+        cost: cost === null ? null : { amount: cost, at: '2026-12-05T09:00:00+00:00', period: null },
+    });
+
+    return service;
+}
+
+test('the Railway card is left out until a service is imported from Railway, and says nothing it doesn’t know', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const account = await railwayAccount(workspace, 'Railway', null);
+    // Another workspace's import doesn't count.
+    const other = await WorkspaceFactory.new().create();
+    await railwayService(await railwayAccount(other, 'Theirs', null), 'theirs', 'up', { cpu: 1, memoryGb: 1 }, 5);
+
+    const card = async () => (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertOk().inertiaProps('railway');
+
+    expect(await card()).toBeNull();
+    await railwayService(account, 'web', null);
+    expect(await card()).toEqual({
+        services: 1, up: 0, down: 0, pending: 0, paused: 0, top: [], syncedAt: null,
+        cost: { current: null, usage: null, estimate: null, currency: 'USD', period: null },
+        accounts: [{ id: account.id, label: 'Railway', href: workspace.url(`/integrations/${account.id}`), failing: false }],
+    });
+});
+
+test('the Railway card counts the services, adds up each account’s costs and shows those that cost the most, even with no machines', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const first = { start: '2026-11-20T00:00:00+00:00', end: '2026-12-20T00:00:00+00:00' };
+    const second = { start: '2026-11-25T00:00:00+00:00', end: '2026-12-25T00:00:00+00:00' };
+    const shop = await railwayAccount(
+        workspace,
+        'Shop',
+        {
+            'ws-1': { current: 10.5, usage: 9.25, estimate: 30, period: first },
+            // A workspace token can't read the bill.
+            'ws-2': { current: null, usage: 2.5, estimate: null, period: null },
+        },
+        '2026-12-05T09:55:00+00:00',
+    );
+    const side = await railwayAccount(workspace, 'Side', { 'ws-3': { current: null, usage: 1.25, estimate: 5, period: second } }, '2026-12-04T08:00:00+00:00', 'failing');
+    // Nothing imported from it any more: its last read is stale, so only its link shows.
+    const spare = await railwayAccount(workspace, 'Spare', { 'ws-4': { current: 100, usage: 100, estimate: 100, period: second } }, '2026-12-05T10:00:00+00:00');
+
+    const api = await railwayService(shop, 'api', 'up', { cpu: 0.5, memoryGb: 1 }, 4.5);
+    const web = await railwayService(shop, 'web', 'down', { cpu: 0.25, memoryGb: 2 }, 4.5);
+    const worker = await railwayService(shop, 'worker', 'paused', { cpu: null, memoryGb: 0.25 });
+    const db = await railwayService(side, 'db', 'pending', { cpu: 1, memoryGb: 0.5 }, 6);
+    await railwayService(side, 'cron', null);
+    const queue = await railwayService(shop, 'queue', 'up', null, 0.1);
+    await railwayService(shop, 'mailer', 'up', { cpu: 0.01, memoryGb: 0.1 });
+    // A monitor watching it has the last word, as on the Services page.
+    const search = await railwayService(shop, 'search', 'up');
+    const monitor = await Monitor.forceCreate({ workspace_id: workspace.id, name: 'search', type: 'http', url: 'https://search.example.com', status: 'down' });
+    await search.forceFill({ monitor_id: monitor.id }).save();
+
+    const top = (service: ExternalService, status: string, cost: number | null, cpu: number | null, memoryBytes: number | null) => ({
+        name: service.name,
+        href: workspace.url(`/external-services/${service.id}`),
+        status,
+        cost,
+        cpu,
+        memoryBytes,
+    });
+
+    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace)))
+        .assertOk()
+        .assertInertia((page) => page
+            .component('workspace/Home')
+            .where('overview.machines', 0)
+            .where('railway', {
+                services: 8,
+                up: 3,
+                down: 2,
+                pending: 1,
+                paused: 1,
+                // ws-2 and ws-3 have no bill, so 10.5 would read as all of it: the card shows the usage.
+                cost: { current: null, usage: 13, estimate: 35, currency: 'USD', period: first },
+                accounts: [
+                    { id: shop.id, label: 'Shop', href: workspace.url(`/integrations/${shop.id}`), failing: false },
+                    { id: side.id, label: 'Side', href: workspace.url(`/integrations/${side.id}`), failing: true },
+                    { id: spare.id, label: 'Spare', href: workspace.url(`/integrations/${spare.id}`), failing: false },
+                ],
+                top: [
+                    top(db, 'pending', 6, 1, 512 * 1024 ** 2),
+                    top(web, 'down', 4.5, 0.25, 2 * 1024 ** 3),
+                    top(api, 'up', 4.5, 0.5, 1024 ** 3),
+                    top(queue, 'up', 0.1, null, null),
+                    top(worker, 'paused', null, null, 256 * 1024 ** 2),
+                ],
+                syncedAt: '2026-12-05T09:55:00+00:00',
+            }));
+});
+
+test('the Railway card adds up the bills only when every Railway workspace read has one', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const period = { start: '2026-11-20T00:00:00+00:00', end: '2026-12-20T00:00:00+00:00' };
+    const shop = await railwayAccount(workspace, 'Shop', {
+        'ws-1': { current: 10.5, usage: 9.25, estimate: 30, period },
+        // Its costs couldn't be read at all: it has no bill to leave out.
+        'ws-2': { current: null, usage: null, estimate: null, period: null },
+    });
+    const side = await railwayAccount(workspace, 'Side', { 'ws-3': { current: 2.25, usage: 1.25, estimate: 5, period: null } });
+    await railwayService(shop, 'api', 'up');
+    await railwayService(side, 'db', 'up');
+
+    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) =>
+        page.where('railway.cost', { current: 12.75, usage: 10.5, estimate: 35, currency: 'USD', period }),
+    );
+
+    // One without a bill: the sum would leave its usage out, so there's no bill to show.
+    const other = await railwayAccount(workspace, 'Other', { 'ws-4': { current: null, usage: 3, estimate: null, period: null } });
+    await railwayService(other, 'worker', 'up');
+
+    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) =>
+        page.where('railway.cost', { current: null, usage: 13.5, estimate: 35, currency: 'USD', period }),
+    );
+
+    // An account token that sees ws-1 as well: ws-1 counts once, as its newest read says.
+    const again = await railwayAccount(workspace, 'Again', { 'ws-1': { current: 11, usage: 9.75, estimate: 31, period, at: '2026-12-05T09:30:00+00:00' } as RailwayRead });
+    await railwayService(again, 'web', 'up');
+
+    (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertInertia((page) =>
+        page.where('railway.cost', { current: null, usage: 14, estimate: 36, currency: 'USD', period }),
+    );
 });

@@ -1599,6 +1599,34 @@ CREATE TABLE `pulse_values` (
   KEY `pulse_values_timestamp_index` (`timestamp`),
   KEY `pulse_values_type_index` (`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `railway_services` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `workspace_id` bigint unsigned NOT NULL,
+  `integration_id` bigint unsigned NOT NULL,
+  `external_service_id` bigint unsigned NOT NULL,
+  `railway_workspace_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `project_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `project_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `environment_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `environment_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `service_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `service_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `details` json DEFAULT NULL,
+  `metrics` json DEFAULT NULL,
+  `cost` json DEFAULT NULL,
+  `sync_error` text COLLATE utf8mb4_unicode_ci,
+  `synced_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `railway_services_external_service_id_unique` (`external_service_id`),
+  UNIQUE KEY `railway_services_instance_unique` (`integration_id`,`environment_id`,`service_id`),
+  KEY `railway_services_integration_id_project_id_index` (`integration_id`,`project_id`),
+  KEY `railway_services_workspace_id_foreign` (`workspace_id`),
+  CONSTRAINT `railway_services_external_service_id_foreign` FOREIGN KEY (`external_service_id`) REFERENCES `external_services` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `railway_services_integration_id_foreign` FOREIGN KEY (`integration_id`) REFERENCES `integrations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `railway_services_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `saved_views` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `workspace_id` bigint unsigned NOT NULL,

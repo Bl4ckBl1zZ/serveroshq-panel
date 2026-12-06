@@ -73,6 +73,7 @@ import { ProjectEnvironment } from './ProjectEnvironment';
 import { ProjectLink } from './ProjectLink';
 import { ProjectMachine } from './ProjectMachine';
 import { ProjectNode } from './ProjectNode';
+import { RailwayService } from './RailwayService';
 import { SavedView } from './SavedView';
 import { ServiceGroup } from './ServiceGroup';
 import { ServiceSample } from './ServiceSample';
@@ -173,6 +174,7 @@ export {
     ProjectLink,
     ProjectMachine,
     ProjectNode,
+    RailwayService,
     SavedView,
     ServiceGroup,
     ServiceSample,
@@ -273,6 +275,7 @@ export type { ProjectEnvironmentAttributes } from './ProjectEnvironment';
 export type { ProjectLinkAttributes } from './ProjectLink';
 export type { ProjectMachineAttributes } from './ProjectMachine';
 export type { ProjectNodeAttributes } from './ProjectNode';
+export type { RailwayServiceAttributes } from './RailwayService';
 export type { SavedViewAttributes } from './SavedView';
 export type { ServiceGroupAttributes } from './ServiceGroup';
 export type { ServiceSampleAttributes } from './ServiceSample';
@@ -380,6 +383,7 @@ export const allModels: ModelClass[] = [
     ProjectLink,
     ProjectMachine,
     ProjectNode,
+    RailwayService,
     SavedView,
     ServiceGroup,
     ServiceSample,

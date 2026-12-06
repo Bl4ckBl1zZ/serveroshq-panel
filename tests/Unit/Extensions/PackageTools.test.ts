@@ -103,6 +103,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_02_000200_add_restarts_to_machines',
                 'Migrated  2027_01_03_000000_create_external_services',
                 'Migrated  2027_01_03_000100_add_logins_to_external_services',
+                'Migrated  2027_01_04_000000_create_railway_services',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 
@@ -191,7 +192,7 @@ describe('schedule', () => {
         setConfig({ 'serveros.edition': 'cloud' });
         extensions();
         const all = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(all).toHaveLength(33);
+        expect(all).toHaveLength(34);
         expect(all.at(-1)).toMatchObject({ command: 'artisan ledger:sync', expression: '*/5 * * * *', withoutOverlapping: true, expiresAt_minutes: 10 });
 
         const schedule = new Schedule();

@@ -64,6 +64,7 @@ export class IntegrationCatalogue {
             entry('ovhcloud', 'OVHcloud', 'cloud', 'ovhcloud', t('Make, import and resize Public Cloud instances, restart them and take snapshots. Dedicated servers are linked too.'), ['Machines', 'Snapshots']),
             entry('vultr', 'Vultr', 'cloud', 'vultr', t('Make, import and upgrade servers, restart them and take snapshots.'), ['Machines', 'Snapshots']),
             entry('proxmox', 'Proxmox', 'cloud', 'proxmox', t('Clone VMs from your templates with ServerOS on, import and resize them, restart them and take snapshots. Containers are listed read only.'), ['Machines', 'Snapshots']),
+            entry('railway', 'Railway', 'cloud', 'railway', t('Import your Railway services, see their status, usage and cost next to your machines, and restart, redeploy or resize them.'), ['Services', 'Usage']),
             entry('tailscale', 'Tailscale', 'cloud', 'tailscale', t('Put machines on your tailnet with a one-off key, see each one’s tailnet address and take them off again.'), ['Network', 'Machines']),
             entry('backblaze', 'Backblaze B2', 'cloud', 'backblaze', t('Make a private bucket for your backups with a key that can only write there, and see how much is stored and what it costs.'), ['Backups', 'Storage']),
             entry('r2', 'Cloudflare R2', 'cloud', 'cloudflare', t('Make an R2 bucket for your backups with a key for just that bucket, using your Cloudflare token or a new one.'), ['Backups', 'Storage']),

@@ -5,7 +5,7 @@ import DashTh from "@/ui/components/dash/DashTh";
 import DashTr from "@/ui/components/dash/DashTr";
 import ExternalLogo from "@/ui/components/externalServices/ExternalLogo";
 import {
-    externalStatus,
+    externalRowStatus,
     externalSubtitle,
 } from "@/ui/components/externalServices/externalServices";
 import type { ExternalServiceRow } from "@/ui/components/externalServices/externalServices";
@@ -55,7 +55,7 @@ export default function MachineExternalServices({
                 }
             >
                 {services.map((service) => {
-                    const status = externalStatus(service.status);
+                    const status = externalRowStatus(service);
 
                     return (
                         <DashTr

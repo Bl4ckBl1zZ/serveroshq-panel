@@ -1,6 +1,10 @@
-/** An external service: what it is, which services on the workspace's machines use it, and its settings. */
+/**
+ * An external service: what it is, which services on the workspace's machines use it, and its
+ * settings. One imported from Railway also shows what Railway says about it (its state, size,
+ * usage, cost and deployments) and can be redeployed, restarted, stopped or resized from here.
+ */
 import { Check, Ellipsis } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import BrandLogo from "@/ui/components/dash/BrandLogo";
 import DashButton from "@/ui/components/dash/DashButton";
@@ -13,7 +17,7 @@ import DashTray from "@/ui/components/dash/DashTray";
 import ExternalLogo from "@/ui/components/externalServices/ExternalLogo";
 import ExternalServiceDialog from "@/ui/components/externalServices/ExternalServiceDialog";
 import {
-    externalStatus,
+    externalRowStatus,
     externalSubtitle,
     hostAddress,
     webAddress,
@@ -23,6 +27,28 @@ import type {
     ExternalServiceRow,
     LinkableService,
 } from "@/ui/components/externalServices/externalServices";
+import {
+    RAILWAY_DEFAULT_RANGE,
+    RAILWAY_HISTORY_EVERY,
+    railwayHistoryRefreshes,
+    railwayPollEvery,
+    railwayPollProps,
+} from "@/ui/components/externalServices/railway";
+import type {
+    RailwayPageProps,
+    RailwayRange,
+} from "@/ui/components/externalServices/railway";
+import RailwayConfirmDialog from "@/ui/components/externalServices/RailwayConfirmDialog";
+import RailwayDeleteDialog from "@/ui/components/externalServices/RailwayDeleteDialog";
+import RailwayDeploymentsTray from "@/ui/components/externalServices/RailwayDeploymentsTray";
+import RailwayDomainButton from "@/ui/components/externalServices/RailwayDomainButton";
+import RailwayHeaderActions from "@/ui/components/externalServices/RailwayHeaderActions";
+import RailwayResizeDialog from "@/ui/components/externalServices/RailwayResizeDialog";
+import RailwaySummary, {
+    hasRailwayDomain,
+} from "@/ui/components/externalServices/RailwaySummary";
+import RailwayUsage from "@/ui/components/externalServices/RailwayUsage";
+import { useRailwayActions } from "@/ui/components/externalServices/useRailwayActions";
 import FilledIcon from "@/ui/components/icons/FilledIcon";
 import {
     Dialog,
@@ -50,7 +76,7 @@ import type { Workspace, WorkspaceAccess } from "@/ui/types";
 
 type LinkMachine = { id: number; name: string; services: LinkableService[] };
 
-type Props = {
+type Props = RailwayPageProps & {
     workspace: Workspace;
     service: ExternalServiceRow;
     /** How to sign in to it, for the edit dialog; null for people who can't change it. */
@@ -298,6 +324,11 @@ export default function ExternalServiceShow({
     service,
     login,
     machines,
+    railway,
+    railwayDeployments,
+    railwayLimits,
+    railwayHistory,
+    railwayRange,
 }: Props) {
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
     const canManage =
@@ -309,7 +340,115 @@ export default function ExternalServiceShow({
     const [removing, setRemoving] = useState(false);
     const [unlinking, setUnlinking] = useState<number | null>(null);
 
-    const status = externalStatus(service.status);
+    // Imported from Railway: `railwayRange` is set (and `railway` loads deferred); null otherwise.
+    const imported = railwayRange !== null && railwayRange !== undefined;
+    const range = railwayRange ?? RAILWAY_DEFAULT_RANGE;
+    const railwayActions = useRailwayActions(workspace.slug, service.id);
+    const busy = railwayActions.busy;
+    // Changes go through the account's token, so they're off while Railway refuses it.
+    const writable =
+        !!railway?.can.manage &&
+        railway.integration !== null &&
+        !railway.integration.failing;
+    const [stopping, setStopping] = useState(false);
+    const [stopError, setStopError] = useState<string | null>(null);
+    const [resizing, setResizing] = useState(false);
+    const [deletingAtRailway, setDeletingAtRailway] = useState(false);
+    const [loadingHistory, setLoadingHistory] = useState(false);
+
+    // What the timers read: the state of the latest render.
+    const pollProps = railwayPollProps(railway, railwayDeployments);
+    const latest = useRef({ busy, loadingHistory, pollProps });
+    useEffect(() => {
+        latest.current = { busy, loadingHistory, pollProps };
+    });
+
+    // What the last sync saw (and the status in the title, which follows it), read again every
+    // 10 seconds while something deploys and every minute otherwise, with the deployments only
+    // while something deploys: the rest costs Railway requests. On coming back to the tab when
+    // a read is due.
+    const pollEvery = railwayPollEvery(railway, railwayDeployments);
+    useEffect(() => {
+        if (!imported) return;
+        let readAt = Date.now();
+        function read(): void {
+            if (
+                document.visibilityState !== "visible" ||
+                latest.current.busy !== null
+            )
+                return;
+            readAt = Date.now();
+            router.reload({ only: latest.current.pollProps });
+        }
+        function onVisible(): void {
+            if (Date.now() - readAt >= pollEvery) read();
+        }
+        const timer = setInterval(read, pollEvery);
+        document.addEventListener("visibilitychange", onVisible);
+
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", onVisible);
+        };
+    }, [imported, pollEvery]);
+
+    // The history is only sent when asked for: once the page is up, then every five minutes for
+    // the short ranges while the tab is visible.
+    useEffect(() => {
+        if (!imported || railwayHistory) return;
+        router.reload({
+            only: ["railwayHistory", "railwayRange"],
+            onStart: () => setLoadingHistory(true),
+            onFinish: () => setLoadingHistory(false),
+        });
+        // Once on mount; the range picker asks for the others.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        if (!imported || !railwayHistoryRefreshes(range)) return;
+        const timer = setInterval(() => {
+            if (
+                document.visibilityState !== "visible" ||
+                latest.current.loadingHistory ||
+                latest.current.busy !== null
+            )
+                return;
+            router.reload({ only: ["railwayHistory"] });
+        }, RAILWAY_HISTORY_EVERY);
+
+        return () => clearInterval(timer);
+    }, [imported, range]);
+
+    function loadHistory(next: RailwayRange): void {
+        router.get(
+            window.location.pathname,
+            { range: next },
+            {
+                only: ["railwayHistory", "railwayRange"],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: () => setLoadingHistory(true),
+                onFinish: () => setLoadingHistory(false),
+            },
+        );
+    }
+
+    function openStop(): void {
+        setStopError(null);
+        setStopping(true);
+    }
+
+    function stop(): void {
+        setStopError(null);
+        railwayActions.run("stop", {
+            onSuccess: () => setStopping(false),
+            onError: setStopError,
+        });
+    }
+
+    const status = externalRowStatus(service);
     const host = hostAddress(service);
     const address = webAddress(service.url);
     const iconUrl = onWorkspace(
@@ -365,37 +504,74 @@ export default function ExternalServiceShow({
                     { label: service.name },
                 ]}
                 actions={
-                    canManage ? (
+                    canManage || railway ? (
                         <>
-                            <DashButton
-                                label={trans("Link a service")}
-                                onClick={() => setLinking(true)}
-                            />
-                            <DashButton
-                                label={trans("Edit")}
-                                onClick={() => setEditing(true)}
-                            />
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
+                            {railway ? (
+                                <RailwayHeaderActions
+                                    overview={railway}
+                                    writable={writable}
+                                    busy={busy}
+                                    onRun={(action) =>
+                                        railwayActions.run(action)
+                                    }
+                                    onStop={openStop}
+                                    onResize={() => setResizing(true)}
+                                />
+                            ) : null}
+                            {canManage ? (
+                                <>
                                     <DashButton
-                                        icon={Ellipsis}
-                                        aria-label={trans("More actions")}
-                                        title={trans("More actions")}
+                                        label={trans("Link a service")}
+                                        onClick={() => setLinking(true)}
                                     />
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                    className="ds-modal min-w-48 font-ui"
-                                    align="end"
-                                >
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        className="text-status-down!"
-                                        onSelect={() => setRemoving(true)}
-                                    >
-                                        {trans("Delete external service")}
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                                    <DashButton
+                                        label={trans("Edit")}
+                                        onClick={() => setEditing(true)}
+                                    />
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <DashButton
+                                                icon={Ellipsis}
+                                                aria-label={trans(
+                                                    "More actions",
+                                                )}
+                                                title={trans("More actions")}
+                                            />
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent
+                                            className="ds-modal min-w-48 font-ui"
+                                            align="end"
+                                        >
+                                            {railway && writable ? (
+                                                <DropdownMenuItem
+                                                    variant="destructive"
+                                                    className="text-status-down!"
+                                                    onSelect={() =>
+                                                        setDeletingAtRailway(
+                                                            true,
+                                                        )
+                                                    }
+                                                >
+                                                    {trans(
+                                                        "Delete at Railway…",
+                                                    )}
+                                                </DropdownMenuItem>
+                                            ) : null}
+                                            <DropdownMenuItem
+                                                variant="destructive"
+                                                className="text-status-down!"
+                                                onSelect={() =>
+                                                    setRemoving(true)
+                                                }
+                                            >
+                                                {trans(
+                                                    "Delete external service",
+                                                )}
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </>
+                            ) : null}
                         </>
                     ) : undefined
                 }
@@ -463,12 +639,79 @@ export default function ExternalServiceShow({
                     </div>
                 </div>
 
-                {service.status === "unknown" ? (
+                {service.status === "unknown" && !imported ? (
                     <p className="dash-card px-[18px] py-3 text-[13px]/5 text-fg-secondary">
                         {trans(
                             "Nothing checks this service yet, so its status is unknown. It still shows in Services and in the wiring.",
                         )}
                     </p>
+                ) : null}
+
+                {imported ? (
+                    <div className="flex flex-col gap-4">
+                        {railway?.can.manage && railway.integration?.failing ? (
+                            <div
+                                className="dash-card flex flex-wrap items-center justify-between gap-3 px-[18px] py-3"
+                                role="status"
+                            >
+                                <p className="flex min-w-0 items-start gap-2 text-[13px]/5 text-fg-secondary">
+                                    <span
+                                        className="mt-[7px] size-1.5 shrink-0 rounded-full bg-status-down"
+                                        aria-hidden="true"
+                                    />
+                                    <span>
+                                        {trans(
+                                            "Railway stopped taking the token of :account, so changes from here are off until you connect it again.",
+                                            {
+                                                account:
+                                                    railway.integration.label,
+                                            },
+                                        )}
+                                    </span>
+                                </p>
+                                <DashButton
+                                    size="sm"
+                                    href={railway.integration.href}
+                                    label={railway.integration.label}
+                                />
+                            </div>
+                        ) : null}
+                        <RailwaySummary
+                            overview={railway ?? undefined}
+                            limits={railwayLimits ?? undefined}
+                            domainAction={
+                                railway &&
+                                writable &&
+                                !hasRailwayDomain(
+                                    railway.details?.domains ?? [],
+                                ) ? (
+                                    <RailwayDomainButton
+                                        workspaceSlug={workspace.slug}
+                                        serviceId={service.id}
+                                        disabled={busy !== null}
+                                    />
+                                ) : undefined
+                            }
+                        />
+                        <RailwayUsage
+                            history={railwayHistory}
+                            range={range}
+                            loading={loadingHistory}
+                            limits={railwayLimits?.limits ?? null}
+                            volumes={railway?.details?.volumes ?? []}
+                            onRange={loadHistory}
+                        />
+                        <RailwayDeploymentsTray
+                            workspaceSlug={workspace.slug}
+                            serviceId={service.id}
+                            serviceName={service.name}
+                            deployments={railwayDeployments}
+                            canManage={railway?.can.manage ?? false}
+                            writable={writable}
+                            busy={busy}
+                            onRun={railwayActions.run}
+                        />
+                    </div>
                 ) : null}
 
                 <section
@@ -602,6 +845,45 @@ export default function ExternalServiceShow({
                 service={service}
                 machines={machines}
             />
+            {railway?.can.manage ? (
+                <>
+                    <RailwayConfirmDialog
+                        open={stopping}
+                        onOpenChange={setStopping}
+                        title={trans("Stop :name?", { name: service.name })}
+                        description={trans(
+                            "Railway stops the deployment it runs now, so :name is down until you redeploy it.",
+                            { name: service.name },
+                        )}
+                        confirmLabel={trans("Stop")}
+                        danger
+                        loading={busy === "stop"}
+                        disabled={
+                            !writable || (busy !== null && busy !== "stop")
+                        }
+                        error={stopError}
+                        onConfirm={stop}
+                    />
+                    <RailwayResizeDialog
+                        open={resizing}
+                        onOpenChange={setResizing}
+                        name={service.name}
+                        overview={railway}
+                        limits={railwayLimits ?? undefined}
+                        writable={writable}
+                        busy={busy}
+                        onResize={railwayActions.resize}
+                    />
+                    <RailwayDeleteDialog
+                        open={deletingAtRailway}
+                        onOpenChange={setDeletingAtRailway}
+                        workspaceSlug={workspace.slug}
+                        serviceId={service.id}
+                        name={service.name}
+                        project={railway.project.name}
+                    />
+                </>
+            ) : null}
 
             <Dialog open={removing} onOpenChange={setRemoving}>
                 <DialogContent className="gap-0 p-0 font-ui sm:max-w-md">

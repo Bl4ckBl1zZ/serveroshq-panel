@@ -37,6 +37,7 @@ import {
     siPostgresql,
     siProxmox,
     siPython,
+    siRailway,
     siRedis,
     siSentry,
     siTailscale,
@@ -114,6 +115,7 @@ export const brandLogos = {
     aws: { kind: 'svg', title: 'AWS', svg: awsSvg },
     ovhcloud: mono(siOvh),
     proxmox: mark(siProxmox),
+    railway: mono(siRailway),
     tailscale: mono(siTailscale),
     anthropic: mono(siAnthropic),
     openai: {

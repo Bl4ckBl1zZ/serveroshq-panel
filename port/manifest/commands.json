@@ -189,6 +189,15 @@
     "dev_only": false
   },
   {
+    "name": "integrations:railway",
+    "class": "App\\Console\\Commands\\SyncRailwayIntegrations",
+    "file": "src/server/console/commands/SyncRailwayIntegrations.ts",
+    "synopsis": "integrations:railway",
+    "description": "Sync imported Railway services: status, usage and cost",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
     "name": "logs:backfill-counts",
     "class": "App\\Console\\Commands\\BackfillLogCounts",
     "file": "app/Console/Commands/BackfillLogCounts.php:10",

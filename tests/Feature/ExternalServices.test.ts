@@ -4,8 +4,10 @@ import { now } from "@/server/laravel/clock";
 import { Activity } from "@/server/models/Activity";
 import { ExternalService } from "@/server/models/ExternalService";
 import { ExternalServiceLink } from "@/server/models/ExternalServiceLink";
+import { Integration } from "@/server/models/Integration";
 import type { Machine } from "@/server/models/Machine";
 import { Monitor } from "@/server/models/Monitor";
+import { RailwayService } from "@/server/models/RailwayService";
 import { User } from "@/server/models/User";
 import type { Workspace } from "@/server/models/Workspace";
 import { ActivityLine } from "@/server/support/Activity/ActivityLine";
@@ -19,6 +21,7 @@ import {
     WorkspaceFactory,
 } from "@tests/factories";
 import { actingAs, mcpCall, mcpKey } from "@tests/harness";
+import { withQueryLog } from "@tests/Support/logs/queryLog";
 
 type Row = {
     id: number;
@@ -812,6 +815,177 @@ test("the status follows a monitor when one is attached", async () => {
     expect(await ExternalServices.status((await service.fresh())!)).toBe(
         "paused",
     );
+});
+
+async function fromRailway(
+    workspace: Workspace,
+    name: string,
+    row: Record<string, unknown> = {},
+): Promise<{ service: ExternalService; railway: RailwayService }> {
+    const integration =
+        (await Integration.query()
+            .where("workspace_id", workspace.id)
+            .where("provider", "railway")
+            .first()) ??
+        (await Integration.forceCreate({
+            workspace_id: workspace.id,
+            provider: "railway",
+            label: "Railway",
+            credentials: { token: "t" },
+            fingerprint: "f",
+        }));
+    const service = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        integration_id: integration.id,
+        name,
+        kind: "app",
+        provider: "Railway",
+        logo: "railway",
+    });
+    const railway = await RailwayService.forceCreate({
+        workspace_id: workspace.id,
+        integration_id: integration.id,
+        external_service_id: service.id,
+        project_id: "prj-shop",
+        project_name: "shop",
+        environment_id: "env-shop-prod",
+        environment_name: "production",
+        service_id: `svc-${name}`,
+        service_name: name,
+        details: null,
+        ...row,
+    });
+
+    return { service, railway };
+}
+
+test("a service imported from Railway shows the status its last sync saved, unless a monitor is attached", async () => {
+    const { workspace } = await setUp();
+    const { service, railway } = await fromRailway(workspace, "web");
+    const status = async (details: Record<string, unknown> | null) => {
+        await railway.forceFill({ details }).save();
+
+        return ExternalServices.status((await service.fresh())!);
+    };
+
+    expect(service.source()).toBe("integrated");
+    // Not synced yet, or a status the panel doesn't know.
+    expect(await status(null)).toBe("unknown");
+    expect(await status({ status: "crashed" })).toBe("unknown");
+    expect(await status({ status: "down" })).toBe("down");
+    expect(await status({ status: "pending" })).toBe("pending");
+
+    const monitor = await Monitor.forceCreate({
+        workspace_id: workspace.id,
+        name: "web",
+        type: "http",
+        url: "https://web.example.com",
+        status: "down",
+    });
+    await service.forceFill({ monitor_id: monitor.id }).save();
+    expect(await status({ status: "up" })).toBe("down");
+});
+
+test("the list reads each Railway service’s status, CPU, memory and cost in one query, and both pages send them", async () => {
+    const { workspace, owner } = await setUp();
+    await fromRailway(workspace, "web", {
+        details: { status: "up" },
+        metrics: {
+            cpu: 0.25,
+            cpuLimit: 8,
+            memoryGb: 0.5,
+            memoryLimitGb: 8,
+            diskGb: null,
+            networkRxGb: 0.1,
+            networkTxGb: 0.2,
+            at: "2026-12-05T09:58:00+00:00",
+        },
+        cost: { amount: 1.23, at: "2026-12-05T09:00:00+00:00", period: null },
+    });
+    // Imported, not synced yet.
+    await fromRailway(workspace, "worker", { details: { status: "paused" } });
+    await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Bucket",
+        kind: "storage",
+    });
+
+    const { result, queries } = await withQueryLog(() =>
+        ExternalServices.rows(workspace),
+    );
+
+    const place = { project: "shop", environment: "production" };
+    const web = {
+        cpu: 0.25,
+        cpuLimit: 8,
+        memoryBytes: 512 * 1024 ** 2,
+        memoryLimitBytes: 8 * 1024 ** 3,
+        cost: 1.23,
+        at: "2026-12-05T09:58:00+00:00",
+        ...place,
+    };
+    expect(result.map((row) => [row.name, row.status, row.railway])).toEqual([
+        ["Bucket", "unknown", null],
+        ["web", "up", web],
+        [
+            "worker",
+            "paused",
+            {
+                cpu: null,
+                cpuLimit: null,
+                memoryBytes: null,
+                memoryLimitBytes: null,
+                cost: null,
+                at: null,
+                ...place,
+            },
+        ],
+    ]);
+    expect(
+        queries.filter((query) => query.includes('"railway_services"')),
+    ).toHaveLength(1);
+
+    const externals = (await actingAs(owner).get(`${workspace.url()}/services`))
+        .assertOk()
+        .inertiaProps("externals") as { name: string; railway: unknown }[];
+    expect(externals.find((row) => row.name === "web")?.railway).toEqual(web);
+    expect((await ExternalServices.detail(await named("web"))).railway).toEqual(
+        web,
+    );
+});
+
+test("an app is a kind with no sign-in, in the panel and over MCP", async () => {
+    const { workspace, owner, base } = await setUp();
+    (
+        await actingAs(owner).post(base, {
+            name: "Web",
+            kind: "app",
+            url: "https://web.up.railway.app",
+            host: "10.0.0.5",
+            username: "app",
+            password: "nope",
+        })
+    )
+        .assertRedirect()
+        .assertSessionHasNoErrors();
+    expect(ExternalService.loginKind("app")).toBeNull();
+    expect((await named("Web")).getAttributes()).toMatchObject({
+        kind: "app",
+        url: "https://web.up.railway.app",
+        host: null,
+        username: null,
+        password: null,
+    });
+
+    const key = await mcpKey(workspace);
+    const created = await mcpCall(workspace, key, "create_external_service", {
+        name: "Worker",
+        kind: "app",
+    });
+    expect(created.error).toBe(false);
+    expect(created.data).toMatchObject({
+        externalService: { name: "Worker", kind: "app" },
+    });
 });
 
 test("the readme draws a linked external service on the right of the wiring, and the markdown lists it", async () => {

@@ -229,7 +229,14 @@ export default function Services({ workspace, services, groups, machines, templa
             externals
                 .filter((service) => externalPasses(service, filter))
                 .filter(() => machineFilter === null || machineFilter === 'external')
-                .filter((service) => !needle || [service.name, service.provider ?? '', service.kind, kindLabel(service.kind), service.url ?? '', service.host ?? ''].join(' ').toLowerCase().includes(needle)),
+                .filter(
+                    (service) =>
+                        !needle ||
+                        [service.name, service.provider ?? '', service.kind, kindLabel(service.kind), service.url ?? '', service.host ?? '', service.railway?.project ?? '', service.railway?.environment ?? '']
+                            .join(' ')
+                            .toLowerCase()
+                            .includes(needle),
+                ),
         [externals, filter, machineFilter, needle],
     );
 

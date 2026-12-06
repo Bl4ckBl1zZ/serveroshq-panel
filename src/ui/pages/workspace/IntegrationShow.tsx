@@ -32,6 +32,8 @@ import type { N8nAccount as N8nAccountProps } from '@/ui/components/integrations
 import N8nAccount from '@/ui/components/integrations/N8nAccount';
 import OpenIncidents from '@/ui/components/integrations/OpenIncidents';
 import OperationSteps from '@/ui/components/integrations/OperationSteps';
+import type { RailwayAccount } from '@/ui/components/integrations/railway';
+import RailwayServices from '@/ui/components/integrations/RailwayServices';
 import SentryApps from '@/ui/components/integrations/SentryApps';
 import type { BackupStorageAccount } from '@/ui/components/integrations/storage';
 import { STORAGE_PROVIDERS } from '@/ui/components/integrations/storage';
@@ -441,6 +443,10 @@ export default function IntegrationShow({
 
                         {integration.provider === 'grafana' && account !== null ? (
                             <GrafanaAccount account={account as GrafanaAccountProps | undefined} integrationId={integration.id} disabled={failing} />
+                        ) : null}
+
+                        {integration.provider === 'railway' && account !== null ? (
+                            <RailwayServices account={account as RailwayAccount | undefined} integrationId={integration.id} disabled={failing} />
                         ) : null}
 
                         {routing && (integration.provider === 'pagerduty' || integration.provider === 'linear') ? (

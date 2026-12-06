@@ -5,10 +5,14 @@ import DashTr from "@/ui/components/dash/DashTr";
 import FilledIcon from "@/ui/components/icons/FilledIcon";
 import ExternalLogo from "@/ui/components/externalServices/ExternalLogo";
 import {
-    externalStatus,
-    externalSubtitle,
+    externalRowStatus,
+    externalRowSubtitle,
+    railwayCpu,
+    railwayMemory,
 } from "@/ui/components/externalServices/externalServices";
 import type { ExternalServiceRow } from "@/ui/components/externalServices/externalServices";
+import { bytesLabel } from "@/ui/components/machines/machineFormat";
+import UsageMeter from "@/ui/components/machines/UsageMeter";
 import { trans } from "@/ui/lib/i18n";
 import { Link } from "@/ui/lib/inertia";
 import { cn } from "@/ui/lib/utils";
@@ -92,7 +96,15 @@ export default function ExternalServiceRows({
 
             {open
                 ? services.map((service) => {
-                      const status = externalStatus(service.status);
+                      const status = externalRowStatus(service);
+                      const cpu = service.railway
+                          ? railwayCpu(service.railway)
+                          : null;
+                      const memory = service.railway
+                          ? railwayMemory(service.railway)
+                          : null;
+                      const costed =
+                          !!service.railway && service.railway.cost !== null;
 
                       return (
                           <DashTr
@@ -118,8 +130,17 @@ export default function ExternalServiceRows({
                                           >
                                               {service.name}
                                           </Link>
-                                          <span className="truncate font-ui-mono text-[11px]/3.5 text-fg-faint">
-                                              {externalSubtitle(service)}
+                                          <span
+                                              className="truncate font-ui-mono text-[11px]/3.5 text-fg-faint"
+                                              title={
+                                                  costed
+                                                      ? trans(
+                                                            "Usage this billing period, at Railway’s list prices.",
+                                                        )
+                                                      : undefined
+                                              }
+                                          >
+                                              {externalRowSubtitle(service)}
                                           </span>
                                       </span>
                                   </span>
@@ -146,10 +167,43 @@ export default function ExternalServiceRows({
                                   </span>
                               </DashTd>
                               <DashTd height={51.5}>
-                                  <Empty />
+                                  {cpu === null ? (
+                                      <Empty />
+                                  ) : cpu.percent === null ? (
+                                      <span
+                                          className="text-fg-primary tabular-nums"
+                                          title={cpu.title}
+                                      >
+                                          {cpu.label}
+                                      </span>
+                                  ) : (
+                                      <span title={cpu.title}>
+                                          <UsageMeter
+                                              percent={cpu.percent}
+                                              className="gap-2!"
+                                          >
+                                              <span className="text-fg-primary">
+                                                  {cpu.label}
+                                              </span>
+                                          </UsageMeter>
+                                      </span>
+                                  )}
                               </DashTd>
                               <DashTd height={51.5}>
-                                  <Empty />
+                                  {memory === null ? (
+                                      <Empty />
+                                  ) : (
+                                      <span title={memory.title}>
+                                          <UsageMeter
+                                              percent={memory.percent}
+                                              className="gap-2!"
+                                          >
+                                              <span className="text-fg-primary">
+                                                  {bytesLabel(memory.used)}
+                                              </span>
+                                          </UsageMeter>
+                                      </span>
+                                  )}
                               </DashTd>
                               <DashTd height={51.5}>
                                   <Empty />

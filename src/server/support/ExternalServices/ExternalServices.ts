@@ -14,12 +14,26 @@ import { ExternalService } from "@/server/models/ExternalService";
 import { ExternalServiceLink } from "@/server/models/ExternalServiceLink";
 import { Machine } from "@/server/models/Machine";
 import type { Monitor } from "@/server/models/Monitor";
+import type { RailwayService } from "@/server/models/RailwayService";
 import type { Workspace } from "@/server/models/Workspace";
+import { Storage } from "@/server/storage";
 import { WorkspaceExport } from "@/server/support/Code/WorkspaceExport";
 import { ServiceLabels } from "@/server/support/Deploys/ServiceLabels";
+import { finite } from "@/server/support/Integrations/Railway/read";
 
-/** up, down, pending and paused come from a monitor; unknown is a service nothing checks. */
+/**
+ * up, down, pending and paused come from a monitor, or from Railway for a service imported from
+ * it; unknown is a service nothing checks.
+ */
 export type ExternalStatus = "unknown" | "up" | "down" | "pending" | "paused";
+
+const STATUSES: readonly string[] = [
+    "unknown",
+    "up",
+    "down",
+    "pending",
+    "paused",
+];
 
 /** A service on a machine that can use an external service. */
 export interface LinkableService {
@@ -42,6 +56,25 @@ export interface LinkRow {
     href: string | null;
 }
 
+/**
+ * A service imported from Railway, as the last sync saw it: the newest CPU and memory reading
+ * (nulls when Railway had none) and what it has cost this billing period at Railway's list
+ * prices.
+ */
+interface ExternalRailway {
+    /** vCPUs in use, and the most it can use. */
+    cpu: number | null;
+    cpuLimit: number | null;
+    memoryBytes: number | null;
+    memoryLimitBytes: number | null;
+    /** Dollars. */
+    cost: number | null;
+    /** When the reading was taken. */
+    at: string | null;
+    project: string;
+    environment: string;
+}
+
 export interface ExternalRow {
     id: number;
     name: string;
@@ -57,6 +90,8 @@ export interface ExternalRow {
     status: ExternalStatus;
     href: string;
     links: LinkRow[];
+    /** Only for a service imported from Railway. */
+    railway: ExternalRailway | null;
 }
 
 /**
@@ -279,6 +314,10 @@ export const ExternalServices = {
         };
     },
 
+    /**
+     * A monitor's status when one is attached, else what the last Railway sync wrote for a
+     * service imported from Railway (`details.status`), else unknown.
+     */
     async status(service: ExternalService): Promise<ExternalStatus> {
         if (service.monitor_id !== null && service.monitor_id !== undefined) {
             const monitor = await service.related<Monitor | null>("monitor");
@@ -287,8 +326,19 @@ export const ExternalServices = {
                     ? "paused"
                     : ((monitor.status as ExternalStatus | null) ?? "pending");
         }
+        const railway = await service.related<RailwayService | null>("railway");
+        const status = railway?.details?.status;
+        if (typeof status === "string" && STATUSES.includes(status))
+            return status as ExternalStatus;
 
         return "unknown";
+    },
+
+    /** Deletes it and its icon. Its links and its Railway row go with it (they cascade). */
+    async remove(service: ExternalService): Promise<void> {
+        if (service.icon_path !== null && service.icon_path !== undefined)
+            await Storage.disk("public").delete(service.icon_path);
+        await service.delete();
     },
 
     /** Services on the machine that can be linked, by name. */
@@ -314,11 +364,40 @@ export const ExternalServices = {
         return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
     },
 
+    /**
+     * What the Services list shows of a service imported from Railway (ExternalRailway). Memory
+     * comes in Railway's GB and is counted in units of 1024³ bytes, so the panel's sizes read
+     * as Railway's own.
+     */
+    railwayUsage(railway: RailwayService): ExternalRailway {
+        const metrics = railway.metrics ?? {};
+        const bytes = (gb: unknown): number | null => {
+            const value = finite(gb);
+
+            return value === null ? null : Math.round(value * 1024 ** 3);
+        };
+
+        return {
+            cpu: finite(metrics.cpu),
+            cpuLimit: finite(metrics.cpuLimit),
+            memoryBytes: bytes(metrics.memoryGb),
+            memoryLimitBytes: bytes(metrics.memoryLimitGb),
+            cost: finite(railway.cost?.amount),
+            at: typeof metrics.at === "string" ? metrics.at : null,
+            project: railway.project_name,
+            environment: railway.environment_name,
+        };
+    },
+
     async row(
         service: ExternalService,
         links: LinkRow[],
     ): Promise<ExternalRow> {
         const workspace = await service.related<Workspace>("workspace");
+        const status = await ExternalServices.status(service);
+        const railway = await service.related<RailwayService | null>(
+            "railway",
+        );
 
         return {
             id: service.id,
@@ -332,9 +411,13 @@ export const ExternalServices = {
             port: service.port ?? null,
             notes: service.notes,
             source: service.source(),
-            status: await ExternalServices.status(service),
+            status,
             href: workspace.url(`/external-services/${service.id}`),
             links,
+            railway:
+                railway === null
+                    ? null
+                    : ExternalServices.railwayUsage(railway),
         };
     },
 
@@ -342,6 +425,7 @@ export const ExternalServices = {
     async rows(workspace: Workspace): Promise<ExternalRow[]> {
         const services = await ExternalService.query()
             .where("workspace_id", workspace.id)
+            .with("railway")
             .orderBy("name")
             .get();
         if (services.length === 0) return [];
@@ -389,6 +473,7 @@ export const ExternalServices = {
             .whereIn("id", [
                 ...new Set(links.map((l) => l.external_service_id)),
             ])
+            .with("railway")
             .orderBy("name")
             .get();
         const rows = await ExternalServices.linkRows(workspace, links);

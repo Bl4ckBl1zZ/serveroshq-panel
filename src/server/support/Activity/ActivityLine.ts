@@ -14,6 +14,7 @@ import type { ImpersonationSession } from '@/server/models/ImpersonationSession'
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
+import { RailwaySize } from '@/server/support/Integrations/Railway/RailwaySize';
 import { MonitorAlerts } from '@/server/support/Monitors/MonitorAlerts';
 
 export type Tone = 'neutral' | 'warn' | 'bad' | 'good';
@@ -474,6 +475,33 @@ export const ActivityLine = {
             case 'external_service.remove': set('deleted the external service', null, 'warn'); break;
             case 'external_service.link': set('linked the external service', has('service') ? t('to :service', { service: s('service') }) : null); break;
             case 'external_service.unlink': set('unlinked the external service', has('service') ? t('from :service', { service: s('service') }) : null); break;
+            case 'external_service.railway_action': {
+                const words: Record<string, [string, Tone]> = {
+                    restart: ['restarted', 'neutral'],
+                    redeploy: ['redeployed', 'neutral'],
+                    deploy_latest: ['deployed the latest commit of', 'neutral'],
+                    stop: ['stopped', 'warn'],
+                    rollback: ['rolled back', 'warn'],
+                    cancel: ['cancelled a deploy of', 'neutral'],
+                };
+                const [verb, tone] = words[s('action')] ?? ['changed', 'neutral'];
+                set(verb, t('at :provider', { provider: 'Railway' }), tone);
+                break;
+            }
+            case 'external_service.railway_resize': {
+                const to = RailwaySize.fromMeta(meta.to);
+                const from = RailwaySize.fromMeta(meta.from);
+                const keys = (['vcpus', 'memoryGb', 'replicas'] as const).filter((key) => to[key] !== null);
+                const size = RailwaySize.label(to);
+                if (size === '') set('changed', t('at :provider', { provider: 'Railway' }));
+                else if (keys.every((key) => from[key] !== null)) set('changed', t('at :provider from :from to :to', { provider: 'Railway', from: RailwaySize.label(from), to: size }));
+                else set('changed', t('at :provider to :to', { provider: 'Railway', to: size }));
+                break;
+            }
+            case 'external_service.railway_domain': set('added a Railway domain to', has('domain') ? t('(:name)', { name: s('domain') }) : null); break;
+            case 'external_service.railway_delete':
+                set('deleted', has('environment') ? t('from :environment at :provider', { environment: s('environment'), provider: 'Railway' }) : t('at :provider', { provider: 'Railway' }), 'warn');
+                break;
             case 'billing.receipts': set('changed where billing receipts go'); break;
             case 'cloud.order': set('ordered the Cloud server', has('size') ? t('(:size)', { size: s('size') }) : null); break;
             case 'cloud.delete': set('deleted the Cloud server', null, 'warn'); break;
@@ -660,6 +688,10 @@ export const ActivityLine = {
             case 'integration.reconnect': set('connected', has('provider') ? t('again (:provider)', { provider: s('provider') }) : 'again', 'good'); break;
             case 'integration.rename': set('renamed an account to', wasName()); break;
             case 'integration.tailscale_tags': set('changed the tags for new machines on', s('tags') !== '' ? t('to :tags', { tags: s('tags') }) : t('to none')); break;
+            case 'integration.railway_import': set(t(i('count') === 1 ? 'imported :count service from' : 'imported :count services from', { count: i('count') }), provider(), 'good'); break;
+            case 'integration.railway_create':
+                set('made', has('account') ? t('at :provider (:account)', { provider: s('provider', 'Railway'), account: s('account') }) : t('at :provider', { provider: s('provider', 'Railway') }), 'good');
+                break;
             case 'integration.check':
                 if (b('ok')) set('checked', 'and it works again', 'good');
                 else set('checked', 'and it was turned down', 'bad');
@@ -855,6 +887,10 @@ export const ActivityLine = {
             out.detail = raw('error');
         } else if (a.action === 'monitor.down') {
             out.detail = raw('cause');
+        } else if (a.action === 'integration.railway_import') {
+            out.detail = raw('names');
+        } else if (a.action === 'integration.railway_create') {
+            out.detail = raw('from');
         } else if (a.action === 'machine.ssh_access.end') {
             out.detail = t(was('reason', 'left') ? 'They left the workspace.' : 'Their access expired.');
         }

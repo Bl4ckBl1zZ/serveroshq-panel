@@ -84,6 +84,7 @@ export const commandModules: Record<string, () => Promise<Partial<CommandModule>
     SendInstallPing: () => import('./commands/SendInstallPing'),
     ShowInstallCode: () => import('./commands/ShowInstallCode'),
     PushIntegrationMetrics: () => import('./commands/PushIntegrationMetrics'),
+    SyncRailwayIntegrations: () => import('./commands/SyncRailwayIntegrations'),
 };
 
 export class CommandNotFoundException extends Error {
