@@ -23,6 +23,9 @@ import type { User } from '@/server/models/User';
 import { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
 import type { WorkspaceEmailDomain } from '@/server/models/WorkspaceEmailDomain';
+import { ScimUser } from '@/server/scim/Models/ScimUser';
+import { WorkspaceScimToken } from '@/server/scim/Models/WorkspaceScimToken';
+import { ScimMembership } from '@/server/scim/ScimMembership';
 import { GroupRoles } from '@/server/sso/GroupRoles';
 import { SsoIdentity } from '@/server/sso/models/SsoIdentity';
 import { WorkspaceSsoConnection } from '@/server/sso/models/WorkspaceSsoConnection';
@@ -665,7 +668,9 @@ async function mustBeAbleToGiveJoinRoles(req: Request, workspace: Workspace, fie
     for (const connection of (await WorkspaceSsoConnection.forWorkspace(workspace).get()) as WorkspaceSsoConnection[]) {
         roles.push(await connection.setRelation('workspace', workspace).defaultRole());
     }
-    // Upstream also counts the role SCIM gives (ScimMembership::defaultRole) once the workspace uses SCIM; that comes with the SCIM port.
+    if ((await ScimUser.forWorkspace(workspace).exists()) || (await WorkspaceScimToken.forWorkspace(workspace).scope('active').exists())) {
+        roles.push(await ScimMembership.defaultRole(workspace));
+    }
     const withoutBilling = await Edition.withoutBilling();
     for (const role of roles) {
         if (!(await workspace.canGrant(req.user<User>()!, role.permissions(), withoutBilling))) {

@@ -8,6 +8,7 @@ import { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
 import { Notification } from '@/server/notifications';
+import { WorkspaceScimToken } from '@/server/scim/Models/WorkspaceScimToken';
 import { WorkspaceSsoRoleMapping } from '@/server/sso/models/WorkspaceSsoRoleMapping';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, assertAuthenticatedAs, assertGuest, config, del, flushSession, post, put } from '@tests/harness';
@@ -178,7 +179,9 @@ test('group roles are changed only by someone who could give the roles involved'
     (await del(ssoHost(workspace, `/settings/sso/role-mappings/${auditors.id}`))).assertSessionHasErrors({ role: message });
     expect(await WorkspaceSsoRoleMapping.forWorkspace(workspace).count()).toBe(2);
 
+    // The same goes for the role SCIM brings people in with.
     await (await ssoConnection(workspace)).forceFill({ default_role: 'viewer' }).save();
     (await del(ssoHost(workspace, `/settings/sso/role-mappings/${auditors.id}`))).assertSessionHasNoErrors();
-    // Upstream goes on to check the role SCIM brings people in with (WorkspaceScimToken::issue); that check comes with the SCIM port.
+    await WorkspaceScimToken.issue(workspace, await ownerOf(workspace), 'Okta');
+    (await post(ssoHost(workspace, '/settings/sso/role-mappings'), { group: 'Everyone', role: 'viewer' })).assertSessionHasErrors({ group: message });
 });
