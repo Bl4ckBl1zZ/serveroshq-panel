@@ -12,6 +12,8 @@ import type { Request } from '@/server/http/Request';
 import { Cache } from '@/server/laravel/cache';
 import { time } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
+import { Str } from '@/server/laravel/str';
+import { parseUrl } from '@/server/support/Integrations/php';
 import type { TrackedSsoSession } from './models/TrackedSsoSession';
 import type { WorkspaceSsoConnection } from './models/WorkspaceSsoConnection';
 import { SamlClient } from './SamlClient';
@@ -41,6 +43,7 @@ import {
     validateSign,
 } from './SamlToolkit';
 import { SsoException } from './SsoException';
+import { SsoHttp } from './SsoHttp';
 
 export type SamlLogoutMessage =
     | { kind: 'request'; id: string; nameId: string; sessionIndexes: string[]; relayState: string | null; binding: 'redirect' | 'post' }
@@ -78,7 +81,7 @@ export class SamlLogout {
 
     /** The IdP's logout URL with our LogoutRequest for the session, and the request's ID; null when there's nothing to send. */
     async requestUrl(connection: WorkspaceSsoConnection, session: TrackedSsoSession, relayState: string): Promise<{ url: string; id: string } | null> {
-        if (blank(connection.idp_slo_url) || blank(session.saml_name_id) || !connection.isConfigured()) {
+        if (!SsoHttp.isBrowserSafe(connection.idp_slo_url) || blank(session.saml_name_id) || !connection.isConfigured()) {
             return null;
         }
         await this.saml.ensureKeys(connection);
@@ -184,13 +187,14 @@ export class SamlLogout {
     }
 
     /** Our LogoutResponse to the IdP's request: a redirect, or a self-submitting form for the POST binding; null without an IdP logout URL. */
-    async answer(connection: WorkspaceSsoConnection, inResponseTo: string, relayState: string | null, binding: string): Promise<{ redirect: string } | { html: string } | null> {
-        if (blank(connection.idp_slo_url)) {
+    async answer(connection: WorkspaceSsoConnection, inResponseTo: string, relayState: string | null, binding: string): Promise<{ redirect: string } | { html: string; nonce: string; origin: string } | null> {
+        const destination = String((phpEmpty(connection.idp_slo_response_url) ? connection.idp_slo_url : connection.idp_slo_response_url) ?? '');
+        // The browser is sent there, by redirect or by a form: a web address or nothing.
+        if (blank(connection.idp_slo_url) || !SsoHttp.isBrowserSafe(connection.idp_slo_url) || !SsoHttp.isBrowserSafe(destination)) {
             return null;
         }
         await this.saml.ensureKeys(connection);
         const settings = new Settings(this.saml.settings(connection));
-        const destination = String((phpEmpty(connection.idp_slo_response_url) ? connection.idp_slo_url : connection.idp_slo_response_url) ?? '');
         const hasKey = filled(connection.sp_private_key) && filled(connection.sp_certificate);
 
         const response = new LogoutResponse(settings);
@@ -207,14 +211,22 @@ export class SamlLogout {
                 '">' +
                 (relayState !== null ? '<input type="hidden" name="RelayState" value="' + escapeHtml(relayState) + '">' : '');
 
+            const nonce = Str.random(32);
+            const parts = parseUrl(destination) ?? {};
+
             return {
                 html:
                     '<!doctype html><html><head><meta charset="utf-8"><title>Signing out</title></head>' +
-                    '<body onload="document.forms[0].submit()"><form method="post" action="' +
+                    '<body><form method="post" action="' +
                     escapeHtml(destination) +
                     '">' +
                     fields +
-                    '<noscript><p>Signed out of ServerOS.</p><button type="submit">Continue</button></noscript></form></body></html>',
+                    '<noscript><p>Signed out of ServerOS.</p><button type="submit">Continue</button></noscript></form>' +
+                    '<script nonce="' +
+                    nonce +
+                    '">document.forms[0].submit()</script></body></html>',
+                nonce,
+                origin: ((parts.scheme ?? 'https') + '://' + (parts.host ?? '')).toLowerCase() + (parts.port !== undefined ? ':' + parts.port : ''),
             };
         }
 

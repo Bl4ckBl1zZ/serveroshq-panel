@@ -294,9 +294,19 @@ export const sls: Handler = async (req: Request, params: RouteParams) => {
         'saml',
     );
 
-    const answer = await samlLogout.answer(model, message.id, message.relayState, message.binding);
+    // The sessions end whatever state the connection is in. Only a connection in use sends the browser back to its provider.
+    const answer = model.enabled && (await model.related<Workspace>('workspace')).hasSso() ? await samlLogout.answer(model, message.id, message.relayState, message.binding) : null;
     if (answer !== null && 'redirect' in answer) return redirect().away(answer.redirect);
-    if (answer !== null && 'html' in answer) return response(answer.html, 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, private' });
+    if (answer !== null && 'html' in answer) {
+        return response(answer.html, 200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store, private',
+            'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${answer.nonce}'; form-action ${answer.origin}; base-uri 'none'; frame-ancestors 'none'`,
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+            'Referrer-Policy': 'no-referrer',
+        });
+    }
     return redirect().to(loginUrl());
 };
 

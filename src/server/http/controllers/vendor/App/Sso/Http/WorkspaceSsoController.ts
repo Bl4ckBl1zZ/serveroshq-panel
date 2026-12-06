@@ -12,7 +12,6 @@ import { back } from '@/server/http/redirect';
 import type { Request } from '@/server/http/Request';
 import { abort, abortIf, abortUnless, response } from '@/server/http/responses';
 import type { Handler, RouteParams } from '@/server/http/types';
-import { config } from '@/server/laravel/config';
 import { now } from '@/server/laravel/clock';
 import { __ } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
@@ -570,8 +569,7 @@ async function fillSaml(connection: WorkspaceSsoConnection, data: Data): Promise
     for (const [field, message] of Object.entries(https) as ['idp_sso_url' | 'idp_slo_url', string][]) {
         if (!has(data, field)) continue;
         const value = text(data[field]);
-        const scheme = (/^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1] ?? '').toLowerCase();
-        if (value !== '' && !(scheme === 'https' || (scheme === 'http' && config('sso.allow_insecure_urls')))) {
+        if (value !== '' && !SsoHttp.isBrowserSafe(value)) {
             throw ValidationException.withMessages({ [field]: message });
         }
         connection[field] = value || null;

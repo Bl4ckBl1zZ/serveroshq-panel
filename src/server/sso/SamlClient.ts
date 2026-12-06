@@ -168,6 +168,9 @@ export class SamlClient {
 
     /** The IdP's sign-in URL with the AuthnRequest, and the request's ID. */
     async loginUrl(connection: WorkspaceSsoConnection, relayState: string): Promise<[url: string, requestId: string]> {
+        if (!SsoHttp.isBrowserSafe(connection.idp_sso_url)) {
+            throw new SsoException('This connection’s sign-in URL needs to start with https://. Ask your admin to check it.');
+        }
         await this.ensureKeys(connection);
         // Auth::login($relayState, [], false, false, true, false)
         const settings = new Settings(this.settings(connection));
@@ -418,6 +421,16 @@ export class SamlClient {
         const slo = idp.singleLogoutService;
         const sloUrl = typeof slo?.url === 'string' && slo.url !== '' ? slo.url : null;
         const sloResponseUrl = typeof slo?.responseUrl === 'string' && slo.responseUrl !== '' && slo.responseUrl !== sloUrl ? slo.responseUrl : null;
+
+        // Browsers are sent to all three, so nothing but a web address gets in, on save or on the daily refresh.
+        if (!SsoHttp.isBrowserSafe(ssoUrl)) {
+            throw new SsoException('The sign-in URL in that metadata needs to start with https://.');
+        }
+        for (const logout of [sloUrl, sloResponseUrl]) {
+            if (logout !== null && !SsoHttp.isBrowserSafe(logout)) {
+                throw new SsoException('The logout URL in that metadata needs to start with https://.');
+            }
+        }
 
         return { entityId, ssoUrl, certificates, sloUrl, sloResponseUrl };
     }

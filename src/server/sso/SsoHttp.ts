@@ -7,6 +7,7 @@
  */
 import { config } from '@/server/laravel/config';
 import { checkIp, filterIp } from '@/server/laravel/ip';
+import { parseUrl } from '@/server/support/Integrations/php';
 import { ConnectionException, CURLOPT_RESOLVE, Http, type PendingRequest, type Response } from '@/server/httpClient';
 import { SsoException } from './SsoException';
 import { SsoResolver } from './SsoResolver';
@@ -92,6 +93,17 @@ export class SsoHttp {
             throw e;
         }
         return null;
+    }
+
+    /** For addresses a browser is sent to: a redirect, a form action. Anything but a plain web address is refused. */
+    static isBrowserSafe(url: string | null | undefined): boolean {
+        if (url === null || url === undefined || url === '' || /[\x00-\x20<>"'`\\\x7f]/.test(url)) {
+            return false;
+        }
+        const p = parseUrl(url);
+        const scheme = p !== null ? String(p.scheme ?? '').toLowerCase() : '';
+
+        return p !== null && (p.host ?? '') !== '' && (scheme === 'https' || (scheme === 'http' && Boolean(config('sso.allow_insecure_urls'))));
     }
 
     /** Where to connect: null when insecure URLs are allowed (local testing), so nothing is pinned. */

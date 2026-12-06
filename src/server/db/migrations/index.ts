@@ -21,6 +21,7 @@ import { createRailwayServices } from './2027_01_04_000000_create_railway_servic
 import { moveServiceGroupsToWorkspaces } from './2027_01_05_000000_move_service_groups_to_workspaces';
 import { createSsoTables } from './2027_01_06_001000_create_sso_tables';
 import { completeSso } from './2027_01_06_001100_complete_sso';
+import { clearUnsafeSsoUrls } from './2027_01_06_001200_clear_unsafe_sso_urls';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -35,4 +36,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_05_000000_move_service_groups_to_workspaces': moveServiceGroupsToWorkspaces,
     '2027_01_06_001000_create_sso_tables': createSsoTables,
     '2027_01_06_001100_complete_sso': completeSso,
+    '2027_01_06_001200_clear_unsafe_sso_urls': clearUnsafeSsoUrls,
 };
