@@ -123,7 +123,7 @@ export default function ConnectMachineButton({
     const upgrade = useUpgradeLink();
     const buttonSize = size === 'md' ? 'md' : 'sm';
     const canManage = page.props.workspaceAccess?.permissions.includes('manage-machines') ?? false;
-    const upgradeLabel = billing.canAddMachine || billing.selfHosted ? null : billing.plan === null ? trans('Choose a plan') : trans('Upgrade to connect more');
+    const upgradeLabel = billing.canAddMachine || billing.selfHosted ? null : billing.planLabel === null ? trans('Choose a plan') : trans('Upgrade to connect more');
 
     const nextPlan: LockedPlan | null = billing.onTrial ? null : billing.plan === 'starter' ? 'pro' : billing.plan === 'pro' ? 'business' : null;
     const [upgrading, setUpgrading] = useState(false);

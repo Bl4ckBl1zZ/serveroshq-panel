@@ -16,7 +16,7 @@ export function planBadge(billing: WorkspaceBilling): {
         return { label: trans('TRIAL'), tone: 'trial' };
     }
 
-    if (billing.plan === null || billing.planLabel === null) {
+    if (billing.planLabel === null) {
         return { label: trans('NO PLAN'), tone: 'none' };
     }
 
@@ -52,7 +52,7 @@ export function planSummary(billing: WorkspaceBilling): {
         };
     }
 
-    if (billing.plan === null || billing.planLabel === null) {
+    if (billing.planLabel === null) {
         return { label: trans('No plan'), tone: 'none' };
     }
 

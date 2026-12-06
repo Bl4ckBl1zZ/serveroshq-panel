@@ -7,6 +7,7 @@ import { setConfig } from '@/server/laravel/config';
 import { travelTo } from '@/server/laravel/clock';
 import { Feature, Limit, Plan, WorkspacePermission, WorkspaceRole } from '@/server/enums';
 import { McpToken, PlanEntitlements, SelfHostedEntitlements, User, Workspace, WorkspaceCustomRole, entitlements, type Entitlements } from '@/server/models';
+import type { Billing } from '@/server/support/Extensions/Billing';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
 
 describe('entitlements', () => {
@@ -113,6 +114,24 @@ describe('roles and permissions', () => {
     it('has room for a machine on a new plan', async () => {
         const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
         expect(await workspace.canAddMachine()).toBe(true);
+    });
+});
+
+describe('billing summary', () => {
+    it('names what a workspace with no plan is on when its billing does, and the plan otherwise', async () => {
+        const lapsed = await WorkspaceFactory.new().trialExpired().create();
+        const pro = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        expect((await lapsed.billingSummary()).planLabel).toBeNull();
+
+        const billing: Billing = {
+            isBilled: () => true,
+            currency: () => null,
+            summary: () => ({ subscriptionStatus: null, hasBillingPortal: false, contract: null, planLabel: 'Free' }),
+        };
+        app.instance('billing', billing);
+
+        expect(await lapsed.billingSummary()).toMatchObject({ plan: null, planLabel: 'Free' });
+        expect(await pro.billingSummary()).toMatchObject({ plan: Plan.Pro, planLabel: 'Pro' });
     });
 });
 
