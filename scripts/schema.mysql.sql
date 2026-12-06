@@ -1644,6 +1644,52 @@ CREATE TABLE `saved_views` (
   CONSTRAINT `saved_views_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `saved_views_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `scim_group_members` (
+  `scim_group_id` bigint unsigned NOT NULL,
+  `scim_user_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`scim_group_id`,`scim_user_id`),
+  KEY `scim_group_members_scim_user_id_index` (`scim_user_id`),
+  CONSTRAINT `scim_group_members_scim_group_id_foreign` FOREIGN KEY (`scim_group_id`) REFERENCES `scim_groups` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `scim_group_members_scim_user_id_foreign` FOREIGN KEY (`scim_user_id`) REFERENCES `scim_users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `scim_groups` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `uuid` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `workspace_id` bigint unsigned NOT NULL,
+  `external_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `display_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `display_name_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `scim_groups_uuid_unique` (`uuid`),
+  UNIQUE KEY `scim_groups_workspace_id_display_name_key_unique` (`workspace_id`,`display_name_key`),
+  KEY `scim_groups_workspace_id_external_id_index` (`workspace_id`,`external_id`),
+  CONSTRAINT `scim_groups_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `scim_users` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `uuid` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `workspace_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `external_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_name_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_user` tinyint(1) NOT NULL DEFAULT '0',
+  `resource` json DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `scim_users_uuid_unique` (`uuid`),
+  UNIQUE KEY `scim_users_workspace_id_user_name_key_unique` (`workspace_id`,`user_name_key`),
+  UNIQUE KEY `scim_users_workspace_id_user_id_unique` (`workspace_id`,`user_id`),
+  KEY `scim_users_workspace_id_external_id_index` (`workspace_id`,`external_id`),
+  KEY `scim_users_user_id_foreign` (`user_id`),
+  CONSTRAINT `scim_users_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `scim_users_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `service_groups` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -2223,6 +2269,26 @@ CREATE TABLE `workspace_log_stores` (
   UNIQUE KEY `workspace_log_stores_workspace_id_unique` (`workspace_id`),
   CONSTRAINT `workspace_log_stores_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `workspace_scim_tokens` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `workspace_id` bigint unsigned NOT NULL,
+  `name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token_hash` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token_prefix` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `last_used_at` timestamp NULL DEFAULT NULL,
+  `last_used_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `ceiling` json DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `workspace_scim_tokens_token_hash_unique` (`token_hash`),
+  KEY `workspace_scim_tokens_workspace_id_revoked_at_index` (`workspace_id`,`revoked_at`),
+  KEY `workspace_scim_tokens_created_by_foreign` (`created_by`),
+  CONSTRAINT `workspace_scim_tokens_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `workspace_scim_tokens_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `workspace_status_pages` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `workspace_id` bigint unsigned NOT NULL,
@@ -2314,13 +2380,17 @@ CREATE TABLE `workspaces` (
   `alert_telegram_chat` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `alert_telegram_token` text COLLATE utf8mb4_unicode_ci,
   `code_repository` json DEFAULT NULL,
+  `scim_default_role` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'member',
+  `scim_default_custom_role_id` bigint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `workspaces_slug_unique` (`slug`),
   KEY `workspaces_owner_id_foreign` (`owner_id`),
   KEY `workspaces_theme_draft_user_id_foreign` (`theme_draft_user_id`),
   KEY `workspaces_domain_join_custom_role_id_foreign` (`domain_join_custom_role_id`),
+  KEY `workspaces_scim_default_custom_role_id_foreign` (`scim_default_custom_role_id`),
   CONSTRAINT `workspaces_domain_join_custom_role_id_foreign` FOREIGN KEY (`domain_join_custom_role_id`) REFERENCES `workspace_custom_roles` (`id`) ON DELETE SET NULL,
   CONSTRAINT `workspaces_owner_id_foreign` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `workspaces_scim_default_custom_role_id_foreign` FOREIGN KEY (`scim_default_custom_role_id`) REFERENCES `workspace_custom_roles` (`id`) ON DELETE SET NULL,
   CONSTRAINT `workspaces_theme_draft_user_id_foreign` FOREIGN KEY (`theme_draft_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

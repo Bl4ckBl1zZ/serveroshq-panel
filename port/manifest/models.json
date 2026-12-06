@@ -6550,5 +6550,206 @@
                 "ownerKeyName": "id"
             }
         ]
+    },
+    {
+        "class": "App\\Scim\\Models\\ScimUser",
+        "file": "app/Scim/Models/ScimUser.php:30",
+        "table": "scim_users",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "active": "boolean",
+            "created_user": "boolean",
+            "resource": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "active": "boolean",
+            "created_user": "boolean",
+            "resource": "array"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Scim/Models/ScimUser.php:43"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/ScimUser.php:65",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/ScimUser.php:71",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "groups",
+                "type": "BelongsToMany",
+                "declared_in": "app/Scim/Models/ScimUser.php:77",
+                "related": "App\\Scim\\Models\\ScimGroup",
+                "qualifiedForeignPivotKeyName": "scim_group_members.scim_user_id",
+                "qualifiedRelatedPivotKeyName": "scim_group_members.scim_group_id",
+                "table": "scim_group_members"
+            }
+        ]
+    },
+    {
+        "class": "App\\Scim\\Models\\ScimGroup",
+        "file": "app/Scim/Models/ScimGroup.php:24",
+        "table": "scim_groups",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [
+            "booted() app/Scim/Models/ScimGroup.php:28"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/ScimGroup.php:50",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "members",
+                "type": "BelongsToMany",
+                "declared_in": "app/Scim/Models/ScimGroup.php:56",
+                "related": "App\\Scim\\Models\\ScimUser",
+                "qualifiedForeignPivotKeyName": "scim_group_members.scim_group_id",
+                "qualifiedRelatedPivotKeyName": "scim_group_members.scim_user_id",
+                "table": "scim_group_members"
+            }
+        ]
+    },
+    {
+        "class": "App\\Scim\\Models\\WorkspaceScimToken",
+        "file": "app/Scim/Models/WorkspaceScimToken.php:29",
+        "table": "workspace_scim_tokens",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "token_hash"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "last_used_at": "datetime",
+            "revoked_at": "datetime",
+            "ceiling": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "last_used_at": "datetime",
+            "revoked_at": "datetime",
+            "ceiling": "array"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/WorkspaceScimToken.php:54",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "creator",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/WorkspaceScimToken.php:60",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "created_by",
+                "ownerKeyName": "id"
+            }
+        ]
     }
 ]

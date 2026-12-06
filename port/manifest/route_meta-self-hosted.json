@@ -20,6 +20,357 @@
             "model_bindings": {}
         },
         {
+            "order": 0.01,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/ServiceProviderConfig",
+            "domain": "localhost",
+            "name": "scim.service-provider-config",
+            "action": "App\\Scim\\Http\\ScimController@serviceProviderConfig",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.02,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/ResourceTypes",
+            "domain": "localhost",
+            "name": "scim.resource-types",
+            "action": "App\\Scim\\Http\\ScimController@resourceTypes",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.03,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/ResourceTypes/{id}",
+            "domain": "localhost",
+            "name": "scim.resource-type",
+            "action": "App\\Scim\\Http\\ScimController@resourceType",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.04,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Schemas",
+            "domain": "localhost",
+            "name": "scim.schemas",
+            "action": "App\\Scim\\Http\\ScimController@schemas",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.05,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Schemas/{id}",
+            "domain": "localhost",
+            "name": "scim.schema",
+            "action": "App\\Scim\\Http\\ScimController@schema",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.06,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Users",
+            "domain": "localhost",
+            "name": "scim.users.index",
+            "action": "App\\Scim\\Http\\ScimUserController@index",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.07,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Users",
+            "domain": "localhost",
+            "name": "scim.users.store",
+            "action": "App\\Scim\\Http\\ScimUserController@store",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.08,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Users/.search",
+            "domain": "localhost",
+            "name": "scim.users.search",
+            "action": "App\\Scim\\Http\\ScimUserController@search",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.09,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.show",
+            "action": "App\\Scim\\Http\\ScimUserController@show",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.1,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.update",
+            "action": "App\\Scim\\Http\\ScimUserController@update",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.11,
+            "methods": [
+                "PATCH"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.patch",
+            "action": "App\\Scim\\Http\\ScimUserController@patch",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.12,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.destroy",
+            "action": "App\\Scim\\Http\\ScimUserController@destroy",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.13,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Groups",
+            "domain": "localhost",
+            "name": "scim.groups.index",
+            "action": "App\\Scim\\Http\\ScimGroupController@index",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.14,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Groups",
+            "domain": "localhost",
+            "name": "scim.groups.store",
+            "action": "App\\Scim\\Http\\ScimGroupController@store",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.15,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/.search",
+            "domain": "localhost",
+            "name": "scim.groups.search",
+            "action": "App\\Scim\\Http\\ScimGroupController@search",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.16,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.show",
+            "action": "App\\Scim\\Http\\ScimGroupController@show",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.17,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.update",
+            "action": "App\\Scim\\Http\\ScimGroupController@update",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.18,
+            "methods": [
+                "PATCH"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.patch",
+            "action": "App\\Scim\\Http\\ScimGroupController@patch",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.19,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.destroy",
+            "action": "App\\Scim\\Http\\ScimGroupController@destroy",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
             "order": 1,
             "methods": [
                 "GET",
@@ -9449,6 +9800,73 @@
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace",
                 "invitation": "App\\Models\\WorkspaceInvitation"
+            }
+        },
+        {
+            "order": 389.5,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/scim/tokens",
+            "domain": "localhost",
+            "name": "workspace.settings.scim.tokens.store",
+            "action": "App\\Scim\\Http\\WorkspaceScimController@store",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": true,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.5001,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "{workspace}/settings/scim/tokens/{token}",
+            "domain": "localhost",
+            "name": "workspace.settings.scim.tokens.destroy",
+            "action": "App\\Scim\\Http\\WorkspaceScimController@destroy",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "token": "App\\Scim\\Models\\WorkspaceScimToken"
+            }
+        },
+        {
+            "order": 389.5002,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/settings/scim/role",
+            "domain": "localhost",
+            "name": "workspace.settings.scim.role",
+            "action": "App\\Scim\\Http\\WorkspaceScimController@updateRole",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": true,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
             }
         },
         {

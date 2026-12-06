@@ -36,6 +36,7 @@ import { InvalidArgumentException } from '@/server/models/exceptions';
 import type { Model } from '@/server/orm/Model';
 import { AdminPages } from '@/server/support/Admin/AdminPages';
 import { CommunityLicense } from '@/server/support/Licensing/CommunityLicense';
+import { registerScim } from '@/server/scim/ScimServiceProvider';
 import { AdminNavItem } from './AdminNavItem';
 import type { NavItem } from './NavItem';
 import type { SettingsItem } from './SettingsItem';
@@ -623,8 +624,8 @@ function isFile(file: string): boolean {
 
 const KEY = 'App\\Support\\Extensions\\Extensions';
 
-/** What AppServiceProvider::boot registers into the singleton (AdminPages, CommunityLicense). */
-const bootCallbacks: ((extensions: Extensions) => void)[] = [(made) => AdminPages.register(made), (made) => CommunityLicense.register(made)];
+/** What AppServiceProvider::boot registers into the singleton (AdminPages, CommunityLicense), and IdentityServiceProvider's SCIM half. */
+const bootCallbacks: ((extensions: Extensions) => void)[] = [(made) => AdminPages.register(made), (made) => CommunityLicense.register(made), (made) => registerScim(made)];
 
 /** Run on every new app(Extensions::class) singleton, like a provider's boot(). */
 export function onExtensionsBoot(callback: (extensions: Extensions) => void): void {
