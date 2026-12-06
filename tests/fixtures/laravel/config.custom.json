@@ -1509,6 +1509,10 @@
             "partitioned": false,
             "serialization": "json"
         },
+        "sso": {
+            "allow_insecure_urls": false,
+            "leeway": 60
+        },
         "view": {
             "paths": [
                 "/app/resources/views"
