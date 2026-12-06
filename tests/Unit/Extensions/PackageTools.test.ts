@@ -108,6 +108,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_06_001000_create_sso_tables',
                 'Migrated  2027_01_06_001100_complete_sso',
                 'Migrated  2027_01_06_001200_clear_unsafe_sso_urls',
+                'Migrated  2027_01_06_001300_give_sso_connections_their_own_redirect_uri',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

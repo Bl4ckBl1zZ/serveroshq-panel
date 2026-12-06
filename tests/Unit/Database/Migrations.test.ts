@@ -14,6 +14,7 @@ import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_
 import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05_000000_move_service_groups_to_workspaces';
 import { createSsoTables } from '@/server/db/migrations/2027_01_06_001000_create_sso_tables';
 import { completeSso } from '@/server/db/migrations/2027_01_06_001100_complete_sso';
+import { giveSsoConnectionsTheirOwnRedirectUri } from '@/server/db/migrations/2027_01_06_001300_give_sso_connections_their_own_redirect_uri';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -320,6 +321,31 @@ describe('migrations after the baseline', () => {
         await createSsoTables.down!(db);
         expect(await hasTable(db, 'workspace_sso_connections')).toBe(false);
         expect(await columnListing(db, 'workspaces')).not.toContain('require_sso');
+    });
+
+    it('keeps the OIDC connections made before their own redirect URIs on the shared one', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await giveSsoConnectionsTheirOwnRedirectUri.down!(db);
+        expect(await columnListing(db, 'workspace_sso_connections')).not.toContain('shared_redirect_uri');
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspace_sso_connections (id, workspace_id, uid, type, name, issuer) values (1, 3, 'aaaaaaaaaaaaaaaaaaaaaaaa', 'oidc', 'Set up', 'https://idp.example.test'), (2, 3, 'bbbbbbbbbbbbbbbbbbbbbbbb', 'oidc', 'Not set up', null), (3, 3, 'cccccccccccccccccccccccc', 'saml', 'SAML', null)`.execute(db);
+
+        await giveSsoConnectionsTheirOwnRedirectUri.up(db);
+        const rows = await sql<{ id: number; shared_redirect_uri: number }>`select id, shared_redirect_uri from workspace_sso_connections order by id`.execute(db);
+        expect(rows.rows).toEqual([
+            { id: 1, shared_redirect_uri: 1 },
+            { id: 2, shared_redirect_uri: 0 },
+            { id: 3, shared_redirect_uri: 0 },
+        ]);
+
+        // An install that ran the PHP migration: nothing to do.
+        await sql`update workspace_sso_connections set shared_redirect_uri = 0`.execute(db);
+        await giveSsoConnectionsTheirOwnRedirectUri.up(db);
+        expect((await sql<{ n: number }>`select count(*) as n from workspace_sso_connections where shared_redirect_uri = 1`.execute(db)).rows[0].n).toBe(0);
     });
 });
 

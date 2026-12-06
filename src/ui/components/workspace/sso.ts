@@ -53,6 +53,8 @@ export type SsoConnection = {
     spEntityId: string;
     metadataUrl: string;
     slsUrl: string;
+    redirectUri: string;
+    sharedRedirectUri: boolean;
     startUrl: string;
     testUrl: string;
     idpLogout: boolean;

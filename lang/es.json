@@ -6189,6 +6189,7 @@
     "This chat expired": "Este chat ha caducado",
     "This command expired": "Este comando ha caducado",
     "This command expired. Generate a new one.": "Este comando ha caducado. Genera uno nuevo.",
+    "This connection still uses the old redirect URI. Add the one above at your identity provider, then run a test sign-in to switch to it.": "Esta conexión todavía usa el URI de redirección antiguo. Añade el de arriba en tu proveedor de identidad y luego haz un inicio de sesión de prueba para cambiar a él.",
     "This container needs repairing before it can start": "Este contenedor necesita repararse antes de poder arrancar",
     "This database has no tables yet.": "Esta base de datos aún no tiene tablas.",
     "This deploy didn’t log anything.": "Este despliegue no registró nada.",

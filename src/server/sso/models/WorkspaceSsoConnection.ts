@@ -57,6 +57,7 @@ export interface WorkspaceSsoConnectionAttributes {
     default_custom_role_id: number | null;
     group_attribute: string;
     sync_roles: boolean;
+    shared_redirect_uri: boolean;
     tested_at: Carbon | null;
     last_used_at: Carbon | null;
     created_at: Carbon | null;
@@ -96,6 +97,7 @@ export class WorkspaceSsoConnection extends Model {
         idp_metadata_refreshed_at: 'datetime',
         allow_idp_initiated: 'boolean',
         sync_roles: 'boolean',
+        shared_redirect_uri: 'boolean',
         tested_at: 'datetime',
         last_used_at: 'datetime',
     } as const;
@@ -173,8 +175,18 @@ export class WorkspaceSsoConnection extends Model {
         return RoleChoice.of(role, null);
     }
 
+    /** The address every connection once shared. Only connections made before each had its own still use it. */
     static redirectUri(): string {
         return WorkspaceSsoConnection.rootUrl('/sso/callback');
+    }
+
+    /** A provider only sends codes to addresses registered for its client, so a code can't land on another connection's callback. */
+    ownRedirectUri(): string {
+        return WorkspaceSsoConnection.rootUrl(`/sso/callback/${this.uid}`);
+    }
+
+    currentRedirectUri(): string {
+        return this.shared_redirect_uri ? WorkspaceSsoConnection.redirectUri() : this.ownRedirectUri();
     }
 
     static startUrl(workspace: Workspace): string {
@@ -254,6 +266,8 @@ export class WorkspaceSsoConnection extends Model {
             spEntityId: this.spEntityId(),
             metadataUrl: this.metadataUrl(),
             slsUrl: this.slsUrl(),
+            redirectUri: this.ownRedirectUri(),
+            sharedRedirectUri: this.shared_redirect_uri,
             startUrl: start,
             testUrl: `${start}&test=1`,
             idpSloUrl: this.idp_slo_url,

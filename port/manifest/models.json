@@ -6722,6 +6722,7 @@
             "idp_metadata_refreshed_at": "datetime",
             "allow_idp_initiated": "boolean",
             "sync_roles": "boolean",
+            "shared_redirect_uri": "boolean",
             "tested_at": "datetime",
             "last_used_at": "datetime"
         },
@@ -6748,6 +6749,7 @@
             "idp_metadata_refreshed_at": "datetime",
             "allow_idp_initiated": "boolean",
             "sync_roles": "boolean",
+            "shared_redirect_uri": "boolean",
             "tested_at": "datetime",
             "last_used_at": "datetime"
         },

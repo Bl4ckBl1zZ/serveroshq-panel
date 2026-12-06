@@ -21,6 +21,7 @@ export class SsoSignInHooks extends SignInHooks {
     override signInRoutes(): Record<string, string> {
         return {
             'sso.callback': 'sso',
+            'sso.callback.connection': 'sso',
             'sso.saml.finish': 'sso',
             'sso.link.password': 'sso',
             'sso.link.code': 'sso',

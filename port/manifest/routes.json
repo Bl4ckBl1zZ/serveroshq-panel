@@ -29,10 +29,10 @@
       "action": "Inertia\\DevTools\\Http\\EntriesController@show"
     }
   ],
-  "count": 737,
+  "count": 738,
   "count_by_edition": {
-    "cloud": 723,
-    "self-hosted": 737
+    "cloud": 724,
+    "self-hosted": 738
   },
   "routes": [
     {
@@ -7096,6 +7096,46 @@
       "method": "GET|HEAD",
       "uri": "sso/callback",
       "name": "sso.callback",
+      "action": "App\\Sso\\Http\\SsoController@callback",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "App\\Http\\Middleware\\ThrottlePerRoute:sso",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "sso/callback/{connection}",
+      "name": "sso.callback.connection",
       "action": "App\\Sso\\Http\\SsoController@callback",
       "middleware": [
         "web",

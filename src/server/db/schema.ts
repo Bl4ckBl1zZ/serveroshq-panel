@@ -920,6 +920,7 @@ export interface WorkspaceSsoConnectionsTable {
     idp_slo_response_url: string | null;
     idp_metadata_refreshed_at: Timestamp | null;
     idp_metadata_error: string | null;
+    shared_redirect_uri: Generated<Bool>;
 }
 
 export interface WorkspaceSsoRoleMappingsTable {

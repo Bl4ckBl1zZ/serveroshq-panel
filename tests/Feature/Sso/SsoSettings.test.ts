@@ -85,12 +85,14 @@ test('an OIDC connection is set up, its issuer checked against discovery, its se
     (await actingAs(await ownerOf(workspace)).put(ssoHost(workspace, `/settings/sso/${(await ssoConnection(workspace)).uid}`), { client_secret: '' })).assertSessionHasNoErrors();
     expect((await ssoConnection(workspace)).client_secret).toBe('shh-secret');
 
+    const connectionUid = (await ssoConnection(workspace)).uid;
     (await actingAs(await ownerOf(workspace)).withSession({ 'auth.password_confirmed_at': time() }).get(ssoHost(workspace, '/settings/security'))).assertInertia((page) =>
         page
             .where('sso.connections.0.hasClientSecret', true)
             .where('sso.connections.0.clientId', 'serveros-client')
             .missing('sso.connections.0.clientSecret')
-            .where('sso.redirectUri', ssoRoot('/sso/callback'))
+            .where('sso.connections.0.redirectUri', ssoRoot('/sso/callback/' + connectionUid))
+            .where('sso.connections.0.sharedRedirectUri', false)
             .where('sso.startUrl', ssoRoot(`/sso/${workspace.slug}`)),
     );
     expect(JSON.stringify((await actingAs(await ownerOf(workspace)).withSession({ 'auth.password_confirmed_at': time() }).get(ssoHost(workspace, '/settings/security'))).inertiaPage())).not.toContain('shh-secret');

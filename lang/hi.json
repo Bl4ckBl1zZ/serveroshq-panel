@@ -6189,6 +6189,7 @@
     "This chat expired": "यह चैट एक्सपायर हो गई",
     "This command expired": "यह कमांड एक्सपायर हो गई",
     "This command expired. Generate a new one.": "यह कमांड खत्म हो गई। एक नई बनाएँ।",
+    "This connection still uses the old redirect URI. Add the one above at your identity provider, then run a test sign-in to switch to it.": "यह कनेक्शन अभी भी पुराना redirect URI इस्तेमाल करता है। ऊपर वाला अपने identity provider में जोड़ें, फिर उस पर स्विच करने के लिए एक टेस्ट साइन-इन चलाएँ।",
     "This container needs repairing before it can start": "शुरू होने से पहले इस कंटेनर को ठीक करना होगा",
     "This database has no tables yet.": "इस डेटाबेस में अभी कोई टेबल नहीं है।",
     "This deploy didn’t log anything.": "इस डिप्लॉय ने कुछ लॉग नहीं किया।",

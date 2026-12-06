@@ -81,13 +81,13 @@ export class OidcClient {
         return document;
     }
 
-    async authorizationUrl(connection: WorkspaceSsoConnection, state: string, nonce: string, verifier: string, loginHint: string | null = null): Promise<string> {
+    async authorizationUrl(connection: WorkspaceSsoConnection, state: string, nonce: string, verifier: string, loginHint: string | null = null, redirectUri: string | null = null): Promise<string> {
         const discovery = await this.discovery(connection);
         const endpoint = String(discovery.authorization_endpoint);
         const params: Record<string, string | null | undefined> = {
             response_type: 'code',
             client_id: connection.client_id,
-            redirect_uri: WorkspaceSsoConnection.redirectUri(),
+            redirect_uri: redirectUri ?? connection.currentRedirectUri(),
             scope: OidcClient.scopes(connection),
             state,
             nonce,
@@ -152,14 +152,28 @@ export class OidcClient {
         return { sid, sub };
     }
 
-    async profile(connection: WorkspaceSsoConnection, code: string, verifier: string, nonce: string): Promise<SsoProfile> {
-        const claims = await this.claims(connection, code, verifier, nonce);
+    /** RFC 9207: a provider that names itself in the response must name the one this sign-in was sent to. */
+    async checkResponseIssuer(connection: WorkspaceSsoConnection, issuer: unknown): Promise<void> {
+        if (typeof issuer === 'string' && issuer !== '') {
+            if (issuer !== connection.issuer) {
+                throw new SsoException('That sign-in came back from a different identity provider. Start again.', `iss is ${JSON.stringify(issuer)}, expected ${connection.issuer}.`);
+            }
+
+            return;
+        }
+        if ((issuer !== null && issuer !== undefined) || (await this.discovery(connection)).authorization_response_iss_parameter_supported === true) {
+            throw new SsoException('That sign-in came back without saying which identity provider sent it. Start again.', 'The provider says it sends iss, and the response has none.');
+        }
+    }
+
+    async profile(connection: WorkspaceSsoConnection, code: string, verifier: string, nonce: string, redirectUri: string | null = null): Promise<SsoProfile> {
+        const claims = await this.claims(connection, code, verifier, nonce, redirectUri);
         return this.toProfile(connection, claims.id, claims.userinfo);
     }
 
-    async claims(connection: WorkspaceSsoConnection, code: string, verifier: string, nonce: string): Promise<{ id: Json; userinfo: Json; idToken: string }> {
+    async claims(connection: WorkspaceSsoConnection, code: string, verifier: string, nonce: string, redirectUri: string | null = null): Promise<{ id: Json; userinfo: Json; idToken: string }> {
         const discovery = await this.discovery(connection);
-        const tokens = await this.exchange(connection, discovery, code, verifier);
+        const tokens = await this.exchange(connection, discovery, code, verifier, redirectUri ?? connection.currentRedirectUri());
 
         const idToken = tokens.id_token;
         if (typeof idToken !== 'string' || idToken === '') {
@@ -260,12 +274,12 @@ export class OidcClient {
         return [...new Set(['openid', ...scopes].filter((s) => s !== '' && s !== '0'))].join(' ');
     }
 
-    private async exchange(connection: WorkspaceSsoConnection, discovery: Json, code: string, verifier: string): Promise<Json> {
+    private async exchange(connection: WorkspaceSsoConnection, discovery: Json, code: string, verifier: string, redirectUri: string): Promise<Json> {
         const endpoint = String(discovery.token_endpoint);
         const form: Record<string, string> = {
             grant_type: 'authorization_code',
             code,
-            redirect_uri: WorkspaceSsoConnection.redirectUri(),
+            redirect_uri: redirectUri,
             code_verifier: verifier,
         };
         let request: PendingRequest;

@@ -293,7 +293,7 @@ export async function ssoOidcSignIn(workspace: Workspace, claims: Bag = {}, quer
 
     ssoGlobals.ssoTokenAnswer = () => ({ access_token: 'at', token_type: 'Bearer', id_token: token ?? ssoIdToken(plus(claims, { nonce: params.nonce }), kid) });
 
-    return get(ssoRoot(`/sso/callback?${httpBuildQuery({ state: params.state, code: 'the-code' })}`));
+    return get(`${params.redirect_uri}?${httpBuildQuery({ state: params.state, code: 'the-code' })}`);
 }
 
 /** A back-channel logout token (OpenID Connect Back-Channel Logout 1.0), signed with ssoOidcKeys(kid). */

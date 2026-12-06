@@ -126,7 +126,11 @@ export const start: Handler = async (req: Request, params: RouteParams) => {
         if (connection.isOidc()) {
             flow.nonce = Str.random(48);
             flow.verifier = Str.random(64);
-            url = await OidcClient.instance().authorizationUrl(connection, state, flow.nonce as string, flow.verifier as string, email);
+            // A test always uses the connection's own address: passing it is what retires the shared one.
+            flow.redirect_uri = test ? connection.ownRedirectUri() : connection.currentRedirectUri();
+            flow.issuer = String(connection.issuer ?? '');
+            flow.client_id = String(connection.client_id ?? '');
+            url = await OidcClient.instance().authorizationUrl(connection, state, flow.nonce as string, flow.verifier as string, email, flow.redirect_uri as string);
         } else {
             const [loginAt, requestId] = await SamlClient.instance().loginUrl(connection, state);
             url = loginAt;
@@ -142,17 +146,31 @@ export const start: Handler = async (req: Request, params: RouteParams) => {
     return away(req, url);
 };
 
-export const callback: Handler = async (req: Request) => {
+export const callback: Handler = async (req: Request, params: RouteParams) => {
+    const uid = typeof params.connection === 'string' ? params.connection : null;
     const flow = SsoSession.pullFlow(req, String(req.queryParam('state', '') ?? ''));
     const id = flow?.connection ?? null;
     const connection = isInt(id) ? await WorkspaceSsoConnection.query().whereKey(id).first() : null;
     if (flow === null || connection === null || !connection.isOidc()) {
         return failed('That sign-in expired or was started in another browser. Start again.');
     }
+    // The answer has to come back on the address this sign-in was sent out with, from the provider it was sent to.
+    // Checked before the code goes anywhere: a code that landed on another connection's sign-in is never passed on.
+    const arrivedAt = uid === null ? WorkspaceSsoConnection.redirectUri() : WorkspaceSsoConnection.rootUrl('/sso/callback/' + uid);
+    if (
+        (flow.redirect_uri ?? null) !== arrivedAt ||
+        (uid === null ? !connection.shared_redirect_uri : uid !== connection.uid) ||
+        (flow.issuer ?? null) !== String(connection.issuer ?? '') ||
+        (flow.client_id ?? null) !== String(connection.client_id ?? '')
+    ) {
+        return failed('That sign-in came back to the wrong place. Start again.');
+    }
 
     let claims: { id: Record<string, unknown>; userinfo: Record<string, unknown>; idToken: string };
     let profile: SsoProfile;
     try {
+        const oidc = OidcClient.instance();
+        await oidc.checkResponseIssuer(connection, req.queryParam<unknown>('iss'));
         const error = req.queryParam<unknown>('error');
         if (typeof error === 'string') {
             const description = req.queryParam<unknown>('error_description');
@@ -166,10 +184,14 @@ export const callback: Handler = async (req: Request) => {
             throw new SsoException('Your identity provider didn’t finish signing you in. Try again?', 'No code in the callback.');
         }
 
-        const oidc = OidcClient.instance();
-        claims = (await oidc.claims(connection, code, String(flow.verifier), String(flow.nonce))) as typeof claims;
+        claims = (await oidc.claims(connection, code, String(flow.verifier), String(flow.nonce), arrivedAt)) as typeof claims;
         profile = oidc.toProfile(connection, claims.id, claims.userinfo);
         if (flow.test) {
+            if (connection.shared_redirect_uri) {
+                await connection.forceFill({ shared_redirect_uri: false }).save();
+                await Activity.record(await connection.related<Workspace>('workspace'), 'sso.connection_update', connection.name, null, null, { changed: ['redirect_uri'] });
+            }
+
             return await testPassed(req, connection, profile, Object.keys({ ...claims.userinfo, ...claims.id }));
         }
     } catch (e) {
@@ -236,7 +258,11 @@ export const samlFinish: Handler = async (req: Request, params: RouteParams) => 
     }
 
     if (outcome.error !== undefined && outcome.error !== null) {
-        const flow = typeof outcome.relay === 'string' ? SsoSession.pullFlow(req, outcome.relay) : null;
+        let flow = typeof outcome.relay === 'string' ? SsoSession.pullFlow(req, outcome.relay) : null;
+        if ((flow?.connection ?? null) !== model.id) {
+            flow = null;
+        }
+
         return fail(req, model, flow, new SsoException(String(outcome.error), typeof outcome.detail === 'string' ? outcome.detail : null));
     }
 

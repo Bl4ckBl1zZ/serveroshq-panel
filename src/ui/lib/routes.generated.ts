@@ -477,6 +477,7 @@ export const routes: Record<string, ClientRoute> = {
     "oauth.credential": {"uri":"auth/{provider}/credential","methods":["POST"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "oauth.callback": {"uri":"auth/{provider}/callback","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "sso.callback": {"uri":"sso/callback","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
+    "sso.callback.connection": {"uri":"sso/callback/{connection}","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "sso.discover": {"uri":"sso/discover","methods":["POST"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "sso.saml.metadata": {"uri":"sso/saml/{connection}/metadata","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "sso.saml.acs": {"uri":"sso/saml/{connection}/acs","methods":["POST"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},

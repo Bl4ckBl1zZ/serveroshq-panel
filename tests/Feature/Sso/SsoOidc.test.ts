@@ -56,7 +56,7 @@ test('starting sends the browser to the provider with PKCE, state and nonce', as
     matchArray(params, {
         response_type: 'code',
         client_id: 'serveros-client',
-        redirect_uri: ssoRoot('/sso/callback'),
+        redirect_uri: ssoRoot('/sso/callback/' + (await ssoConnection(workspace)).uid),
         scope: 'openid email profile',
         code_challenge_method: 'S256',
     });
@@ -94,13 +94,14 @@ test('the code is swapped with the PKCE verifier and the client secret', async (
 
     (await ssoOidcSignIn(workspace)).assertRedirect(workspace.url());
 
+    const uid = (await ssoConnection(workspace)).uid;
     Http.assertSent((request: HttpRequest) => {
         if (request.url() !== `${SSO_ISSUER}/token`) {
             return false;
         }
         expect(request.get('grant_type')).toBe('authorization_code');
         expect(request.get('code')).toBe('the-code');
-        expect(request.get('redirect_uri')).toBe(ssoRoot('/sso/callback'));
+        expect(request.get('redirect_uri')).toBe(ssoRoot('/sso/callback/' + uid));
         expect(String(request.get('code_verifier'))).toHaveLength(64);
         expect(request.header('Authorization')[0]).toBe(`Basic ${Buffer.from('serveros-client:shh-secret').toString('base64')}`);
 
@@ -177,7 +178,7 @@ test('a callback with an unknown state goes nowhere', async () => {
     const workspace = await ssoWorkspace();
     await get(ssoRoot(`/sso/${workspace.slug}`));
 
-    (await get(ssoRoot('/sso/callback?state=forged&code=x')))
+    (await get(ssoRoot('/sso/callback/' + (await ssoConnection(workspace)).uid + '?state=forged&code=x')))
         .assertRedirect(ssoRoot('/login'))
         .assertSessionHas('oauth_error', 'That sign-in expired or was started in another browser. Start again.');
     Http.assertNotSent((request: HttpRequest) => request.url() === `${SSO_ISSUER}/token`);
@@ -189,9 +190,9 @@ test('a state works once', async () => {
     const params = ssoQueryOf(start.headers.get('location'));
     ssoGlobals.ssoTokenAnswer = () => ({ id_token: ssoIdToken({ nonce: params.nonce }) });
 
-    (await get(ssoRoot(`/sso/callback?state=${params.state}&code=x`))).assertRedirect(workspace.url());
+    (await get(`${params.redirect_uri}?state=${params.state}&code=x`)).assertRedirect(workspace.url());
     await logout();
-    (await get(ssoRoot(`/sso/callback?state=${params.state}&code=x`))).assertRedirect(ssoRoot('/login'));
+    (await get(`${params.redirect_uri}?state=${params.state}&code=x`)).assertRedirect(ssoRoot('/login'));
 });
 
 test('a new signing key is fetched when a token uses one we have not seen', async () => {
@@ -331,7 +332,7 @@ test('the provider saying no lands on the sign-in page', async () => {
     const start = await get(ssoRoot(`/sso/${workspace.slug}`));
     const params = ssoQueryOf(start.headers.get('location'));
 
-    (await get(ssoRoot(`/sso/callback?state=${params.state}&error=access_denied`)))
+    (await get(`${params.redirect_uri}?state=${params.state}&error=access_denied`))
         .assertRedirect(ssoRoot('/login'))
         .assertSessionHas('oauth_error', (m: string) => m.includes('didn’t let you in'));
 });

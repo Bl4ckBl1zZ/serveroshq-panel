@@ -253,7 +253,7 @@ export default function SsoConnectionDialog({ sso, connection, roleOptions, open
         ? []
         : connection.type === 'oidc'
           ? [
-                { label: trans('Redirect URI'), value: sso.redirectUri },
+                { label: trans('Redirect URI'), value: connection.redirectUri },
                 { label: trans('Post-logout redirect URI'), value: sso.postLogoutRedirectUri },
                 { label: trans('Back-channel logout URL'), value: sso.backchannelLogoutUrl },
             ]
@@ -401,6 +401,11 @@ export default function SsoConnectionDialog({ sso, connection, roleOptions, open
                         );
                     })}
                 </div>
+                {connection.sharedRedirectUri && (
+                    <p className="text-[12.5px]/5 text-(--ds-amber)">
+                        {trans('This connection still uses the old redirect URI. Add the one above at your identity provider, then run a test sign-in to switch to it.')}
+                    </p>
+                )}
             </div>
 
             <div className="flex flex-col gap-1.5">

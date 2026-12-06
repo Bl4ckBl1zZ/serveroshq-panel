@@ -2304,6 +2304,7 @@ CREATE TABLE `workspace_sso_connections` (
   `idp_slo_response_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `idp_metadata_refreshed_at` timestamp NULL DEFAULT NULL,
   `idp_metadata_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shared_redirect_uri` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `workspace_sso_connections_uid_unique` (`uid`),
   KEY `workspace_sso_connections_workspace_id_index` (`workspace_id`),

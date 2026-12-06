@@ -1,6 +1,6 @@
 {
     "edition": "cloud",
-    "count": 723,
+    "count": 724,
     "routes": [
         {
             "order": 0,
@@ -14284,6 +14284,25 @@
             "name": "sso.callback",
             "action": "App\\Sso\\Http\\SsoController@callback",
             "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 633.015,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/callback/{connection}",
+            "domain": null,
+            "name": "sso.callback.connection",
+            "action": "App\\Sso\\Http\\SsoController@callback",
+            "wheres": {
+                "connection": "[a-z0-9]{24}"
+            },
             "binding_fields": {},
             "defaults": {},
             "without_middleware": [],

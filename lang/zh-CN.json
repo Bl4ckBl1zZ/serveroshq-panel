@@ -6189,6 +6189,7 @@
     "This chat expired": "此对话已过期",
     "This command expired": "此命令已过期",
     "This command expired. Generate a new one.": "此命令已过期。请生成一个新的。",
+    "This connection still uses the old redirect URI. Add the one above at your identity provider, then run a test sign-in to switch to it.": "此连接仍在使用旧的重定向 URI。请在你的身份提供商处添加上面的 URI，然后运行一次测试登录以切换到它。",
     "This container needs repairing before it can start": "此容器需要先修复才能启动",
     "This database has no tables yet.": "此数据库还没有表。",
     "This deploy didn’t log anything.": "此次部署没有任何日志。",

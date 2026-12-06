@@ -22,6 +22,7 @@ import { moveServiceGroupsToWorkspaces } from './2027_01_05_000000_move_service_
 import { createSsoTables } from './2027_01_06_001000_create_sso_tables';
 import { completeSso } from './2027_01_06_001100_complete_sso';
 import { clearUnsafeSsoUrls } from './2027_01_06_001200_clear_unsafe_sso_urls';
+import { giveSsoConnectionsTheirOwnRedirectUri } from './2027_01_06_001300_give_sso_connections_their_own_redirect_uri';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -37,4 +38,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_06_001000_create_sso_tables': createSsoTables,
     '2027_01_06_001100_complete_sso': completeSso,
     '2027_01_06_001200_clear_unsafe_sso_urls': clearUnsafeSsoUrls,
+    '2027_01_06_001300_give_sso_connections_their_own_redirect_uri': giveSsoConnectionsTheirOwnRedirectUri,
 };
