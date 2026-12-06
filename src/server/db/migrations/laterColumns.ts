@@ -12,6 +12,10 @@ import type { ColumnSpec } from './blueprint';
 /** machines.restarts (2027_01_02_000200_add_restarts_to_machines). */
 export const MACHINES_RESTARTS: ColumnSpec = { name: 'restarts', type: 'json', nullable: true };
 
+/** workspaces.require_sso (2027_01_06_001000_create_sso_tables). */
+export const WORKSPACES_REQUIRE_SSO: ColumnSpec = { name: 'require_sso', type: 'boolean', default: '0' };
+
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     machines: [MACHINES_RESTARTS],
+    workspaces: [WORKSPACES_REQUIRE_SSO],
 };

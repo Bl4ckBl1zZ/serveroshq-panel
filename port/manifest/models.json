@@ -6549,5 +6549,322 @@
                 "ownerKeyName": "id"
             }
         ]
+    },
+    {
+        "class": "App\\Sso\\Models\\SsoIdentity",
+        "file": "app/Sso/Models/SsoIdentity.php:21",
+        "table": "sso_identities",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "connection_id",
+            "user_id",
+            "subject",
+            "email",
+            "last_login_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "last_login_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "last_login_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/SsoIdentity.php:29",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "connection",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/SsoIdentity.php:35",
+                "related": "App\\Sso\\Models\\WorkspaceSsoConnection",
+                "foreignKeyName": "connection_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Sso\\Models\\TrackedSsoSession",
+        "file": "app/Sso/Models/TrackedSsoSession.php:25",
+        "table": "sso_sessions",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "id_token"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "id_token": "encrypted"
+        },
+        "sensitive_casts": {
+            "id_token": "encrypted"
+        },
+        "custom_casts": {
+            "id_token": "encrypted"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "connection",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/TrackedSsoSession.php:39",
+                "related": "App\\Sso\\Models\\WorkspaceSsoConnection",
+                "foreignKeyName": "connection_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/TrackedSsoSession.php:45",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Sso\\Models\\WorkspaceSsoConnection",
+        "file": "app/Sso/Models/WorkspaceSsoConnection.php:66",
+        "table": "workspace_sso_connections",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "type",
+            "name"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [
+            "client_secret",
+            "sp_private_key",
+            "sp_encryption_private_key",
+            "sp_encryption_next_private_key"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "enabled": "boolean",
+            "client_secret": "encrypted",
+            "discovery": "array",
+            "discovery_fetched_at": "datetime",
+            "jwks": "array",
+            "jwks_fetched_at": "datetime",
+            "idp_certificates": "array",
+            "sign_requests": "boolean",
+            "want_assertions_signed": "boolean",
+            "sp_private_key": "encrypted",
+            "sp_encryption_private_key": "encrypted",
+            "sp_encryption_next_private_key": "encrypted",
+            "require_encrypted_assertions": "boolean",
+            "idp_metadata_refreshed_at": "datetime",
+            "allow_idp_initiated": "boolean",
+            "sync_roles": "boolean",
+            "tested_at": "datetime",
+            "last_used_at": "datetime"
+        },
+        "sensitive_casts": {
+            "client_secret": "encrypted",
+            "sp_private_key": "encrypted",
+            "sp_encryption_private_key": "encrypted",
+            "sp_encryption_next_private_key": "encrypted"
+        },
+        "custom_casts": {
+            "enabled": "boolean",
+            "client_secret": "encrypted",
+            "discovery": "array",
+            "discovery_fetched_at": "datetime",
+            "jwks": "array",
+            "jwks_fetched_at": "datetime",
+            "idp_certificates": "array",
+            "sign_requests": "boolean",
+            "want_assertions_signed": "boolean",
+            "sp_private_key": "encrypted",
+            "sp_encryption_private_key": "encrypted",
+            "sp_encryption_next_private_key": "encrypted",
+            "require_encrypted_assertions": "boolean",
+            "idp_metadata_refreshed_at": "datetime",
+            "allow_idp_initiated": "boolean",
+            "sync_roles": "boolean",
+            "tested_at": "datetime",
+            "last_used_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Sso/Models/WorkspaceSsoConnection.php:103"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:121",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "domains",
+                "type": "BelongsToMany",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:127",
+                "related": "App\\Models\\WorkspaceEmailDomain",
+                "qualifiedForeignPivotKeyName": "workspace_sso_connection_domains.connection_id",
+                "qualifiedRelatedPivotKeyName": "workspace_sso_connection_domains.email_domain_id",
+                "table": "workspace_sso_connection_domains"
+            },
+            {
+                "name": "sessions",
+                "type": "HasMany",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:155",
+                "related": "App\\Sso\\Models\\TrackedSsoSession",
+                "foreignKeyName": "connection_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "identities",
+                "type": "HasMany",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:161",
+                "related": "App\\Sso\\Models\\SsoIdentity",
+                "foreignKeyName": "connection_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Sso\\Models\\WorkspaceSsoRoleMapping",
+        "file": "app/Sso/Models/WorkspaceSsoRoleMapping.php:22",
+        "table": "workspace_sso_role_mappings",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "group",
+            "role",
+            "custom_role_id"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/WorkspaceSsoRoleMapping.php:31",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "customRole",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/WorkspaceSsoRoleMapping.php:37",
+                "related": "App\\Models\\WorkspaceCustomRole",
+                "foreignKeyName": "custom_role_id",
+                "ownerKeyName": "id"
+            }
+        ]
     }
 ]

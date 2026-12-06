@@ -12,6 +12,8 @@ import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_i
 import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_000100_add_logins_to_external_services';
 import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_create_railway_services';
 import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05_000000_move_service_groups_to_workspaces';
+import { createSsoTables } from '@/server/db/migrations/2027_01_06_001000_create_sso_tables';
+import { completeSso } from '@/server/db/migrations/2027_01_06_001100_complete_sso';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -22,7 +24,16 @@ const repo = path.resolve(__dirname, '..', '..', '..');
 const schemaSql = fs.readFileSync(path.join(repo, 'port/manifest/schema.sql'), 'utf8');
 const laravelTables = [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS "(\w+)"/gm)].map((m) => m[1]);
 /** The tables migrations made after the port add to schema.sql; the baseline has only Laravel's. */
-const PORT_TABLES = ['external_service_links', 'external_services', 'railway_services'];
+const PORT_TABLES = [
+    'external_service_links',
+    'external_services',
+    'railway_services',
+    'sso_identities',
+    'sso_sessions',
+    'workspace_sso_connection_domains',
+    'workspace_sso_connections',
+    'workspace_sso_role_mappings',
+];
 
 const open: Database[] = [];
 
@@ -45,7 +56,7 @@ describe('baseline migration on sqlite', () => {
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(116);
+        expect(laravelTables).toHaveLength(121);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
         expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
@@ -103,7 +114,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(116);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(121);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 
@@ -276,6 +287,39 @@ describe('migrations after the baseline', () => {
         await moveServiceGroupsToWorkspaces.down!(db);
         const back = await sql<{ id: number; machine_id: number; services: string }>`select id, machine_id, services from service_groups order by id`.execute(db);
         expect(back.rows.map((r) => [r.id, r.machine_id, JSON.parse(r.services)])).toEqual([[1, 7, ['docker:aaa', 'group:2']]]);
+    });
+
+    it('creates the SSO tables once, lets a workspace have more than one connection, and gives existing ones their verified domains', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await completeSso.down!(db);
+        expect(await hasTable(db, 'sso_sessions')).toBe(false);
+        expect(await columnListing(db, 'workspace_sso_connections')).not.toContain('sp_encryption_certificate');
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspace_email_domains (id, workspace_id, domain, token, verified_at) values (5, 3, 'acme.com', 't1', ${stamp}), (6, 3, 'acme.dev', 't2', null)`.execute(db);
+        await sql`insert into workspace_sso_connections (id, workspace_id, uid, type, name) values (1, 3, 'aaaaaaaaaaaaaaaaaaaaaaaa', 'oidc', 'Okta')`.execute(db);
+        await expect(sql`insert into workspace_sso_connections (workspace_id, uid, type, name) values (3, 'bbbbbbbbbbbbbbbbbbbbbbbb', 'saml', 'Entra')`.execute(db)).rejects.toThrow(/UNIQUE/);
+
+        await completeSso.up(db);
+        await sql`insert into workspace_sso_connections (workspace_id, uid, type, name) values (3, 'bbbbbbbbbbbbbbbbbbbbbbbb', 'saml', 'Entra')`.execute(db);
+        const domains = await sql<{ connection_id: number; email_domain_id: number }>`select connection_id, email_domain_id from workspace_sso_connection_domains`.execute(db);
+        expect(domains.rows).toEqual([{ connection_id: 1, email_domain_id: 5 }]);
+        const saml = await sql<{ require_encrypted_assertions: number }>`select require_encrypted_assertions from workspace_sso_connections where type = 'saml'`.execute(db);
+        expect(saml.rows[0].require_encrypted_assertions).toBe(1);
+
+        // An install that ran the PHP migrations: nothing to do.
+        await createSsoTables.up(db);
+        await completeSso.up(db);
+        expect((await columnListing(db, 'workspaces')).filter((c) => c === 'require_sso')).toHaveLength(1);
+
+        await sql`delete from workspace_sso_connections where type = 'saml'`.execute(db);
+        await completeSso.down!(db);
+        await createSsoTables.down!(db);
+        expect(await hasTable(db, 'workspace_sso_connections')).toBe(false);
+        expect(await columnListing(db, 'workspaces')).not.toContain('require_sso');
     });
 });
 
