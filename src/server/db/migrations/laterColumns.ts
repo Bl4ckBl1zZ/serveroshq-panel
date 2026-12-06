@@ -15,7 +15,11 @@ export const MACHINES_RESTARTS: ColumnSpec = { name: 'restarts', type: 'json', n
 /** workspaces.require_sso (2027_01_06_001000_create_sso_tables). */
 export const WORKSPACES_REQUIRE_SSO: ColumnSpec = { name: 'require_sso', type: 'boolean', default: '0' };
 
+/** users.sessions_ended_at (2027_01_06_001400_add_sessions_ended_at_to_users). */
+export const USERS_SESSIONS_ENDED_AT: ColumnSpec = { name: 'sessions_ended_at', type: 'bigInteger', unsigned: true, nullable: true };
+
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     machines: [MACHINES_RESTARTS],
+    users: [USERS_SESSIONS_ENDED_AT],
     workspaces: [WORKSPACES_REQUIRE_SSO],
 };

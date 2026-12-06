@@ -3887,7 +3887,8 @@ CREATE TABLE public.users (
     signup_source json,
     trial_used_at timestamp(0) without time zone,
     nav_layout character varying(16),
-    integrations_promo_seen_at timestamp(0) without time zone
+    integrations_promo_seen_at timestamp(0) without time zone,
+    sessions_ended_at bigint
 );
 
 

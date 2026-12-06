@@ -4813,6 +4813,7 @@
     "Removed": "Quitado",
     "Removed :images images and :volumes volumes. :size back.": "Se quitaron :images imágenes y :volumes volúmenes. :size liberados.",
     "Removed by :name": "Quitado por :name",
+    "Removed every sign-in method added before the email was confirmed": "Se quitaron todos los métodos de inicio de sesión añadidos antes de confirmar el correo",
     "Removed images are pulled again if something needs them.": "Las imágenes quitadas se vuelven a descargar si algo las necesita.",
     "Removed the connection. Lines already in that database are still there.": "Conexión quitada. Las líneas que ya estaban en esa base de datos siguen ahí.",
     "Removed the passkey :name": "Quitó la passkey :name",

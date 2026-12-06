@@ -4813,6 +4813,7 @@
     "Removed": "已移除",
     "Removed :images images and :volumes volumes. :size back.": "已移除 :images 个镜像和 :volumes 个卷。已释放 :size。",
     "Removed by :name": "由 :name 移除",
+    "Removed every sign-in method added before the email was confirmed": "已移除在邮箱确认前添加的所有登录方式",
     "Removed images are pulled again if something needs them.": "如有需要，已移除的镜像会重新拉取。",
     "Removed the connection. Lines already in that database are still there.": "已移除连接。已在该数据库中的行仍然保留。",
     "Removed the passkey :name": "移除了通行密钥 :name",

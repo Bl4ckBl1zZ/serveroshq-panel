@@ -2019,6 +2019,7 @@ CREATE TABLE `users` (
   `trial_used_at` timestamp NULL DEFAULT NULL,
   `nav_layout` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `integrations_promo_seen_at` timestamp NULL DEFAULT NULL,
+  `sessions_ended_at` bigint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

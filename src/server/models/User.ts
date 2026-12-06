@@ -15,6 +15,7 @@ import { decrypt, encrypt } from '@/server/laravel/encrypter';
 import { now } from '@/server/laravel/clock';
 import { Str } from '@/server/laravel/str';
 import { Fortify } from '@/server/fortify/Fortify';
+import { SessionCutoff } from '@/server/support/Auth/SessionCutoff';
 import { RecoveryCode } from '@/server/fortify/RecoveryCode';
 import { rawDb } from '@/server/orm/db';
 import { Model } from '@/server/orm/Model';
@@ -51,6 +52,8 @@ export interface UserAttributes {
     trial_used_at: Carbon | null;
     nav_layout: string | null;
     integrations_promo_seen_at: string | null;
+    /** When the account was last signed out everywhere, in microseconds (SessionCutoff). */
+    sessions_ended_at: number | null;
     /** Appended accessor: the public URL of avatar_path. */
     readonly avatar: string | null;
     /** column added by an extension package migration (not in this repo's schema) */
@@ -78,6 +81,7 @@ export class User extends Model {
         is_admin: 'boolean',
         suspended_at: 'datetime',
         signup_source: 'array',
+        sessions_ended_at: 'integer',
     } as const;
 
     workspaces(): BelongsToMany<Workspace> {
@@ -119,7 +123,8 @@ export class User extends Model {
             .deleteFrom(config<string>('session.table', 'sessions'))
             .where('user_id', '=', this.id)
             .execute();
-        this.forceFill({ remember_token: Str.random(60) });
+        // Session rows only exist with the database driver: the cutoff turns the rest away (see SessionCutoff).
+        this.forceFill({ remember_token: Str.random(60), sessions_ended_at: SessionCutoff.now() });
         await this.saveQuietly();
     }
 

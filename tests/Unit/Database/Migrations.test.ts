@@ -15,7 +15,9 @@ import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05
 import { createSsoTables } from '@/server/db/migrations/2027_01_06_001000_create_sso_tables';
 import { completeSso } from '@/server/db/migrations/2027_01_06_001100_complete_sso';
 import { giveSsoConnectionsTheirOwnRedirectUri } from '@/server/db/migrations/2027_01_06_001300_give_sso_connections_their_own_redirect_uri';
+import { addSessionsEndedAtToUsers } from '@/server/db/migrations/2027_01_06_001400_add_sessions_ended_at_to_users';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
+import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
 const ALL_MIGRATIONS = Object.keys(migrations).sort();
@@ -347,6 +349,19 @@ describe('migrations after the baseline', () => {
         await giveSsoConnectionsTheirOwnRedirectUri.up(db);
         expect((await sql<{ n: number }>`select count(*) as n from workspace_sso_connections where shared_redirect_uri = 1`.execute(db)).rows[0].n).toBe(0);
     });
+
+    it('adds users.sessions_ended_at once', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'users')).toContain('sessions_ended_at');
+
+        // An install that ran the PHP migration: nothing to do.
+        await addSessionsEndedAtToUsers.up(db);
+        expect((await columnListing(db, 'users')).filter((c) => c === 'sessions_ended_at')).toHaveLength(1);
+
+        await addSessionsEndedAtToUsers.down!(db);
+        expect(await columnListing(db, 'users')).not.toContain('sessions_ended_at');
+    });
 });
 
 describe('schema compiler', () => {
@@ -354,7 +369,8 @@ describe('schema compiler', () => {
 
     it('writes the same create table statement as Laravel on sqlite', () => {
         const line = schemaSql.split('\n').find((l) => l.startsWith('CREATE TABLE IF NOT EXISTS "users"'))!;
-        expect(compileTable(users, 'sqlite')[0]).toBe(line.replace('CREATE TABLE IF NOT EXISTS', 'create table').replace(/;$/, ''));
+        // schema.sql also has the columns later migrations add to users (laterColumns.ts), at the end.
+        expect(compileTable({ ...users, columns: [...users.columns, ...LATER_COLUMNS.users] }, 'sqlite')[0]).toBe(line.replace('CREATE TABLE IF NOT EXISTS', 'create table').replace(/;$/, ''));
         expect(compileTable(users, 'sqlite')[1]).toBe('create unique index "users_email_unique" on "users" ("email")');
     });
 

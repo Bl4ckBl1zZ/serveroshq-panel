@@ -48,6 +48,7 @@ export interface UsersTable {
     trial_used_at: Timestamp | null;
     nav_layout: string | null;
     integrations_promo_seen_at: Timestamp | null;
+    sessions_ended_at: number | null;
 }
 
 export interface PasswordResetTokensTable {
