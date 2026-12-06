@@ -1,6 +1,7 @@
 /** tests/Feature/Scim/ScimTest.php */
 import crypto from 'node:crypto';
 import { afterEach, expect, test } from 'vitest';
+import { Auth } from '@/server/auth';
 import { db } from '@/server/db';
 import { Plan } from '@/server/enums/Plan';
 import { WorkspaceRole } from '@/server/enums/WorkspaceRole';
@@ -24,7 +25,7 @@ import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { googleTeamAccess } from '@/server/support/Auth/GoogleTeamAccess';
 import { RoleChoice } from '@/server/support/Workspaces/RoleChoice';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, call, matchArray, mcpKey, type TestResponse } from '@tests/harness';
+import { actingAs, assertAuthenticatedAs, assertGuest, call, config, matchArray, mcpKey, patch, post, testSession, type TestResponse } from '@tests/harness';
 
 type Json = Record<string, unknown>;
 
@@ -1039,4 +1040,77 @@ test('a token made before ceilings were stored goes by what its maker has now', 
     await token.forceFill({ ceiling: null }).save();
     (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimActive(false))).assertOk();
     expect(await workspace.hasMember(ada)).toBe(false);
+});
+
+test('provisioning an address whose account never confirmed it removes every way in to that account first', async () => {
+    config({ 'serveros.coming_soon': false });
+    const workspace = await scimWorkspace();
+    const secret = await scimSecret(workspace);
+    const elsewhere = await WorkspaceFactory.new().create();
+    const early = await UserFactory.new().unverified().create({ email: 'newhire@acme.com', password: 'correct horse battery staple' });
+    await early.socialAccounts().create({ provider: 'github', provider_id: 'gh-mallory', email: 'mallory@evil.example' });
+    await elsewhere.members().attach(early, { role: 'admin' });
+    const [key] = await McpToken.issueKey(elsewhere, early, 'Planted', ['read']);
+
+    // Whoever made it is signed in when the directory provisions the address.
+    await post('/login', { email: 'newhire@acme.com', password: 'correct horse battery staple' });
+    await assertAuthenticatedAs(early);
+    const browser = { ...testSession().all() };
+    Auth.guard('web').forgetUser();
+    testSession().flush();
+
+    (await scimCall('POST', scimUrl(workspace, '/Users'), secret, oktaUser('newhire@acme.com', 'New', 'Hire'))).assertCreated();
+
+    await early.refresh();
+    expect(await workspace.hasMember(early)).toBe(true);
+    expect(early.email_verified_at).not.toBeNull();
+    expect(early.password_set_at).toBeNull();
+    expect(await early.socialAccounts().count()).toBe(0);
+    expect((await key.fresh())!.revoked_at).not.toBeNull();
+    expect(await Activity.query().where('workspace_id', workspace.id).where('action', 'scim.account_reclaimed').exists()).toBe(true);
+    expect(ActivityLine.describe(new Activity({ action: 'scim.account_reclaimed', meta: {} }), true).verb).toBe('removed every sign-in method from');
+
+    // The password no longer works, and the session from before can't move the account to another address.
+    await post('/login', { email: 'newhire@acme.com', password: 'correct horse battery staple' });
+    await assertGuest();
+    for (const [name, value] of Object.entries(browser)) testSession().put(name, value);
+    Auth.guard('web').forgetUser();
+    (await patch('/settings/profile', { name: 'x', email: 'someone@elsewhere.example', current_password: 'correct horse battery staple' })).assertRedirect();
+    await assertGuest();
+    expect((await early.fresh())!.email).toBe('newhire@acme.com');
+});
+
+test.each(['outside the verified domains', 'an install admin'])('an unconfirmed account that SCIM can’t speak for is a conflict, not a member (%s)', async (scenario) => {
+    const workspace = await scimWorkspace();
+    const secret = await scimSecret(workspace);
+    const email = scenario === 'outside the verified domains' ? 'contractor@elsewhere.example' : 'boss@acme.com';
+    const existing = await UserFactory.new().unverified().create({ email });
+    if (scenario === 'an install admin') {
+        await existing.forceFill({ is_admin: true }).save();
+    } else {
+        // Already a member, so the domain rule alone would let the address through.
+        await workspace.members().attach(existing, { role: 'viewer' });
+    }
+
+    (await scimCall('POST', scimUrl(workspace, '/Users'), secret, oktaUser(email))).assertStatus(409).assertJsonPath('scimType', 'uniqueness');
+
+    const fresh = (await existing.fresh())!;
+    expect(await ScimUser.forWorkspace(workspace).count()).toBe(0);
+    expect(fresh.email_verified_at).toBeNull();
+    expect(fresh.sessions_ended_at).toBeNull();
+    expect((await workspace.roleOf(existing)) ?? null).toBe(scenario === 'an install admin' ? null : WorkspaceRole.Viewer);
+});
+
+test('provisioning a confirmed account leaves its sign-in methods alone', async () => {
+    const workspace = await scimWorkspace();
+    const existing = await UserFactory.new().create({ email: 'ada@acme.com' });
+    await existing.socialAccounts().create({ provider: 'github', provider_id: 'gh-ada', email: 'ada@acme.com' });
+
+    (await scimCall('POST', scimUrl(workspace, '/Users'), await scimSecret(workspace), oktaUser())).assertCreated();
+
+    const fresh = (await existing.fresh())!;
+    expect(await workspace.hasMember(existing)).toBe(true);
+    expect(fresh.password_set_at).not.toBeNull();
+    expect(await existing.socialAccounts().count()).toBe(1);
+    expect(fresh.sessions_ended_at).toBeNull();
 });

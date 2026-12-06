@@ -11,6 +11,7 @@ import { validateEmailValue } from '@/server/laravel/validation/email';
 import { Activity } from '@/server/models/Activity';
 import { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
+import { WaysIn } from '@/server/support/Auth/WaysIn';
 import { ScimUser } from './Models/ScimUser';
 import { Scim } from './Scim';
 import { ScimException } from './ScimException';
@@ -57,12 +58,20 @@ export const ScimUsers = {
         if (!core.active && user !== null && workspace.owner_id === user.id) {
             throw new ScimException(403, `${email} owns ${workspace.name}, so they can't be provisioned as inactive.`, 'mutability');
         }
+        // An account that never confirmed this address may belong to someone who doesn't own it.
+        const unconfirmed = user !== null && (user.email_verified_at === null || user.email_verified_at === undefined);
+        if (user !== null && unconfirmed && (user.is_admin || !(await onVerifiedDomain(workspace, email)))) {
+            throw ScimException.uniqueness(`${email} already has a ServerOS account that never confirmed its email, so SCIM can't add it. Ask them to confirm their email, then try again.`);
+        }
 
         return transaction(async () => {
-            // Upstream 2f696178 hooks in here: an existing account that never confirmed this
-            // address loses every way in (WaysIn.clear(user, 'scim', { password: true })) and is
-            // marked confirmed, after a refusal above this transaction for unconfirmed accounts
-            // that are admins or not on a verified domain.
+            if (user !== null && unconfirmed) {
+                // The directory speaks for addresses on a domain the workspace proved. Whoever set the account up loses
+                // every way in to it, and the person it's provisioned for gets in with SSO or a password reset.
+                await WaysIn.clear(user, 'scim', { password: true });
+                await user.forceFill({ email_verified_at: now() }).save();
+                await Activity.system(workspace, 'scim.account_reclaimed', user.name, null, { email: user.email });
+            }
             const made = user === null;
             let account = user;
             if (account === null) {
@@ -239,6 +248,10 @@ function nameOf(resource: ScimObject, fallback: string): string {
     if (full === '') full = fallback.includes('@') ? Str.before(fallback, '@') : fallback;
 
     return mbCut(full, 255);
+}
+
+async function onVerifiedDomain(workspace: Workspace, email: string): Promise<boolean> {
+    return workspace.emailDomains().whereNotNull('verified_at').where('domain', Str.afterLast(email, '@').toLowerCase()).exists();
 }
 
 async function requireVerifiedDomain(workspace: Workspace, email: string): Promise<void> {
