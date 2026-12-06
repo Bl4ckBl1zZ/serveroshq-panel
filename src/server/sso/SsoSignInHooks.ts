@@ -5,10 +5,12 @@
  * identity provider, an SSO session meets a workspace's two-factor rule, and the connection and
  * tracked session go along to a workspace's own domain.
  */
+import { Impersonation } from '@/server/http/impersonation';
 import type { Request } from '@/server/http/Request';
 import { Str } from '@/server/laravel/str';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
+import { GoogleTeamAccess } from '@/server/support/Auth/GoogleTeamAccess';
 import { SignInHooks } from '@/server/support/Extensions/Extensions';
 import { SsoRequirement } from './SsoRequirement';
 import { SsoSession } from './SsoSession';
@@ -67,6 +69,16 @@ export class SsoSignInHooks extends SignInHooks {
     override async meetsTwoFactor(workspace: Workspace, _user: User, req: Request): Promise<boolean> {
         const connection = SsoSession.connectionId(req);
         return connection !== null && (await WorkspaceSso.signedInThrough(workspace, connection));
+    }
+
+    override async refuseWorkspace(workspace: Workspace, user: User, req: Request | null): Promise<string | null> {
+        if (req === null) {
+            return (await WorkspaceSso.couldSatisfy(workspace, user)) ? null : `${workspace.name} requires SSO, and this account hasn’t signed in with it there.`;
+        }
+        if (Impersonation.active(req)) return null;
+        const via: unknown = req.hasSession() ? req.session().get(GoogleTeamAccess.VIA) : null;
+
+        return (await WorkspaceSso.satisfies(workspace, user, typeof via === 'string' ? via : null, SsoSession.connectionId(req))) ? null : `${workspace.name} asks you to sign in with SSO.`;
     }
 
     override handoff(req: Request): Record<string, unknown> {

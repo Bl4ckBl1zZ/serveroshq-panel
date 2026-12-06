@@ -202,7 +202,7 @@ It says its `key()` (stored with its codes and tokens, so never change it), its 
 
 ## Signing in, signing up
 
-Extend `SignInHooks` and override what you need, then `extensions.addSignInHooks(new MySignInHooks())`. The panel asks every one: `signInRoutes()`, `refuseSocialSignIn()`, `signedIn()`, `challenged()`, `signingOut()`, `meetsTwoFactor()` and `handoff()` / `receiveHandoff()` (what a session carries to a workspace's own domain). The panel's single sign-on (`src/server/sso`) uses all of them.
+Extend `SignInHooks` and override what you need, then `extensions.addSignInHooks(new MySignInHooks())`. The panel asks every one: `signInRoutes()`, `refuseSocialSignIn()`, `signedIn()`, `challenged()`, `signingOut()`, `meetsTwoFactor()`, `refuseWorkspace()` (why a sign-in isn't enough for a workspace: asked with the request when an app is connected, and with none when a key or token is used, so say whether its owner could get in at all) and `handoff()` / `receiveHandoff()` (what a session carries to a workspace's own domain). The panel's single sign-on (`src/server/sso`) uses all of them.
 
 Extend `SignUpHooks`, then `extensions.addSignUpHooks(new MySignUpHooks())`. When someone signs up, the panel calls every one's `signedUp()` with the new account, before its first workspace is made, and asks `source()` for a few words on where it came from (the first answer wins).
 

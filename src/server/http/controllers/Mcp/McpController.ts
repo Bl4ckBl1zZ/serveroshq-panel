@@ -58,7 +58,7 @@ export const __invoke: Handler = async (req) => {
     else if ((await workspace.roleOf(user)) === null) refusal = `You’re no longer a member of ${workspace.name}.`;
     else if (!(await workspace.satisfiesTwoFactor(user))) {
         refusal = `${workspace.name} requires two-factor sign-in. Set up an authenticator app or a passkey in ServerOS first.`;
-    }
+    } else refusal = await workspace.signInRefusal(user);
     if (refusal !== null) return json(McpServer.error(null, -32001, refusal), 403);
 
     const key = `mcp:${found.id}`;

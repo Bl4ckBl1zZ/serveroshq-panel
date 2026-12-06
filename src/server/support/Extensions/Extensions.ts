@@ -62,6 +62,13 @@ export abstract class SignInHooks {
     meetsTwoFactor(_workspace: Workspace, _user: User, _req: Request): boolean | Promise<boolean> {
         return false;
     }
+    /**
+     * Why this sign-in isn't enough to act in the workspace, in words for the person. With no request, the question
+     * is about a key or token used for them: could they get in at all?
+     */
+    refuseWorkspace(_workspace: Workspace, _user: User, _req: Request | null): string | null | Promise<string | null> {
+        return null;
+    }
     handoff(_req: Request): Record<string, unknown> | Promise<Record<string, unknown>> {
         return {};
     }

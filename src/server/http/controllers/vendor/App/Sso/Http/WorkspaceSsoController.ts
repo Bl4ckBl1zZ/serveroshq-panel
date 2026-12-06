@@ -17,6 +17,8 @@ import { now } from '@/server/laravel/clock';
 import { __ } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
+import { McpOAuthCode } from '@/server/models/McpOAuthCode';
+import { McpToken } from '@/server/models/McpToken';
 import type { User } from '@/server/models/User';
 import { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
@@ -430,6 +432,17 @@ export const updateRequire: Handler = async (req: Request) => {
     }
 
     await workspace.forceFill({ require_sso: require }).save();
+    if (require) {
+        // Apps connected before the rule were approved by sessions it would now turn away.
+        const tokens = (await McpToken.query()
+            .scope('active')
+            .where('workspace_id', workspace.id)
+            .where('kind', 'oauth')
+            .where('user_id', '!=', workspace.owner_id)
+            .get()) as McpToken[];
+        for (const token of tokens) await token.revoke();
+        await McpOAuthCode.query().where('workspace_id', workspace.id).where('user_id', '!=', workspace.owner_id).whereNull('used_at').delete();
+    }
     await Activity.record(workspace, require ? 'sso.require_on' : 'sso.require_off');
     Inertia.flash('toast', { type: 'success', message: require ? 'SSO is now required.' : 'SSO is no longer required.' });
 
