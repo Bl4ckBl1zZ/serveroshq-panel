@@ -17,6 +17,7 @@ import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { BuildSettings, type Health } from '@/server/support/Deploys/BuildSettings';
 import { DeployRequest } from '@/server/support/Deploys/DeployRequest';
 import { EnvFile } from '@/server/support/Deploys/EnvFile';
+import { SettingNames } from '@/server/support/Deploys/SettingNames';
 import { filled, isRecord, phpJsonEncode } from '@/server/support/Deploys/php';
 import { Placement } from '@/server/support/Projects/Placement';
 import { RepositoryDetector } from './RepositoryDetector';
@@ -363,7 +364,9 @@ export class TemplateDeployment {
     private parseExtraEnv(errors: Record<string, string>): Record<string, string> {
         const parsed = EnvFile.parse(String(this.input.extra_env ?? ''));
         const first = Object.values(parsed.errors)[0];
+        const refused = first === undefined ? SettingNames.firstRefused(Object.keys(parsed.variables)) : null;
         if (first !== undefined) errors.extra_env = first;
+        else if (refused !== null) errors.extra_env = SettingNames.reason(refused);
 
         return parsed.variables;
     }

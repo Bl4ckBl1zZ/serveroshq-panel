@@ -35,6 +35,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { DaemonGatewayClient } from '@/server/support/DaemonGatewayClient';
 import { HostControl } from '@/server/support/Deploys/HostControl';
+import { SettingNames } from '@/server/support/Deploys/SettingNames';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 type Bag = Record<string, unknown>;
@@ -730,6 +731,10 @@ export class DaemonJobQueue {
         }
         if (Object.keys(secretEnv).length > 0 && isRecord(command.job)) {
             command = { ...command, job: { ...command.job, env: { ...(asArray(command.job.env) as Bag), ...secretEnv } } };
+        }
+
+        if (isRecord(command.job)) {
+            command = { ...command, job: SettingNames.strip(command.job) };
         }
 
         try {
