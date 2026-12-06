@@ -33,6 +33,7 @@ import { CodedRuntimeException, isArr, mbSubstr, toInt, toStr, ucfirst } from '@
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { BackupRunner } from '@/server/support/Backups/BackupRunner';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { HostControl } from '@/server/support/Deploys/HostControl';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { Edition } from '@/server/support/Edition';
 import { extensions } from '@/server/support/Extensions/Extensions';
@@ -125,6 +126,8 @@ export class WorkflowEngine {
             user_id: user?.id ?? null,
             impersonation_session_id: AuditContext.viewAsSession(user),
             state: 'running',
+            // Started through a connection that can't run commands, it deploys nothing that controls a machine.
+            host_control: workflow.host_control && HostControl.allowed(),
             trigger: { kind, summary: mbSubstr(summary, 0, 200), data },
             graph: workflow.graph,
             steps: [],
@@ -309,7 +312,8 @@ export class WorkflowEngine {
         const rules = rulesOf(node);
         const workflow = await run.related<Workflow>('workflow');
 
-        return AuditContext.within({ via: 'workflow', workflow: workflow.name, run: run.id }, async (): Promise<StepResult> => {
+        // A run keeps the access it started with: what it deploys is held to it in the job queue (HostControl).
+        return HostControl.within(run.host_control, () => AuditContext.within({ via: 'workflow', workflow: workflow.name, run: run.id }, async (): Promise<StepResult> => {
             switch (node.kind) {
                 case 'trigger':
                     return { state: 'succeeded', message: triggerOf(run).summary as string };
@@ -350,7 +354,7 @@ export class WorkflowEngine {
                 default:
                     return { state: 'failed', message: `${workflow.name} has a step this version doesn’t know.` };
             }
-        });
+        }));
     }
 
     private async resume(run: WorkflowRun, node: Node): Promise<void> {
@@ -472,6 +476,11 @@ export class WorkflowEngine {
         const pushed = WorkflowEngine.pushedCommit(spec, triggerData(run));
         if (pushed !== null) {
             const job = { ...spec, commit: pushed };
+            // Only a push GitHub told the panel about names a commit for an app that
+            // controls its machine: a webhook's or a test run's commit is anyone's.
+            if (HostControl.of(job) !== null && (triggerOf(run).kind ?? null) !== 'git.push') {
+                return { state: 'failed', message: `${toStr(service)} can control Docker on ${machine!.name} (root access), so a workflow deploys a new commit of it only when it starts from a push to its repository.` };
+            }
 
             return this.sent(run, node, () => this.queue.deploy(machine!, user!, job), 'Deploying ' + pushed.slice(0, 7) + ` of ${toStr(service)} on ${machine!.name}`);
         }
@@ -1042,7 +1051,7 @@ export class WorkflowEngine {
             return { state: 'failed', message: `${from.name} wasn’t copied from ${to.name}, or the other way round, so their apps don’t pair up.` };
         }
 
-        const { deployed, blocked } = await this.environments.promote(from, to, user!);
+        const { deployed, blocked } = await this.environments.promote(from, to, user!, true);
         if (Object.keys(blocked).length > 0) {
             return { state: 'failed', message: 'Nothing was promoted. ' + Object.entries(blocked).map(([app, why]) => `${app}: ${why}`).join(' ') };
         }

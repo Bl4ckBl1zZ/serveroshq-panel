@@ -3901,7 +3901,8 @@ CREATE TABLE public.workflow_runs (
     started_at timestamp(0) without time zone NOT NULL,
     finished_at timestamp(0) without time zone,
     wake_at timestamp(0) without time zone,
-    impersonation_session_id bigint
+    impersonation_session_id bigint,
+    host_control boolean DEFAULT true NOT NULL
 );
 
 
@@ -3943,7 +3944,8 @@ CREATE TABLE public.workflows (
     last_run_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone,
-    internal boolean DEFAULT false NOT NULL
+    internal boolean DEFAULT false NOT NULL,
+    host_control boolean DEFAULT true NOT NULL
 );
 
 

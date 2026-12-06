@@ -311,6 +311,7 @@ export interface WorkflowsTable {
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
     internal: Generated<Bool>;
+    host_control: Generated<Bool>;
 }
 
 export interface MachineSamplesTable {
@@ -599,6 +600,7 @@ export interface WorkflowRunsTable {
     finished_at: Timestamp | null;
     wake_at: Timestamp | null;
     impersonation_session_id: number | null;
+    host_control: Generated<Bool>;
 }
 
 export interface WorkspaceDomainsTable {

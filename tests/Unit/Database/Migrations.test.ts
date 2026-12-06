@@ -12,6 +12,7 @@ import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_i
 import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_000100_add_logins_to_external_services';
 import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_create_railway_services';
 import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05_000000_move_service_groups_to_workspaces';
+import { addHostControlToWorkflows } from '@/server/db/migrations/2027_01_06_000000_add_host_control_to_workflows';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -195,6 +196,21 @@ describe('migrations after the baseline', () => {
 
         await addRestartsToMachines.down!(db);
         expect(await columnListing(db, 'machines')).not.toContain('restarts');
+    });
+
+    it('adds host_control to workflows and their runs, and leaves it alone when the PHP migration already did', async () => {
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+        const tables = ['workflows', 'workflow_runs'];
+        for (const table of tables) expect(await columnListing(db, table)).not.toContain('host_control');
+
+        await addHostControlToWorkflows.up(db);
+        // An install that ran database/migrations/2026_12_31_005900_add_host_control_to_workflows.php.
+        await addHostControlToWorkflows.up(db);
+        for (const table of tables) expect((await columnListing(db, table)).filter((c) => c === 'host_control')).toHaveLength(1);
+
+        await addHostControlToWorkflows.down!(db);
+        for (const table of tables) expect(await columnListing(db, table)).not.toContain('host_control');
     });
 
     it('adds the sign-in columns to external_services once, and takes them out again', async () => {
