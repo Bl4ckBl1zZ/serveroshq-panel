@@ -29,6 +29,7 @@ import MachineOverview from '@/ui/components/machines/MachineOverview';
 import type { MachineLive, MachineOverviewData, MachineTraffic, UsagePoint } from '@/ui/components/machines/MachineOverview';
 import { environmentLabels } from '@/ui/components/machines/machines';
 import type { Machine } from '@/ui/components/machines/machines';
+import type { OtherProcesses } from '@/ui/components/machines/OtherProcessesTable';
 import MachineServicesTab from '@/ui/components/machines/MachineServicesTab';
 import type { ScheduledTask } from '@/ui/components/machines/MachineServicesTab';
 import MachineUpdatesTab from '@/ui/components/machines/MachineUpdatesTab';
@@ -64,7 +65,10 @@ import type { Workspace, WorkspaceAccess } from '@/ui/types';
 
 const DeployServiceDialog = lazy(() => import('@/ui/components/workspace/DeployServiceDialog'));
 
-type MachineWithStats = Machine & { serviceStats?: Record<string, ServiceStat> };
+type MachineWithStats = Machine & {
+    serviceStats?: Record<string, ServiceStat>;
+    otherProcesses?: OtherProcesses | null;
+};
 
 type Props = {
     workspace: Workspace;

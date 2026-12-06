@@ -34,6 +34,12 @@ import { machineLeaving } from './hooks/Machine';
 import { publicStorageUrl } from './seams';
 import { MachineDisks, type Disk } from '@/server/support/Machines/MachineDisks';
 
+/** One group of processes outside the services: a command and the user running it, or the kernel's threads. */
+export type OtherProcessGroup = { name: string; user: string; kernel: boolean; cpu: number; memUsed: number; processes: number };
+
+/** What runs outside a machine's services, all of it, and the groups using the most. */
+export type OtherProcesses = { cpu: number; memUsed: number; processes: number; at: number; top: OtherProcessGroup[] };
+
 export interface MachineAttributes {
     id: number;
     workspace_id: number;
@@ -56,6 +62,8 @@ export interface MachineAttributes {
     inventory: Record<string, unknown> | null;
     inventory_scanned_at: Carbon | null;
     service_stats: Record<string, Record<string, number | null>> | null;
+    /** what runs outside its services, from daemons that report it */
+    other_processes: OtherProcesses | null;
     backup_destination_id: number | null;
     /** off, daily or weekly */
     backup_schedule: string;
@@ -165,6 +173,7 @@ export class Machine extends Model {
         traffic: 'array',
         traffic_sites: 'array',
         service_stats: 'array',
+        other_processes: 'array',
         disks: 'array',
         load_1: 'float',
         load_5: 'float',
@@ -192,6 +201,9 @@ export class Machine extends Model {
 
     /** The reverse proxies a deploy can pick, by name, with how people write them. */
     static readonly PROXIES = { caddy: 'Caddy', nginx: 'nginx', apache: 'Apache', traefik: 'Traefik', none: 'None' } as const;
+
+    /** How long a reading of what runs outside the services is shown for. */
+    static readonly OTHER_PROCESSES_FRESH_SECS = 120;
 
     workspace(): BelongsTo<Workspace> {
         return this.belongsTo(Workspace, 'workspace_id', 'id');
@@ -313,6 +325,19 @@ export class Machine extends Model {
         const out: Record<string, Record<string, number | null>> = {};
         for (const [key, stat] of Object.entries(stats)) out[key] = { ...stat, cpu: null, memUsed: null, pids: null, netRx: null, netTx: null };
         return out;
+    }
+
+    /**
+     * What is using the machine outside its services, while that is still
+     * fresh: nothing once it stops reporting or the daemon stops sending it.
+     */
+    otherProcessesNow(): OtherProcesses | null {
+        const other = this.other_processes;
+        if (other == null || !this.isReporting() || other.at < now().getTimestamp() - Machine.OTHER_PROCESSES_FRESH_SECS) {
+            return null;
+        }
+
+        return other;
     }
 
     iconUrl(): string | null {

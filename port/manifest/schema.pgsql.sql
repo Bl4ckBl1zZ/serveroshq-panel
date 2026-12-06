@@ -2127,7 +2127,8 @@ CREATE TABLE public.machines (
     net_rx_bytes bigint,
     net_tx_bytes bigint,
     telemetry_ts bigint,
-    restarts json
+    restarts json,
+    other_processes json
 );
 
 

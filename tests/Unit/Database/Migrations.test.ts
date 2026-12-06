@@ -12,6 +12,7 @@ import { indexAppRemotesJobId } from '@/server/db/migrations/2027_01_02_000100_i
 import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_000100_add_logins_to_external_services';
 import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_create_railway_services';
 import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05_000000_move_service_groups_to_workspaces';
+import { addOtherProcessesToMachines } from '@/server/db/migrations/2027_01_06_000100_add_other_processes_to_machines';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -195,6 +196,22 @@ describe('migrations after the baseline', () => {
 
         await addRestartsToMachines.down!(db);
         expect(await columnListing(db, 'machines')).not.toContain('restarts');
+    });
+
+    it('adds other_processes to machines, and leaves it alone when the PHP migration already did', async () => {
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+        expect(await columnListing(db, 'machines')).not.toContain('other_processes');
+
+        await addOtherProcessesToMachines.up(db);
+        expect((await columnListing(db, 'machines')).filter((c) => c === 'other_processes')).toHaveLength(1);
+
+        // An install that ran database/migrations/2026_12_31_005900_add_other_processes_to_machines.php.
+        await addOtherProcessesToMachines.up(db);
+        expect((await columnListing(db, 'machines')).filter((c) => c === 'other_processes')).toHaveLength(1);
+
+        await addOtherProcessesToMachines.down!(db);
+        expect(await columnListing(db, 'machines')).not.toContain('other_processes');
     });
 
     it('adds the sign-in columns to external_services once, and takes them out again', async () => {
