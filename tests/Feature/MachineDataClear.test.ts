@@ -155,7 +155,7 @@ test('clearing services forgets what discovery found but keeps what people set u
     const workspace = await WorkspaceFactory.new().create();
     const web = await clearDataMachine(workspace, 'web-1');
     const db = await clearDataMachine(workspace, 'db-1');
-    const group = await ServiceGroup.query().forceCreate({ machine_id: web.id, name: 'Data', services: ['docker:bbb'] });
+    const group = await ServiceGroup.query().forceCreate({ workspace_id: workspace.id, name: 'Data', services: [ServiceGroup.serviceRef(web.id, 'docker:bbb')] });
     const monitor = await Monitor.query().forceCreate({ workspace_id: workspace.id, machine_id: web.id, name: 'site', type: 'http', url: 'https://example.com', interval_seconds: 60, timeout_seconds: 10 });
     const backup = await Backup.query().forceCreate({ machine_id: web.id, service: 'docker:aaa', service_name: 'shop', trigger: 'manual', state: 'succeeded' });
     const deploy = await DaemonJob.query().forceCreate({ id: crypto.randomUUID(), machine_id: web.id, kind: 'deploy', state: 'succeeded' });

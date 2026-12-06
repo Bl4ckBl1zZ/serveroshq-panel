@@ -1,20 +1,27 @@
 /**
  * App\Models\ServiceGroup (app/Models/ServiceGroup.php), table `service_groups`.
  *
- * A group can sit inside another group of the same machine. The parent lists the
- * child in its `services` as `group:<id>`, next to its service keys, so a group has
- * at most one parent the same way a service is in at most one group.
+ * A group is a folder in the workspace's services list. It isn't tied to a machine: it holds
+ * services from any of the workspace's machines, external services (Railway's among them) and
+ * other groups. Each member is a string in `services`:
+ *
+ *   machine:<machine id>:<key>   a service on a machine, by key (an app as `app:<name>`)
+ *   external:<id>                an external service
+ *   group:<id>                   a group inside this one
+ *
+ * A member is in one group at most, so a group has at most one parent. A machine's page and
+ * status page show the part of each group that is on that machine (servicesOn()).
  */
 import type { Carbon } from '@/server/laravel/carbon';
 import { transaction } from '@/server/db';
 import { Model } from '@/server/orm/Model';
 import { publicStorageUrl } from './seams';
 import type { BelongsTo } from '@/server/orm/relations';
-import { Machine } from './Machine';
+import { Workspace } from './Workspace';
 
 export interface ServiceGroupAttributes {
     id: number;
-    machine_id: number;
+    workspace_id: number;
     name: string;
     services: string[];
     created_at: Carbon | null;
@@ -22,7 +29,15 @@ export interface ServiceGroupAttributes {
     icon_path: string | null;
 }
 
+export type GroupMember = { type: 'service'; machineId: number; key: string } | { type: 'external'; id: number } | { type: 'group'; id: number };
+
+/** A group as a machine's page shows it: only what is on that machine. */
+export type MachineGroupProps = { id: number; name: string; services: string[]; groups: number[]; iconUrl: string | null };
+
 const GROUP_PREFIX = 'group:';
+const EXTERNAL_PREFIX = 'external:';
+const MACHINE_PREFIX = 'machine:';
+const MACHINE_MEMBER = /^machine:(\d+):(.+)$/s;
 
 function same(a: string[], b: string[]): boolean {
     return a.length === b.length && a.every((value, index) => value === b[index]);
@@ -39,8 +54,8 @@ export class ServiceGroup extends Model {
         services: 'array',
     } as const;
 
-    machine(): BelongsTo<Machine> {
-        return this.belongsTo(Machine, 'machine_id', 'id');
+    workspace(): BelongsTo<Workspace> {
+        return this.belongsTo(Workspace, 'workspace_id', 'id');
     }
 
     /** How a parent lists a child group in its `services`. */
@@ -52,9 +67,53 @@ export class ServiceGroup extends Model {
         return member.startsWith(GROUP_PREFIX);
     }
 
-    /** The service keys the group holds, without its child groups. */
+    /** How a group lists a service on a machine: its key, or `app:<name>` for an app. */
+    static serviceRef(machineId: number, key: string): string {
+        return `${MACHINE_PREFIX}${machineId}:${key}`;
+    }
+
+    /** How a group lists an external service. */
+    static externalRef(id: number): string {
+        return `${EXTERNAL_PREFIX}${id}`;
+    }
+
+    static parse(member: string): GroupMember | null {
+        const service = MACHINE_MEMBER.exec(member);
+        if (service) return { type: 'service', machineId: Number(service[1]), key: service[2] };
+        if (/^external:\d+$/.test(member)) return { type: 'external', id: Number(member.slice(EXTERNAL_PREFIX.length)) };
+        if (/^group:\d+$/.test(member)) return { type: 'group', id: Number(member.slice(GROUP_PREFIX.length)) };
+
+        return null;
+    }
+
+    /** The machine a member is on, or null for an external service or a group. */
+    static machineOf(member: string): number | null {
+        const parsed = ServiceGroup.parse(member);
+
+        return parsed?.type === 'service' ? parsed.machineId : null;
+    }
+
+    /** What the group holds, services and external services, without its child groups. */
     memberServices(): string[] {
         return (this.services ?? []).filter((member) => !ServiceGroup.isRef(member));
+    }
+
+    /** The keys of the services it holds on one machine. */
+    servicesOn(machineId: number): string[] {
+        return (this.services ?? []).flatMap((member) => {
+            const parsed = ServiceGroup.parse(member);
+
+            return parsed?.type === 'service' && parsed.machineId === machineId ? [parsed.key] : [];
+        });
+    }
+
+    /** The ids of the external services it holds. */
+    externalIds(): number[] {
+        return (this.services ?? []).flatMap((member) => {
+            const parsed = ServiceGroup.parse(member);
+
+            return parsed?.type === 'external' ? [parsed.id] : [];
+        });
     }
 
     /** The ids of the groups directly inside this one. */
@@ -77,25 +136,67 @@ export class ServiceGroup extends Model {
         return true;
     }
 
+    /** The workspace's groups, by name. */
+    static of(workspace: Workspace | number): Promise<ServiceGroup[]> {
+        return ServiceGroup.query()
+            .where('workspace_id', typeof workspace === 'number' ? workspace : workspace.id)
+            .orderBy('name')
+            .get();
+    }
+
     /**
-     * Saves the group; its services leave every other group of the machine. Child
-     * groups stay where they are. `parent` moves the group: a group to sit inside,
-     * null for the top, undefined to leave it where it is.
+     * The groups a machine's page shows: those holding one of its services, the groups around
+     * them, and empty ones (just made, to fill). Each lists only what is on that machine.
      */
-    static async put(machine: Machine, group: ServiceGroup, name: string, services: string[], parent?: ServiceGroup | null): Promise<ServiceGroup> {
-        const unique = [...new Set(services)].filter((member) => !ServiceGroup.isRef(member));
+    static onMachine(groups: ServiceGroup[], machineId: number): ServiceGroup[] {
+        const shown = new Set<number>();
+        for (const group of groups) {
+            const empty = (group.services ?? []).length === 0;
+            if (!empty && group.servicesOn(machineId).length === 0) continue;
+            shown.add(group.id);
+            if (empty) continue;
+            const seen = new Set<number>([group.id]);
+            for (let at = ServiceGroup.parentOf(groups, group.id); at !== null && !seen.has(at); at = ServiceGroup.parentOf(groups, at)) {
+                shown.add(at);
+                seen.add(at);
+            }
+        }
+
+        return groups.filter((group) => shown.has(group.id));
+    }
+
+    /**
+     * Saves the group; its members leave every other group of the workspace. Child groups stay
+     * where they are. `members` are services and external services as the group lists them
+     * (serviceRef(), externalRef()). With `machine`, they replace only what the group holds on
+     * that machine, and the rest stays. `parent` moves the group: a group to sit inside, null
+     * for the top, undefined to leave it where it is.
+     */
+    static async put(
+        workspace: Workspace | number,
+        group: ServiceGroup,
+        name: string,
+        members: string[],
+        parent?: ServiceGroup | null,
+        machine?: number | null,
+    ): Promise<ServiceGroup> {
+        const workspaceId = typeof workspace === 'number' ? workspace : workspace.id;
+        const scoped = machine ?? null;
+        const unique = [...new Set(members)].filter((member) => !ServiceGroup.isRef(member) && (scoped === null || ServiceGroup.machineOf(member) === scoped));
         await transaction(async () => {
-            const children = (group.services ?? []).filter(ServiceGroup.isRef);
-            await group.forceFill({ machine_id: machine.id, name, services: [...unique, ...children] }).save();
+            const current = group.services ?? [];
+            const kept = current.filter((member) => !ServiceGroup.isRef(member) && scoped !== null && ServiceGroup.machineOf(member) !== scoped && !unique.includes(member));
+            const children = current.filter(ServiceGroup.isRef);
+            await group.forceFill({ workspace_id: workspaceId, name, services: [...kept, ...unique, ...children] }).save();
             const ref = ServiceGroup.ref(group.id);
-            for (const other of await machine.serviceGroups().whereKeyNot(group.id).get()) {
-                const current = other.services ?? [];
-                let next = current.filter((s) => !unique.includes(s));
+            for (const other of await ServiceGroup.query().where('workspace_id', workspaceId).whereKeyNot(group.id).get()) {
+                const before = other.services ?? [];
+                let next = before.filter((s) => !unique.includes(s));
                 if (parent !== undefined) {
                     next = next.filter((s) => s !== ref);
                     if (parent !== null && parent.id === other.id) next.push(ref);
                 }
-                if (!same(next, current)) {
+                if (!same(next, before)) {
                     await other.forceFill({ services: next }).save();
                 }
             }
@@ -104,10 +205,10 @@ export class ServiceGroup extends Model {
     }
 
     /** Deletes the group. What it held, services and groups, moves up into its parent, if it has one. */
-    static async remove(machine: Machine, group: ServiceGroup): Promise<void> {
+    static async remove(group: ServiceGroup): Promise<void> {
         const ref = ServiceGroup.ref(group.id);
         await transaction(async () => {
-            for (const other of await machine.serviceGroups().whereKeyNot(group.id).get()) {
+            for (const other of await ServiceGroup.query().where('workspace_id', group.workspace_id).whereKeyNot(group.id).get()) {
                 const current = other.services ?? [];
                 if (!current.includes(ref)) continue;
                 const next = [...new Set(current.flatMap((s) => (s === ref ? (group.services ?? []) : [s])))];
@@ -117,13 +218,44 @@ export class ServiceGroup extends Model {
         });
     }
 
+    /** Takes the members `drop` picks out of every group of the workspace (a machine or an external service that is gone). */
+    static async forget(workspaceId: number, drop: (member: string) => boolean): Promise<void> {
+        for (const group of await ServiceGroup.query().where('workspace_id', workspaceId).get()) {
+            const current = group.services ?? [];
+            const next = current.filter((member) => !drop(member));
+            if (!same(next, current)) await group.forceFill({ services: next }).save();
+        }
+    }
+
+    /** Where a group's icon is kept on the public disk. */
+    static iconDirectory(workspaceId: number): string {
+        return `service-group-icons/${workspaceId}`;
+    }
+
+    iconUrl(): string | null {
+        return this.icon_path === null || this.icon_path === undefined ? null : publicStorageUrl(this.icon_path);
+    }
+
     toPageProps(): { id: number; name: string; services: string[]; groups: number[]; iconUrl: string | null } {
         return {
             id: this.id,
             name: this.name,
             services: this.memberServices(),
             groups: this.childIds(),
-            iconUrl: this.icon_path === null ? null : publicStorageUrl(this.icon_path),
+            iconUrl: this.iconUrl(),
+        };
+    }
+
+    /** As a machine's page shows it (`shown` is onMachine()): its services there, by key, and the shown groups inside it. */
+    toMachineProps(machineId: number, shown: ServiceGroup[]): MachineGroupProps {
+        const ids = new Set(shown.map((group) => group.id));
+
+        return {
+            id: this.id,
+            name: this.name,
+            services: this.servicesOn(machineId),
+            groups: this.childIds().filter((id) => ids.has(id)),
+            iconUrl: this.iconUrl(),
         };
     }
 }

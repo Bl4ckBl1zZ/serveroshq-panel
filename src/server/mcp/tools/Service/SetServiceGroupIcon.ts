@@ -2,6 +2,7 @@
 import { Str } from '@/server/laravel/str';
 import { Validator } from '@/server/laravel/validation';
 import { inspectFile } from '@/server/laravel/validation/files';
+import { ServiceGroup } from '@/server/models/ServiceGroup';
 import { Storage } from '@/server/storage';
 import type { McpContext } from '../../McpContext';
 import { RemoteImage } from '../../Support/RemoteImage';
@@ -19,25 +20,23 @@ export class SetServiceGroupIcon extends ServiceTool {
 
     async handle(context: McpContext, args: Bag): Promise<Bag> {
         const data = await this.validate(args, {
-            machine: ['required', ServiceWork.reference()],
             group: ['required', ServiceWork.reference()],
             url: ['required', 'string', 'max:2048', 'url:https'],
         } as never);
-        const machine = await context.machine(data.machine);
-        const group = await ServiceGroups.find(machine, data.group);
+        const group = await ServiceGroups.find(context, data.group);
         const file = await new RemoteImage().fetch(String(data.url));
         const validator = Validator.make({ icon: file }, { icon: ['required', 'image', 'mimes:png,jpg,jpeg,webp,gif', 'max:2048', 'dimensions:max_width=4000,max_height=4000'] });
         if (await validator.fails()) throw new ToolError('That image can’t be used: ' + validator.errors().all().join(' '));
 
         const previous = group.icon_path;
-        // UploadedFile::store("service-icons/{id}", 'public'): a random name with the extension its content shows.
+        // UploadedFile::store(dir, 'public'): a random name with the extension its content shows.
         const extension = (await inspectFile(file)).extension;
-        const stored = await Storage.disk('public').putFileAs(`service-icons/${machine.id}`, file, Str.random(40) + (extension ? `.${extension}` : ''));
+        const stored = await Storage.disk('public').putFileAs(ServiceGroup.iconDirectory(context.workspace.id), file, Str.random(40) + (extension ? `.${extension}` : ''));
         await group.forceFill({ icon_path: stored }).save();
         if (previous !== null && previous !== undefined) await Storage.disk('public').delete(previous);
 
         return {
-            group: { id: group.id, name: group.name, machine: { id: machine.id, name: machine.name } },
+            group: { id: group.id, name: group.name },
             icon: Storage.disk('public').url(stored),
         };
     }

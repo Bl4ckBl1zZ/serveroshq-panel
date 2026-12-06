@@ -7,6 +7,7 @@ import { Cache } from '@/server/laravel/cache';
 import { now } from '@/server/laravel/clock';
 import { ltrim, strval, trim } from '@/server/laravel/php';
 import type { Machine } from '@/server/models/Machine';
+import { ServiceGroup } from '@/server/models/ServiceGroup';
 import { publicStorageUrl } from '@/server/models/seams';
 import { Str } from '@/server/laravel/str';
 import type { FileLike } from '@/server/laravel/validation/support';
@@ -72,22 +73,25 @@ export const ServiceLabels = {
             byIdentity.set(identity, [...(byIdentity.get(identity) ?? []), key]);
         }
 
+        // The workspace's groups; only the members on this machine are looked at.
         const groups = await machine.serviceGroups().get();
         // A container sits in one group at most: one already in a group isn't taken again.
-        const held = new Set(groups.flatMap((group) => group.services ?? []));
+        const held = new Set(groups.flatMap((group) => group.servicesOn(machine.id)));
         for (const group of groups) {
             const current = group.services ?? [];
             const next = current.map((member) => {
-                if (!member.startsWith('docker:') || found.has(member)) return member;
-                const identity = previous.get(member) ?? remembered[member];
+                if (ServiceGroup.machineOf(member) !== machine.id) return member;
+                const key = member.slice(ServiceGroup.serviceRef(machine.id, '').length);
+                if (!key.startsWith('docker:') || found.has(key)) return member;
+                const identity = previous.get(key) ?? remembered[key];
                 if (identity === undefined) return member;
                 const matches = byIdentity.get(identity) ?? [];
                 if (matches.length !== 1 || held.has(matches[0])) {
-                    stillMissing[member] = identity;
+                    stillMissing[key] = identity;
                     return member;
                 }
                 held.add(matches[0]);
-                return matches[0];
+                return ServiceGroup.serviceRef(machine.id, matches[0]);
             });
             if (next.some((member, index) => member !== current[index])) {
                 await group.forceFill({ services: next }).save();

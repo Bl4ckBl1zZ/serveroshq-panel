@@ -18,18 +18,20 @@ const fresh = async (machine: Machine) => (await machine.fresh())!;
 test('services can be grouped, and a service sits in one group at most', async () => {
     const workspace = await WorkspaceFactory.new().create();
     const machine = await MachineFactory.new().for(workspace).create();
-    const base = groupsHost(workspace) + '/machines/' + machine.id + '/service-groups';
+    const base = groupsHost(workspace) + '/service-groups';
     const owner = await ownerOf(workspace);
+    const on = (key: string) => ServiceGroup.serviceRef(machine.id, key);
 
-    (await actingAs(owner).post(base, { name: ' Web ', services: ['docker:aaa', 'docker:bbb'] })).assertRedirect();
-    (await actingAs(owner).post(base, { name: 'Data', services: ['docker:bbb', 'docker:ccc'] })).assertRedirect();
+    (await actingAs(owner).post(base, { name: ' Web ', services: [on('docker:aaa'), on('docker:bbb')] })).assertRedirect();
+    (await actingAs(owner).post(base, { name: 'Data', services: [on('docker:bbb'), on('docker:ccc')] })).assertRedirect();
 
     const web = await ServiceGroup.query().where('name', 'Web').sole();
     const data = await ServiceGroup.query().where('name', 'Data').sole();
-    expect(web.services).toEqual(['docker:aaa']);
-    expect(data.services).toEqual(['docker:bbb', 'docker:ccc']);
+    expect(web.workspace_id).toBe(workspace.id);
+    expect(web.services).toEqual([on('docker:aaa')]);
+    expect(data.services).toEqual([on('docker:bbb'), on('docker:ccc')]);
 
-    (await actingAs(owner).put(base + '/' + web.id, { name: 'Frontend', services: ['docker:aaa', 'docker:ddd'] })).assertRedirect();
+    (await actingAs(owner).put(base + '/' + web.id, { name: 'Frontend', services: [on('docker:aaa'), on('docker:ddd')] })).assertRedirect();
     expect((await web.fresh())!.name).toBe('Frontend');
 
     (await actingAs(owner).get(groupsHost(workspace) + '/machines/' + machine.id)).assertInertia((page) =>
@@ -87,7 +89,7 @@ test('tags stay inside their workspace and viewers cannot change them', async ()
 
     const viewer = await UserFactory.new().create();
     await workspace.members().attach(viewer, { role: 'viewer' });
-    (await actingAs(viewer).post(groupsHost(workspace) + '/machines/' + machine.id + '/service-groups', { name: 'X', services: [] })).assertForbidden();
+    (await actingAs(viewer).post(groupsHost(workspace) + '/service-groups', { name: 'X', services: [ServiceGroup.serviceRef(machine.id, 'docker:aaa')] })).assertForbidden();
     (await actingAs(viewer).post(groupsHost(workspace) + '/tags', { name: 'X' })).assertForbidden();
 });
 
@@ -95,17 +97,19 @@ test('a group can have an icon, removed with it', async () => {
     Storage.fake('public');
     const workspace = await WorkspaceFactory.new().create();
     const machine = await MachineFactory.new().for(workspace).create();
-    const base = groupsHost(workspace) + '/machines/' + machine.id + '/service-groups';
+    const base = groupsHost(workspace) + '/service-groups';
     const owner = await ownerOf(workspace);
+    const members = [ServiceGroup.serviceRef(machine.id, 'app:shop'), ServiceGroup.serviceRef(machine.id, 'docker:bbb')];
 
-    (await actingAs(owner).post(base, { name: 'Cache', services: ['app:shop', 'docker:bbb'] })).assertRedirect();
+    (await actingAs(owner).post(base, { name: 'Cache', services: members })).assertRedirect();
     const group = await ServiceGroup.query().sole();
 
     (await actingAs(owner).call('POST', `${base}/${group.id}/icon`, {}, {}, { icon: UploadedFile.fake().image('c.png', 32, 32) })).assertRedirect();
     const path = (await group.fresh())!.icon_path!;
     Storage.disk('public').assertExists(path);
     expect((await group.fresh())!.toPageProps().iconUrl).not.toBeNull();
-    expect((await group.fresh())!.services).toEqual(['app:shop', 'docker:bbb']);
+    expect(path.startsWith(`service-group-icons/${workspace.id}/`)).toBe(true);
+    expect((await group.fresh())!.services).toEqual(members);
 
     (await actingAs(owner).delete(`${base}/${group.id}`)).assertRedirect();
     Storage.disk('public').assertMissing(path);

@@ -14,11 +14,9 @@ export class RemoveServiceGroupIcon extends ServiceTool {
 
     async handle(context: McpContext, args: Bag): Promise<Bag> {
         const data = await this.validate(args, {
-            machine: ['required', ServiceWork.reference()],
             group: ['required', ServiceWork.reference()],
         } as never);
-        const machine = await context.machine(data.machine);
-        const group = await ServiceGroups.find(machine, data.group);
+        const group = await ServiceGroups.find(context, data.group);
         const had = group.icon_path !== null && group.icon_path !== undefined;
         if (had) {
             await Storage.disk('public').delete(group.icon_path as string);
@@ -26,7 +24,7 @@ export class RemoveServiceGroupIcon extends ServiceTool {
         }
 
         return {
-            group: { id: group.id, name: group.name, machine: { id: machine.id, name: machine.name } },
+            group: { id: group.id, name: group.name },
             removed: had,
         };
     }

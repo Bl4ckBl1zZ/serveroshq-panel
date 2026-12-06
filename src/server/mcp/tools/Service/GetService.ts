@@ -24,7 +24,7 @@ export class GetService extends ServiceTool {
         } as never);
         const [machine, service] = await ServiceWork.find(context, data);
         const key = String(service.key);
-        const group = ServiceGroups.containing(await ServiceGroups.of(machine), service);
+        const group = ServiceGroups.containing(await ServiceGroups.of(context), machine, service);
         const app = service.app ?? null;
 
         const jobs = await DaemonJob.query()

@@ -9,7 +9,7 @@ import type { Service, ServiceFilter, ServiceStat } from '@/ui/components/machin
 import ServiceGroupRow from '@/ui/components/machines/ServiceGroupRow';
 import ServiceRow from '@/ui/components/machines/ServiceRow';
 import InputError from '@/ui/components/InputError';
-import { memberKey, serviceGroupItems } from '@/ui/components/services/groupDialogItems';
+import { memberKey, serviceGroupItems, serviceRef } from '@/ui/components/services/groupDialogItems';
 import { descendants, groupParents, groupPath } from '@/ui/components/services/groupTree';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { SelectMenu } from '@/ui/components/ui/select';
@@ -367,7 +367,6 @@ export default function ServicesTable({
     function groupArgs(group: number) {
         return {
             workspace: page.props.workspace.slug,
-            machine: machineId,
             group,
         };
     }
@@ -378,7 +377,8 @@ export default function ServicesTable({
 
     function save({ name, ids }: { name: string; ids: string[] }): void {
         const group = editing;
-        const payload = { name, services: ids, parent };
+        // Groups belong to the workspace; from here they change only what they hold on this machine.
+        const payload = { name, services: ids.map((key) => serviceRef(machineId, key)), parent, machine: machineId };
         const options = {
             preserveScroll: true,
             preserveState: true,
@@ -399,7 +399,6 @@ export default function ServicesTable({
                 onWorkspace(
                     serviceGroupsRoutes.store({
                         workspace: page.props.workspace.slug,
-                        machine: machineId,
                     }),
                 ).url,
                 payload,

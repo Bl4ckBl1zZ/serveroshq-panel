@@ -135,12 +135,12 @@ export interface ServiceSamplesTable {
 
 export interface ServiceGroupsTable {
     id: Generated<number>;
-    machine_id: number;
     name: string;
     services: string;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
     icon_path: string | null;
+    workspace_id: number;
 }
 
 export interface ExternalServicesTable {

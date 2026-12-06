@@ -420,7 +420,7 @@ export function seed(file: string): void {
             insert(db, 'service_samples', { id: 7000 + i, machine_id: 7001, service: 'docker:aaa', ts, cpu: 2 + (i % 6), mem_used: 400_000_000 + (i % 7) * 4_000_000, net_rx: 1000 + i, net_tx: 3000 + i, pids: 12 });
         }
 
-        insert(db, 'service_groups', { id: 7001, machine_id: 7001, name: 'Shop stack', services: ['docker:aaa', 'docker:bbb', 'docker:ccc'], created_at: created, updated_at: created });
+        insert(db, 'service_groups', { id: 7001, workspace_id: W, name: 'Shop stack', services: ['machine:7001:docker:aaa', 'machine:7001:docker:bbb', 'machine:7001:docker:ccc'], created_at: created, updated_at: created });
 
         // Package updates.
         const pkg = (id: number, name: string, installed: string, candidate: string, security: number) =>

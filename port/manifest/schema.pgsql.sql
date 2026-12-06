@@ -3151,12 +3151,12 @@ ALTER SEQUENCE public.saved_views_id_seq OWNED BY public.saved_views.id;
 
 CREATE TABLE public.service_groups (
     id bigint NOT NULL,
-    machine_id bigint NOT NULL,
     name character varying(60) NOT NULL,
     services json NOT NULL,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone,
-    icon_path character varying(255)
+    icon_path character varying(255),
+    workspace_id bigint NOT NULL
 );
 
 
@@ -8889,11 +8889,11 @@ ALTER TABLE ONLY public.saved_views
 
 
 --
--- Name: service_groups service_groups_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: service_groups service_groups_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.service_groups
-    ADD CONSTRAINT service_groups_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE CASCADE;
+    ADD CONSTRAINT service_groups_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --

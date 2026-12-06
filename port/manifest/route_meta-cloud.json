@@ -749,7 +749,7 @@
             "methods": [
                 "POST"
             ],
-            "uri": "{workspace}/machines/{machine}/service-groups",
+            "uri": "{workspace}/service-groups",
             "domain": "cloud.localhost",
             "name": "workspace.service-groups.store",
             "action": "App\\Http\\Controllers\\ServiceGroupController@store",
@@ -772,7 +772,7 @@
             "methods": [
                 "PUT"
             ],
-            "uri": "{workspace}/machines/{machine}/service-groups/{group}",
+            "uri": "{workspace}/service-groups/{group}",
             "domain": "cloud.localhost",
             "name": "workspace.service-groups.update",
             "action": "App\\Http\\Controllers\\ServiceGroupController@update",
@@ -787,7 +787,6 @@
             "scope_bindings": false,
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace",
-                "machine": "App\\Models\\Machine",
                 "group": "App\\Models\\ServiceGroup"
             }
         },
@@ -796,7 +795,7 @@
             "methods": [
                 "DELETE"
             ],
-            "uri": "{workspace}/machines/{machine}/service-groups/{group}",
+            "uri": "{workspace}/service-groups/{group}",
             "domain": "cloud.localhost",
             "name": "workspace.service-groups.destroy",
             "action": "App\\Http\\Controllers\\ServiceGroupController@destroy",
@@ -811,7 +810,6 @@
             "scope_bindings": false,
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace",
-                "machine": "App\\Models\\Machine",
                 "group": "App\\Models\\ServiceGroup"
             }
         },
@@ -820,7 +818,7 @@
             "methods": [
                 "POST"
             ],
-            "uri": "{workspace}/machines/{machine}/service-groups/{group}/icon",
+            "uri": "{workspace}/service-groups/{group}/icon",
             "domain": "cloud.localhost",
             "name": "workspace.service-groups.icon.update",
             "action": "App\\Http\\Controllers\\ServiceGroupController@updateIcon",
@@ -835,7 +833,6 @@
             "scope_bindings": false,
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace",
-                "machine": "App\\Models\\Machine",
                 "group": "App\\Models\\ServiceGroup"
             }
         },
@@ -844,7 +841,7 @@
             "methods": [
                 "DELETE"
             ],
-            "uri": "{workspace}/machines/{machine}/service-groups/{group}/icon",
+            "uri": "{workspace}/service-groups/{group}/icon",
             "domain": "cloud.localhost",
             "name": "workspace.service-groups.icon.destroy",
             "action": "App\\Http\\Controllers\\ServiceGroupController@destroyIcon",
@@ -859,7 +856,6 @@
             "scope_bindings": false,
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace",
-                "machine": "App\\Models\\Machine",
                 "group": "App\\Models\\ServiceGroup"
             }
         },
@@ -12148,7 +12144,7 @@
                 "GET",
                 "HEAD"
             ],
-            "uri": "api/v1/machines/{machine}/service-groups",
+            "uri": "api/v1/service-groups",
             "domain": null,
             "name": null,
             "action": "Closure",
@@ -12166,7 +12162,7 @@
             "methods": [
                 "POST"
             ],
-            "uri": "api/v1/machines/{machine}/service-groups",
+            "uri": "api/v1/service-groups",
             "domain": null,
             "name": null,
             "action": "Closure",
@@ -12184,7 +12180,7 @@
             "methods": [
                 "PATCH"
             ],
-            "uri": "api/v1/machines/{machine}/service-groups/{group}",
+            "uri": "api/v1/service-groups/{group}",
             "domain": null,
             "name": null,
             "action": "Closure",
@@ -12202,7 +12198,7 @@
             "methods": [
                 "DELETE"
             ],
-            "uri": "api/v1/machines/{machine}/service-groups/{group}",
+            "uri": "api/v1/service-groups/{group}",
             "domain": null,
             "name": null,
             "action": "Closure",
@@ -12220,7 +12216,7 @@
             "methods": [
                 "PUT"
             ],
-            "uri": "api/v1/machines/{machine}/service-groups/{group}/icon",
+            "uri": "api/v1/service-groups/{group}/icon",
             "domain": null,
             "name": null,
             "action": "Closure",
@@ -12238,7 +12234,7 @@
             "methods": [
                 "DELETE"
             ],
-            "uri": "api/v1/machines/{machine}/service-groups/{group}/icon",
+            "uri": "api/v1/service-groups/{group}/icon",
             "domain": null,
             "name": null,
             "action": "Closure",

@@ -159,7 +159,7 @@ test('every tool that changes a service, group, job or deploy records it', async
         ['adopt_service', { machine: 'web-1', service: 'nginx' }, 'service.adopt'],
         ['create_service_group', { machine: 'web-1', name: 'Web', services: ['nginx'] }, 'service_group.create'],
         ['update_service_group', { machine: 'web-1', group: 'Web', name: 'Front' }, 'service_group.update'],
-        ['delete_service_group', { machine: 'web-1', group: 'Front', confirm: 'Front' }, 'service_group.delete'],
+        ['delete_service_group', { group: 'Front', confirm: 'Front' }, 'service_group.delete'],
         ['cancel_job', { job: stuck.id }, 'job.abandon'],
         ['retry_job', { job: failed.id }, 'service.deploy'],
         ['redeploy_app', { machine: 'web-1', app: 'shop' }, 'service.deploy'],

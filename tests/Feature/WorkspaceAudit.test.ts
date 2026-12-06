@@ -78,11 +78,13 @@ test('tags and service groups say who made, changed and removed them', async () 
     await actingAs(sam).patch(auditHost(workspace) + `/tags/${tag.id}`, { name: 'Frontend' });
     await actingAs(sam).delete(auditHost(workspace) + `/tags/${tag.id}`);
 
-    const services = auditHost(workspace) + `/machines/${a.id}/service-groups`;
-    await actingAs(sam).post(services, { name: 'Data', services: ['docker:aaa'] });
+    // From the machine's page (machine set), the entry names the machine; from the Services page it doesn't.
+    const services = auditHost(workspace) + '/service-groups';
+    const aaa = [ServiceGroup.serviceRef(a.id, 'docker:aaa')];
+    await actingAs(sam).post(services, { name: 'Data', services: aaa, machine: a.id });
     const data = await ServiceGroup.query().sole();
-    await actingAs(sam).put(`${services}/${data.id}`, { name: 'Data', services: ['docker:aaa'] });
-    await actingAs(sam).put(`${services}/${data.id}`, { name: 'Databases', services: ['docker:aaa'] });
+    await actingAs(sam).put(`${services}/${data.id}`, { name: 'Data', services: aaa, machine: a.id });
+    await actingAs(sam).put(`${services}/${data.id}`, { name: 'Databases', services: aaa });
     await actingAs(sam).delete(`${services}/${data.id}`);
 
     expect(await activitySentences(workspace)).toEqual([
@@ -91,8 +93,8 @@ test('tags and service groups say who made, changed and removed them', async () 
         'Sam renamed a tag to Frontend (was Web)',
         'Sam deleted the tag Frontend',
         'Sam created the service group Data on web-1',
-        'Sam renamed a service group to Databases (was Data) on web-1',
-        'Sam deleted the service group Databases on web-1',
+        'Sam renamed a service group to Databases (was Data)',
+        'Sam deleted the service group Databases',
     ]);
 });
 

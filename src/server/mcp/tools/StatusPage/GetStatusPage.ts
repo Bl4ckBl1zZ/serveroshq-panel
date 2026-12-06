@@ -20,7 +20,7 @@ export class GetStatusPage extends Tool {
         return (
             'Returns a machine’s status page in full, like the Status page tab of its settings: its settings (enabled, live, public, slug, title, description, notice, includeNew, showUptime, the page, badge, JSON and feed URLs, and subscribers: how many people confirmed email updates); ' +
             'every service from the latest scan with whether the page shows it (`shown`), the name it’s given there (`label`, null for the `suggested` name), its section, the name the panel uses (`panelName`), its app, and `retired` for an old app version kept for rollback (usually best hidden); ' +
-            'every monitor on the machine (key monitor:<id>), which lead the page; the sections, which are the machine’s service groups, in the order the page shows them (by name, ungrouped services last); and `preview`, what the page shows right now (headline, sections with their components, statuses, uptime). ' +
+            'every monitor on the machine (key monitor:<id>), which lead the page; the sections, which are the service groups with services on this machine, in the order the page shows them (by name, ungrouped services last); and `preview`, what the page shows right now (headline, sections with their components, statuses, uptime). ' +
             'If the machine has no page yet, `exists` is false and this is the draft its settings start from. Use update_status_page to change settings and arrange_status_page to organise it into sections.'
         );
     }
