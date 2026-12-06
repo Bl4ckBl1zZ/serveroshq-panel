@@ -145,6 +145,26 @@ test('a typed Stalwart public URL is kept', async () => {
     expect(sentJob().env.STALWART_PUBLIC_URL).toBe('https://mail.acme.io:8443');
 });
 
+test('OpenBao keeps its data in raft on the 2.7 image, since OpenBao 2.7.0 has no file storage', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (await actingAs(await ownerOf(workspace)).postJson(url, { template: 'openbao', service: 'openbao', port: 8200 })).assertAccepted();
+
+    const job = sentJob();
+    const compose = job.files['compose.yaml'];
+    const config = job.files['openbao.hcl'];
+
+    expect(compose).toContain('image: openbao/openbao:2.7');
+    expect(compose).not.toContain(':latest');
+    // The image makes /openbao/file and lets OpenBao write to it, so the volume stays there.
+    expect(compose).toContain('data:/openbao/file');
+    expect(config).toContain('storage "raft"');
+    expect(config).toContain('path    = "/openbao/file/raft"');
+    expect(config).toContain('node_id = "openbao"');
+    expect(config).toContain('cluster_addr  = "http://127.0.0.1:8201"');
+    expect(config).not.toContain('storage "file"');
+});
+
 test('Supabase gets its anon and service role keys signed with the JWT secret it generates', async () => {
     const [workspace, , url] = await templateMachine();
 
