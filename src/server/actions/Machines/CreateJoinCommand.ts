@@ -6,15 +6,20 @@
  *   const joined = await CreateJoinCommand.make().create(workspace, user, { replace: true });
  *   joined?.command   // curl -fsSL '<install_url>' | sudo bash -s -- --token='…' --panel='…' --releases='…'
  *
+ * On a panel with its own certificate (DAEMON_PANEL_CA, support/PanelCa.ts) the command fetches
+ * the panel's CA first, stops unless it matches the SHA-256 in the command, and only then trusts it.
+ *
  * A package's own machine (hostedBy) joins without using the workspace's allowance, and can
  * join as a machine record that's already there (machine), keeping its history.
  * Null when the workspace is at its machine limit. Throws RuntimeException when the
- * installer isn't set up, or for a machine, policy or tag of another workspace.
+ * installer isn't set up, the panel's CA isn't written yet, or for a machine, policy or tag
+ * of another workspace.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { transaction } from '@/server/db';
 import { now } from '@/server/laravel/clock';
 import { config } from '@/server/laravel/config';
+import { rtrim } from '@/server/laravel/php';
 import { app } from '@/server/laravel/container';
 import { DaemonEnrolment } from '@/server/models/DaemonEnrolment';
 import type { Machine } from '@/server/models/Machine';
@@ -23,6 +28,7 @@ import type { Tag } from '@/server/models/Tag';
 import type { User } from '@/server/models/User';
 import { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
+import { PanelCa } from '@/server/support/PanelCa';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 export interface JoinOptions {
@@ -79,6 +85,9 @@ export class CreateJoinCommand {
         if (!validUrl(installer) || !validUrl(panel) || !validUrl(releases)) {
             throw new RuntimeException('The daemon installer is not configured.');
         }
+        if (PanelCa.configured() && PanelCa.pem() === null) {
+            throw new RuntimeException('The panel’s own certificate isn’t ready yet. Try again in a minute.');
+        }
         if (machine !== null && (machine.workspace_id !== workspace.id || machine.hosted_by == null || machine.hosted_by !== hostedBy)) {
             throw new RuntimeException('Only a package’s own machine can be joined as again.');
         }
@@ -130,9 +139,32 @@ export class CreateJoinCommand {
         const [token, enrolment] = created;
 
         return {
-            command: `curl -fsSL ${escapeshellarg(installer)} | sudo bash -s -- --token=${escapeshellarg(token)} --panel=${escapeshellarg(panel)} --releases=${escapeshellarg(releases)}`,
+            command: CreateJoinCommand.command(token),
             token,
             enrolment,
         };
+    }
+
+    /** The one-line install command for an enrolment token. */
+    static command(token: string): string {
+        const installer = escapeshellarg(String(config('daemon.install_url') ?? ''));
+        const panel = String(config('daemon.panel_url') ?? '');
+        const args = `--token=${escapeshellarg(token)} --panel=${escapeshellarg(panel)} --releases=${escapeshellarg(String(config('daemon.releases_url') ?? ''))}`;
+        const ca = PanelCa.pem();
+        if (ca === null) {
+            return `curl -fsSL ${installer} | sudo bash -s -- ${args}`;
+        }
+
+        // No public certificate to check the panel against: the command
+        // fetches its CA, stops unless it matches this SHA-256, and only
+        // then trusts it, for the script and (through it) the daemon.
+        const hash = createHash('sha256').update(ca).digest('hex');
+
+        return (
+            `curl -fsSLk -o serveros-panel-ca.crt ${escapeshellarg(rtrim(panel, '/') + '/panel-ca.crt')}` +
+            ` && echo ${escapeshellarg(hash + '  serveros-panel-ca.crt')} | sha256sum -c` +
+            ` && curl -fsSL --cacert serveros-panel-ca.crt ${installer} | sudo bash -s -- ${args} --panel-ca-sha256=${hash}` +
+            ' && rm -f serveros-panel-ca.crt'
+        );
     }
 }

@@ -61,9 +61,15 @@ daemon_certificates() {
     host="${SERVEROS_GATEWAY_HOST:-${SERVEROS_DOMAIN:-}}"
     [ -n "$host" ] || return 0
     cert=/gateway/gateway.crt
+    # An address needs an IP entry (machines never check one against a DNS entry), a name a DNS one.
+    case "$host" in
+        *:*) check=-checkip ;;
+        *[!0-9.]*) check=-checkhost ;;
+        *) check=-checkip ;;
+    esac
     if [ -f "$cert" ] \
         && openssl x509 -in "$cert" -noout -checkend $((30 * 86400)) >/dev/null 2>&1 \
-        && openssl x509 -in "$cert" -noout -ext subjectAltName 2>/dev/null | grep -qF "DNS:$host"; then
+        && openssl x509 -in "$cert" -noout "$check" "$host" 2>/dev/null | grep -q ' does match certificate'; then
         return 0
     fi
     log "issuing the gateway's certificate for $host"

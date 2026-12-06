@@ -81,6 +81,8 @@ test('until it’s set up, every page goes to the installer', async () => {
 
     (await get('/')).assertRedirect('/install');
     (await get('/login')).assertRedirect('/install');
+    // The panel's own CA can be downloaded and trusted before the setup code is typed.
+    (await get('/panel-ca.crt')).assertNotFound();
     (await get('/dashboard')).assertRedirect('/install');
     (await post('/register', { name: 'Mallory', email: 'mallory@example.com', password: 'password', password_confirmation: 'password' })).assertStatus(503);
     (await getJson('/api/v1/machines')).assertStatus(503);

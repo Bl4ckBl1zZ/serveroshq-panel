@@ -32,6 +32,8 @@ node -e '
     DAEMON_COMMANDS_ENABLED: "true",
     DAEMON_GATEWAY_INTERNAL_URL: "http://127.0.0.1:8090",
     DAEMON_LOCAL_NODE_PORT: "8088",
+    // The CA the install command pins (Herd), as on a home network.
+    DAEMON_PANEL_CA: `"${process.cwd()}/docker/test-node/herd-ca.pem"`,
   })) {
     const line = `${key}=${value}`;
     const pattern = new RegExp(`^${key}=.*$`, "m");

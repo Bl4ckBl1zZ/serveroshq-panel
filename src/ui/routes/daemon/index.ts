@@ -2,9 +2,11 @@
 import { defineRoute } from '@/ui/lib/wayfinder';
 
 export const installScript = defineRoute("daemon.install-script");
+export const panelCa = defineRoute("daemon.panel-ca");
 
 const daemon = {
     installScript: installScript,
+    panelCa: panelCa,
 };
 
 export default daemon;

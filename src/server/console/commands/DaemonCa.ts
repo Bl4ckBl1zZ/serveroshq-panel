@@ -7,7 +7,8 @@
  *
  * CA: P-384 key, 3650 days, serial 0, basicConstraints critical CA:TRUE, keyUsage
  * critical keyCertSign+cRLSign. Gateway: P-384 key, 365 days, random 16-byte serial,
- * critical CA:FALSE, critical digitalSignature, serverAuth, SAN DNS:<host>. Both
+ * critical CA:FALSE, critical digitalSignature, serverAuth, SAN DNS:<host> (IP:<host> for an
+ * address, upstream ced9e11d). Both
  * signed ecdsa-with-SHA256, names as openssl_csr_new makes them (see daemon/x509.ts).
  * Keys are PKCS#8 PEM ("BEGIN PRIVATE KEY", as PHP's openssl_pkey_export writes),
  * created 0600 with O_EXCL and never through a symlink; the process umask is restored.
@@ -19,7 +20,7 @@ import { Command, type CommandContext } from '@/server/console/Command';
 import { config } from '@/server/laravel/config';
 import { readCertificate, readPrivateKey } from '@/server/support/DaemonCertificateAuthority';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
-import { KEY_USAGE, OID, basicConstraints, buildCertificate, certificateSubject, extendedKeyUsage, fromPem, keyUsage, phpRequestName, subjectAltNameDns, toPem } from '@/server/support/daemon/x509';
+import { KEY_USAGE, OID, basicConstraints, buildCertificate, certificateSubject, extendedKeyUsage, fromPem, isIpAddress, keyUsage, phpRequestName, subjectAltNameDns, subjectAltNameIp, toPem } from '@/server/support/daemon/x509';
 
 export const signature = 'daemon:ca {action : init or issue-server} {--host=} {--out=}';
 
@@ -115,6 +116,8 @@ function issueServer(cmd: CommandContext): void {
     if (caKey === null) throw new RuntimeException('The daemon CA private key is invalid.');
 
     ensureDirectory(out);
+    // Machines check an address against an IP entry, never a DNS one.
+    const name = isIpAddress(host) ? subjectAltNameIp(host) : subjectAltNameDns(host);
     const { privateKey, publicKey } = newKey();
     let certPem: string;
     let keyPem: string;
@@ -127,7 +130,7 @@ function issueServer(cmd: CommandContext): void {
             subject: phpRequestName(host),
             publicKey: publicKey.export({ type: 'spki', format: 'der' }),
             days: 365,
-            extensions: [basicConstraints(false), keyUsage(KEY_USAGE.digitalSignature), extendedKeyUsage(OID.serverAuth), subjectAltNameDns(host)],
+            extensions: [basicConstraints(false), keyUsage(KEY_USAGE.digitalSignature), extendedKeyUsage(OID.serverAuth), name],
             signingKey: caKey,
         });
         certPem = toPem(der, 'CERTIFICATE');
