@@ -209,6 +209,7 @@ export interface WorkspaceScimTokensTable {
     revoked_at: Timestamp | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    ceiling: string | null;
 }
 
 export interface ScimUsersTable {

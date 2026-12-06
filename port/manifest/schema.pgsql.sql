@@ -4404,7 +4404,8 @@ CREATE TABLE public.workspace_scim_tokens (
     created_by bigint,
     revoked_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    ceiling json
 );
 
 

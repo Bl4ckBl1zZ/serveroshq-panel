@@ -877,3 +877,152 @@ test('extension attributes are selected, excluded and removed one by one or whol
     (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimPatch({ op: 'remove', path: Scim.ENTERPRISE_USER }))).assertOk().assertJsonMissingPath('schemas.1');
     (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimPatch({ op: 'remove', path: 'emails' }))).assertOk().assertJsonMissingPath('emails');
 });
+
+/**
+ * Hal holds a custom role that manages members and nothing else. Ada is an Admin.
+ *
+ * Upstream makes this workspace on Essential, since every plan has SCIM and custom roles there.
+ * Here only Business has them until the plans change is ported, and the plan is not what these
+ * tests are about.
+ */
+async function scimPeopleWorkspace(): Promise<[Workspace, User, User]> {
+    const workspace = await scimWorkspace(Plan.Business);
+    const people = (await workspace.customRoles().create({ name: 'People', permissions: ['manage-members'] })) as WorkspaceCustomRole;
+    const hal = await UserFactory.new().create({ email: 'hal@contractor.io' });
+    await workspace.members().attach(hal.id, { role: 'viewer', custom_role_id: people.id });
+    const ada = await UserFactory.new().create({ email: 'ada@acme.com' });
+    await workspace.members().attach(ada.id, { role: 'admin' });
+    await workspace.refresh();
+
+    return [workspace, hal, ada];
+}
+
+function scimActive(active: boolean): Json {
+    return scimPatch({ op: 'replace', path: 'active', value: active });
+}
+
+test('a token can’t be made by someone who couldn’t give the provisioning role themselves', async () => {
+    const [workspace, hal] = await scimPeopleWorkspace();
+    expect(workspace.scim_default_role).toBe('member');
+
+    (await actingAs(hal).postJson(scimSettings(workspace, '/settings/scim/tokens'), { name: 'Directory' }))
+        .assertStatus(422)
+        .assertJsonPath(
+            'errors.name.0',
+            'People provisioned with SCIM join as Member, which has more access than your role. Pick a lower provisioning role first, or ask someone with that access to make the token.',
+        );
+    expect(await WorkspaceScimToken.forWorkspace(workspace).exists()).toBe(false);
+
+    await workspace.forceFill({ scim_default_role: 'viewer' }).save();
+    (await actingAs(hal).postJson(scimSettings(workspace, '/settings/scim/tokens'), { name: 'Directory' })).assertCreated();
+    expect(((await WorkspaceScimToken.forWorkspace(workspace).sole()) as WorkspaceScimToken).ceiling).toStrictEqual(['manage-members']);
+});
+
+test('a token never brings anyone in with more access than its maker has', async () => {
+    const [workspace, hal] = await scimPeopleWorkspace();
+    await workspace.forceFill({ scim_default_role: 'viewer' }).save();
+    const secret = (await WorkspaceScimToken.issue(workspace, hal, 'Directory'))[1];
+    // Someone with more access raises the provisioning role after the token was made.
+    await workspace.forceFill({ scim_default_role: 'member' }).save();
+
+    (await scimCall('POST', scimUrl(workspace, '/Users'), secret, oktaUser('new@acme.com', 'New', 'Person')))
+        .assertStatus(403)
+        .assertJsonPath('detail', 'This SCIM token can’t add people as Member: whoever made it has less access than that. Ask someone with that access to make a new token.');
+    expect(await User.query().where('email', 'new@acme.com').exists()).toBe(false);
+    expect(await ScimUser.forWorkspace(workspace).exists()).toBe(false);
+
+    // Hal leaves through the token and comes back: never as more than the role Hal could give.
+    const id = await scimProvision(workspace, secret, oktaUser(hal.email, 'Hal', 'Nine'));
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimActive(false))).assertOk();
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimActive(true))).assertStatus(403);
+    expect(await workspace.hasMember(hal)).toBe(false);
+
+    await workspace.forceFill({ scim_default_role: 'viewer' }).save();
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimActive(true))).assertOk();
+    expect(await workspace.roleOf(hal)).toBe(WorkspaceRole.Viewer);
+    expect(await workspace.customRoleOf(hal)).toBeNull();
+});
+
+test('a token can’t remove or demote someone with access its maker lacks', async () => {
+    const [workspace, hal, ada] = await scimPeopleWorkspace();
+    await workspace.forceFill({ scim_default_role: 'viewer' }).save();
+    const secret = (await WorkspaceScimToken.issue(workspace, hal, 'Directory'))[1];
+    // Upstream maps the groups in single sign-on's role mappings, which are not ported yet.
+    ScimRoles.fake(async (w, names) => {
+        if (names.includes('Admins')) return roleChoice(w, 'admin');
+        if (names.includes('Auditors')) return roleChoice(w, 'viewer');
+
+        return null;
+    });
+
+    const id = await scimProvision(workspace, secret, oktaUser(ada.email));
+    expect(await workspace.roleOf(ada)).toBe(WorkspaceRole.Admin);
+
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimActive(false)))
+        .assertStatus(403)
+        .assertJsonPath('detail', 'This SCIM token can’t remove ada@acme.com: whoever made it has less access than that. Ask someone with that access to make a new token.');
+    (await scimCall('DELETE', scimUrl(workspace, `/Users/${id}`), secret)).assertStatus(403);
+    (await scimCall('POST', scimUrl(workspace, '/Groups'), secret, { schemas: [Scim.GROUP], displayName: 'Auditors', members: [{ value: id }] })).assertStatus(403);
+
+    expect(await workspace.roleOf(ada)).toBe(WorkspaceRole.Admin);
+    expect(((await ScimUser.forWorkspace(workspace).sole()) as ScimUser).active).toBe(true);
+    expect(await ScimGroup.forWorkspace(workspace).exists()).toBe(false);
+
+    // Nor can it lift anyone to a role its maker couldn't give.
+    const added = await scimProvision(workspace, secret, oktaUser('new@acme.com', 'New', 'Person'));
+    const newUser = (await User.query().where('email', 'new@acme.com').sole()) as User;
+    (await scimCall('POST', scimUrl(workspace, '/Groups'), secret, { schemas: [Scim.GROUP], displayName: 'Admins', members: [{ value: added }] })).assertStatus(403);
+    expect(await workspace.roleOf(newUser)).toBe(WorkspaceRole.Viewer);
+
+    // The owner's token does all of it.
+    const owners = await scimSecret(workspace);
+    (await scimCall('POST', scimUrl(workspace, '/Groups'), owners, { schemas: [Scim.GROUP], displayName: 'Admins', members: [{ value: added }] })).assertCreated();
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), owners, scimActive(false))).assertOk();
+    expect(await workspace.roleOf(newUser)).toBe(WorkspaceRole.Admin);
+    expect(await workspace.hasMember(ada)).toBe(false);
+});
+
+test('a token follows its maker down, and outlives them only if they made it as an Admin', async () => {
+    const [workspace, hal, ada] = await scimPeopleWorkspace();
+    await workspace.forceFill({ scim_default_role: 'viewer' }).save();
+    const adas = (await WorkspaceScimToken.issue(workspace, ada, 'Okta'))[1];
+    const hals = (await WorkspaceScimToken.issue(workspace, hal, 'Directory'))[1];
+    const zed = await UserFactory.new().create({ email: 'zed@acme.com' });
+    await workspace.members().attach(zed.id, { role: 'admin' });
+    const id = await scimProvision(workspace, adas, oktaUser(zed.email, 'Zed', 'Zed'));
+
+    // Ada is made a Viewer: her token can no longer touch an Admin.
+    await workspace.members().updateExistingPivot(ada.id, { role: 'viewer' });
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), adas, scimActive(false))).assertStatus(403);
+
+    // Ada is an Admin again and then leaves: the token she made as an Admin keeps the directory in step.
+    await workspace.members().updateExistingPivot(ada.id, { role: 'admin' });
+    await workspace.members().detach(ada.id);
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), adas, scimActive(false))).assertOk();
+    expect(await workspace.hasMember(zed)).toBe(false);
+
+    // Hal leaves: the token Hal made with less than that stops changing who is here.
+    const people = (await workspace.customRoles().sole()) as WorkspaceCustomRole;
+    const kim = await UserFactory.new().create({ email: 'kim@acme.com' });
+    await workspace.members().attach(kim.id, { role: 'viewer', custom_role_id: people.id });
+    const kimId = await scimProvision(workspace, hals, oktaUser(kim.email, 'Kim', 'Kim'));
+    await workspace.members().detach(hal.id);
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${kimId}`), hals, scimActive(false))).assertStatus(403);
+    expect(await workspace.hasMember(kim)).toBe(true);
+});
+
+test('a token made before ceilings were stored goes by what its maker has now', async () => {
+    const [workspace, hal, ada] = await scimPeopleWorkspace();
+    let [token, secret] = await WorkspaceScimToken.issue(workspace, hal, 'Old');
+    await token.forceFill({ ceiling: null }).save();
+
+    (await scimCall('POST', scimUrl(workspace, '/Users'), secret, oktaUser('new@acme.com', 'New', 'Person'))).assertStatus(403);
+    const id = await scimProvision(workspace, secret, oktaUser(ada.email));
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimActive(false))).assertStatus(403);
+    expect(await workspace.roleOf(ada)).toBe(WorkspaceRole.Admin);
+
+    [token, secret] = await WorkspaceScimToken.issue(workspace, await ownerOf(workspace), 'Old');
+    await token.forceFill({ ceiling: null }).save();
+    (await scimCall('PATCH', scimUrl(workspace, `/Users/${id}`), secret, scimActive(false))).assertOk();
+    expect(await workspace.hasMember(ada)).toBe(false);
+});

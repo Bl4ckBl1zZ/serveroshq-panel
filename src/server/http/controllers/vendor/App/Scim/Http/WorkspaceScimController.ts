@@ -18,6 +18,7 @@ import { ScimGroup } from '@/server/scim/Models/ScimGroup';
 import { ScimUser } from '@/server/scim/Models/ScimUser';
 import { WorkspaceScimToken } from '@/server/scim/Models/WorkspaceScimToken';
 import { Scim } from '@/server/scim/Scim';
+import { ScimMembership } from '@/server/scim/ScimMembership';
 import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
@@ -91,6 +92,20 @@ export const store: Handler = async (req) => {
     }
     if ((await WorkspaceScimToken.forWorkspace(workspace).scope('active').count()) >= WorkspaceScimToken.MAX) {
         return json({ errors: { name: [`There are ${WorkspaceScimToken.MAX} SCIM tokens here. Revoke one you no longer use first.`] } }, 422);
+    }
+
+    const joinAs = await ScimMembership.defaultRole(workspace);
+    if (!(await workspace.canGrant(req.user<User>()!, joinAs.permissions(), await Edition.withoutBilling()))) {
+        return json(
+            {
+                errors: {
+                    name: [
+                        `People provisioned with SCIM join as ${joinAs.label()}, which has more access than your role. Pick a lower provisioning role first, or ask someone with that access to make the token.`,
+                    ],
+                },
+            },
+            422,
+        );
     }
 
     const [token, secret] = await WorkspaceScimToken.issue(workspace, req.user<User>() ?? null, String(data.name).trim());

@@ -14,6 +14,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { WorkspaceJoinRequest } from '@/server/models/WorkspaceJoinRequest';
 import { RoleChoice } from '@/server/support/Workspaces/RoleChoice';
 import type { ScimUser } from './Models/ScimUser';
+import { ScimCeiling } from './ScimCeiling';
 import { ScimException } from './ScimException';
 import { ScimRoles } from './ScimRoles';
 
@@ -51,6 +52,7 @@ export const ScimMembership = {
         }
 
         const choice = (await ScimMembership.groupRole(scim)) ?? (await ScimMembership.defaultRole(workspace));
+        await ScimCeiling.require(choice.permissions(), `add people as ${choice.label()}`);
         await workspace.members().attach(user.id, { role: choice.role, custom_role_id: choice.custom?.id ?? null });
         await workspace
             .invitations()
@@ -68,6 +70,7 @@ export const ScimMembership = {
         const wasMember = await workspace.hasMember(user);
 
         if (wasMember) {
+            await ScimCeiling.require(await workspace.permissionsOf(user), `remove ${user.email}`);
             await workspace.members().detach(user.id);
             await McpToken.revokeFor(workspace, user);
         }
@@ -102,6 +105,8 @@ export const ScimMembership = {
         const customRoleId = rawCustom === null || rawCustom === undefined ? null : Number(rawCustom);
         if (choice === null || (membership.getAttribute('role') === choice.role && customRoleId === (choice.custom?.id ?? null))) return;
 
+        await ScimCeiling.require(await workspace.permissionsOf(user), `change the role of ${user.email}`);
+        await ScimCeiling.require(choice.permissions(), `make people ${choice.label()}`);
         await workspace.members().updateExistingPivot(user.id, { role: choice.role, custom_role_id: choice.custom?.id ?? null });
         await Activity.system(workspace, 'member.role', user.name, null, { role: choice.label(), groups: await ScimMembership.groupNames(scim) });
     },

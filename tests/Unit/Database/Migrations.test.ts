@@ -13,6 +13,7 @@ import { addLoginsToExternalServices } from '@/server/db/migrations/2027_01_03_0
 import { createRailwayServices } from '@/server/db/migrations/2027_01_04_000000_create_railway_services';
 import { moveServiceGroupsToWorkspaces } from '@/server/db/migrations/2027_01_05_000000_move_service_groups_to_workspaces';
 import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000_create_scim_provisioning';
+import { addCeilingToWorkspaceScimTokens } from '@/server/db/migrations/2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -308,6 +309,23 @@ describe('migrations after the baseline', () => {
         const { db: bare } = memoryDb();
         await createScimProvisioning.up(bare);
         expect(await hasTable(bare, 'scim_users')).toBe(false);
+    });
+    it('adds the ceiling to SCIM tokens once, takes it away on the way down, and leaves a database without SCIM tokens alone', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect((await columnListing(db, 'workspace_scim_tokens')).slice(-1)).toEqual(['ceiling']);
+
+        // An install that ran database/migrations/2026_12_31_010300_add_ceiling_to_workspace_scim_tokens.php.
+        await addCeilingToWorkspaceScimTokens.up(db);
+        expect((await columnListing(db, 'workspace_scim_tokens')).filter((c) => c === 'ceiling')).toEqual(['ceiling']);
+
+        await addCeilingToWorkspaceScimTokens.down!(db);
+        expect(await columnListing(db, 'workspace_scim_tokens')).not.toContain('ceiling');
+        await addCeilingToWorkspaceScimTokens.down!(db);
+
+        const { db: bare } = memoryDb();
+        await addCeilingToWorkspaceScimTokens.up(bare);
+        expect(await hasTable(bare, 'workspace_scim_tokens')).toBe(false);
     });
 });
 

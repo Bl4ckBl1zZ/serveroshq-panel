@@ -27,6 +27,7 @@ export interface WorkspaceScimTokenAttributes {
     last_used_ip: string | null;
     created_by: number | null;
     revoked_at: Carbon | null;
+    ceiling: string[] | null;
     created_at: Carbon | null;
     updated_at: Carbon | null;
 }
@@ -42,6 +43,7 @@ export class WorkspaceScimToken extends Model {
     static override casts = {
         last_used_at: 'datetime',
         revoked_at: 'datetime',
+        ceiling: 'array',
     } as const;
 
     static readonly PREFIX = 'scim_';
@@ -75,6 +77,7 @@ export class WorkspaceScimToken extends Model {
             token_hash: WorkspaceScimToken.hash(secret),
             token_prefix: secret.slice(0, 12),
             created_by: by?.id ?? null,
+            ceiling: by === null ? null : await workspace.permissionsOf(by),
         });
 
         return [token, secret];

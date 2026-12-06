@@ -12,6 +12,7 @@ import { AuditContext } from '@/server/support/Audit/AuditContext';
 import type { Middleware } from '@/server/http/types';
 import { WorkspaceScimToken } from '../Models/WorkspaceScimToken';
 import { Scim } from '../Scim';
+import { ScimCeiling } from '../ScimCeiling';
 
 export const FAILURES_PER_MINUTE = 30;
 
@@ -54,5 +55,5 @@ export const authenticateScimToken: Middleware = async (req, next) => {
     req.attributes.set('scim.workspace', workspace);
     req.attributes.set('scim.token', token);
 
-    return AuditContext.within({ via: 'scim', client: token.name }, () => next(req));
+    return ScimCeiling.within(token, () => AuditContext.within({ via: 'scim', client: token.name }, () => next(req)));
 };

@@ -2280,6 +2280,7 @@ CREATE TABLE `workspace_scim_tokens` (
   `revoked_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `ceiling` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `workspace_scim_tokens_token_hash_unique` (`token_hash`),
   KEY `workspace_scim_tokens_workspace_id_revoked_at_index` (`workspace_id`,`revoked_at`),
