@@ -72,17 +72,12 @@ export class ListRoles extends Tool {
 
         const notes = ['Everyone in a workspace can view everything in it; a role’s permissions are what it may change.'];
         if (!hasStaff) {
-            notes.push('Member and Viewer roles are on Pro and Scale. On this plan, people join as Admins.');
+            notes.push('Member and Viewer roles need a plan. Choose one first.');
         }
-        if (hasCustom && Edition.selfHosted()) {
-            notes.push('Custom roles replace the base role’s permissions. If the workspace’s license is removed, people with them become Viewers.');
-        } else if (hasCustom) {
-            notes.push('Custom roles replace the base role’s permissions. If the workspace leaves Scale, people with them become Viewers.');
+        if (hasCustom) {
+            notes.push('Custom roles replace the base role’s permissions.');
         } else {
-            notes.push(
-                (Edition.selfHosted() ? 'Custom roles need a ServerOS license (Settings › License).' : 'Custom roles are on Scale.') +
-                    (customRoles.length === 0 ? '' : ' The ones listed are kept, but not in use: people given them have Viewer access.'),
-            );
+            notes.push('Custom roles need a plan.' + (customRoles.length === 0 ? '' : ' The ones listed are kept, but not in use: people given them have Viewer access.'));
         }
 
         const yours = (await workspace.roleOf(context.user)) ?? WorkspaceRole.Viewer;

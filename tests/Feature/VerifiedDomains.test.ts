@@ -45,8 +45,9 @@ pestTest(
     },
 );
 
-test('verified domains aren’t shown below Pro or to people who can’t manage settings', async () => {
-    const essential = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
+test('verified domains aren’t shown without a plan or to people who can’t manage settings', async () => {
+    config({ 'serveros.hard_paywall': false });
+    const essential = await WorkspaceFactory.new().trialExpired().create();
     (await vdSecurity(essential)).assertInertia((page) => page.where('emailDomains', null));
 
     const business = await WorkspaceFactory.new().onPlan(Plan.Business).create();

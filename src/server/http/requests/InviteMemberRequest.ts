@@ -57,7 +57,7 @@ export const InviteMemberRequest = formRequest({
 
             if (roleInput(req).startsWith('custom:')) {
                 if (!workspace.hasCustomRoles()) {
-                    validator.errors().add('role', Edition.selfHosted() ? 'Custom roles need a ServerOS license.' : 'Custom roles aren’t included in this workspace’s plan.');
+                    validator.errors().add('role', 'Custom roles need a plan. Choose one first.');
                     return;
                 }
                 if ((await chosenCustomRole(req)) === null) {
@@ -67,7 +67,7 @@ export const InviteMemberRequest = formRequest({
             }
 
             if (WorkspaceRole.isStaffRole(chosenRole(req)) && !workspace.hasStaffRoles()) {
-                validator.errors().add('role', 'Member and Viewer roles aren’t included in this workspace’s plan. Invite them as an Admin, or upgrade.');
+                validator.errors().add('role', 'Member and Viewer roles need a plan. Choose one first.');
             } else if (
                 !(await workspace.canGrant(req.user<User>()!, Workspace.permissionsFor(chosenRole(req), await chosenCustomRole(req)), await Edition.withoutBilling()))
             ) {

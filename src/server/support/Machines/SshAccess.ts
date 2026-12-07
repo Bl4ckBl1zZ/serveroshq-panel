@@ -154,16 +154,40 @@ export class SshAccess {
             throw new RuntimeException('There’s no key to send yet.');
         }
 
+        if (!(MachineSshAccess.LOGINS as readonly unknown[]).includes(access.login)) {
+            throw new RuntimeException('ServerOS doesn’t manage keys for that login.');
+        }
+
         const job = await this.queue.queue(
             machine,
             actor,
             SshAccess.KIND,
-            { type: SshAccess.KIND, user: access.login, action, public_key: access.public_key },
+            { type: SshAccess.KIND, user: access.login, action, public_key: SshAccess.oneLine(access.public_key) },
             null,
             SshAccess.TIMEOUT_SECS,
         );
 
         await access.forceFill({ job_id: job.id }).save();
+    }
+
+    /**
+     * A key goes to a machine as the one line it is in authorized_keys: a stored key with a line
+     * break in it is sent as its type and body only.
+     *
+     * @throws RuntimeException
+     */
+    static oneLine(key: string): string {
+        if (!/[\x00-\x1F\x7F]/.test(key)) {
+            return key;
+        }
+        // strtok($key, "\r\n"): the first line that isn't empty, or '' when there is none.
+        const first = key.split(/[\r\n]+/).find((line) => line !== '') ?? '';
+        const parsed = SshAccess.parseKey(first);
+        if (parsed === null) {
+            throw new RuntimeException('That key isn’t one ServerOS can send.');
+        }
+
+        return `${parsed.type} ${parsed.body}`;
     }
 
     /** Take keys off when their time is up or their person has left; stop waiting on silent machines. */

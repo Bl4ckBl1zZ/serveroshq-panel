@@ -15,6 +15,7 @@ import { ImageReference } from '@/server/support/Images/ImageReference';
 import { AppReleases } from './AppReleases';
 import { DeployRequest } from './DeployRequest';
 import { truthy } from './php';
+import { SettingNames } from './SettingNames';
 
 type Bag = Record<string, unknown>;
 
@@ -114,6 +115,9 @@ export const ImageDeploy = {
             const key = (at === -1 ? line : line.slice(0, at)).trim();
             if (at === -1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
                 throw ValidationException.withMessages({ [field]: [__('Line :line should look like KEY=value.', { line: number + 1 })] });
+            }
+            if (SettingNames.refused(key)) {
+                throw ValidationException.withMessages({ [field]: [SettingNames.reason(key)] });
             }
             // An own key, so a setting named `__proto__` is kept like any other.
             Object.defineProperty(env, key, { value: line.slice(at + 1).trim(), writable: true, enumerable: true, configurable: true });

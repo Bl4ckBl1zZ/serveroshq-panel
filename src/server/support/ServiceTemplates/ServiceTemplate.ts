@@ -4,6 +4,7 @@
 import type { Machine } from '@/server/models/Machine';
 import { DaemonFacts } from '@/server/support/DaemonFacts';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { HostControl } from '@/server/support/Deploys/HostControl';
 
 export interface ServiceTemplateEnvField {
     key: string;
@@ -125,10 +126,8 @@ export class ServiceTemplate {
     controlsHost(): boolean {
         // A repository's own Compose file can ask for anything (privileged, the Docker socket, the host's disk).
         if (this.composeFromRepo()) return true;
-        for (const content of [...Object.values(this.files), this.dockerfile ?? '']) {
-            if (content.includes('docker.sock') || /^\s*privileged:\s*true/im.test(content)) return true;
-        }
-        return false;
+
+        return HostControl.inFiles([...Object.values(this.files), this.dockerfile ?? '']);
     }
 
     toPageProps(machine: Machine | null = null): Record<string, unknown> {

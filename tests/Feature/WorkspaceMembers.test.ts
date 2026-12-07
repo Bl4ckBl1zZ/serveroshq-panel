@@ -1,11 +1,10 @@
 /** tests/Feature/WorkspaceMembersTest.php */
 import { expect, test } from 'vitest';
-import { Plan } from '@/server/enums/Plan';
 import { config as readConfig } from '@/server/laravel/config';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { UserFactory, WorkspaceFactory, WorkspaceInvitationFactory } from '@tests/factories';
-import { actingAs } from '@tests/harness';
+import { actingAs, config } from '@tests/harness';
 
 function membersUrl(workspace: Workspace, suffix = ''): string {
     return `${workspace.url()}/settings/members${suffix}`;
@@ -108,11 +107,12 @@ test('people outside the workspace are not found', async () => {
     (await actingAs(await ownerOf(workspace)).patch(membersUrl(workspace, `/${stranger.id}`), { role: 'admin' })).assertNotFound();
 });
 
-test('starter workspaces cannot use staff roles', async () => {
-    const workspace = await WorkspaceFactory.new().onPlan(Plan.Essential).create();
+test('a workspace with no plan cannot use staff roles', async () => {
+    config({ 'serveros.hard_paywall': false });
+    const workspace = await WorkspaceFactory.new().trialExpired().create();
     const admin = await joinAs(workspace, 'admin');
 
     (await actingAs(await ownerOf(workspace)).patch(membersUrl(workspace, `/${admin.id}`), { role: 'member' })).assertSessionHasErrors({
-        role: 'Member and Viewer roles aren’t included in this workspace’s plan.',
+        role: 'Member and Viewer roles need a plan. Choose one first.',
     });
 });

@@ -4,8 +4,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { X509Certificate, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { pestTest } from '@tests/harness';
 import { artisan } from '@/server/console/kernel';
 import { setConfig } from '@/server/laravel/config';
 
@@ -52,3 +53,17 @@ test('a key is never written through a link planted where it goes', async () => 
     expect(fs.existsSync(dir + '/stolen.key')).toBe(false);
     expect(fs.existsSync(dir + '/ca.crt')).toBe(false);
 });
+
+pestTest(
+    'the gateway’s certificate names an IP address as an IP entry and a hostname as a DNS one',
+    {
+        'an address': ['192.168.1.20', 'IP Address:192.168.1.20'],
+        'a hostname': ['gateway.serveros.test', 'DNS:gateway.serveros.test'],
+    },
+    async (host: string, entry: string) => {
+        await artisan('daemon:ca', { action: 'init' }).assertSuccessful();
+        await artisan('daemon:ca', { action: 'issue-server', '--host': host, '--out': dir + '/gateway' }).assertSuccessful();
+
+        expect(new X509Certificate(fs.readFileSync(dir + '/gateway/gateway.crt')).subjectAltName).toBe(entry);
+    },
+);

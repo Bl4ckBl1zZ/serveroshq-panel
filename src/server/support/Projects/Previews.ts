@@ -6,6 +6,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { app } from '@/server/laravel/container';
+import { trim } from '@/server/laravel/php';
 import { report } from '@/server/log';
 import { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { Activity } from '@/server/models/Activity';
@@ -18,6 +19,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { Deploys } from '@/server/mcp/tools/Deploy/Deploys';
 import { isUniqueViolation } from '@/server/support/Auth/GoogleTeamAccess';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { BuildSettings } from '@/server/support/Deploys/BuildSettings';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { filled, int, isRecord, truthy } from '@/server/support/Deploys/php';
 import { ReleaseSpec } from '@/server/support/Workflows/ReleaseSpec';
@@ -206,10 +208,11 @@ export class Previews {
                 all = false;
                 continue;
             }
-            spec.commit = head;
-            spec.env = isRecord(spec.env) || Array.isArray(spec.env) ? { ...(spec.env as Record<string, unknown>) } : {};
+            // A preview opened before its build stopped getting Production's secrets still holds them.
+            const sent = Previews.withoutSecrets(spec);
+            sent.commit = head;
             try {
-                await this.queue.deploy(machine, user, spec);
+                await this.queue.deploy(machine, user, sent);
             } catch (e) {
                 if (!(e instanceof RuntimeException)) throw e;
                 report(e);
@@ -272,14 +275,60 @@ export class Previews {
         }
 
         const given = isRecord(spec.env) || Array.isArray(spec.env) ? (spec.env as Record<string, unknown>) : {};
-        const env = asStrings(given);
-        for (const [name, value] of Object.entries(env)) {
-            if (Previews.secret(name) || Previews.secretValue(value)) delete env[name];
+        const hadKey = Object.prototype.hasOwnProperty.call(given, 'APP_KEY');
+        spec = Previews.withoutSecrets(spec);
+        if (hadKey) {
+            spec.env = { ...(spec.env as Record<string, string>), APP_KEY: `base64:${randomBytes(32).toString('base64')}` };
         }
-        if (Object.prototype.hasOwnProperty.call(given, 'APP_KEY')) {
-            env.APP_KEY = `base64:${randomBytes(32).toString('base64')}`;
+
+        return spec;
+    }
+
+    /**
+     * A deploy spec with no secret left anywhere a pull request's code can read it: the running
+     * app's settings, what its build is given (build arguments and the build's env file, which
+     * the pull request's own Dockerfile reads), and commands with a secret typed into them.
+     */
+    static withoutSecrets(given: Spec): Spec {
+        const spec: Spec = { ...given };
+        const keep = (values: unknown): Record<string, string> =>
+            Object.fromEntries(Object.entries(asStrings(values)).filter(([name, value]) => !Previews.secret(name) && !Previews.secretValue(value)));
+        spec.env = keep(spec.env ?? []);
+
+        if (isRecord(spec.build) || Array.isArray(spec.build)) {
+            const build: Spec = { ...(spec.build as Spec) };
+            const args = keep(build.args ?? []);
+            if (Object.keys(args).length === 0) {
+                delete build.args;
+            } else {
+                build.args = args;
+            }
+            for (const command of ['install_command', 'build_command', 'start_command']) {
+                if (typeof build[command] === 'string' && Previews.secretValue(build[command])) delete build[command];
+            }
+            spec.build = build;
         }
-        spec.env = env;
+        for (const command of ['release_command', 'post_deploy_command']) {
+            if (typeof spec[command] === 'string' && Previews.secretValue(spec[command])) delete spec[command];
+        }
+
+        // The build's env file repeats the settings a framework bakes into its pages.
+        const files: Spec = isRecord(spec.files) || Array.isArray(spec.files) ? { ...(spec.files as Spec) } : {};
+        const file = BuildSettings.BUILD_ENV_FILE;
+        if (typeof files[file] === 'string') {
+            const lines = files[file].split('\n').filter((line) => {
+                const at = line.indexOf('=');
+                const [name, value] = at === -1 ? [line, ''] : [line.slice(0, at), line.slice(at + 1)];
+
+                return trim(line) !== '' && !Previews.secret(name) && !Previews.secretValue(trim(value, '"'));
+            });
+            if (lines.length === 0) {
+                delete files[file];
+            } else {
+                files[file] = lines.join('\n') + '\n';
+            }
+            spec.files = files;
+        }
 
         return spec;
     }

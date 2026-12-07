@@ -9,7 +9,7 @@ You can run the ServerOS panel on your own server, with Docker. It's the same pa
 | The official image (`ghcr.io/serveroshq/panel`) | The open source panel, plus the paid features in the commercial `serveroshq/panel-ee` package | The panel is AGPL-3.0; panel-ee is under its own commercial license and runs as the free edition until you add a license |
 | Built from source (`serveroshq/panel`)          | The community edition: the open source panel only, with no paid code                          | AGPL-3.0                                                                                                                 |
 
-The install script uses the official image. Without a license key it works exactly like the community edition: the same features and limits. The paid features (single sign-on, SCIM, custom roles, your own domains, your own log storage and one status page for all your machines) turn on when you paste a key in Settings › License. There's nothing to reinstall or download.
+The install script uses the official image. Without a license key it works exactly like the community edition: the same features and limits. Single sign-on, SCIM and custom roles are free. The paid features (your own domains, your own log storage and one status page for all your machines) turn on when you paste a key in Settings › License. There's nothing to reinstall or download.
 
 Built from source, Settings › License says it's the community edition and how to switch: set `SERVEROS_IMAGE=ghcr.io/serveroshq/panel:latest` in `/opt/serveros/.env` (or run the install script again with `--image=ghcr.io/serveroshq/panel`), then `serveros-panel upgrade` (it backs up first; `docker compose pull && docker compose up -d` in `/opt/serveros` does the same without the backup). Your data stays. Then paste the key in the same place.
 
@@ -18,6 +18,8 @@ Built from source, Settings › License says it's the community edition and how 
 - A Linux server you can reach from the internet, with 2 CPUs, 4 GB of memory and 20 GB of disk to start with. Any distribution Docker runs on is fine.
 - A domain for the panel, like `panel.example.com`, and access to its DNS.
 - Ports 80 and 443 open (the panel, with free Let's Encrypt certificates) and 8443 (where your machines connect).
+
+On a home network with no public domain, see [On a home network without a domain](#on-a-home-network-without-a-domain) instead.
 
 The panel answers on the domain, and each workspace at a path on it (`panel.example.com/acme`). So before you install, add one DNS record pointing at the server:
 
@@ -209,6 +211,37 @@ The machine's proxy then answers each app's domain over plain HTTP, since Cloudf
 
 This needs the daemon at v0.1.1-pre.37 or later on the machine, with Caddy as its proxy (the default) or nginx.
 
+### On a home network without a domain
+
+A panel on your own network, like a homelab server on `192.168.1.20`, can't get certificates from Let's Encrypt, which checks the name from the internet. It can run on Caddy's own certificates instead:
+
+```sh
+curl -fsSL https://serveros.com/panel.sh | sudo bash -s -- --local-certs
+```
+
+It needs no email. The panel still needs a name, and the script picks one of these:
+
+- **An sslip.io name**, like `192-168-1-20.sslip.io`, made from the server's address on your network. That's what you get with no `--domain`, or with the address itself (`--domain=192.168.1.20`). [sslip.io](https://sslip.io) points the name at the address in it, with nothing to set up. Some routers turn down DNS answers with a home address in them (DNS rebinding protection): if the name doesn't resolve, allow `sslip.io` in the router's settings.
+- **A name on your own DNS**, like `panel.home.arpa`, pointing at the server (in your router or Pi-hole, say). Give it with `--domain=panel.home.arpa`.
+
+Workspaces open at a path on that name, like `https://192-168-1-20.sslip.io/acme`, so one name is all it needs.
+
+Machines need daemon `v0.1.1-pre.43` or newer to connect to a panel like this. The connect command installs the latest, so that only matters for a machine set to stay on an older version.
+
+Connect machines from Machines › Connect machine as usual. The command is longer: it downloads the panel's CA and stops unless it matches the SHA-256 in the command. From then on that CA is the only one trusted for your panel, by the install and by the daemon, which keeps it in `/etc/serveros/panel-ca.crt`.
+
+Keep the `caddy-data` volume. If it's reset, Caddy makes a new CA, and machines connected before stop getting daemon updates until you connect them again.
+
+Browsers warn about the panel's certificate until you trust its CA. Download it from `https://192-168-1-20.sslip.io/panel-ca.crt` (Firefox offers to trust it straight away) and add it to your computer's trusted certificates.
+
+The script adds this to `/opt/serveros/.env`:
+
+| Setting                                  | What it does                                     |
+| ---------------------------------------- | ------------------------------------------------ |
+| `CADDY_GLOBAL_OPTIONS=local_certs`       | Caddy makes the panel's certificates itself.     |
+| `GATEWAY_PANEL_CA=/gateway/panel-ca.crt` | The gateway checks the panel against Caddy's CA. |
+| `DAEMON_PANEL_CA=/gateway/panel-ca.crt`  | The install command pins that CA on machines.    |
+
 ### Getting the code again
 
 The code is the same until you finish. To see it again:
@@ -282,7 +315,7 @@ Public repositories deploy without any setup. For private repositories, and to d
 
 If you'd rather make the app yourself, the same page has a step-by-step guide and a form for its App ID, Client ID, client secret, private key and webhook secret. The panel checks them with GitHub before it saves them, and keeps the secrets encrypted in its database.
 
-The app needs Contents and Pull requests set to Read and write, Metadata read-only, the Push and Pull request events, `https://panel.example.com/github/setup` as its callback URL with **Request user authorization (OAuth) during installation** ticked, and `https://panel.example.com/api/github/webhook` as its webhook URL. GitHub has to reach that webhook URL for deploy on push.
+The app needs Contents and Pull requests set to Read and write, Metadata read-only, Organization permissions → Members set to Read-only, the Push and Pull request events, `https://panel.example.com/github/setup` as its callback URL with **Request user authorization (OAuth) during installation** ticked, and `https://panel.example.com/api/github/webhook` as its webhook URL. GitHub has to reach that webhook URL for deploy on push.
 
 To manage the app in `.env` instead, set `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` (the .pem file's contents, base64 encoded) and `GITHUB_APP_WEBHOOK_SECRET`. Those win over the one saved in Settings.
 

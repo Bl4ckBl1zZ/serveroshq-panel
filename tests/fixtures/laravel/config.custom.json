@@ -426,7 +426,8 @@
             "deploy_token": null,
             "local_node_port": null,
             "local_node_ports": "",
-            "panel_url": "http://panel.example.com:8080/sub"
+            "panel_url": "http://panel.example.com:8080/sub",
+            "panel_ca": null
         },
         "database": {
             "default": "pgsql",
@@ -1508,6 +1509,10 @@
             "same_site": "lax",
             "partitioned": false,
             "serialization": "json"
+        },
+        "sso": {
+            "allow_insecure_urls": false,
+            "leeway": 60
         },
         "view": {
             "paths": [

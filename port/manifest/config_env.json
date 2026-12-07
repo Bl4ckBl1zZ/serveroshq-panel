@@ -552,6 +552,12 @@
         "file": "config/daemon.php:72"
     },
     {
+        "env": "DAEMON_PANEL_CA",
+        "default": null,
+        "config": "daemon.panel_ca",
+        "file": "config/daemon.php:76"
+    },
+    {
         "env": "APP_URL",
         "default": "''",
         "config": "daemon",

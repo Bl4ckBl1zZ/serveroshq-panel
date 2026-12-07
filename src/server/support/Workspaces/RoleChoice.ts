@@ -10,7 +10,6 @@ import { WorkspaceRole } from '@/server/enums/WorkspaceRole';
 import type { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceCustomRole } from '@/server/models/WorkspaceCustomRole';
-import { Edition } from '@/server/support/Edition';
 
 export class RoleChoice {
     static phpClass = 'App\\Support\\Workspaces\\RoleChoice';
@@ -26,7 +25,7 @@ export class RoleChoice {
         const m = /^custom:(\d+)$/.exec(input);
         if (m !== null) {
             if (!workspace.hasCustomRoles()) {
-                return Edition.selfHosted() ? 'Custom roles need a ServerOS license.' : 'Custom roles aren’t included in this workspace’s plan.';
+                return 'Custom roles need a plan. Choose one first.';
             }
             const custom = (await workspace.customRoles().find(Number(m[1]))) as WorkspaceCustomRole | null;
 
@@ -38,7 +37,7 @@ export class RoleChoice {
             return 'Pick a role.';
         }
         if (WorkspaceRole.isStaffRole(role) && !workspace.hasStaffRoles()) {
-            return 'Member and Viewer roles aren’t included in this workspace’s plan.';
+            return 'Member and Viewer roles need a plan. Choose one first.';
         }
 
         return new RoleChoice(role, null);

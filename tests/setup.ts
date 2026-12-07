@@ -11,6 +11,8 @@ applyTestEnv();
 (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('serveros.server.runtimeFactory')] = () => import('@/server/runtime');
 
 const { setUpTest, tearDownTest } = await import('./harness/lifecycle');
+// The panel's own providers (single sign-on) register into every Extensions a test makes.
+await import('@/server/providers');
 
 beforeEach(async () => {
     await setUpTest();

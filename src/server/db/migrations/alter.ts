@@ -97,7 +97,7 @@ export async function dropColumns(db: AnyDb, table: string, columns: string[]): 
 export async function dropConstrainedForeignId(db: AnyDb, table: string, column: string, after: TableSpec): Promise<void> {
     const dialect = dialectOf(db);
     if (dialect === 'sqlite') {
-        await rebuildSqliteTable(db, after);
+        await rebuildSqliteTable(db, after, [column]);
         return;
     }
     const constraint = wrap(`${table}_${column}_foreign`, dialect);
@@ -109,12 +109,13 @@ export async function dropConstrainedForeignId(db: AnyDb, table: string, column:
  * Rebuilds a SQLite table as `spec` (what Laravel's SQLite grammar does for an ALTER SQLite
  * can't run): a `__temp__` copy with the columns both shapes share, the old table dropped,
  * the copy renamed, then the indexes. Foreign keys must be off (withoutForeignKeys).
- * Columns a migration after the baseline added (laterColumns.ts) are kept when the table has them.
+ * Columns a migration after the baseline added (laterColumns.ts) are kept when the table has them,
+ * except those named in `without` (the ones being dropped).
  */
-export async function rebuildSqliteTable(db: AnyDb, shape: TableSpec): Promise<void> {
+export async function rebuildSqliteTable(db: AnyDb, shape: TableSpec, without: string[] = []): Promise<void> {
     if (!(await foreignKeysOff(db))) throw new Error(`Rebuilding ${shape.name} needs foreign keys off (withoutForeignKeys).`);
     const existing = new Set(await columnListing(db, shape.name));
-    const later = (LATER_COLUMNS[shape.name] ?? []).filter((c) => existing.has(c.name) && !shape.columns.some((s) => s.name === c.name));
+    const later = (LATER_COLUMNS[shape.name] ?? []).filter((c) => existing.has(c.name) && !without.includes(c.name) && !shape.columns.some((s) => s.name === c.name));
     const spec: TableSpec = later.length > 0 ? { ...shape, columns: [...shape.columns, ...later] } : shape;
     const temp = `__temp__${spec.name}`;
     const [create, ...indexes] = compileTable(spec, 'sqlite');

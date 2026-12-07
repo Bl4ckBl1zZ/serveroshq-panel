@@ -75,6 +75,8 @@ import { ProjectMachine } from './ProjectMachine';
 import { ProjectNode } from './ProjectNode';
 import { RailwayService } from './RailwayService';
 import { SavedView } from './SavedView';
+import { ScimGroup } from '@/server/scim/Models/ScimGroup';
+import { ScimUser } from '@/server/scim/Models/ScimUser';
 import { ServiceGroup } from './ServiceGroup';
 import { ServiceSample } from './ServiceSample';
 import { SlackMessage } from './SlackMessage';
@@ -104,7 +106,12 @@ import { WorkspaceEmailDomain } from './WorkspaceEmailDomain';
 import { WorkspaceInvitation } from './WorkspaceInvitation';
 import { WorkspaceJoinRequest } from './WorkspaceJoinRequest';
 import { WorkspaceLogStore } from './WorkspaceLogStore';
+import { WorkspaceScimToken } from '@/server/scim/Models/WorkspaceScimToken';
 import { WorkspaceStatusPage } from './WorkspaceStatusPage';
+import { SsoIdentity } from '@/server/sso/models/SsoIdentity';
+import { TrackedSsoSession } from '@/server/sso/models/TrackedSsoSession';
+import { WorkspaceSsoConnection } from '@/server/sso/models/WorkspaceSsoConnection';
+import { WorkspaceSsoRoleMapping } from '@/server/sso/models/WorkspaceSsoRoleMapping';
 
 export {
     AccountEvent,
@@ -176,6 +183,8 @@ export {
     ProjectNode,
     RailwayService,
     SavedView,
+    ScimGroup,
+    ScimUser,
     ServiceGroup,
     ServiceSample,
     SlackMessage,
@@ -205,7 +214,12 @@ export {
     WorkspaceInvitation,
     WorkspaceJoinRequest,
     WorkspaceLogStore,
+    WorkspaceScimToken,
     WorkspaceStatusPage,
+    SsoIdentity,
+    TrackedSsoSession,
+    WorkspaceSsoConnection,
+    WorkspaceSsoRoleMapping,
 };
 
 export type { AccountEventAttributes } from './AccountEvent';
@@ -277,6 +291,8 @@ export type { ProjectMachineAttributes } from './ProjectMachine';
 export type { ProjectNodeAttributes } from './ProjectNode';
 export type { RailwayServiceAttributes } from './RailwayService';
 export type { SavedViewAttributes } from './SavedView';
+export type { ScimGroupAttributes } from '@/server/scim/Models/ScimGroup';
+export type { ScimUserAttributes } from '@/server/scim/Models/ScimUser';
 export type { ServiceGroupAttributes } from './ServiceGroup';
 export type { ServiceSampleAttributes } from './ServiceSample';
 export type { SlackMessageAttributes } from './SlackMessage';
@@ -306,6 +322,7 @@ export type { WorkspaceEmailDomainAttributes } from './WorkspaceEmailDomain';
 export type { WorkspaceInvitationAttributes } from './WorkspaceInvitation';
 export type { WorkspaceJoinRequestAttributes } from './WorkspaceJoinRequest';
 export type { WorkspaceLogStoreAttributes } from './WorkspaceLogStore';
+export type { WorkspaceScimTokenAttributes } from '@/server/scim/Models/WorkspaceScimToken';
 export type { WorkspaceStatusPageAttributes } from './WorkspaceStatusPage';
 export type { DaemonJobThen } from './DaemonJob';
 export type { WorkspaceAccess } from './Workspace';
@@ -385,6 +402,8 @@ export const allModels: ModelClass[] = [
     ProjectNode,
     RailwayService,
     SavedView,
+    ScimGroup,
+    ScimUser,
     ServiceGroup,
     ServiceSample,
     SlackMessage,
@@ -414,7 +433,12 @@ export const allModels: ModelClass[] = [
     WorkspaceInvitation,
     WorkspaceJoinRequest,
     WorkspaceLogStore,
+    WorkspaceScimToken,
     WorkspaceStatusPage,
+    SsoIdentity,
+    TrackedSsoSession,
+    WorkspaceSsoConnection,
+    WorkspaceSsoRoleMapping,
 ];
 
 registerModels(allModels);

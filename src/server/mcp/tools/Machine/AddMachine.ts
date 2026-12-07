@@ -1,7 +1,6 @@
 /** App\Mcp\Tools\Machine\AddMachine (app/Mcp/Tools/Machine/AddMachine.php). */
 import { CreateJoinCommand, type JoinCommand } from '@/server/actions/Machines/CreateJoinCommand';
 import { transaction } from '@/server/db';
-import { config } from '@/server/laravel/config';
 import { __ } from '@/server/laravel/translator';
 import type { MachinePolicy } from '@/server/models/MachinePolicy';
 import type { Tag } from '@/server/models/Tag';
@@ -46,9 +45,8 @@ export class AddMachine extends Tool {
 
     description(): string {
         return (
-            "Starts connecting a new machine (Linux, with root access) to this workspace. Returns a one-line install command to run on that machine as root: it installs the ServerOS daemon, which enrols the machine here. The command works once, within 15 minutes (or expiresInMinutes, up to 1440, for a server that is still being provisioned), and holds a secret: give it to the person to run (or run it there only if they ask you to), and don’t store or share it elsewhere. Give policy (a machine policy’s id or name, from list_machine_policies) to choose what the machine collects and sends from its first start: whether services are discovered, logs are sent, IPs are masked and the daemon updates itself. Without one it follows the first policy whose rules match it, else the workspace’s default. Give tags (ids or names; names that aren’t tags yet are made) to put them on it as it joins, and provider, region and tier; policies can apply by those. Then call get_machine_connection_status with the enrolmentId to see it arrive (waiting → enrolled → connected → discovered). Refused when the workspace has reached its plan’s machine limit (machines waiting to connect count, until their command expires). Also returns the bare token, for provisioning scripts that run the installer themselves: curl -fsSL " +
-            String(config('daemon.install_url') ?? '') +
-            " | sudo bash -s -- --token=TOKEN."
+            "Starts connecting a new machine (Linux, with root access) to this workspace. Returns a one-line install command to run on that machine as root: it installs the ServerOS daemon, which enrols the machine here. The command works once, within 15 minutes (or expiresInMinutes, up to 1440, for a server that is still being provisioned), and holds a secret: give it to the person to run (or run it there only if they ask you to), and don’t store or share it elsewhere. Give policy (a machine policy’s id or name, from list_machine_policies) to choose what the machine collects and sends from its first start: whether services are discovered, logs are sent, IPs are masked and the daemon updates itself. Without one it follows the first policy whose rules match it, else the workspace’s default. Give tags (ids or names; names that aren’t tags yet are made) to put them on it as it joins, and provider, region and tier; policies can apply by those. Then call get_machine_connection_status with the enrolmentId to see it arrive (waiting → enrolled → connected → discovered). Refused when the workspace has reached its plan’s machine limit (machines waiting to connect count, until their command expires). Also returns the bare token, for provisioning scripts that run the installer themselves: " +
+            CreateJoinCommand.command('TOKEN')
         );
     }
 

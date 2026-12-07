@@ -23,6 +23,7 @@ export interface WorkflowRunAttributes {
     workflow_id: number;
     user_id: number | null;
     state: string;
+    host_control: boolean;
     trigger: { kind: string; summary: string; data?: Record<string, unknown> };
     graph: WorkflowGraphValue | null;
     steps: Record<string, Record<string, unknown>>;
@@ -44,6 +45,7 @@ export class WorkflowRun extends Model {
     static override guarded = ['id'];
     static override casts = {
         trigger: 'array',
+        host_control: 'boolean',
         graph: WorkflowGraph,
         steps: 'array',
         frontier: 'array',

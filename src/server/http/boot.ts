@@ -20,6 +20,8 @@ export function bootHttp(): Promise<void> {
         // Binds IntegrationProviders, which Integration::integrationProvider() resolves.
         await import('@/server/support/Integrations/IntegrationProviders');
         // Extension packages' server entries (src/server/packages.ts).
+        // The panel's own providers that register into the Extensions (src/server/providers).
+        await import('@/server/providers');
         await import('@/server/packages');
         // Make the Extensions now, so the packages' boot callbacks run before config, commands or the schedule are read.
         (await import('@/server/support/Extensions/Extensions')).extensions();

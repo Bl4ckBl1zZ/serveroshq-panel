@@ -36,6 +36,7 @@ import { InvalidArgumentException } from '@/server/models/exceptions';
 import type { Model } from '@/server/orm/Model';
 import { AdminPages } from '@/server/support/Admin/AdminPages';
 import { CommunityLicense } from '@/server/support/Licensing/CommunityLicense';
+import { registerScim } from '@/server/scim/ScimServiceProvider';
 import { AdminNavItem } from './AdminNavItem';
 import type { NavItem } from './NavItem';
 import type { SettingsItem } from './SettingsItem';
@@ -61,6 +62,13 @@ export abstract class SignInHooks {
     }
     meetsTwoFactor(_workspace: Workspace, _user: User, _req: Request): boolean | Promise<boolean> {
         return false;
+    }
+    /**
+     * Why this sign-in isn't enough to act in the workspace, in words for the person. With no request, the question
+     * is about a key or token used for them: could they get in at all?
+     */
+    refuseWorkspace(_workspace: Workspace, _user: User, _req: Request | null): string | null | Promise<string | null> {
+        return null;
     }
     handoff(_req: Request): Record<string, unknown> | Promise<Record<string, unknown>> {
         return {};
@@ -246,6 +254,9 @@ export class Extensions {
 
     private exceptionRenderers: ExceptionRenderer[] = [];
 
+    /** Set on a request whose error an extension answered itself. */
+    static readonly RENDERED = 'extension_rendered_error';
+
     addExceptionRenderer(render: ExceptionRenderer): void {
         this.exceptionRenderers.push(render);
     }
@@ -253,7 +264,12 @@ export class Extensions {
     async renderException(e: unknown, req: Request): Promise<ResponseLike | HttpResponse | null> {
         for (const render of this.exceptionRenderers) {
             const response = await render(e, req);
-            if (response !== null && response !== undefined) return response;
+            if (response !== null && response !== undefined) {
+                // The extension's answer is the whole page: ErrorPage leaves it as it is.
+                req.attributes.set(Extensions.RENDERED, true);
+
+                return response;
+            }
         }
         return null;
     }
@@ -615,8 +631,8 @@ function isFile(file: string): boolean {
 
 const KEY = 'App\\Support\\Extensions\\Extensions';
 
-/** What AppServiceProvider::boot registers into the singleton (AdminPages, CommunityLicense). */
-const bootCallbacks: ((extensions: Extensions) => void)[] = [(made) => AdminPages.register(made), (made) => CommunityLicense.register(made)];
+/** What AppServiceProvider::boot registers into the singleton (AdminPages, CommunityLicense), and IdentityServiceProvider's SCIM half. */
+const bootCallbacks: ((extensions: Extensions) => void)[] = [(made) => AdminPages.register(made), (made) => CommunityLicense.register(made), (made) => registerScim(made)];
 
 /** Run on every new app(Extensions::class) singleton, like a provider's boot(). */
 export function onExtensionsBoot(callback: (extensions: Extensions) => void): void {

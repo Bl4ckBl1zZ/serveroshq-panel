@@ -13,6 +13,7 @@ import { AccountEvent } from '@/server/models/AccountEvent';
 import { User } from '@/server/models/User';
 import { googleTeamAccess, GoogleTeamAccess } from '@/server/support/Auth/GoogleTeamAccess';
 import { PasskeySignIn } from '@/server/support/Auth/PasskeySignIn';
+import { SessionCutoff } from '@/server/support/Auth/SessionCutoff';
 import { extensions } from '@/server/support/Extensions/Extensions';
 import { LastSignIn } from '@/server/support/LastSignIn';
 
@@ -93,6 +94,7 @@ export class RecordAccountEvents {
 
     async login(event: Event): Promise<void> {
         const req = request();
+        if (req !== null) SessionCutoff.stamp(req);
         const route = req?.routeName() ?? null;
         let method = RecordAccountEvents.signInMethod(route);
         if (!(event.user instanceof User) || req === null) return;

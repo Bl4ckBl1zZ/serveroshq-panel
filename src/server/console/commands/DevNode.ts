@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { Command, type CommandContext } from '@/server/console/Command';
-import { escapeshellarg } from '@/server/actions/Machines/CreateJoinCommand';
+import { CreateJoinCommand } from '@/server/actions/Machines/CreateJoinCommand';
 import { now } from '@/server/laravel/clock';
 import { config } from '@/server/laravel/config';
 import { basePath } from '@/server/laravel/paths';
@@ -99,7 +99,8 @@ class DevNode {
         });
 
         this.cmd.components.info('Installing the daemon.');
-        const install = `set -o pipefail; curl -fsSL ${escapeshellarg(String(config('daemon.install_url') ?? ''))} | bash -s -- --token=${escapeshellarg(token)} --panel=${escapeshellarg(String(config('daemon.panel_url') ?? ''))} --releases=${escapeshellarg(String(config('daemon.releases_url') ?? ''))}`;
+        // The command Connect machine gives, which pins Herd's CA.
+        const install = 'set -o pipefail; ' + CreateJoinCommand.command(token);
         this.stream(['docker', 'exec', container, 'bash', '-lc', install], 'The daemon install failed.');
 
         await waitFor('the server to connect', 60, async () => (await enrolment.refresh()).machine_id != null);

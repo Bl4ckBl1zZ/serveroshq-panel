@@ -595,6 +595,7 @@ export const ActivityLine = {
                 set('changed the identity provider or certificate behind', t('so :count people with accounts of their own link again at their next sign-in', { count: s('count', 0) }), 'warn');
                 break;
             case 'sso.identity_link': set('linked their ServerOS account to', 'after signing in to it', 'good'); break;
+            case 'sso.account_reclaimed': set('took over an account that had never confirmed their email, by signing in to', null, 'warn'); break;
             case 'sso.logout_by_idp': set('was signed out by', 'after logging out there'); break;
             case 'sso.metadata_certificates_changed': set('has new signing certificates', 'from its metadata'); break;
             case 'sso.metadata_refresh_failed': set('couldn’t have its metadata read again', 'so the saved copy is kept', 'warn'); break;
@@ -754,6 +755,7 @@ export const ActivityLine = {
                 set(has('role') ? t('made people provisioned with SCIM join as :role', { role: t(s('role')) }) : 'changed the role for people provisioned with SCIM');
                 break;
             case 'scim.user_link': set('started managing', 'who was already a member'); break;
+            case 'scim.account_reclaimed': set('removed every sign-in method from', 'whose account had never confirmed its email', 'warn'); break;
             case 'scim.user_delete': set('stopped managing', null, 'warn'); break;
             case 'scim.email_kept':
                 set('kept the sign-in email of', has('email', 'sent') ? t('as :email; the identity provider now sends :sent', { email: s('email'), sent: s('sent') }) : null, 'warn');

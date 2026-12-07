@@ -1,6 +1,6 @@
 {
     "edition": "self-hosted",
-    "count": 711,
+    "count": 739,
     "routes": [
         {
             "order": 0,
@@ -13,6 +13,357 @@
             "name": "pulse",
             "action": "Closure",
             "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.01,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/ServiceProviderConfig",
+            "domain": "localhost",
+            "name": "scim.service-provider-config",
+            "action": "App\\Scim\\Http\\ScimController@serviceProviderConfig",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.02,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/ResourceTypes",
+            "domain": "localhost",
+            "name": "scim.resource-types",
+            "action": "App\\Scim\\Http\\ScimController@resourceTypes",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.03,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/ResourceTypes/{id}",
+            "domain": "localhost",
+            "name": "scim.resource-type",
+            "action": "App\\Scim\\Http\\ScimController@resourceType",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.04,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Schemas",
+            "domain": "localhost",
+            "name": "scim.schemas",
+            "action": "App\\Scim\\Http\\ScimController@schemas",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.05,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Schemas/{id}",
+            "domain": "localhost",
+            "name": "scim.schema",
+            "action": "App\\Scim\\Http\\ScimController@schema",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.06,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Users",
+            "domain": "localhost",
+            "name": "scim.users.index",
+            "action": "App\\Scim\\Http\\ScimUserController@index",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.07,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Users",
+            "domain": "localhost",
+            "name": "scim.users.store",
+            "action": "App\\Scim\\Http\\ScimUserController@store",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.08,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Users/.search",
+            "domain": "localhost",
+            "name": "scim.users.search",
+            "action": "App\\Scim\\Http\\ScimUserController@search",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.09,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.show",
+            "action": "App\\Scim\\Http\\ScimUserController@show",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.1,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.update",
+            "action": "App\\Scim\\Http\\ScimUserController@update",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.11,
+            "methods": [
+                "PATCH"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.patch",
+            "action": "App\\Scim\\Http\\ScimUserController@patch",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.12,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "scim/v2/{tenant}/Users/{id}",
+            "domain": "localhost",
+            "name": "scim.users.destroy",
+            "action": "App\\Scim\\Http\\ScimUserController@destroy",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.13,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Groups",
+            "domain": "localhost",
+            "name": "scim.groups.index",
+            "action": "App\\Scim\\Http\\ScimGroupController@index",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.14,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Groups",
+            "domain": "localhost",
+            "name": "scim.groups.store",
+            "action": "App\\Scim\\Http\\ScimGroupController@store",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.15,
+            "methods": [
+                "POST"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/.search",
+            "domain": "localhost",
+            "name": "scim.groups.search",
+            "action": "App\\Scim\\Http\\ScimGroupController@search",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.16,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.show",
+            "action": "App\\Scim\\Http\\ScimGroupController@show",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.17,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.update",
+            "action": "App\\Scim\\Http\\ScimGroupController@update",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.18,
+            "methods": [
+                "PATCH"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.patch",
+            "action": "App\\Scim\\Http\\ScimGroupController@patch",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 0.19,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "scim/v2/{tenant}/Groups/{id}",
+            "domain": "localhost",
+            "name": "scim.groups.destroy",
+            "action": "App\\Scim\\Http\\ScimGroupController@destroy",
+            "wheres": {
+                "tenant": "[0-9]+"
+            },
             "binding_fields": {},
             "defaults": {},
             "without_middleware": [],
@@ -9452,6 +9803,369 @@
             }
         },
         {
+            "order": 389.04,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/sso",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.store",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@store",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.05,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/settings/sso/{connection}",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.update",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@update",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.06,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "{workspace}/settings/sso/{connection}",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.destroy",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@destroy",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.07,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/settings/sso/{connection}/enabled",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.enabled",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@updateEnabled",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.08,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/sso/{connection}/rotation",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.rotation.start",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@startRotation",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.09,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "{workspace}/settings/sso/{connection}/rotation",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.rotation.finish",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@finishRotation",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.1,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "{workspace}/settings/sso/{connection}/certificate",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.certificate",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@certificate",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.11,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "{workspace}/settings/sso/identities/{identity}",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.identities.destroy",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@unlink",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "identity": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.12,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/settings/require-sso",
+            "domain": "localhost",
+            "name": "workspace.settings.require-sso",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@updateRequire",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.13,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/sso/role-mappings",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.mappings.store",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@storeMapping",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.14,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/settings/sso/role-mappings/{mapping}",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.mappings.update",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@updateMapping",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "mapping": "App\\Sso\\Models\\WorkspaceSsoRoleMapping"
+            }
+        },
+        {
+            "order": 389.15,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "{workspace}/settings/sso/role-mappings/{mapping}",
+            "domain": "localhost",
+            "name": "workspace.settings.sso.mappings.destroy",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@destroyMapping",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "mapping": "App\\Sso\\Models\\WorkspaceSsoRoleMapping"
+            }
+        },
+        {
+            "order": 389.16,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/sign-in/sso",
+            "domain": "localhost",
+            "name": "workspace.sso-sign-in",
+            "action": "App\\Sso\\Http\\WorkspaceSsoController@signInAgain",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.5,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/scim/tokens",
+            "domain": "localhost",
+            "name": "workspace.settings.scim.tokens.store",
+            "action": "App\\Scim\\Http\\WorkspaceScimController@store",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": true,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 389.5001,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "{workspace}/settings/scim/tokens/{token}",
+            "domain": "localhost",
+            "name": "workspace.settings.scim.tokens.destroy",
+            "action": "App\\Scim\\Http\\WorkspaceScimController@destroy",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "token": "App\\Scim\\Models\\WorkspaceScimToken"
+            }
+        },
+        {
+            "order": 389.5002,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/settings/scim/role",
+            "domain": "localhost",
+            "name": "workspace.settings.scim.role",
+            "action": "App\\Scim\\Http\\WorkspaceScimController@updateRole",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": true,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
             "order": 390,
             "methods": [
                 "GET",
@@ -14001,6 +14715,257 @@
             "model_bindings": {}
         },
         {
+            "order": 634.01,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/callback",
+            "domain": null,
+            "name": "sso.callback",
+            "action": "App\\Sso\\Http\\SsoController@callback",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.015,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/callback/{connection}",
+            "domain": null,
+            "name": "sso.callback.connection",
+            "action": "App\\Sso\\Http\\SsoController@callback",
+            "wheres": {
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.02,
+            "methods": [
+                "POST"
+            ],
+            "uri": "sso/discover",
+            "domain": null,
+            "name": "sso.discover",
+            "action": "App\\Sso\\Http\\SsoController@discover",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.03,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/saml/{connection}/metadata",
+            "domain": null,
+            "name": "sso.saml.metadata",
+            "action": "App\\Sso\\Http\\SsoController@metadata",
+            "wheres": {
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.04,
+            "methods": [
+                "POST"
+            ],
+            "uri": "sso/saml/{connection}/acs",
+            "domain": null,
+            "name": "sso.saml.acs",
+            "action": "App\\Sso\\Http\\SsoController@acs",
+            "wheres": {
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [
+                "web"
+            ],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.05,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/saml/{connection}/finish",
+            "domain": null,
+            "name": "sso.saml.finish",
+            "action": "App\\Sso\\Http\\SsoController@samlFinish",
+            "wheres": {
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.06,
+            "methods": [
+                "GET",
+                "POST",
+                "HEAD"
+            ],
+            "uri": "sso/saml/{connection}/sls",
+            "domain": null,
+            "name": "sso.saml.sls",
+            "action": "App\\Sso\\Http\\SsoController@sls",
+            "wheres": {
+                "connection": "[a-z0-9]{24}"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [
+                "web"
+            ],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.07,
+            "methods": [
+                "POST"
+            ],
+            "uri": "sso/oidc/backchannel-logout",
+            "domain": null,
+            "name": "sso.oidc.backchannel-logout",
+            "action": "App\\Sso\\Http\\SsoController@backchannelLogout",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [
+                "web"
+            ],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.08,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/link",
+            "domain": null,
+            "name": "sso.link",
+            "action": "App\\Sso\\Http\\SsoLinkController@show",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.09,
+            "methods": [
+                "POST"
+            ],
+            "uri": "sso/link",
+            "domain": null,
+            "name": "sso.link.password",
+            "action": "App\\Sso\\Http\\SsoLinkController@password",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.1,
+            "methods": [
+                "POST"
+            ],
+            "uri": "sso/link/code",
+            "domain": null,
+            "name": "sso.link.code",
+            "action": "App\\Sso\\Http\\SsoLinkController@code",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.11,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/link/passkey/options",
+            "domain": null,
+            "name": "sso.link.passkey-options",
+            "action": "App\\Sso\\Http\\SsoLinkController@passkeyOptions",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.12,
+            "methods": [
+                "POST"
+            ],
+            "uri": "sso/link/passkey",
+            "domain": null,
+            "name": "sso.link.passkey",
+            "action": "App\\Sso\\Http\\SsoLinkController@passkey",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 634.13,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "sso/{slug}",
+            "domain": null,
+            "name": "sso.start",
+            "action": "App\\Sso\\Http\\SsoController@start",
+            "wheres": {
+                "slug": "[A-Za-z0-9-]+"
+            },
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
             "order": 635,
             "methods": [
                 "GET",
@@ -14046,6 +15011,23 @@
             "domain": null,
             "name": "daemon.install-script",
             "action": "App\\Http\\Controllers\\DaemonInstallScriptController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 637.25,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "panel-ca.crt",
+            "domain": null,
+            "name": "daemon.panel-ca",
+            "action": "Closure",
             "wheres": {},
             "binding_fields": {},
             "defaults": {},

@@ -47,6 +47,7 @@ export const authenticateApiKey: Middleware = async (req, next) => {
     if (user.suspended_at != null) refusal = 'This account is suspended.';
     else if ((await workspace.roleOf(user)) === null) refusal = `The key’s owner is no longer a member of ${workspace.name}.`;
     else if (!(await workspace.satisfiesTwoFactor(user))) refusal = `${workspace.name} requires two-factor sign-in, and the key’s owner hasn’t set it up.`;
+    else refusal = await workspace.signInRefusal(user);
     if (refusal !== null) return fail(403, 'forbidden', refusal);
 
     if (!workspace.isActive()) {

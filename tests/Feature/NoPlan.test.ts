@@ -36,6 +36,7 @@ async function noPlanMachine(): Promise<[Workspace, Machine, string]> {
 }
 
 test('without a plan, deploys and the console are refused but starting and stopping still work', async () => {
+    config({ 'serveros.hard_paywall': false });
     const [workspace, , url] = await noPlanMachine();
     const owner = (await workspace.related<User>('owner'))!;
 

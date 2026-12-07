@@ -10,6 +10,7 @@ export const panelVersion = defineRoute("workspace.panel-version");
 export const search = defineRoute("workspace.search");
 export const settings = defineRoute("workspace.settings");
 export const setup = defineRoute("workspace.setup");
+export const ssoSignIn = defineRoute("workspace.sso-sign-in");
 export const supportBundle = defineRoute("workspace.support-bundle");
 export const switchMethod = defineRoute("workspace.switch");
 
@@ -23,6 +24,7 @@ const workspace = {
     search: search,
     settings: settings,
     setup: setup,
+    ssoSignIn: ssoSignIn,
     supportBundle: supportBundle,
     switch: switchMethod,
 };

@@ -406,6 +406,20 @@ export class Workspace extends Model {
         return permissions.every((p) => !offered.includes(p) || held.includes(p));
     }
 
+    /**
+     * Workspace::signInRefusal(): why a sign-in rule added to the panel (single sign-on, say) keeps this person out,
+     * or null. With a request it is about that session, as the dashboard asks it. Without one it is about a key or
+     * token used for them.
+     */
+    async signInRefusal(user: User, req: Request | null = null): Promise<string | null> {
+        for (const hooks of extensions().signInHooks()) {
+            const why = await hooks.refuseWorkspace(this, user, req);
+            if (why !== null) return why;
+        }
+
+        return null;
+    }
+
     /** Workspace::satisfiesTwoFactor(): 2FA on, or (with a passkey) a passkey shown this session, or a sign-in hook says so. */
     async satisfiesTwoFactor(user: User, req: Request | null = null): Promise<boolean> {
         if (!this.require_two_factor || user.two_factor_confirmed_at != null) return true;
@@ -440,7 +454,8 @@ export class Workspace extends Model {
         const plan = this.effectivePlan();
         return {
             plan: plan ?? null,
-            planLabel: plan === null ? null : Plan.label(plan),
+            // With no plan, whoever bills the workspace can still name what it's on.
+            planLabel: plan === null ? (summary.planLabel ?? null) : Plan.label(plan),
             interval: this.billing_interval ?? null,
             subscriptionStatus: summary.subscriptionStatus,
             graceUntil: this.plan != null ? (this.plan_grace_until?.toIso8601String() ?? null) : null,

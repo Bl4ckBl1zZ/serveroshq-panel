@@ -36,6 +36,7 @@ import {
     sendToInstaller,
 } from './app/stubs';
 import { trackViewAs } from './app/TrackViewAs';
+import { authenticateScimToken } from '@/server/scim/Http/AuthenticateScimToken';
 import { trustCloudflare } from './app/TrustCloudflare';
 import { requireWorkspaceGoogleSignIn, requireWorkspaceTwoFactor } from './app/workspaceSignIn';
 import { bindCustomDomainSession, redirectLegacyWorkspaceHost, resolveWorkspacePath, restoreCustomDomain } from './app/workspaceHosts';
@@ -130,6 +131,9 @@ export const registry: Record<string, Middleware> = {
     'Illuminate\\Routing\\Middleware\\ThrottleRequests': throttlePerRoute,
     'Laravel\\Pulse\\Http\\Middleware\\Authorize': pulseAuthorize,
     'Laravel\\Sentinel\\Http\\Middleware\\SentinelMiddleware': sentinel,
+
+    // App\Scim\Http
+    'App\\Scim\\Http\\AuthenticateScimToken': authenticateScimToken,
 
     // App\Http\Middleware (27)
     'App\\Http\\Middleware\\AccountGuard': accountGuard,

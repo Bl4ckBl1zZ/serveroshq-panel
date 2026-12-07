@@ -19,10 +19,10 @@ import { now } from '@/server/laravel/clock';
 import { config } from '@/server/laravel/config';
 import { app } from '@/server/laravel/container';
 import { defer } from '@/server/laravel/defer';
-import { isNumeric } from '@/server/laravel/validation/support';
+import { isNumeric, mbSubstr } from '@/server/laravel/validation/support';
 import { report } from '@/server/log';
 import { DaemonJob } from '@/server/models/DaemonJob';
-import { Machine } from '@/server/models/Machine';
+import { Machine, type OtherProcesses, type OtherProcessGroup } from '@/server/models/Machine';
 import { MachineSample } from '@/server/models/MachineSample';
 import { ServiceSample } from '@/server/models/ServiceSample';
 import { StatusPage } from '@/server/models/StatusPage';
@@ -49,6 +49,7 @@ import { LogIngest } from '@/server/support/Logs/LogIngest';
 import { LogSkipRules } from '@/server/support/Logs/LogSkipRules';
 import { CloudflareTunnel } from '@/server/support/Machines/CloudflareTunnel';
 import { DaemonUpdateNotices } from '@/server/support/Machines/DaemonUpdateNotices';
+import { InventoryShape } from '@/server/support/Machines/InventoryShape';
 import { MachineDisks, type Disk } from '@/server/support/Machines/MachineDisks';
 import { MachineMetadata } from '@/server/support/Machines/MachineMetadata';
 import { MachineVitals, type Reading } from '@/server/support/Machines/MachineVitals';
@@ -68,6 +69,11 @@ import { json } from '../../responses';
 import type { Handler } from '../../types';
 
 type Bag = Record<string, unknown>;
+
+/** A group of other processes is listed once it uses this much CPU (percent of the machine) or memory. */
+const OTHER_PROCESS_CPU = 0.5;
+
+const OTHER_PROCESS_MEMORY = 64 * 1024 * 1024;
 
 const FINISHED_JOB_STATES = ['succeeded', 'failed', 'cancelled', 'timed_out', 'refused'];
 
@@ -256,6 +262,32 @@ function serviceStat(sample: Bag): ServiceStat {
         restarts: count('restarts'),
         at: count('ts'),
     };
+}
+
+/** DaemonGatewayController::otherProcesses(). */
+function otherProcesses(other: Bag): OtherProcesses {
+    const usage = (from: Bag) => ({
+        cpu: isNumeric(from.cpu_percent) ? round2(Math.max(0, Math.min(100, Number(from.cpu_percent)))) : 0,
+        memUsed: isNumeric(from.mem_used) ? Math.max(0, int(from.mem_used)) : 0,
+        processes: isNumeric(from.processes) ? Math.max(0, int(from.processes)) : 0,
+    });
+
+    const top: OtherProcessGroup[] = [];
+    for (const group of values(other.top).slice(0, 30)) {
+        if (!isRecord(group) || typeof group.name !== 'string' || group.name === '') continue;
+        const row: OtherProcessGroup = {
+            name: mbSubstr(group.name, 0, 64),
+            user: typeof group.user === 'string' ? mbSubstr(group.user, 0, 64) : '',
+            kernel: group.kernel === true,
+            ...usage(group),
+        };
+        // Idle shells and session helpers say nothing about what is using the machine.
+        if (row.cpu >= OTHER_PROCESS_CPU || row.memUsed >= OTHER_PROCESS_MEMORY) {
+            top.push(row);
+        }
+    }
+
+    return { ...usage(other), at: now().getTimestamp(), top };
 }
 
 async function recordServiceHistory(machine: Machine, services: Record<string, ServiceStat>): Promise<void> {
@@ -471,6 +503,10 @@ export const ingest: Handler = async (req) => {
                     // The sites the machine's own web server configs serve, all of them.
                     changes.traffic_sites = ExistingSites.stored(payload.traffic_sites as unknown[] | Bag);
                 }
+                if (isRecord(payload.other)) {
+                    // What runs outside the services, measured beside them.
+                    changes.other_processes = otherProcesses(payload.other);
+                }
                 const keys = Object.keys(services);
                 if (keys.length > 0) {
                     const kept = Object.fromEntries(keys.slice(0, 200).map((key) => [key, services[key]]));
@@ -485,16 +521,18 @@ export const ingest: Handler = async (req) => {
                 break;
             }
             case 'inventory': {
-                if (!isRecord(payload.services) || !isRecord(payload.listeners)) {
+                // Kept as the protocol says it is, whatever was sent: everything that reads an inventory relies on its shape.
+                const inventory = InventoryShape.clean(payload);
+                if (inventory === null) {
                     return json({ error: 'Invalid inventory report.', code: 'inventory_invalid' }, 422);
                 }
-                const scannedAt = payload.scanned_at ?? 0;
+                const scannedAt = inventory.scanned_at ?? 0;
                 if (Number(scannedAt) >= (machine.inventory_scanned_at == null ? 0 : machine.inventory_scanned_at.getTimestamp())) {
-                    await ServiceLabels.followGroups(machine, changes.inventory ?? machine.inventory, payload);
-                    changes.inventory = payload;
-                    changes.inventory_scanned_at = now().setTimestamp(int(payload.scanned_at ?? Math.floor(Date.now() / 1000)));
+                    await ServiceLabels.followGroups(machine, changes.inventory ?? machine.inventory, inventory);
+                    changes.inventory = inventory;
+                    changes.inventory_scanned_at = now().setTimestamp(int(inventory.scanned_at ?? Math.floor(Date.now() / 1000)));
                     changes.rescan_wanted_at = null;
-                    changes.services_count = ServiceLabels.shownCount(machine, values(payload.services));
+                    changes.services_count = ServiceLabels.shownCount(machine, values(inventory.services));
                 }
                 break;
             }

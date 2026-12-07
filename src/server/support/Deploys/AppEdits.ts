@@ -11,6 +11,7 @@ import { AppDeploys } from './AppDeploys';
 import { BuildSettings } from './BuildSettings';
 import { EnvFile } from './EnvFile';
 import { pregMatch } from './php';
+import { SettingNames } from './SettingNames';
 
 type Bag = Record<string, unknown>;
 
@@ -68,6 +69,9 @@ export const AppEdits = {
         for (const name of [...Object.keys(set), ...remove]) {
             if (!pregMatch(EnvFile.NAME_PATTERN, name)) {
                 throw ValidationException.withMessages({ set: [`${name} isn’t a setting name: use letters, digits and underscores, not starting with a digit.`] });
+            }
+            if (Object.hasOwn(set, name) && set[name] !== null && set[name] !== undefined && SettingNames.refused(name)) {
+                throw ValidationException.withMessages({ set: [SettingNames.reason(name)] });
             }
             if (Object.hasOwn(managed, name)) {
                 throw ValidationException.withMessages({ set: [`${name} comes from the connection to ${managed[name]}. Disconnect it to change it yourself.`] });

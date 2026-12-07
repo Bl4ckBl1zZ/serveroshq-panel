@@ -34,6 +34,7 @@ import sentry from './sentry';
 import serveros from './serveros';
 import services from './services';
 import session from './session';
+import sso from './sso';
 import view from './view';
 
 export const configFiles: Record<string, () => Record<string, unknown>> = {
@@ -64,5 +65,6 @@ export const configFiles: Record<string, () => Record<string, unknown>> = {
     serveros,
     services,
     session,
+    sso,
     view,
 };

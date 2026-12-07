@@ -346,7 +346,8 @@
             "deploy_token": null,
             "local_node_port": null,
             "local_node_ports": "",
-            "panel_url": "https://serveros.test"
+            "panel_url": "https://serveros.test",
+            "panel_ca": null
         },
         "database": {
             "default": "sqlite",
@@ -1421,6 +1422,10 @@
             "same_site": "lax",
             "partitioned": false,
             "serialization": "json"
+        },
+        "sso": {
+            "allow_insecure_urls": false,
+            "leeway": 60
         },
         "view": {
             "paths": [

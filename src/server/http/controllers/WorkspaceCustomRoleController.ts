@@ -70,7 +70,7 @@ async function validated(
     role: WorkspaceCustomRole | null = null,
 ): Promise<{ name: string; description: string | null; permissions: string[] }> {
     await Gate.authorize('manageMembers', workspace);
-    abortUnless(workspace.hasCustomRoles(), 403, Edition.selfHosted() ? 'Custom roles need a ServerOS license.' : 'Custom roles are on Scale.');
+    abortUnless(workspace.hasCustomRoles(), 403, 'Custom roles need a plan. Choose one first.');
 
     const data = await req.validate(
         {

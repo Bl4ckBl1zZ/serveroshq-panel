@@ -3,6 +3,9 @@
  * App\Http\Middleware\StaffTwoFactor and App\Http\Middleware\RequirePasswordIfSet.
  */
 import { Auth } from '@/server/auth';
+import type { User } from '@/server/models/User';
+import { AuditContext } from '@/server/support/Audit/AuditContext';
+import { SessionCutoff } from '@/server/support/Auth/SessionCutoff';
 import { config } from '@/server/laravel/config';
 import { offLimitsMessage } from '../../extensionHooks';
 import { Impersonation } from '../../impersonation';
@@ -29,12 +32,14 @@ const KEYS = ['workspace.settings.mcp.keys.store', 'workspace.settings.api.keys.
 const CONNECTIONS = ['workspace.github.connect', 'github.setup', 'workspace.github.destroy'];
 const WORKFLOWS = ['workspace.workflows.store', 'workspace.workflows.update'];
 
-async function signOut(req: Request, message: string) {
-    await Auth.guard('web').logout();
+async function signOut(req: Request, message: string, status = 403) {
+    // A session cut off after a sign-out everywhere leaves the account's newer sessions and remember cookies alone.
+    if (status === 401) await Auth.guard('web').logoutCurrentDevice();
+    else await Auth.guard('web').logout();
     await req.session().invalidate();
     req.session().regenerateToken();
     return req.expectsJson()
-        ? json({ message }, 403)
+        ? json({ message }, status)
         : redirect()
               .to(String(config('app.url') ?? '').replace(/\/+$/, '') + '/login')
               .with('status', message);
@@ -45,6 +50,11 @@ export const accountGuard: Middleware = async (req, next) => {
     const viewingAs = Impersonation.active(req);
     if (user && attr(user, 'suspended_at') !== null && attr(user, 'suspended_at') !== undefined && !viewingAs) {
         return signOut(req, `This account has been suspended. If you think that’s a mistake, email ${String(config('mail.support.address') ?? '')}.`);
+    }
+    if (user && !viewingAs && SessionCutoff.ended(req, user as unknown as User)) {
+        AuditContext.nothingChanged();
+
+        return signOut(req, 'You were signed out everywhere. Sign in again.', 401);
     }
     if (viewingAs && (await Impersonation.impersonator(req)) === null) {
         await Impersonation.stop(req);

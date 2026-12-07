@@ -82,15 +82,29 @@ export class WorkspaceAudience extends OAuthAudience {
             if (!(await signedInAsRequired(workspace, user))) {
                 return OAuthPage.problem(`${workspace.name} asks you to sign in with Google using your company account. Sign out, sign in that way, then connect again.`, req);
             }
+            const why = await workspace.signInRefusal(user, req);
+            if (why !== null) {
+                return OAuthPage.problem(`${why} Sign out, sign in that way, then connect again.`, req);
+            }
             workspaces = workspaces.filter((w) => w.id === workspace.id);
         }
         if (workspaces.length === 0) {
             return OAuthPage.problem('You’re not in any workspace yet. Create one first, then connect again.', req);
         }
-        const allowed: Workspace[] = [];
-        for (const w of workspaces) if (await signedInAsRequired(w, user)) allowed.push(w);
-        if (allowed.length === 0) {
+        const signedIn: Workspace[] = [];
+        for (const w of workspaces) if (await signedInAsRequired(w, user)) signedIn.push(w);
+        if (signedIn.length === 0) {
             return OAuthPage.problem('Your workspaces ask you to sign in with Google using your company account. Sign out, sign in that way, then connect again.', req);
+        }
+        const allowed: Workspace[] = [];
+        const refusals: string[] = [];
+        for (const w of signedIn) {
+            const why = await w.signInRefusal(user, req);
+            if (why === null) allowed.push(w);
+            else refusals.push(why);
+        }
+        if (allowed.length === 0) {
+            return OAuthPage.problem(`${refusals[0]} Sign out, sign in that way, then connect again.`, req);
         }
 
         const scope = req.query.scope;
@@ -145,6 +159,10 @@ export class WorkspaceAudience extends OAuthAudience {
         }
         if (!(await signedInAsRequired(workspace, user))) {
             return back().withErrors({ workspace: `${workspace.name} asks you to sign in with Google using your company account.` });
+        }
+        const why = await workspace.signInRefusal(user, req);
+        if (why !== null) {
+            return back().withErrors({ workspace: why });
         }
 
         const { WorkspacePermission } = await import('@/server/enums/WorkspacePermission');

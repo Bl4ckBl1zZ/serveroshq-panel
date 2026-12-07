@@ -30,6 +30,8 @@ export const __invoke: Handler = async (req) => {
     if ((await workspace.roleOf(user)) === null || user.suspended_at != null) {
         return text(403, `# The token's owner is no longer a member of ${workspace.name}.\n`);
     }
+    const why = await workspace.signInRefusal(user);
+    if (why !== null) return text(403, `# ${why}\n`);
     if (!workspace.isActive()) return text(402, `# ${workspace.name} has no plan, so its metrics are off.\n`);
 
     const key = `metrics:${token.id}`;

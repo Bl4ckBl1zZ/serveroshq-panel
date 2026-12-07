@@ -16,6 +16,7 @@ import type { ExternalServiceRow } from '@/ui/components/externalServices/extern
 import MachineExternalServices from '@/ui/components/externalServices/MachineExternalServices';
 import type { DaemonJob } from '@/ui/components/machines/JobLogDialog';
 import type { Machine } from '@/ui/components/machines/machines';
+import type { OtherProcesses } from '@/ui/components/machines/serviceFormat';
 import ServicesTable from '@/ui/components/machines/ServicesTable';
 import type { ServiceGroup, ServiceStat } from '@/ui/components/machines/ServicesTable';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
@@ -106,7 +107,10 @@ export default function MachineServicesTab({
     onRefresh,
     onOpenLog,
 }: {
-    machine: Machine & { serviceStats?: Record<string, ServiceStat> };
+    machine: Machine & {
+        serviceStats?: Record<string, ServiceStat>;
+        otherProcesses?: OtherProcesses | null;
+    };
     services: NonNullable<Machine['inventory']>['services'];
     building: BuildingService[];
     jobs: DaemonJob[];
@@ -188,6 +192,7 @@ export default function MachineServicesTab({
                         services={services}
                         building={building}
                         stats={machine.serviceStats ?? {}}
+                        other={machine.otherProcesses ?? null}
                         machineId={machine.id!}
                         groups={serviceGroups}
                         canManage={canManage}

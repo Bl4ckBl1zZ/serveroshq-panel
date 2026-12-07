@@ -4,12 +4,14 @@
 import { useState } from 'react';
 import type { ComponentType, MouseEvent } from 'react';
 import AuthDivider from '@/ui/components/AuthDivider';
+import ContinueWithSso from '@/ui/components/ContinueWithSso';
 import ExtensionSlot from '@/ui/components/ExtensionSlot';
 import InputError from '@/ui/components/InputError';
 import LastUsedPill from '@/ui/components/LastUsedPill';
 import OAuthButtons from '@/ui/components/OAuthButtons';
 import PasskeyVerify from '@/ui/components/PasskeyVerify';
 import PasswordInput from '@/ui/components/PasswordInput';
+import SsoSteer from '@/ui/components/SsoSteer';
 import TextLink from '@/ui/components/TextLink';
 import { Checkbox } from '@/ui/components/ui/checkbox';
 import { Input } from '@/ui/components/ui/input';
@@ -75,6 +77,7 @@ export default function Login({ status, error, canResetPassword, oauthProviders,
                     {error}
                 </div>
             ) : null}
+            <SsoSteer />
             <ExtensionSlot name="auth/Login/notices" parts={slotParts} />
 
             <div className="grid gap-2">
@@ -87,6 +90,7 @@ export default function Login({ status, error, canResetPassword, oauthProviders,
                     hideSeparator
                     lastUsed={lastUsed === 'passkey'}
                 />
+                <ContinueWithSso lastUsed={lastUsed} />
                 <ExtensionSlot parts={slotParts} name="auth/Login/sign-in-options" lastUsed={lastUsed} />
             </div>
             <AuthDivider />

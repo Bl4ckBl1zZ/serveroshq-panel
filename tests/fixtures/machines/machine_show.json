@@ -617,6 +617,7 @@
                 "netTx": 20
             }
         },
+        "otherProcesses": null,
         "plannedMaintenance": [
             {
                 "id": 1,

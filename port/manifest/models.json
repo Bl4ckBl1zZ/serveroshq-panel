@@ -2575,6 +2575,7 @@
             "traffic": "array",
             "traffic_sites": "array",
             "service_stats": "array",
+            "other_processes": "array",
             "disks": "array",
             "load_1": "float",
             "load_5": "float",
@@ -5317,7 +5318,8 @@
             "changelog_seen_at": "datetime",
             "is_admin": "boolean",
             "suspended_at": "datetime",
-            "signup_source": "array"
+            "signup_source": "array",
+            "sessions_ended_at": "integer"
         },
         "sensitive_casts": {
             "password": "hashed",
@@ -5332,7 +5334,8 @@
             "mcp_terms_accepted_at": "datetime",
             "trial_used_at": "datetime",
             "changelog_seen_at": "datetime",
-            "suspended_at": "datetime"
+            "suspended_at": "datetime",
+            "sessions_ended_at": "integer"
         },
         "lifecycle_hooks": [],
         "traits": [
@@ -5572,6 +5575,7 @@
             "id": "int",
             "enabled": "boolean",
             "internal": "boolean",
+            "host_control": "boolean",
             "graph": "App\\Casts\\WorkflowGraph",
             "webhook_token": "encrypted",
             "next_run_at": "datetime",
@@ -5649,6 +5653,7 @@
         "casts": {
             "id": "int",
             "trigger": "array",
+            "host_control": "boolean",
             "graph": "App\\Casts\\WorkflowGraph",
             "steps": "array",
             "frontier": "array",
@@ -6546,6 +6551,530 @@
                 "declared_in": "app/Models/WorkspaceStatusPage.php:70",
                 "related": "App\\Models\\Workspace",
                 "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Sso\\Models\\SsoIdentity",
+        "file": "app/Sso/Models/SsoIdentity.php:21",
+        "table": "sso_identities",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "connection_id",
+            "user_id",
+            "subject",
+            "email",
+            "last_login_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "last_login_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "last_login_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/SsoIdentity.php:29",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "connection",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/SsoIdentity.php:35",
+                "related": "App\\Sso\\Models\\WorkspaceSsoConnection",
+                "foreignKeyName": "connection_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Sso\\Models\\TrackedSsoSession",
+        "file": "app/Sso/Models/TrackedSsoSession.php:25",
+        "table": "sso_sessions",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "id_token"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "id_token": "encrypted"
+        },
+        "sensitive_casts": {
+            "id_token": "encrypted"
+        },
+        "custom_casts": {
+            "id_token": "encrypted"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "connection",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/TrackedSsoSession.php:39",
+                "related": "App\\Sso\\Models\\WorkspaceSsoConnection",
+                "foreignKeyName": "connection_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/TrackedSsoSession.php:45",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Sso\\Models\\WorkspaceSsoConnection",
+        "file": "app/Sso/Models/WorkspaceSsoConnection.php:66",
+        "table": "workspace_sso_connections",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "type",
+            "name"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [
+            "client_secret",
+            "sp_private_key",
+            "sp_encryption_private_key",
+            "sp_encryption_next_private_key"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "enabled": "boolean",
+            "client_secret": "encrypted",
+            "discovery": "array",
+            "discovery_fetched_at": "datetime",
+            "jwks": "array",
+            "jwks_fetched_at": "datetime",
+            "idp_certificates": "array",
+            "sign_requests": "boolean",
+            "want_assertions_signed": "boolean",
+            "sp_private_key": "encrypted",
+            "sp_encryption_private_key": "encrypted",
+            "sp_encryption_next_private_key": "encrypted",
+            "require_encrypted_assertions": "boolean",
+            "idp_metadata_refreshed_at": "datetime",
+            "allow_idp_initiated": "boolean",
+            "sync_roles": "boolean",
+            "shared_redirect_uri": "boolean",
+            "ceiling": "array",
+            "proved_trust": "array",
+            "tested_at": "datetime",
+            "last_used_at": "datetime"
+        },
+        "sensitive_casts": {
+            "client_secret": "encrypted",
+            "sp_private_key": "encrypted",
+            "sp_encryption_private_key": "encrypted",
+            "sp_encryption_next_private_key": "encrypted"
+        },
+        "custom_casts": {
+            "enabled": "boolean",
+            "client_secret": "encrypted",
+            "discovery": "array",
+            "discovery_fetched_at": "datetime",
+            "jwks": "array",
+            "jwks_fetched_at": "datetime",
+            "idp_certificates": "array",
+            "sign_requests": "boolean",
+            "want_assertions_signed": "boolean",
+            "sp_private_key": "encrypted",
+            "sp_encryption_private_key": "encrypted",
+            "sp_encryption_next_private_key": "encrypted",
+            "require_encrypted_assertions": "boolean",
+            "idp_metadata_refreshed_at": "datetime",
+            "allow_idp_initiated": "boolean",
+            "sync_roles": "boolean",
+            "shared_redirect_uri": "boolean",
+            "ceiling": "array",
+            "proved_trust": "array",
+            "tested_at": "datetime",
+            "last_used_at": "datetime"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Sso/Models/WorkspaceSsoConnection.php:103"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:121",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "domains",
+                "type": "BelongsToMany",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:127",
+                "related": "App\\Models\\WorkspaceEmailDomain",
+                "qualifiedForeignPivotKeyName": "workspace_sso_connection_domains.connection_id",
+                "qualifiedRelatedPivotKeyName": "workspace_sso_connection_domains.email_domain_id",
+                "table": "workspace_sso_connection_domains"
+            },
+            {
+                "name": "sessions",
+                "type": "HasMany",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:155",
+                "related": "App\\Sso\\Models\\TrackedSsoSession",
+                "foreignKeyName": "connection_id",
+                "localKeyName": "id"
+            },
+            {
+                "name": "identities",
+                "type": "HasMany",
+                "declared_in": "app/Sso/Models/WorkspaceSsoConnection.php:161",
+                "related": "App\\Sso\\Models\\SsoIdentity",
+                "foreignKeyName": "connection_id",
+                "localKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Sso\\Models\\WorkspaceSsoRoleMapping",
+        "file": "app/Sso/Models/WorkspaceSsoRoleMapping.php:22",
+        "table": "workspace_sso_role_mappings",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "group",
+            "role",
+            "custom_role_id"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/WorkspaceSsoRoleMapping.php:31",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "customRole",
+                "type": "BelongsTo",
+                "declared_in": "app/Sso/Models/WorkspaceSsoRoleMapping.php:37",
+                "related": "App\\Models\\WorkspaceCustomRole",
+                "foreignKeyName": "custom_role_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Scim\\Models\\ScimUser",
+        "file": "app/Scim/Models/ScimUser.php:30",
+        "table": "scim_users",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "active": "boolean",
+            "created_user": "boolean",
+            "resource": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "active": "boolean",
+            "created_user": "boolean",
+            "resource": "array"
+        },
+        "lifecycle_hooks": [
+            "booted() app/Scim/Models/ScimUser.php:43"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/ScimUser.php:65",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "user",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/ScimUser.php:71",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "user_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "groups",
+                "type": "BelongsToMany",
+                "declared_in": "app/Scim/Models/ScimUser.php:77",
+                "related": "App\\Scim\\Models\\ScimGroup",
+                "qualifiedForeignPivotKeyName": "scim_group_members.scim_user_id",
+                "qualifiedRelatedPivotKeyName": "scim_group_members.scim_group_id",
+                "table": "scim_group_members"
+            }
+        ]
+    },
+    {
+        "class": "App\\Scim\\Models\\ScimGroup",
+        "file": "app/Scim/Models/ScimGroup.php:24",
+        "table": "scim_groups",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [
+            "booted() app/Scim/Models/ScimGroup.php:28"
+        ],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/ScimGroup.php:50",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "members",
+                "type": "BelongsToMany",
+                "declared_in": "app/Scim/Models/ScimGroup.php:56",
+                "related": "App\\Scim\\Models\\ScimUser",
+                "qualifiedForeignPivotKeyName": "scim_group_members.scim_group_id",
+                "qualifiedRelatedPivotKeyName": "scim_group_members.scim_user_id",
+                "table": "scim_group_members"
+            }
+        ]
+    },
+    {
+        "class": "App\\Scim\\Models\\WorkspaceScimToken",
+        "file": "app/Scim/Models/WorkspaceScimToken.php:29",
+        "table": "workspace_scim_tokens",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [
+            "token_hash"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "last_used_at": "datetime",
+            "revoked_at": "datetime",
+            "ceiling": "array"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "last_used_at": "datetime",
+            "revoked_at": "datetime",
+            "ceiling": "array"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/WorkspaceScimToken.php:54",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "creator",
+                "type": "BelongsTo",
+                "declared_in": "app/Scim/Models/WorkspaceScimToken.php:60",
+                "related": "App\\Models\\User",
+                "foreignKeyName": "created_by",
                 "ownerKeyName": "id"
             }
         ]
