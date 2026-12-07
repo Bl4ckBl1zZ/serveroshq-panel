@@ -22,7 +22,10 @@ export const ExternalServiceRefs = {
     /** The fields create and update take. */
     fields(): Record<string, JsonSchema> {
         return {
-            kind: Schema.string("What it is.", [...ExternalService.KINDS]),
+            kind: Schema.string(
+                "What it is. A service that already has another kind (a Railway import) keeps it.",
+                [...ExternalService.ADDABLE_KINDS],
+            ),
             provider: Schema.string(
                 "Who runs it, like Cloudflare R2 or PlanetScale.",
                 null,

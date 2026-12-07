@@ -143,7 +143,11 @@ export const ExternalServices = {
                 "max:80",
                 service === null ? unique : unique.ignore(service.id),
             ],
-            kind: ["required", "string", Rule.in([...ExternalService.KINDS])],
+            kind: [
+                "required",
+                "string",
+                Rule.in(ExternalService.kindsFor(service)),
+            ],
             provider: ["nullable", "string", "max:80"],
             logo: ["nullable", "string", "max:60", `regex:${LOGO.toString()}`],
             url: [
@@ -185,6 +189,7 @@ export const ExternalServices = {
     messages(): Record<string, string> {
         return {
             "name.unique": "Another external service is already called that.",
+            "kind.in": "Add a database, storage or an API.",
             "url.regex":
                 "Use an address like https://example.com or a host like db.example.com:5432.",
             "host.regex":

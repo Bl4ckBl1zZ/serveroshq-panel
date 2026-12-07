@@ -587,7 +587,7 @@ test("a service on a machine is linked by its identity, so the link survives the
     (
         await actingAs(owner).post(base, {
             name: "Cache",
-            kind: "cache",
+            kind: "database",
             provider: "Example Cloud",
         })
     ).assertRedirect();
@@ -679,7 +679,7 @@ test("a service on a machine is linked by its identity, so the link survives the
 test("only a service the machine runs can be linked", async () => {
     const { workspace, machine, owner, base } = await setUp();
     (
-        await actingAs(owner).post(base, { name: "Cache", kind: "cache" })
+        await actingAs(owner).post(base, { name: "Cache", kind: "database" })
     ).assertRedirect();
     const cache = await named("Cache");
     const elsewhere = await MachineFactory.new()
@@ -710,7 +710,7 @@ test("only a service the machine runs can be linked", async () => {
 test("the readme’s dialog sets every external service one service uses", async () => {
     const { workspace, machine, owner, base } = await setUp();
     (
-        await actingAs(owner).post(base, { name: "Cache", kind: "cache" })
+        await actingAs(owner).post(base, { name: "Cache", kind: "database" })
     ).assertRedirect();
     (
         await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
@@ -762,7 +762,7 @@ test("the readme’s dialog sets every external service one service uses", async
 test("deleting an external service or a machine takes its links with it", async () => {
     const { workspace, machine, owner, base } = await setUp();
     (
-        await actingAs(owner).post(base, { name: "Cache", kind: "cache" })
+        await actingAs(owner).post(base, { name: "Cache", kind: "database" })
     ).assertRedirect();
     (
         await actingAs(owner).post(base, { name: "Bucket", kind: "storage" })
@@ -954,38 +954,97 @@ test("the list reads each Railway service’s status, CPU, memory and cost in on
     );
 });
 
-test("an app is a kind with no sign-in, in the panel and over MCP", async () => {
+test("only a database, storage or an API can be added, in the panel and over MCP", async () => {
     const { workspace, owner, base } = await setUp();
+    for (const kind of ["app", "cache", "queue", "email", "auth", "cdn", "other"])
+        (
+            await actingAs(owner).post(base, { name: `A ${kind}`, kind })
+        ).assertSessionHasErrors({ kind: "Add a database, storage or an API." });
+    expect(await ExternalService.query().count()).toBe(0);
+
+    const key = await mcpKey(workspace);
+    expect(
+        (
+            await mcpCall(workspace, key, "create_external_service", {
+                name: "Mail",
+                kind: "email",
+            })
+        ).error,
+    ).toBe(true);
+    expect(await ExternalService.query().count()).toBe(0);
+
+    const created = await mcpCall(workspace, key, "create_external_service", {
+        name: "Payments",
+        kind: "api",
+    });
+    expect(created.error).toBe(false);
+    expect(created.data).toMatchObject({
+        externalService: { name: "Payments", kind: "api" },
+    });
+});
+
+test("a service with a kind that can't be added any more keeps it when it's changed", async () => {
+    const { workspace, owner, base } = await setUp();
+    const service = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Web",
+        kind: "app",
+        provider: "Railway",
+    });
+    const other = await ExternalService.forceCreate({
+        workspace_id: workspace.id,
+        name: "Mail",
+        kind: "email",
+    });
+
+    // The edit dialog offers the kinds that can be added and the service's own.
+    expect(
+        (await actingAs(owner).get(`${base}/${service.id}`))
+            .assertOk()
+            .inertiaProps("kinds"),
+    ).toEqual(["database", "storage", "api", "app"]);
+
     (
-        await actingAs(owner).post(base, {
-            name: "Web",
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Web app",
             kind: "app",
-            url: "https://web.up.railway.app",
-            host: "10.0.0.5",
-            username: "app",
-            password: "nope",
         })
     )
         .assertRedirect()
         .assertSessionHasNoErrors();
-    expect(ExternalService.loginKind("app")).toBeNull();
-    expect((await named("Web")).getAttributes()).toMatchObject({
+    expect((await service.fresh())!.getAttributes()).toMatchObject({
+        name: "Web app",
         kind: "app",
-        url: "https://web.up.railway.app",
-        host: null,
-        username: null,
-        password: null,
     });
 
+    // Another dropped kind isn't, and neither is one it moves away from.
+    (
+        await actingAs(owner).put(`${base}/${service.id}`, {
+            name: "Web app",
+            kind: "email",
+        })
+    ).assertSessionHasErrors("kind");
+    (
+        await actingAs(owner).put(`${base}/${other.id}`, {
+            name: "Mail",
+            kind: "api",
+        })
+    ).assertRedirect();
+    (
+        await actingAs(owner).put(`${base}/${other.id}`, {
+            name: "Mail",
+            kind: "email",
+        })
+    ).assertSessionHasErrors("kind");
+
+    // MCP keeps it too when the kind isn't given.
     const key = await mcpKey(workspace);
-    const created = await mcpCall(workspace, key, "create_external_service", {
-        name: "Worker",
-        kind: "app",
+    const updated = await mcpCall(workspace, key, "update_external_service", {
+        external_service: service.id,
+        notes: "Imported",
     });
-    expect(created.error).toBe(false);
-    expect(created.data).toMatchObject({
-        externalService: { name: "Worker", kind: "app" },
-    });
+    expect(updated.error).toBe(false);
+    expect((await service.fresh())!.kind).toBe("app");
 });
 
 test("the readme draws a linked external service on the right of the wiring, and the markdown lists it", async () => {
@@ -1181,10 +1240,11 @@ test("MCP lists, adds, links, unlinks, changes and deletes external services", a
 test("MCP shows the host and port but never the password, and keeps the sign-in while the kind still uses it", async () => {
     const { workspace } = await setUp();
     const key = await mcpKey(workspace);
+    // A cache from before only databases could be added.
     const service = await ExternalService.forceCreate({
         workspace_id: workspace.id,
         name: "Orders",
-        kind: "database",
+        kind: "cache",
         host: "10.0.0.5",
         port: 5432,
         username: "app",
@@ -1213,25 +1273,25 @@ test("MCP shows the host and port but never the password, and keeps the sign-in 
         signInRemoved: false,
     });
 
-    expect(await update({ kind: "cache" })).toMatchObject({
+    expect(await update({ kind: "database" })).toMatchObject({
         changed: true,
         signInRemoved: false,
     });
     const kept = (await service.fresh())!;
     expect(kept.getAttributes()).toMatchObject({
-        kind: "cache",
+        kind: "database",
         host: "10.0.0.5",
         port: 5432,
         username: "app",
     });
     expect(kept.password).toBe("s3cret");
 
-    expect(await update({ kind: "email" })).toMatchObject({
+    expect(await update({ kind: "api" })).toMatchObject({
         changed: true,
         signInRemoved: true,
     });
     expect((await service.fresh())!.getAttributes()).toMatchObject({
-        kind: "email",
+        kind: "api",
         host: null,
         port: null,
         username: null,

@@ -14,7 +14,7 @@ import {
     externalLogoTitle,
 } from "@/ui/components/externalServices/externalLogos";
 import {
-    EXTERNAL_KINDS,
+    kindsFor,
     kindIcon,
     kindLabel,
     kindPort,
@@ -319,7 +319,7 @@ export default function ExternalServiceDialog({
                                         className="ds-modal min-w-44 font-ui"
                                         align="start"
                                     >
-                                        {EXTERNAL_KINDS.map((kind) => (
+                                        {kindsFor(service).map((kind) => (
                                             <DropdownMenuItem
                                                 key={kind}
                                                 onSelect={() =>
