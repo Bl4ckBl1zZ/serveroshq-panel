@@ -39,7 +39,7 @@ function sentJob(): Record<string, any> {
 test('the catalog has four hundred and fifty-three valid templates and every compose variable is provided', () => {
     const templates = ServiceTemplateCatalog.make().all();
 
-    expect(templates.size).toBe(453);
+    expect(templates.size).toBe(470);
 
     for (const template of templates.values()) {
         expect((ServiceTemplate.CATEGORIES as readonly string[]).includes(template.category)).toBe(true);

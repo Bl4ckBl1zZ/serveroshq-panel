@@ -860,6 +860,22 @@
             "compose.yaml": "services:\n  bazarr:\n    image: lscr.io/linuxserver/bazarr:latest\n    restart: unless-stopped\n    environment:\n      PUID: \"1000\"\n      PGID: \"1000\"\n      TZ: ${TIMEZONE}\n    ports:\n      - \"127.0.0.1:${PORT}:6767\"\n    volumes:\n      - config:/config\n      - tv:/tv\n      - movies:/movies\nvolumes:\n  config:\n  tv:\n  movies:"
         }
     },
+    "beszel": {
+        "name": "Beszel",
+        "category": "Infrastructure",
+        "description": "Light monitoring for your servers: CPU, memory, disk, containers and alerts.",
+        "icon": "monitor",
+        "kind": "compose",
+        "port": 8090,
+        "web": true,
+        "port_editable": true,
+        "health": "/",
+        "notes": "Make the admin account on the first visit. The hub only shows machines with its agent installed: add one in the hub’s Add system dialog, then run the agent it gives you on that machine.",
+        "env": [],
+        "files": {
+            "compose.yaml": "services:\n  beszel:\n    image: henrygd/beszel:latest\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:${PORT}:8090\"\n    volumes:\n      - data:/beszel_data\nvolumes:\n  data:"
+        }
+    },
     "bookstack": {
         "name": "BookStack",
         "category": "Self-hosted",
@@ -958,6 +974,22 @@
         "env": [],
         "files": {
             ".serveros/Dockerfile": "FROM oven/bun:1\nWORKDIR /app\nCOPY . .\nRUN bun install --production || bun install\nENV NODE_ENV=production PORT=3000\nEXPOSE 3000\nCMD [\"bun\", \"run\", \"start\"]"
+        }
+    },
+    "caddy": {
+        "name": "Caddy",
+        "category": "Infrastructure",
+        "description": "A web server for static files, with directory listing and a site volume.",
+        "icon": "globe",
+        "kind": "compose",
+        "port": 80,
+        "web": true,
+        "port_editable": true,
+        "health": "/",
+        "notes": "Serves what is in the site volume. Put your files there, or edit the Compose file to change the command: Caddy also reverse proxies, serves PHP and gets HTTPS certificates by itself.",
+        "env": [],
+        "files": {
+            "compose.yaml": "services:\n  caddy:\n    image: caddy:2-alpine\n    restart: unless-stopped\n    command: caddy file-server --root /srv --listen :80 --browse\n    ports:\n      - \"${PORT}:80\"\n    volumes:\n      - site:/srv\nvolumes:\n  site:"
         }
     },
     "cakephp": {
@@ -1516,6 +1548,44 @@
             "compose.yaml": "services:\n  collabora:\n    image: collabora/code:latest\n    restart: unless-stopped\n    cap_add:\n      - MKNOD\n    environment:\n      aliasgroup1: ${ALLOWED_HOST}\n      username: ${ADMIN_USER}\n      password: ${ADMIN_PASSWORD}\n      extra_params: --o:ssl.enable=false --o:ssl.termination=true\n    ports:\n      - \"127.0.0.1:${PORT}:9980\""
         }
     },
+    "comfyui": {
+        "name": "ComfyUI",
+        "category": "Apps",
+        "description": "Node-based image generation, with its models kept in a volume.",
+        "icon": "sparkles",
+        "kind": "compose",
+        "port": 8188,
+        "web": true,
+        "port_editable": true,
+        "health": "/",
+        "notes": "A CPU machine works but generates slowly: a GPU is what makes it usable, and this template runs the CPU image. Models and outputs are in the workspace volume, and downloads that need an account (gated models) use the tokens in the settings.",
+        "env": [
+            {
+                "key": "WEB_USER",
+                "label": "Web user",
+                "default": "admin"
+            },
+            {
+                "key": "WEB_PASSWORD",
+                "label": "Web password",
+                "default": "{random:16}",
+                "secret": true
+            },
+            {
+                "key": "HF_TOKEN",
+                "label": "HuggingFace token",
+                "hint": "For gated models. Leave empty if you don’t download any."
+            },
+            {
+                "key": "CIVITAI_TOKEN",
+                "label": "Civitai token",
+                "hint": "For gated models on Civitai. Leave empty if you don’t need it."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  comfyui:\n    image: ghcr.io/ai-dock/comfyui:latest-cpu\n    restart: unless-stopped\n    environment:\n      WEB_ENABLE_AUTH: \"true\"\n      WEB_USER: ${WEB_USER}\n      WEB_PASSWORD: ${WEB_PASSWORD}\n      HF_TOKEN: ${HF_TOKEN}\n      CIVITAI_TOKEN: ${CIVITAI_TOKEN}\n    ports:\n      - \"127.0.0.1:${PORT}:8188\"\n    volumes:\n      - workspace:/workspace\nvolumes:\n  workspace:"
+        }
+    },
     "commafeed": {
         "name": "CommaFeed",
         "category": "Self-hosted",
@@ -1545,6 +1615,29 @@
         "compose": "compose.yaml",
         "notes": "The port is the one your Compose file publishes on this machine. Publish it on 127.0.0.1 (like \"127.0.0.1:8080:80\") so it’s only reachable through the domain. Settings you add here fill in ${NAME} in the Compose file. Named volumes are kept between deploys.",
         "env": []
+    },
+    "conan-exiles": {
+        "name": "Conan Exiles",
+        "category": "Game servers",
+        "description": "Dedicated Conan Exiles server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 7777,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses UDP ports 7777 and 7778 for players and UDP port 27015 for queries, open to the internet. Needs about 10 GB of RAM and 35 GB of disk. The first start downloads the game, so give it a while. The server name, passwords and settings are in ConanSandbox/Saved/Config/LinuxServer in the data volume, and mods go in ConanSandbox/Mods.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  conan:\n    image: ghcr.io/gameservermanagers/gameserver:ce\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"7777:7777/udp\"\n      - \"7778:7778/udp\"\n      - \"27015:27015/udp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
     },
     "consul": {
         "name": "Consul",
@@ -1843,6 +1936,29 @@
         "env": [],
         "files": {
             "compose.yaml": "services:\n  dashy:\n    image: lissy93/dashy:latest\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:${PORT}:8080\"\n    volumes:\n      - user-data:/app/user-data\nvolumes:\n  user-data:"
+        }
+    },
+    "dayz": {
+        "name": "DayZ",
+        "category": "Game servers",
+        "description": "Dedicated DayZ server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 2302,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses UDP port 2302 for players, UDP port 27016 for the Steam query and UDP ports 2304 and 2306 for Steam and BattlEye, open to the internet. Needs about 8 GB of RAM. The server name, password, mods and settings are in serverfiles/serverDZ.cfg and the other config files in the data volume.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  dayz:\n    image: ghcr.io/gameservermanagers/gameserver:dayz\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"2302:2302/udp\"\n      - \"27016:27016/udp\"\n      - \"2304:2304/udp\"\n      - \"2306:2306/udp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
         }
     },
     "dbgate": {
@@ -2414,6 +2530,29 @@
             "compose.yaml": "services:\n  easyappointments:\n    image: alextselegidis/easyappointments:latest\n    restart: unless-stopped\n    depends_on: [db]\n    environment:\n      BASE_URL: ${APP_URL}\n      DEBUG_MODE: \"FALSE\"\n      DB_HOST: db\n      DB_NAME: easyappointments\n      DB_USERNAME: easyappointments\n      DB_PASSWORD: ${DB_PASSWORD}\n    ports:\n      - \"127.0.0.1:${PORT}:80\"\n    volumes:\n      - storage:/var/www/html/storage\n  db:\n    image: mysql:8.4\n    restart: unless-stopped\n    environment:\n      MYSQL_DATABASE: easyappointments\n      MYSQL_USER: easyappointments\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/mysql\nvolumes:\n  storage:\n  db:"
         }
     },
+    "eco": {
+        "name": "Eco",
+        "category": "Game servers",
+        "description": "Dedicated Eco server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 3000,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses UDP port 3000 for players, TCP port 3001 for the web interface and TCP port 3002 for RCON, open to the internet. Finish the setup at http://your-server:3001 to make the admin account. The world and its settings are in the data volume.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  eco:\n    image: ghcr.io/gameservermanagers/gameserver:eco\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"3000:3000/udp\"\n      - \"3001:3001/tcp\"\n      - \"3002:3002/tcp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
+    },
     "elasticsearch": {
         "name": "Elasticsearch",
         "category": "Infrastructure",
@@ -2949,6 +3088,30 @@
             "compose.yaml": "services:\n  firefox:\n    image: jlesage/firefox:latest\n    restart: unless-stopped\n    shm_size: 2gb\n    environment:\n      TZ: ${TZ}\n      VNC_PASSWORD: ${VNC_PASSWORD}\n    ports:\n      - \"127.0.0.1:${PORT}:5800\"\n    volumes:\n      - config:/config\nvolumes:\n  config:"
         }
     },
+    "fivem": {
+        "name": "FiveM (GTA V)",
+        "category": "Game servers",
+        "description": "Dedicated FiveM server for GTA V, set up with txAdmin.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 30120,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses TCP and UDP port 30120 for players and TCP port 40120 for txAdmin, the web admin panel, open to the internet. Needs a licence key from keymaster.fivem.net and an x86 (amd64) machine. Finish the setup in txAdmin at http://your-server:40120, then add resources through txAdmin or in the resources folder of the data volume.",
+        "env": [
+            {
+                "key": "LICENSE_KEY",
+                "label": "Licence key",
+                "secret": true,
+                "required": true,
+                "hint": "From keymaster.fivem.net. txAdmin opens without it, but players can’t join."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  fivem:\n    image: spritsail/fivem:latest\n    restart: unless-stopped\n    tty: true\n    stdin_open: true\n    stop_grace_period: 30s\n    environment:\n      LICENSE_KEY: ${LICENSE_KEY}\n      ENABLE_TXADMIN: \"1\"\n    ports:\n      - \"30120:30120/tcp\"\n      - \"30120:30120/udp\"\n      - \"40120:40120/tcp\"\n    volumes:\n      - config:/config\n      - txData:/txData\nvolumes:\n  config:\n  txData:"
+        }
+    },
     "flagsmith": {
         "name": "Flagsmith",
         "category": "Infrastructure",
@@ -3415,6 +3578,22 @@
         "files": {
             "compose.yaml": "services:\n  glance:\n    image: glanceapp/glance:latest\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:${PORT}:8080\"\n    volumes:\n      - ./glance.yml:/app/config/glance.yml:ro",
             "glance.yml": "pages:\n  - name: Home\n    columns:\n      - size: small\n        widgets:\n          - type: calendar\n            first-day-of-week: monday\n          - type: rss\n            limit: 10\n            collapse-after: 3\n            cache: 12h\n            feeds:\n              - url: https://selfh.st/rss/\n                title: selfh.st\n      - size: full\n        widgets:\n          - type: search\n            search-engine: duckduckgo\n          - type: hacker-news\n          - type: lobsters\n      - size: small\n        widgets:\n          - type: weather\n            location: London, United Kingdom\n            units: metric"
+        }
+    },
+    "glances": {
+        "name": "Glances",
+        "category": "Infrastructure",
+        "description": "CPU, memory, disks, network and containers of the machine, in the browser.",
+        "icon": "activity",
+        "kind": "compose",
+        "port": 61208,
+        "web": true,
+        "port_editable": true,
+        "health": "/",
+        "notes": "Reads the machine through Docker: it sees the host’s processes and its containers, read only.",
+        "env": [],
+        "files": {
+            "compose.yaml": "services:\n  glances:\n    image: nicolargo/glances:latest-full\n    restart: unless-stopped\n    pid: host\n    environment:\n      GLANCES_OPT: -w\n    ports:\n      - \"127.0.0.1:${PORT}:61208\"\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock:ro\n"
         }
     },
     "gleam": {
@@ -4855,6 +5034,29 @@
             "compose.yaml": "services:\n  keydb:\n    image: eqalpha/keydb:latest\n    restart: unless-stopped\n    command: keydb-server --bind 0.0.0.0 --protected-mode no --requirepass ${KEYDB_PASSWORD} --appendonly yes --dir /data --server-threads 2\n    ports:\n      - \"127.0.0.1:${PORT}:6379\"\n      - \"${DOCKER_BRIDGE}:${PORT}:6379\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
         }
     },
+    "killing-floor-2": {
+        "name": "Killing Floor 2",
+        "category": "Game servers",
+        "description": "Dedicated Killing Floor 2 server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 7777,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses UDP port 7777 for players and UDP port 27015 for queries, open to the internet, and TCP port 8080 for the web admin at http://your-server:8080, with the user and password in the config. Needs an x86 (amd64) machine and about 6 GB of RAM.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  kf2:\n    image: ghcr.io/gameservermanagers/gameserver:kf2\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"7777:7777/udp\"\n      - \"27015:27015/udp\"\n      - \"8080:8080/tcp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
+    },
     "kimai": {
         "name": "Kimai",
         "category": "Self-hosted",
@@ -5301,6 +5503,29 @@
         ],
         "files": {
             "compose.yaml": "services:\n  leantime:\n    image: leantime/leantime:latest\n    restart: unless-stopped\n    depends_on:\n      db:\n        condition: service_healthy\n    security_opt:\n      - no-new-privileges:true\n    cap_add:\n      - CAP_CHOWN\n      - CAP_SETGID\n      - CAP_SETUID\n    environment:\n      LEAN_APP_URL: ${APP_URL}\n      LEAN_SESSION_PASSWORD: ${SESSION_PASSWORD}\n      LEAN_SESSION_SECURE: \"false\"\n      LEAN_DEFAULT_TIMEZONE: ${TIMEZONE}\n      LEAN_DB_HOST: db\n      LEAN_DB_PORT: 3306\n      LEAN_DB_DATABASE: leantime\n      LEAN_DB_USER: leantime\n      LEAN_DB_PASSWORD: ${DB_PASSWORD}\n    ports:\n      - \"127.0.0.1:${PORT}:8080\"\n    volumes:\n      - public-userfiles:/var/www/html/public/userfiles\n      - userfiles:/var/www/html/userfiles\n      - plugins:/var/www/html/app/Plugins\n      - logs:/var/www/html/storage/logs\n  db:\n    image: mysql:8.4\n    restart: unless-stopped\n    command: [\"--character-set-server=utf8mb4\", \"--collation-server=utf8mb4_unicode_ci\"]\n    environment:\n      MYSQL_DATABASE: leantime\n      MYSQL_USER: leantime\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"--silent\"]\n      interval: 10s\n      timeout: 10s\n      retries: 10\n      start_period: 60s\n    volumes:\n      - db:/var/lib/mysql\nvolumes:\n  public-userfiles:\n  userfiles:\n  plugins:\n  logs:\n  db:"
+        }
+    },
+    "left-4-dead-2": {
+        "name": "Left 4 Dead 2",
+        "category": "Game servers",
+        "description": "Dedicated Left 4 Dead 2 server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 27015,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses TCP and UDP port 27015 for players, UDP port 27020 for SourceTV and UDP port 27005 for clients, open to the internet. The server name, password and settings are in the lgsm config and in left4dead2/cfg/server.cfg of the data volume. SourceMod and addons go in left4dead2/addons.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  l4d2:\n    image: ghcr.io/gameservermanagers/gameserver:l4d2\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"27015:27015/udp\"\n      - \"27015:27015/tcp\"\n      - \"27020:27020/udp\"\n      - \"27005:27005/udp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
         }
     },
     "librechat": {
@@ -7148,6 +7373,33 @@
         "env": [],
         "files": {
             "compose.yaml": "services:\n  nexus:\n    image: sonatype/nexus3:latest\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:${PORT}:8081\"\n      - \"${DOCKER_BRIDGE}:${PORT}:8081\"\n    volumes:\n      - data:/nexus-data\nvolumes:\n  data:"
+        }
+    },
+    "nginx-proxy-manager": {
+        "name": "Nginx Proxy Manager",
+        "category": "Infrastructure",
+        "description": "Proxy hosts, redirects and certificates you manage from a web page.",
+        "icon": "globe",
+        "kind": "compose",
+        "port": 81,
+        "web": true,
+        "port_editable": true,
+        "health": "/api/",
+        "notes": "The admin page is on this service’s port: the first visit asks for an admin user and password. Sites are proxied on TCP 8080 and 8443 by default: change the HTTP and HTTPS ports if 80 and 443 are free on the machine, and open them in the firewall. On a machine where ServerOS already serves domains on 80 and 443, keep the other ports.",
+        "env": [
+            {
+                "key": "HTTP_PORT",
+                "label": "HTTP port",
+                "default": "8080"
+            },
+            {
+                "key": "HTTPS_PORT",
+                "label": "HTTPS port",
+                "default": "8443"
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  nginx-proxy-manager:\n    image: jc21/nginx-proxy-manager:latest\n    restart: unless-stopped\n    environment:\n      DISABLE_IPV6: \"true\"\n    ports:\n      - \"${PORT}:81\"\n      - \"${HTTP_PORT}:80\"\n      - \"${HTTPS_PORT}:443\"\n    volumes:\n      - data:/data\n      - letsencrypt:/etc/letsencrypt\nvolumes:\n  data:\n  letsencrypt:"
         }
     },
     "nocodb": {
@@ -9242,6 +9494,35 @@
             "compose.yaml": "services:\n  redisinsight:\n    image: redis/redisinsight:latest\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:${PORT}:5540\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
         }
     },
+    "redm": {
+        "name": "RedM (Red Dead Redemption 2)",
+        "category": "Game servers",
+        "description": "Dedicated RedM server for Red Dead Redemption 2, with a web console.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 30120,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses TCP and UDP ports 30110 and 30120 for players, open to the internet. The web console is at http://your-server:9016. Needs a licence key from keymaster.fivem.net and an x86 (amd64) machine. The first start downloads the server, and server.cfg and resources are in the data volume.",
+        "env": [
+            {
+                "key": "SERVER_KEY",
+                "label": "Licence key",
+                "secret": true,
+                "required": true,
+                "hint": "From keymaster.fivem.net."
+            },
+            {
+                "key": "SRV_NAME",
+                "label": "Server name",
+                "default": "ServerOS RedM"
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  redm:\n    image: ich777/redmserver:latest\n    restart: unless-stopped\n    stop_grace_period: 1m\n    environment:\n      SERVER_KEY: ${SERVER_KEY}\n      SRV_NAME: ${SRV_NAME}\n      GAME_CONFIG: server.cfg\n      UID: \"99\"\n      GID: \"100\"\n    ports:\n      - \"30110:30110/tcp\"\n      - \"30110:30110/udp\"\n      - \"30120:30120/tcp\"\n      - \"30120:30120/udp\"\n      - \"9016:8080/tcp\"\n    volumes:\n      - data:/serverdata/serverfiles\nvolumes:\n  data:"
+        }
+    },
     "redmine": {
         "name": "Redmine",
         "category": "Self-hosted",
@@ -9636,6 +9917,53 @@
         ],
         "files": {
             "compose.yaml": "services:\n  scylla:\n    image: scylladb/scylla:latest\n    restart: unless-stopped\n    command: --smp 1 --memory ${SCYLLA_MEMORY} --overprovisioned 1 --developer-mode 1\n    ports:\n      - \"127.0.0.1:${PORT}:9042\"\n      - \"${DOCKER_BRIDGE}:${PORT}:9042\"\n    volumes:\n      - data:/var/lib/scylla\nvolumes:\n  data:"
+        }
+    },
+    "seafile": {
+        "name": "Seafile",
+        "category": "Self-hosted",
+        "description": "File sync and share for your team, with versions and libraries.",
+        "icon": "folder",
+        "kind": "compose",
+        "port": 80,
+        "web": true,
+        "port_editable": true,
+        "health": "/accounts/login/",
+        "notes": "Sign in with the admin email and password you set here: they are made on the first start. Give it the domain it is served on, so links in emails and shares point at it. Files live in the data volume, their metadata in the database.",
+        "env": [
+            {
+                "key": "ADMIN_EMAIL",
+                "label": "Admin email",
+                "required": true,
+                "hint": "The account made on first start, and where Seafile sends its mail from."
+            },
+            {
+                "key": "ADMIN_PASSWORD",
+                "label": "Admin password",
+                "default": "{random:16}",
+                "secret": true,
+                "required": true
+            },
+            {
+                "key": "DB_ROOT_PASSWORD",
+                "label": "Database root password",
+                "default": "{random:24}",
+                "secret": true
+            },
+            {
+                "key": "SEAFILE_HOSTNAME",
+                "label": "Server address",
+                "default": "{host}",
+                "hint": "The domain it is served on, without https://."
+            },
+            {
+                "key": "TIME_ZONE",
+                "label": "Timezone",
+                "default": "Etc/UTC"
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  db:\n    image: mariadb:11.8\n    restart: unless-stopped\n    environment:\n      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}\n      MYSQL_LOG_CONSOLE: \"true\"\n    volumes:\n      - db:/var/lib/mysql\n  memcached:\n    image: memcached:1.6.41\n    restart: unless-stopped\n    entrypoint: memcached -m 256\n  seafile:\n    image: seafileltd/seafile-mc:latest\n    restart: unless-stopped\n    depends_on:\n      - db\n      - memcached\n    environment:\n      DB_HOST: db\n      DB_ROOT_PASSWD: ${DB_ROOT_PASSWORD}\n      TIME_ZONE: ${TIME_ZONE}\n      SEAFILE_ADMIN_EMAIL: ${ADMIN_EMAIL}\n      SEAFILE_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      SEAFILE_SERVER_LETSENCRYPT: \"false\"\n      SEAFILE_SERVER_HOSTNAME: ${SEAFILE_HOSTNAME}\n    ports:\n      - \"127.0.0.1:${PORT}:80\"\n    volumes:\n      - data:/shared\nvolumes:\n  db:\n  data:"
         }
     },
     "searxng": {
@@ -10213,6 +10541,29 @@
             "compose.yaml": "services:\n  sqlpad:\n    image: sqlpad/sqlpad:latest\n    restart: unless-stopped\n    environment:\n      SQLPAD_ADMIN: ${ADMIN_EMAIL}\n      SQLPAD_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      SQLPAD_DB_PATH: /var/lib/sqlpad\n      SQLPAD_PORT: 3000\n    ports:\n      - \"127.0.0.1:${PORT}:3000\"\n    volumes:\n      - data:/var/lib/sqlpad\nvolumes:\n  data:"
         }
     },
+    "squad": {
+        "name": "Squad",
+        "category": "Game servers",
+        "description": "Dedicated Squad server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 7787,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses UDP port 7787 for players, UDP port 27165 for queries and TCP port 21114 for RCON, open to the internet. Needs about 8 GB of RAM and a server licence: Squad servers need a licence key from the Squad developers, set with the other settings in the lgsm config of the data volume.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  squad:\n    image: ghcr.io/gameservermanagers/gameserver:squad\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"7787:7787/udp\"\n      - \"27165:27165/udp\"\n      - \"21114:21114/tcp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
+    },
     "stalwart": {
         "name": "Stalwart",
         "category": "Self-hosted",
@@ -10234,6 +10585,29 @@
         ],
         "files": {
             "compose.yaml": "services:\n  stalwart:\n    image: stalwartlabs/stalwart:v1\n    init: true\n    restart: unless-stopped\n    environment:\n      STALWART_PUBLIC_URL: ${STALWART_PUBLIC_URL}\n    ports:\n      - \"127.0.0.1:${PORT}:8080\"\n      - \"25:25\"\n      - \"465:465\"\n      - \"587:587\"\n      - \"143:143\"\n      - \"993:993\"\n      - \"4190:4190\"\n    volumes:\n      - stalwart-etc:/etc/stalwart\n      - stalwart-data:/var/lib/stalwart\nvolumes:\n  stalwart-etc:\n  stalwart-data:"
+        }
+    },
+    "starbound": {
+        "name": "Starbound",
+        "category": "Game servers",
+        "description": "Dedicated Starbound server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 21025,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses UDP port 21025 for players, TCP port 21025 for queries and TCP port 21026 for RCON, open to the internet. Needs a Steam account that owns Starbound, set in the lgsm config of the data volume, and about 4 GB of RAM. The server name, password and settings are in the Starbound config in the data volume.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  sb:\n    image: ghcr.io/gameservermanagers/gameserver:sb\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"21025:21025/udp\"\n      - \"21025:21025/tcp\"\n      - \"21026:21026/tcp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
         }
     },
     "starrocks": {
@@ -11449,6 +11823,29 @@
             "compose.yaml": "services:\n  unleash:\n    image: unleashorg/unleash-server:latest\n    restart: unless-stopped\n    depends_on: [db]\n    environment:\n      DATABASE_URL: postgres://unleash:${DB_PASSWORD}@db:5432/unleash\n      DATABASE_SSL: \"false\"\n      UNLEASH_URL: ${APP_URL}\n      LOG_LEVEL: warn\n    ports:\n      - \"127.0.0.1:${PORT}:4242\"\n  db:\n    image: postgres:17\n    restart: unless-stopped\n    environment:\n      POSTGRES_DB: unleash\n      POSTGRES_USER: unleash\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql/data\nvolumes:\n  db:"
         }
     },
+    "unturned": {
+        "name": "Unturned",
+        "category": "Game servers",
+        "description": "Dedicated Unturned server, updated by LinuxGSM.",
+        "icon": "gamepad",
+        "kind": "compose",
+        "port": 27015,
+        "web": false,
+        "port_editable": false,
+        "health": null,
+        "notes": "Uses UDP ports 27015 for players and 27016 for Steam, open to the internet. A Steam game server token from steamcommunity.com/dev/managegameservers, app 304930, lists it publicly: set it in the lgsm config of the data volume, where the server name, password and map are too.",
+        "env": [
+            {
+                "key": "UPDATE_CHECK",
+                "label": "Update check (minutes)",
+                "default": "60",
+                "hint": "1 to 59, or 60 for hourly. 0 turns updates off."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  unturned:\n    image: ghcr.io/gameservermanagers/gameserver:unt\n    restart: unless-stopped\n    stop_grace_period: 2m\n    environment:\n      UPDATE_CHECK: ${UPDATE_CHECK}\n      UID: \"1000\"\n      GID: \"1000\"\n    ports:\n      - \"27015:27015/udp\"\n      - \"27016:27016/udp\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
+    },
     "uptime-kuma": {
         "name": "Uptime Kuma",
         "category": "Self-hosted",
@@ -11952,6 +12349,35 @@
         ],
         "files": {
             "compose.yaml": "services:\n  wekan:\n    image: ghcr.io/wekan/wekan:latest\n    restart: unless-stopped\n    depends_on: [db]\n    environment:\n      ROOT_URL: ${APP_URL}\n      PORT: 8080\n      MONGO_URL: mongodb://db:27017/wekan\n      WRITABLE_PATH: /data\n      WITH_API: \"true\"\n      DEFAULT_METEOR_REACTIVITY_ORDER: polling\n      METEOR_REACTIVITY_ORDER: polling\n      BROWSER_POLICY_ENABLED: \"true\"\n    ports:\n      - \"127.0.0.1:${PORT}:8080\"\n    volumes:\n      - files:/data\n  db:\n    image: mongo:7\n    restart: unless-stopped\n    command: [\"mongod\", \"--oplogSize\", \"128\"]\n    volumes:\n      - db:/data/db\nvolumes:\n  files:\n  db:"
+        }
+    },
+    "whisper": {
+        "name": "Whisper ASR",
+        "category": "Apps",
+        "description": "Speech to text with Whisper, as a web service and an API.",
+        "icon": "sparkles",
+        "kind": "compose",
+        "port": 9000,
+        "web": true,
+        "port_editable": true,
+        "health": "/",
+        "notes": "The base model is a good start: larger ones are more accurate but need much more memory, and on a CPU every one of them is slow. Upload audio on the page or call the API it documents at /docs. Models are cached in a volume, downloaded on first use.",
+        "env": [
+            {
+                "key": "ASR_ENGINE",
+                "label": "Engine",
+                "default": "faster_whisper",
+                "hint": "faster_whisper is quickest on a CPU. openai_whisper is the reference one."
+            },
+            {
+                "key": "ASR_MODEL",
+                "label": "Model",
+                "default": "base",
+                "hint": "tiny, base, small, medium or large-v3."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  whisper:\n    image: onerahmet/openai-whisper-asr-webservice:latest\n    restart: unless-stopped\n    environment:\n      ASR_ENGINE: ${ASR_ENGINE}\n      ASR_MODEL: ${ASR_MODEL}\n    ports:\n      - \"127.0.0.1:${PORT}:9000\"\n    volumes:\n      - cache:/root/.cache\nvolumes:\n  cache:"
         }
     },
     "whoogle": {

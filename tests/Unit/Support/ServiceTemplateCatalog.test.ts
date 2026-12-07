@@ -25,16 +25,18 @@ interface Fixture {
 const fixture = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../fixtures/machines/service_templates.json'), 'utf8')) as Fixture;
 /** resources/service-templates/*.php of the Laravel app, frozen by port/scripts/freeze-laravel-fixtures.mjs. */
 const phpTemplates = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../fixtures/laravel-source/service_template_files.json'), 'utf8')) as { templates: string[] };
+/** templates.json is where templates are added now, so the catalog can have more than PHP did. */
+const phpSlugs = new Set(fixture.slugs);
 
 test('templates.json has every template file', () => {
     const files = phpTemplates.templates;
     const data = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../src/server/support/ServiceTemplates/templates.json'), 'utf8')) as Record<string, unknown>;
-    expect(Object.keys(data).sort()).toEqual(files);
+    expect(Object.keys(data)).toEqual(expect.arrayContaining(files));
 });
 
 test('the catalog lists the templates in PHP’s order with PHP’s page props', () => {
     const catalog = new ServiceTemplateCatalog();
-    const props = catalog.toPageProps();
+    const props = catalog.toPageProps().filter((t) => phpSlugs.has(String(t.slug)));
     expect(props).toHaveLength(fixture.count);
     expect(props.map((t) => t.slug)).toStrictEqual(fixture.slugs);
     expect(props.slice(0, 3)).toStrictEqual(fixture.first);
@@ -48,7 +50,7 @@ test('a machine’s daemon and bridge change needsUpdate and the notes like PHP'
         .forceFill({ facts: { interfaces: [{ name: 'eth0', addresses: ['10.0.0.2/24'] }, { name: 'docker0', addresses: ['fe80::1/64', '172.18.0.1/16'] }] } })
         .save();
     const current = await MachineFactory.new().create({ daemon_version: '0.31.2' });
-    const pick = (props: Record<string, unknown>[]) => props.filter((t) => t.needsUpdate || t.notes).map((t) => [t.slug, t.needsUpdate, t.notes]);
+    const pick = (props: Record<string, unknown>[]) => props.filter((t) => phpSlugs.has(String(t.slug)) && (t.needsUpdate || t.notes)).map((t) => [t.slug, t.needsUpdate, t.notes]);
     const catalog = new ServiceTemplateCatalog();
 
     expect(pick(catalog.toPageProps(old))).toStrictEqual(fixture.oldDaemon);
@@ -58,7 +60,7 @@ test('a machine’s daemon and bridge change needsUpdate and the notes like PHP'
 test('search, controlsHost and the other fields match PHP', () => {
     const catalog = new ServiceTemplateCatalog();
     for (const [query, expected] of Object.entries(fixture.search)) expect(catalog.search(query, 7), query).toStrictEqual(expected);
-    const hosts = Object.fromEntries([...catalog.all()].map(([slug, t]) => [slug, [t.controlsHost(), t.healthRetries, t.dockerfile !== null]]));
+    const hosts = Object.fromEntries([...catalog.all()].filter(([slug]) => phpSlugs.has(slug)).map(([slug, t]) => [slug, [t.controlsHost(), t.healthRetries, t.dockerfile !== null]]));
     expect(hosts).toStrictEqual(fixture.controlsHost);
     expect(catalog.find('postgres')?.name).toBe('PostgreSQL');
     expect(catalog.find('nope')).toBeNull();
