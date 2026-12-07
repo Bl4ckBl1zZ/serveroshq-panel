@@ -4,20 +4,21 @@ import { money } from "@/ui/components/integrations/integrations";
 import { bytesLabel } from "@/ui/components/machines/machineFormat";
 import { trans } from "@/ui/lib/i18n";
 
-export const EXTERNAL_KINDS = [
-    "database",
-    "storage",
-    "cache",
-    "queue",
-    "email",
-    "cdn",
-    "auth",
-    "api",
-    "app",
-    "other",
-] as const;
+/**
+ * The kinds the add dialog offers, as ExternalService.ADDABLE_KINDS on the server: the ones the
+ * panel can do something with. Other kinds (cache, queue, app from a Railway import, or one
+ * added before) show, but can't be picked.
+ */
+export const ADDABLE_KINDS = ["database", "storage", "api"] as const;
 
-export type ExternalKind = (typeof EXTERNAL_KINDS)[number];
+/** What a service may be saved as: ADDABLE_KINDS and its own kind (ExternalService.kindsFor()). */
+export function kindsFor(service: { kind: string } | null): string[] {
+    const kinds: string[] = [...ADDABLE_KINDS];
+    if (service !== null && !kinds.includes(service.kind))
+        kinds.push(service.kind);
+
+    return kinds;
+}
 
 export type ExternalStatus = "unknown" | "up" | "down" | "pending" | "paused";
 

@@ -97,7 +97,7 @@ export const show: Handler = async (req) => {
         login: (await Gate.allows("manageMachines", workspace))
             ? ExternalServices.login(service)
             : null,
-        kinds: [...ExternalService.KINDS],
+        kinds: ExternalService.kindsFor(service),
         // What the Link dialog offers: each machine and the services on it.
         machines: Inertia.defer(async () =>
             Promise.all(

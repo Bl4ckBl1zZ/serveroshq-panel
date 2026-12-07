@@ -68,7 +68,11 @@ export class ExternalService extends Model {
         secret_key: "encrypted",
     } as const;
 
-    /** What it is, as the add dialog and MCP offer it. `app` is a web app or worker. */
+    /**
+     * Every kind a service can have. `app` is a web app or worker; only a Railway import makes
+     * one (as it makes a cache, queue or storage), since the panel can read Railway's. The rest
+     * are kept for services added before ADDABLE_KINDS.
+     */
     static readonly KINDS = [
         "database",
         "storage",
@@ -81,6 +85,25 @@ export class ExternalService extends Model {
         "app",
         "other",
     ] as const;
+
+    /**
+     * The kinds the add dialog and MCP offer: the ones the panel can do something with given
+     * an address and a sign-in. An email, auth, cache or queue service added by hand gave
+     * nothing back, so those can't be added any more.
+     */
+    static readonly ADDABLE_KINDS = ["database", "storage", "api"] as const;
+
+    /**
+     * The kinds a service may be saved with: ADDABLE_KINDS, and its own kind when it already
+     * has another (a Railway import, or one added before), so editing it keeps working.
+     */
+    static kindsFor(service: ExternalService | null): string[] {
+        const kinds: string[] = [...ExternalService.ADDABLE_KINDS];
+        if (service !== null && !kinds.includes(service.kind))
+            kinds.push(service.kind);
+
+        return kinds;
+    }
 
     /** The kinds signed in to with a host, port, username and password. */
     static readonly SERVER_KINDS = ["database", "cache", "queue", "cdn"];
