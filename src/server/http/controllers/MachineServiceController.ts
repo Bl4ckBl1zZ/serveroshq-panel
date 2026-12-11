@@ -220,8 +220,10 @@ export const show: Handler = async (req) => {
             maxWrite: FileJobs.MAX_WRITE_BYTES,
             maxRead: FileJobs.MAX_READ_BYTES,
         }),
-        consoleLock: () => ({
-            twoFactorEnabled: !console.requiresSetup(user),
+        consoleLock: async () => ({
+            twoFactorEnabled: !(await console.requiresSetup(user)),
+            authenticator: user.hasEnabledTwoFactorAuthentication(),
+            passkey: await console.passkeyWorks(user),
             unlockedUntil: console.unlockedUntil()?.toIso8601String() ?? null,
             minutes: ConsoleLock.MINUTES,
         }),
@@ -367,10 +369,10 @@ export const action: Handler = async (req) => {
     if (act === 'remove' && adopted && deleteData && !truthy(data.delete_adopted_volumes)) {
         return json({ errors: { delete_adopted_volumes: ['Tick the second box to delete the data of a service you adopted.'] } }, 422);
     }
-    if (act === 'exec' && console.requiresSetup(user)) {
+    if (act === 'exec' && (await console.requiresSetup(user))) {
         return json({ error: 'Turn on two-factor authentication to use the console.', code: 'two_factor_required' }, 403);
     }
-    if (act === 'exec' && !console.isUnlocked(user)) {
+    if (act === 'exec' && !(await console.isUnlocked(user))) {
         return json({ error: 'Unlock the console with a two-factor code first.', code: 'console_locked' }, 423);
     }
     const reason = await queue.unavailable(machine, act === 'exec' ? 'service_exec' : null);
@@ -447,8 +449,8 @@ export const database: Handler = async (req) => {
         return json({ error: `Update the ServerOS daemon on ${machine.name} to open databases installed on the machine itself. Containers work on any version.` }, 409);
     }
     if (!found.managed) return json({ error: 'Adopt this service first so ServerOS can control it.' }, 409);
-    if (console.requiresSetup(user)) return json({ error: 'Turn on two-factor authentication to open databases.', code: 'two_factor_required' }, 403);
-    if (!console.isUnlocked(user)) return json({ error: 'Unlock with a two-factor code first.', code: 'console_locked' }, 423);
+    if (await console.requiresSetup(user)) return json({ error: 'Turn on two-factor authentication to open databases.', code: 'two_factor_required' }, 403);
+    if (!(await console.isUnlocked(user))) return json({ error: 'Unlock with a two-factor code first.', code: 'console_locked' }, 423);
     const reason = await queue.unavailable(machine, 'service_exec');
     if (reason !== null) return json({ error: reason }, 409);
 

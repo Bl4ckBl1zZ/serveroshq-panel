@@ -5,6 +5,7 @@ import { LoaderCircle, Play, Search } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { KeyboardEvent, UIEvent } from 'react';
 import InputError from '@/ui/components/InputError';
+import ConsolePasskeyUnlock from '@/ui/components/machines/ConsolePasskeyUnlock';
 import { bytes } from '@/ui/components/machines/serviceFormat';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/ui/components/ui/input-otp';
 import { SelectMenu } from '@/ui/components/ui/select/select-menu';
@@ -48,6 +49,8 @@ type Props = {
     engine: 'postgres' | 'mysql';
     consoleLock: {
         twoFactorEnabled: boolean;
+        authenticator: boolean;
+        passkey: boolean;
         unlockedUntil: string | null;
         minutes: number;
     };
@@ -219,12 +222,16 @@ export default function DatabaseBrowser({ machineId, serviceKey, engine, console
 
                 return;
             }
-            router.reload({ only: ['consoleLock'] });
+            reloadUnlocked();
         } catch (error) {
             setUnlockError(errorMessage(error));
         } finally {
             setUnlocking(false);
         }
+    }
+
+    function reloadUnlocked(): void {
+        router.reload({ only: ['consoleLock'] });
     }
 
     async function lockNow(): Promise<void> {
@@ -440,20 +447,29 @@ export default function DatabaseBrowser({ machineId, serviceKey, engine, console
                             <div className="flex max-w-md flex-col gap-1.5">
                                 <h2 className="text-base font-semibold">{trans('Unlock to open the database')}</h2>
                                 <p className="text-[13px]/5 text-(--ds-text-muted)">
-                                    {trans('Enter the 6-digit code from your authenticator app. Databases, files and the console stay unlocked for :minutes minutes on this device.', {
-                                        minutes: String(consoleLock.minutes ?? ''),
-                                    })}
+                                    {consoleLock.authenticator
+                                        ? trans('Enter the 6-digit code from your authenticator app. Databases, files and the console stay unlocked for :minutes minutes on this device.', {
+                                              minutes: String(consoleLock.minutes ?? ''),
+                                          })
+                                        : trans('Confirm it’s you with your passkey. Databases, files and the console stay unlocked for :minutes minutes on this device.', {
+                                              minutes: String(consoleLock.minutes ?? ''),
+                                          })}
                                 </p>
                             </div>
-                            <InputOTP value={unlockCode} onChange={setUnlockCode} maxLength={6} disabled={unlocking} onComplete={(code: string) => void unlock(code)}>
-                                <InputOTPGroup>
-                                    {[0, 1, 2, 3, 4, 5].map((index) => (
-                                        <InputOTPSlot key={index} index={index} />
-                                    ))}
-                                </InputOTPGroup>
-                            </InputOTP>
-                            <InputError message={unlockError ?? undefined} />
-                            <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking} disabled={unlockCode.length !== 6} />
+                            {consoleLock.authenticator ? (
+                                <>
+                                    <InputOTP value={unlockCode} onChange={setUnlockCode} maxLength={6} disabled={unlocking} onComplete={(code: string) => void unlock(code)}>
+                                        <InputOTPGroup>
+                                            {[0, 1, 2, 3, 4, 5].map((index) => (
+                                                <InputOTPSlot key={index} index={index} />
+                                            ))}
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                    <InputError message={unlockError ?? undefined} />
+                                    <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking} disabled={unlockCode.length !== 6} />
+                                </>
+                            ) : null}
+                            {consoleLock.passkey ? <ConsolePasskeyUnlock primary={!consoleLock.authenticator} onUnlocked={reloadUnlocked} /> : null}
                         </form>
                     )}
                 </div>

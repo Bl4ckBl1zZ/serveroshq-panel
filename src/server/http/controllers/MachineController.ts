@@ -140,8 +140,10 @@ export const show: Handler = async (req) => {
             maxWrite: FileJobs.MAX_WRITE_BYTES,
             maxRead: FileJobs.MAX_READ_BYTES,
         }),
-        consoleLock: () => ({
-            twoFactorEnabled: !consoleLock.requiresSetup(user),
+        consoleLock: async () => ({
+            twoFactorEnabled: !(await consoleLock.requiresSetup(user)),
+            authenticator: user.hasEnabledTwoFactorAuthentication(),
+            passkey: await consoleLock.passkeyWorks(user),
             unlockedUntil: consoleLock.unlockedUntil()?.toIso8601String() ?? null,
             minutes: ConsoleLock.MINUTES,
         }),

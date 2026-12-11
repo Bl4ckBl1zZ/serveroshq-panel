@@ -88,7 +88,7 @@ export const show: Handler = async (req) => {
         guideUrl: DocsUrl.page('guides', 'ai-apps-setup'),
         termsAccepted: user.mcp_terms_accepted_at != null,
         twoFactor: user.hasEnabledTwoFactorAuthentication(),
-        consoleUnlocked: console.isUnlocked(user),
+        consoleUnlocked: await console.isUnlocked(user),
         ai: await aiProps(workspace, await Gate.allows('manageSettings', workspace)),
         aiModels: Inertia.defer(() => AiFeatures.props(workspace)),
         canChange: await workspace.allows(user, WorkspacePermission.ManageMachines),

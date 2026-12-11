@@ -67,8 +67,8 @@ test('what people do to services is recorded and read back as sentences', async 
 test('console commands are recorded word for word, shown only to people who can run them', async () => {
     const [workspace, , url] = await activityMachine();
     // $this->mock(ConsoleLock::class): requiresSetup() false, isUnlocked() true.
-    vi.spyOn(ConsoleLock.prototype, 'requiresSetup').mockReturnValue(false);
-    vi.spyOn(ConsoleLock.prototype, 'isUnlocked').mockReturnValue(true);
+    vi.spyOn(ConsoleLock.prototype, 'requiresSetup').mockResolvedValue(false);
+    vi.spyOn(ConsoleLock.prototype, 'isUnlocked').mockResolvedValue(true);
     const owner = (await workspace.related<User>('owner'))!;
 
     try {

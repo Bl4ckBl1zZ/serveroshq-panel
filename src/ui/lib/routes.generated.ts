@@ -266,6 +266,7 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.apps.purge": {"uri":"{workspace:slug}/machines/{machine}/apps/{service}/purge","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.apps.purge.setting": {"uri":"{workspace:slug}/machines/{machine}/apps/{service}/purge","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.console.unlock": {"uri":"{workspace:slug}/console/unlock","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.console.unlock.passkey": {"uri":"{workspace:slug}/console/unlock/passkey","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.console.lock": {"uri":"{workspace:slug}/console/lock","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.files.store": {"uri":"{workspace:slug}/machines/{machine}/files","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.files.show": {"uri":"{workspace:slug}/machines/{machine}/files/{job}","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},

@@ -1,15 +1,19 @@
 /**
  * App\Support\ConsoleLock (app/Support/ConsoleLock.php): the terminal and other
- * console tools unlock for a while with a two-factor code, per session.
+ * console tools unlock for a while with a two-factor code or a passkey, per session.
  *
- * PHP resolves it from the container with the request's session; here it takes
- * the session: `new ConsoleLock(req.session())`.
+ * PHP resolves it from the container with the request's session and the request; here
+ * it takes the session, and the request defaults to the one being handled:
+ * `new ConsoleLock(req.session())`. Whether a passkey works needs the database, so
+ * requiresSetup and isUnlocked are async.
  */
+import { scoped } from '@/server/context';
 import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
 import { decrypt } from '@/server/laravel/encrypter';
 import { RateLimiter } from '@/server/laravel/rateLimiter';
 import { twoFactorProvider, type TwoFactorAuthenticationProviderContract } from '@/server/fortify/TwoFactorAuthenticationProvider';
+import type { Request } from '@/server/http/Request';
 import type { Session } from '@/server/http/session';
 import type { User } from '@/server/models/User';
 
@@ -23,10 +27,16 @@ export class ConsoleLock {
     constructor(
         private readonly session: Session,
         private readonly provider: TwoFactorAuthenticationProviderContract = twoFactorProvider(),
+        private readonly request: Request | null = scoped<Request>('request') ?? null,
     ) {}
 
-    requiresSetup(user: User): boolean {
-        return !user.hasEnabledTwoFactorAuthentication();
+    async requiresSetup(user: User): Promise<boolean> {
+        return !user.hasEnabledTwoFactorAuthentication() && !(await this.passkeyWorks(user));
+    }
+
+    /** A passkey is tied to the panel's own domain, so it can't be used on a workspace's custom domain. */
+    async passkeyWorks(user: User): Promise<boolean> {
+        return !(this.request?.attributes.has('custom_domain') ?? false) && (await user.passkeys().exists());
     }
 
     unlockedUntil(): Carbon | null {
@@ -35,12 +45,12 @@ export class ConsoleLock {
         return typeof until === 'number' && Number.isInteger(until) && until > now().getTimestamp() ? Carbon.createFromTimestamp(until) : null;
     }
 
-    isUnlocked(user: User): boolean {
-        return !this.requiresSetup(user) && this.unlockedUntil() !== null;
+    async isUnlocked(user: User): Promise<boolean> {
+        return !(await this.requiresSetup(user)) && this.unlockedUntil() !== null;
     }
 
     async unlock(user: User, code: string): Promise<boolean> {
-        if (this.requiresSetup(user) || user.two_factor_secret == null) return false;
+        if ((await this.requiresSetup(user)) || user.two_factor_secret == null) return false;
 
         const attempts = `console-unlock:${user.id}`;
         if (await RateLimiter.tooManyAttempts(attempts, WRONG_CODES_PER_MINUTE)) return false;
@@ -51,17 +61,24 @@ export class ConsoleLock {
             return false;
         }
         await RateLimiter.clear(attempts);
-        this.session.put(KEY, now().addMinutes(ConsoleLock.MINUTES).getTimestamp());
+        this.open();
 
         return true;
     }
 
+    open(): void {
+        this.session.put(KEY, now().addMinutes(ConsoleLock.MINUTES).getTimestamp());
+    }
+
     async unlockedWith(user: User, code: unknown): Promise<boolean> {
-        return this.isUnlocked(user) || (typeof code === 'string' && code !== '' && (await this.unlock(user, code)));
+        return (await this.isUnlocked(user)) || (typeof code === 'string' && code !== '' && (await this.unlock(user, code)));
     }
 
     async confirm(user: User, code: string | null): Promise<string | null> {
-        if (this.isUnlocked(user)) return null;
+        if (await this.isUnlocked(user)) return null;
+        if (!user.hasEnabledTwoFactorAuthentication()) {
+            return (await this.passkeyWorks(user)) ? 'Unlock the console with your passkey first, then try again.' : 'Turn on two-factor authentication to use the console.';
+        }
         if (code === null || code === '') return 'Enter the 6-digit code from your authenticator app.';
 
         const key = `console-code:${user.id}`;

@@ -78,7 +78,7 @@ export const show: Handler = async (req) => {
         referenceUrl: DocsUrl.page('reference', 'api-reference'),
         rateLimit: workspace.isActive() ? workspace.limitOf(Limit.ApiRequestsPerMinute) : null,
         twoFactor: user.hasEnabledTwoFactorAuthentication(),
-        consoleUnlocked: console.isUnlocked(user),
+        consoleUnlocked: await console.isUnlocked(user),
         canChange: await workspace.allows(user, WorkspacePermission.ManageMachines),
         seesAll,
         keys: keyRows,
