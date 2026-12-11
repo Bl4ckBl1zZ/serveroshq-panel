@@ -3769,18 +3769,11 @@
                 },
                 "kind": {
                     "type": "string",
-                    "description": "What it is.",
+                    "description": "What it is. A service that already has another kind (a Railway import) keeps it.",
                     "enum": [
                         "database",
                         "storage",
-                        "cache",
-                        "queue",
-                        "email",
-                        "cdn",
-                        "auth",
-                        "api",
-                        "app",
-                        "other"
+                        "api"
                     ]
                 },
                 "provider": {
@@ -3839,18 +3832,11 @@
                 },
                 "kind": {
                     "type": "string",
-                    "description": "What it is.",
+                    "description": "What it is. A service that already has another kind (a Railway import) keeps it.",
                     "enum": [
                         "database",
                         "storage",
-                        "cache",
-                        "queue",
-                        "email",
-                        "cdn",
-                        "auth",
-                        "api",
-                        "app",
-                        "other"
+                        "api"
                     ]
                 },
                 "provider": {
