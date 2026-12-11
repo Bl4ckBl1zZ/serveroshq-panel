@@ -4,6 +4,7 @@
  * ('auto', from DATABASE_URL, DB_HOST and the like), one chosen by name, or none.
  */
 import type { Machine } from '@/server/models/Machine';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { ServiceLabels } from './ServiceLabels';
 import { isRecord, parseUrl, values } from './php';
 
@@ -42,6 +43,8 @@ export class AppDatabase {
     }
 
     static detect(machine: Machine, env: Record<string, unknown>): Service | null {
+        // A setting that points at a secret in OpenBao (bao://…) holds no address the panel can read.
+        env = Object.fromEntries(Object.entries(env).filter(([, value]) => !SecretReferences.isReference(value)));
         const addresses: [string, number | null][] = [];
         for (const name of URLS) {
             const url = typeof env[name] === 'string' ? parseUrl(env[name] as string) : null;

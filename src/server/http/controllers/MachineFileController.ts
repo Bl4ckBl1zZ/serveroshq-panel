@@ -51,10 +51,10 @@ export const store: Handler = async (req) => {
     );
 
     const console = new ConsoleLock(req.session());
-    if (data.op !== 'list' && console.requiresSetup(user)) {
+    if (data.op !== 'list' && (await console.requiresSetup(user))) {
         return json({ error: 'Turn on two-factor authentication to open and change files.', code: 'two_factor_required' }, 403);
     }
-    if (data.op !== 'list' && !console.isUnlocked(user)) {
+    if (data.op !== 'list' && !(await console.isUnlocked(user))) {
         return json({ error: 'Unlock with a two-factor code first.', code: 'console_locked' }, 423);
     }
 

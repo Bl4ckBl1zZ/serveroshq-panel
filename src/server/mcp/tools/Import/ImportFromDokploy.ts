@@ -76,7 +76,7 @@ export class ImportFromDokploy extends Tool {
         await context.record('import.create', record.label, null, { platform: 'dokploy', source: 'api' });
 
         return {
-            import: Imports.present(record),
+            import: await Imports.present(record),
             url: context.url(`/imports/${record.id}`),
             note: 'Reading runs in the background, usually for a few seconds. Call get_import with this id for what would move.',
         };
@@ -101,7 +101,7 @@ export class ImportFromDokploy extends Tool {
         await context.record('import.read', record.label, null, { source: 'api' });
 
         return {
-            import: Imports.present(record),
+            import: await Imports.present(record),
             url: context.url(`/imports/${record.id}`),
             note: 'Reading runs in the background. What it read before stays until the new read is in; if the new read fails, import.error says why. Call get_import with this id.',
         };

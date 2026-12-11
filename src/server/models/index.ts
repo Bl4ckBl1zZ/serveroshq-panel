@@ -14,6 +14,8 @@ import { AgentQueued } from './AgentQueued';
 import { AgentTask } from './AgentTask';
 import { AppDeployHook } from './AppDeployHook';
 import { AppInstall } from './AppInstall';
+import { AppElasticNode } from './AppElasticNode';
+import { AppLoadBalancer } from './AppLoadBalancer';
 import { AppRemote } from './AppRemote';
 import { AppScalingEvent } from './AppScalingEvent';
 import { Backup } from './Backup';
@@ -37,6 +39,7 @@ import { ImageVulnerability } from './ImageVulnerability';
 import { ImpersonationSession } from './ImpersonationSession';
 import { ImpersonationView } from './ImpersonationView';
 import { Import } from './Import';
+import { ImportItem } from './ImportItem';
 import { Integration } from './Integration';
 import { IntegrationApp } from './IntegrationApp';
 import { IntegrationBucket } from './IntegrationBucket';
@@ -64,6 +67,7 @@ import { Membership } from './Membership';
 import { Monitor } from './Monitor';
 import { MonitorCheck } from './MonitorCheck';
 import { MonitorIncident } from './MonitorIncident';
+import { NetbirdPeer } from './NetbirdPeer';
 import { PackageRollout } from './PackageRollout';
 import { PackageRolloutMachine } from './PackageRolloutMachine';
 import { PanelUpdate } from './PanelUpdate';
@@ -121,7 +125,9 @@ export {
     AgentQueued,
     AgentTask,
     AppDeployHook,
+    AppElasticNode,
     AppInstall,
+    AppLoadBalancer,
     AppRemote,
     AppScalingEvent,
     Backup,
@@ -145,6 +151,7 @@ export {
     ImpersonationSession,
     ImpersonationView,
     Import,
+    ImportItem,
     Integration,
     IntegrationApp,
     IntegrationBucket,
@@ -172,6 +179,7 @@ export {
     Monitor,
     MonitorCheck,
     MonitorIncident,
+    NetbirdPeer,
     PackageRollout,
     PackageRolloutMachine,
     PanelUpdate,
@@ -230,6 +238,8 @@ export type { AgentQueuedAttributes } from './AgentQueued';
 export type { AgentTaskAttributes } from './AgentTask';
 export type { AppDeployHookAttributes } from './AppDeployHook';
 export type { AppInstallAttributes } from './AppInstall';
+export type { AppElasticNodeAttributes } from './AppElasticNode';
+export type { AppLoadBalancerAttributes } from './AppLoadBalancer';
 export type { AppRemoteAttributes } from './AppRemote';
 export type { AppScalingEventAttributes } from './AppScalingEvent';
 export type { BackupAttributes } from './Backup';
@@ -253,6 +263,7 @@ export type { ImageVulnerabilityAttributes } from './ImageVulnerability';
 export type { ImpersonationSessionAttributes } from './ImpersonationSession';
 export type { ImpersonationViewAttributes } from './ImpersonationView';
 export type { ImportAttributes } from './Import';
+export type { ImportItemAttributes } from './ImportItem';
 export type { IntegrationAttributes } from './Integration';
 export type { IntegrationAppAttributes } from './IntegrationApp';
 export type { IntegrationBucketAttributes } from './IntegrationBucket';
@@ -280,6 +291,7 @@ export type { MembershipAttributes } from './Membership';
 export type { MonitorAttributes } from './Monitor';
 export type { MonitorCheckAttributes } from './MonitorCheck';
 export type { MonitorIncidentAttributes } from './MonitorIncident';
+export type { NetbirdPeerAttributes } from './NetbirdPeer';
 export type { PackageRolloutAttributes } from './PackageRollout';
 export type { PackageRolloutMachineAttributes } from './PackageRolloutMachine';
 export type { PanelUpdateAttributes } from './PanelUpdate';
@@ -340,7 +352,9 @@ export const allModels: ModelClass[] = [
     AgentQueued,
     AgentTask,
     AppDeployHook,
+    AppElasticNode,
     AppInstall,
+    AppLoadBalancer,
     AppRemote,
     AppScalingEvent,
     Backup,
@@ -364,6 +378,7 @@ export const allModels: ModelClass[] = [
     ImpersonationSession,
     ImpersonationView,
     Import,
+    ImportItem,
     Integration,
     IntegrationApp,
     IntegrationBucket,
@@ -391,6 +406,7 @@ export const allModels: ModelClass[] = [
     Monitor,
     MonitorCheck,
     MonitorIncident,
+    NetbirdPeer,
     PackageRollout,
     PackageRolloutMachine,
     PanelUpdate,

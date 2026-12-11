@@ -87,6 +87,7 @@ const USERS: Record<Exclude<SweepUser, 'guest'>, { email: string; password: stri
     invitee: SWEEP.invitee,
     newbie: SWEEP.newbie,
     twoFactor: SWEEP.twoFactor,
+    sso: SWEEP.sso,
 };
 
 const contexts = new Map<string, BrowserContext>();
@@ -255,6 +256,7 @@ async function visit(browser: Browser, app: App, v: Visit, theme: Theme, dialog:
     };
     try {
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+        if (v.session && app === 'next' && v.as !== 'guest') putInSession(USERS[v.as].email, v.session());
         let response = await page.goto(v.url, { waitUntil: 'load' });
         if (v.confirm && new URL(page.url()).pathname === '/user/confirm-password') {
             await page.locator('#password').fill(USERS[v.as as Exclude<SweepUser, 'guest'>].password);
@@ -463,6 +465,22 @@ function row<T = Record<string, unknown>>(sql: string, ...params: unknown[]): T 
     }
 }
 
+/** Puts values in a signed-in user's session on Next (the `sessions` row's payload is base64 JSON, see src/server/http/sessionHandlers.ts). */
+function putInSession(email: string, values: Record<string, unknown>): void {
+    const db = new Database(nextDatabase);
+    try {
+        db.pragma('busy_timeout = 5000');
+        const session = db
+            .prepare('select sessions.id, sessions.payload from sessions join users on users.id = sessions.user_id where users.email = ? order by sessions.last_activity desc limit 1')
+            .get(email) as { id: string; payload: string } | undefined;
+        if (!session) throw new Error(`${email} has no session to put values in`);
+        const data = JSON.parse(Buffer.from(session.payload, 'base64').toString('utf8')) as Record<string, unknown>;
+        db.prepare('update sessions set payload = ? where id = ?').run(Buffer.from(JSON.stringify({ ...data, ...values }), 'utf8').toString('base64'), session.id);
+    } finally {
+        db.close();
+    }
+}
+
 /** Runs one write on the Next database (a flow that needs a row set up first). */
 function write(sql: string, ...params: unknown[]): void {
     const db = new Database(nextDatabase);
@@ -575,10 +593,10 @@ test.describe('write flows on Next', () => {
         const policy = row<{ id: number }>('select id from machine_policies where name = ?', name);
         expect(policy).toBeTruthy();
 
-        page.on('dialog', (dialog) => void dialog.accept());
-        // The newest policy is the last one in the list.
+        // The newest policy is the last one in the list. Delete asks again in the dialog, then Delete policy deletes it.
         await page.getByRole('button', { name: 'Edit', exact: true }).last().click();
-        await page.getByRole('button', { name: 'Delete', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Delete policy', exact: true }).click();
         await expect.poll(() => row('select id from machine_policies where id = ?', policy!.id)).toBeUndefined();
         await expect(page.getByText(name)).toHaveCount(0);
         expect(problems).toEqual([]);

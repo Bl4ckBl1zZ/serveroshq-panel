@@ -345,6 +345,8 @@
         },
         "consoleLock": {
             "twoFactorEnabled": false,
+            "authenticator": false,
+            "passkey": false,
             "unlockedUntil": null,
             "minutes": 15
         }

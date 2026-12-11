@@ -43,6 +43,10 @@ import { Snapshot } from '../Servers/Snapshot';
 import { SshKey } from '../Servers/SshKey';
 import { StartedServer } from '../Servers/StartedServer';
 import { DigitalOceanClient } from './DigitalOceanClient';
+import type { LoadBalancerSpec } from '../LoadBalancers/LoadBalancerSpec';
+import type { LoadBalancerTarget } from '../LoadBalancers/LoadBalancerTarget';
+import type { ManagesLoadBalancers } from '../LoadBalancers/ManagesLoadBalancers';
+import { ProvisionedLoadBalancer } from '../LoadBalancers/ProvisionedLoadBalancer';
 
 const SYSTEMS = ['ubuntu', 'debian'];
 
@@ -50,8 +54,8 @@ const COUNTRIES: Record<string, string> = { nyc: 'US', sfo: 'US', atl: 'US', ams
 
 const PENDING = 'action-';
 
-export class DigitalOceanProvider extends Provider implements ManagesServers {
-    override readonly contracts: readonly ProviderContract[] = ['ManagesServers'];
+export class DigitalOceanProvider extends Provider implements ManagesLoadBalancers, ManagesServers {
+    override readonly contracts: readonly ProviderContract[] = ['ManagesLoadBalancers', 'ManagesServers'];
 
     key(): string {
         return 'digitalocean';
@@ -76,7 +80,7 @@ export class DigitalOceanProvider extends Provider implements ManagesServers {
     }
 
     capabilities(): Capability[] {
-        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers];
+        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers, Capability.LoadBalancers];
     }
 
     override describe(capability: Capability): string {
@@ -381,5 +385,100 @@ export class DigitalOceanProvider extends Provider implements ManagesServers {
                     image.slug === lts,
                 ),
         );
+    }
+
+    async loadBalancerRegions(integration: Integration): Promise<{ id: string; name: string }[]> {
+        const regions = (await this.client(integration).all('regions', 'regions')).filter((r) => Boolean(r.available ?? true));
+
+        return regions.filter((r) => typeof r.slug === 'string').map((r) => ({ id: String(r.slug), name: strval(r.name ?? r.slug) }));
+    }
+
+    async createLoadBalancer(integration: Integration, spec: LoadBalancerSpec): Promise<ProvisionedLoadBalancer> {
+        const dropletIds = this.dropletIds(spec.targets);
+        if (dropletIds.length === 0) {
+            throw new IntegrationFailed(Provider.t('DigitalOcean Load Balancers target droplets linked to this DigitalOcean account. Link the serving machines first.'));
+        }
+        const body = await this.client(integration).post('load_balancers', this.doLoadBalancerPayload(spec, dropletIds));
+        const lb = isArrayValue(body.load_balancer) ? body.load_balancer : {};
+        if (typeof lb.id !== 'string' || lb.id === '') throw new IntegrationFailed(Provider.t('DigitalOcean didn’t say which load balancer it made.'));
+
+        return new ProvisionedLoadBalancer(lb.id, spec.region, typeof lb.ip === 'string' && lb.ip !== '' ? lb.ip : null);
+    }
+
+    async syncLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        spec: LoadBalancerSpec,
+        _poolId: string | null = null,
+        _monitorId: string | null = null,
+        _meta: Record<string, unknown> = {},
+    ): Promise<ProvisionedLoadBalancer> {
+        const dropletIds = this.dropletIds(spec.targets);
+        if (dropletIds.length === 0) {
+            throw new IntegrationFailed(Provider.t('DigitalOcean Load Balancers target droplets linked to this DigitalOcean account. Link the serving machines first.'));
+        }
+        let body: Row;
+        try {
+            body = await this.client(integration).put('load_balancers/' + rawurlencode(externalId), this.doLoadBalancerPayload(spec, dropletIds));
+        } catch (e) {
+            if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.NOT_FOUND) return this.createLoadBalancer(integration, spec);
+            throw e;
+        }
+        const lb = isArrayValue(body.load_balancer) ? body.load_balancer : {};
+
+        return new ProvisionedLoadBalancer(externalId, spec.region, typeof lb.ip === 'string' && lb.ip !== '' ? lb.ip : null);
+    }
+
+    async deleteLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        _region: string,
+        _poolId: string | null = null,
+        _monitorId: string | null = null,
+        _meta: Record<string, unknown> = {},
+    ): Promise<void> {
+        try {
+            await this.client(integration).delete('load_balancers/' + rawurlencode(externalId));
+        } catch (e) {
+            if (!(e instanceof IntegrationFailed) || e.reason !== IntegrationFailed.NOT_FOUND) throw e;
+        }
+    }
+
+    private dropletIds(targets: LoadBalancerTarget[]): number[] {
+        const ids: number[] = [];
+        for (const target of targets) {
+            if (target.providerServerId !== null && /^\d+$/.test(target.providerServerId)) ids.push(Number(target.providerServerId));
+        }
+
+        return [...new Set(ids)];
+    }
+
+    private doLoadBalancerPayload(spec: LoadBalancerSpec, dropletIds: number[]): Row {
+        const proto = spec.protocol === 'tcp' ? 'tcp' : 'http';
+
+        return {
+            name: spec.name,
+            region: spec.region,
+            size_unit: 1,
+            forwarding_rules: [
+                {
+                    entry_protocol: proto,
+                    entry_port: spec.listenPort,
+                    target_protocol: proto,
+                    target_port: spec.targetPort,
+                    tls_passthrough: false,
+                },
+            ],
+            health_check: {
+                protocol: proto,
+                port: spec.healthPort,
+                path: proto === 'http' ? spec.healthPath : '',
+                check_interval_seconds: 15,
+                response_timeout_seconds: 5,
+                unhealthy_threshold: 3,
+                healthy_threshold: 2,
+            },
+            droplet_ids: dropletIds,
+        };
     }
 }

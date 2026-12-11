@@ -342,6 +342,12 @@
         "file": "config/daemon.php:18"
     },
     {
+        "env": "DAEMON_AGENT_RUN_SINCE",
+        "default": "'0.1.1-pre.60'",
+        "config": "daemon.agent_run_since",
+        "file": "config/daemon.php:22"
+    },
+    {
         "env": "DAEMON_LOG_SKIP_SINCE",
         "default": "'0.1.1-pre.22'",
         "config": "daemon.log_skip_since",
@@ -490,6 +496,48 @@
         "default": null,
         "config": "daemon.multi_server_since",
         "file": "config/daemon.php:62"
+    },
+    {
+        "env": "DAEMON_MULTI_ENTRY_SINCE",
+        "default": null,
+        "config": "daemon.multi_entry_since",
+        "file": "config/daemon.php:69"
+    },
+    {
+        "env": "DAEMON_COMPOSE_SCALING_SINCE",
+        "default": null,
+        "config": "daemon.compose_scaling_since",
+        "file": "config/daemon.php:72"
+    },
+    {
+        "env": "DAEMON_READ_ONLY_VOLUMES_SINCE",
+        "default": null,
+        "config": "daemon.read_only_volumes_since",
+        "file": "config/daemon.php:77"
+    },
+    {
+        "env": "DAEMON_SHARED_STORAGE_SINCE",
+        "default": null,
+        "config": "daemon.shared_storage_since",
+        "file": "config/daemon.php:81"
+    },
+    {
+        "env": "DAEMON_COORDINATED_ROLLOUT_SINCE",
+        "default": null,
+        "config": "daemon.coordinated_rollout_since",
+        "file": "config/daemon.php:86"
+    },
+    {
+        "env": "DAEMON_BACKUP_KEEP_SINCE",
+        "default": null,
+        "config": "daemon.backup_keep_since",
+        "file": "config/daemon.php:72"
+    },
+    {
+        "env": "DAEMON_DEPLOY_SECRETS_SINCE",
+        "default": null,
+        "config": "daemon.deploy_secrets_since",
+        "file": "config/daemon.php:78"
     },
     {
         "env": "DAEMON_INSTALL_URL",
@@ -1030,6 +1078,18 @@
         "default": "config('app.key')",
         "config": "fortify.passkeys.user_handle_secret",
         "file": "config/fortify.php:36"
+    },
+    {
+        "env": "IMPORTS_DOKPLOY_COPY",
+        "default": "false",
+        "config": "imports.dokploy.copy",
+        "file": "config/imports.php:8"
+    },
+    {
+        "env": "IMPORTS_DOKPLOY_COPY_TIMEOUT",
+        "default": "3600",
+        "config": "imports.dokploy.copy_timeout",
+        "file": "config/imports.php:13"
     },
     {
         "env": "INERTIA_SSR_ENABLED",

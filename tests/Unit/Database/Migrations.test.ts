@@ -22,7 +22,18 @@ import { addCeilingToWorkspaceSsoConnections } from '@/server/db/migrations/2027
 import { addProvedTrustToWorkspaceSsoConnections } from '@/server/db/migrations/2027_01_06_001600_add_proved_trust_to_workspace_sso_connections';
 import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from '@/server/db/migrations/2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
-import { columnListing, hasTable } from '@/server/db/migrations/alter';
+import { addAgentAccessToWorkflows } from '@/server/db/migrations/2027_01_06_003000_add_agent_access_to_workflows';
+import { createAppLoadBalancers } from '@/server/db/migrations/2027_01_06_011000_create_app_load_balancers';
+import { createAppElasticNodes } from '@/server/db/migrations/2027_01_06_011100_create_app_elastic_nodes';
+import { addBackupKeepToMachines } from '@/server/db/migrations/2027_01_07_000000_add_backup_keep_to_machines';
+import { createNetbirdTables } from '@/server/db/migrations/2027_01_07_000000_create_netbird_tables';
+import { addBackupKeptFromToMachines } from '@/server/db/migrations/2027_01_07_000100_add_backup_kept_from_to_machines';
+import { addDeploySecretsToMachines } from '@/server/db/migrations/2027_01_07_000100_add_deploy_secrets_to_machines';
+import { addDeploySecretsPathToMachines } from '@/server/db/migrations/2027_01_07_000200_add_deploy_secrets_path_to_machines';
+import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
+import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
+import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
+import { columnListing, hasColumn, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -46,6 +57,10 @@ const PORT_TABLES = [
     'scim_users',
     'scim_groups',
     'scim_group_members',
+    'netbird_peers',
+    'import_items',
+    'app_load_balancers',
+    'app_elastic_nodes',
 ];
 
 const open: Database[] = [];
@@ -69,7 +84,7 @@ describe('baseline migration on sqlite', () => {
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(125);
+        expect(laravelTables).toHaveLength(129);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
         expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
@@ -127,7 +142,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(125);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(129);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 
@@ -250,6 +265,50 @@ describe('migrations after the baseline', () => {
 
         await addOtherProcessesToMachines.down!(db);
         expect(await columnListing(db, 'machines')).not.toContain('other_processes');
+    });
+
+    it('adds what updates may restart and the protected services, and leaves them alone when the PHP migration already did', async () => {
+        const columns: [string, string[]][] = [
+            ['machine_package_updates', ['services']],
+            ['machines', ['protected_services']],
+            ['machine_policies', ['protected_services']],
+            ['package_rollout_machines', ['held_back', 'restarts']],
+        ];
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+        for (const [table, names] of columns) expect((await columnListing(db, table)).filter((c) => names.includes(c))).toEqual([]);
+
+        await addUpdateRestartsAndProtectedServices.up(db);
+        // An install that ran database/migrations/2026_12_31_011100_add_update_restarts_and_protected_services.php.
+        await addUpdateRestartsAndProtectedServices.up(db);
+        for (const [table, names] of columns) expect((await columnListing(db, table)).filter((c) => names.includes(c))).toEqual(names);
+
+        await addUpdateRestartsAndProtectedServices.down!(db);
+        for (const [table, names] of columns) expect((await columnListing(db, table)).filter((c) => names.includes(c))).toEqual([]);
+    });
+
+    it('adds agent access to workflows, asking first for the ones made before, and leaves it alone when the PHP migration already did', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await addAgentAccessToWorkflows.down!(db);
+        expect(await columnListing(db, 'workflows')).not.toContain('agent_access');
+        expect(await columnListing(db, 'workflow_runs')).not.toContain('agent');
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workflows (id, workspace_id, name, graph) values (1, 3, 'Old', '{"nodes":[],"edges":[]}')`.execute(db);
+
+        await addAgentAccessToWorkflows.up(db);
+        expect((await sql<{ agent_access: string }>`select agent_access from workflows`.execute(db)).rows).toEqual([{ agent_access: 'ask' }]);
+        expect(await columnListing(db, 'workflow_runs')).toContain('agent');
+
+        // An install that ran database/migrations/2026_12_31_020000_add_agent_access_to_workflows.php: nothing to do.
+        await sql`update workflows set agent_access = 'off'`.execute(db);
+        await addAgentAccessToWorkflows.up(db);
+        expect((await sql<{ agent_access: string }>`select agent_access from workflows`.execute(db)).rows).toEqual([{ agent_access: 'off' }]);
+        await sql`insert into workflows (id, workspace_id, name, graph) values (2, 3, 'New', '{"nodes":[],"edges":[]}')`.execute(db);
+        expect((await sql<{ agent_access: string }>`select agent_access from workflows where id = 2`.execute(db)).rows).toEqual([{ agent_access: 'off' }]);
     });
 
     it('adds the sign-in columns to external_services once, and takes them out again', async () => {
@@ -477,6 +536,152 @@ describe('migrations after the baseline', () => {
         const { db: bare } = memoryDb();
         await addCeilingToWorkspaceScimTokens.up(bare);
         expect(await hasTable(bare, 'workspace_scim_tokens')).toBe(false);
+    });
+
+    it('adds how many backups are kept to machines and backups once, and takes them out again', async () => {
+        const added: [typeof addBackupKeepToMachines, string, string][] = [
+            [addBackupKeepToMachines, 'machines', 'backup_keep'],
+            [addBackupKeptFromToMachines, 'machines', 'backup_kept_from'],
+            [addKeepToBackups, 'backups', 'keep'],
+            [addFailedAfterSnapshotToBackups, 'backups', 'failed_after_snapshot'],
+        ];
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+
+        for (const [migration, table, column] of added) {
+            expect(await columnListing(db, table)).not.toContain(column);
+            await migration.up(db);
+            // An install that ran the PHP migration: nothing to do.
+            await migration.up(db);
+            expect((await columnListing(db, table)).filter((c) => c === column)).toEqual([column]);
+        }
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into machines (id, workspace_id, name, ip_address, provider, environment) values (5, 3, 'game-box', '203.0.113.5', 'hetzner', 'production')`.execute(db);
+        expect((await sql<{ backup_keep: number; backup_kept_from: string | null }>`select backup_keep, backup_kept_from from machines`.execute(db)).rows).toEqual([{ backup_keep: 7, backup_kept_from: null }]);
+
+        for (const [migration, table, column] of [...added].reverse()) {
+            await migration.down!(db);
+            expect(await columnListing(db, table)).not.toContain(column);
+        }
+
+        const { db: bare } = memoryDb();
+        for (const [migration, table] of added) {
+            await migration.up(bare);
+            expect(await hasTable(bare, table)).toBe(false);
+        }
+    });
+
+    it('creates netbird_peers once, drops it again, and leaves a database without integrations alone', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'netbird_peers')).toEqual([
+            'id',
+            'integration_id',
+            'machine_id',
+            'peer_id',
+            'name',
+            'hostname',
+            'ip',
+            'ipv6',
+            'dns_label',
+            'os',
+            'version',
+            'groups',
+            'connection_ip',
+            'connected',
+            'linked_by',
+            'created_at_peer',
+            'last_seen_at',
+            'synced_at',
+            'created_at',
+            'updated_at',
+        ]);
+
+        // Already there (the PHP migration ran): nothing to do.
+        await createNetbirdTables.up(db);
+        expect(await hasTable(db, 'netbird_peers')).toBe(true);
+
+        await createNetbirdTables.down!(db);
+        expect(await hasTable(db, 'netbird_peers')).toBe(false);
+        await createNetbirdTables.down!(db);
+
+        const { db: bare } = memoryDb();
+        await createNetbirdTables.up(bare);
+        expect(await hasTable(bare, 'netbird_peers')).toBe(false);
+    });
+
+    it('adds machines.deploy_secrets once, and drops it again', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(true);
+
+        // Already there (the PHP migration ran): nothing to do.
+        await addDeploySecretsToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(true);
+
+        await addDeploySecretsToMachines.down!(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(false);
+        await addDeploySecretsToMachines.down!(db);
+        await addDeploySecretsToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(true);
+
+        const { db: bare } = memoryDb();
+        await addDeploySecretsToMachines.up(bare);
+        expect(await hasTable(bare, 'machines')).toBe(false);
+    });
+
+    it('adds machines.deploy_secrets_path once, and drops it again', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(true);
+
+        // Already there (the PHP migration ran): nothing to do.
+        await addDeploySecretsPathToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(true);
+
+        await addDeploySecretsPathToMachines.down!(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(false);
+        await addDeploySecretsPathToMachines.down!(db);
+        await addDeploySecretsPathToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(true);
+
+        const { db: bare } = memoryDb();
+        await addDeploySecretsPathToMachines.up(bare);
+        expect(await hasTable(bare, 'machines')).toBe(false);
+    });
+
+    it('creates app_load_balancers and app_elastic_nodes once, drops them again, and leaves a database without machines alone', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'app_load_balancers')).toEqual(expect.arrayContaining(['machine_id', 'workspace_id', 'service', 'driver', 'origins', 'config', 'secrets', 'state']));
+        expect(await columnListing(db, 'app_elastic_nodes')).toEqual(expect.arrayContaining(['machine_id', 'node_machine_id', 'integration_id', 'integration_operation_id', 'hourly_cost', 'state']));
+
+        // An install that ran database/migrations/2026_12_31_011000_create_app_load_balancers.php and its elastic nodes one.
+        await createAppLoadBalancers.up(db);
+        await createAppElasticNodes.up(db);
+        expect(await hasTable(db, 'app_load_balancers')).toBe(true);
+
+        // A machine's service has one load balancer.
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into machines (id, workspace_id, name, ip_address, provider, environment, created_at, updated_at) values (5, 3, 'web-1', '203.0.113.10', 'other', 'production', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into app_load_balancers (machine_id, workspace_id, service, driver) values (5, 3, 'shop', 'external')`.execute(db);
+        await expect(sql`insert into app_load_balancers (machine_id, workspace_id, service, driver) values (5, 3, 'shop', 'external')`.execute(db)).rejects.toThrow(/UNIQUE/);
+
+        await createAppElasticNodes.down!(db);
+        await createAppLoadBalancers.down!(db);
+        expect(await hasTable(db, 'app_load_balancers')).toBe(false);
+        expect(await hasTable(db, 'app_elastic_nodes')).toBe(false);
+
+        const { db: bare } = memoryDb();
+        await createAppLoadBalancers.up(bare);
+        await createAppElasticNodes.up(bare);
+        expect(await hasTable(bare, 'app_load_balancers')).toBe(false);
+        expect(await hasTable(bare, 'app_elastic_nodes')).toBe(false);
     });
 });
 

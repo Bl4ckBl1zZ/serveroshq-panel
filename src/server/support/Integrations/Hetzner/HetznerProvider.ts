@@ -9,7 +9,7 @@ import { now } from '@/server/laravel/clock';
 import { floatval, intval, strval } from '@/server/laravel/php';
 import type { Integration } from '@/server/models/Integration';
 import { Capability } from '../Capability';
-import { compareSearch, ctypeDigitOrString, dig, isArrayValue, isset, rawurlencode, row, type Row, searchIndex, spaceship, strcmp, values, versionCompare } from '../cloud';
+import { compareSearch, ctypeDigitOrString, dig, isArrayValue, isset, rawurlencode, row, rows, type Row, searchIndex, spaceship, strcmp, values, versionCompare } from '../cloud';
 import { ConnectedAccount } from '../ConnectedAccount';
 import { ConnectField } from '../ConnectField';
 import { IntegrationFailed } from '../IntegrationFailed';
@@ -27,13 +27,17 @@ import { Snapshot } from '../Servers/Snapshot';
 import { SshKey } from '../Servers/SshKey';
 import { StartedServer } from '../Servers/StartedServer';
 import { HetznerClient } from './HetznerClient';
+import type { LoadBalancerSpec } from '../LoadBalancers/LoadBalancerSpec';
+import type { LoadBalancerTarget } from '../LoadBalancers/LoadBalancerTarget';
+import type { ManagesLoadBalancers } from '../LoadBalancers/ManagesLoadBalancers';
+import { ProvisionedLoadBalancer } from '../LoadBalancers/ProvisionedLoadBalancer';
 
 const SYSTEMS = ['ubuntu', 'debian'];
 
 const LABELS = { 'managed-by': 'serveros' };
 
-export class HetznerProvider extends Provider implements ManagesServers {
-    override readonly contracts: readonly ProviderContract[] = ['ManagesServers'];
+export class HetznerProvider extends Provider implements ManagesLoadBalancers, ManagesServers {
+    override readonly contracts: readonly ProviderContract[] = ['ManagesLoadBalancers', 'ManagesServers'];
 
     key(): string {
         return 'hetzner';
@@ -58,7 +62,7 @@ export class HetznerProvider extends Provider implements ManagesServers {
     }
 
     capabilities(): Capability[] {
-        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers];
+        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers, Capability.LoadBalancers];
     }
 
     async verify(credentials: Record<string, string>): Promise<ConnectedAccount> {
@@ -363,5 +367,151 @@ export class HetznerProvider extends Provider implements ManagesServers {
             isset(image.disk_size) ? intval(image.disk_size) : null,
             isset(image.created) ? strval(image.created) : null,
         );
+    }
+
+    async loadBalancerRegions(integration: Integration): Promise<{ id: string; name: string }[]> {
+        const locations = await this.client(integration).all('locations', 'locations');
+
+        return locations
+            .filter((loc) => typeof loc.name === 'string')
+            .map((loc) => ({ id: String(loc.name), name: (strval(loc.city ?? loc.name) + ' (' + String(loc.name) + ')').trim() }));
+    }
+
+    async createLoadBalancer(integration: Integration, spec: LoadBalancerSpec): Promise<ProvisionedLoadBalancer> {
+        const client = this.client(integration);
+        const service = this.hetznerService(spec);
+        const body = await client.post('load_balancers', {
+            name: spec.name,
+            load_balancer_type: spec.type ?? 'lb11',
+            location: spec.region,
+            algorithm: { type: 'round_robin' },
+            labels: LABELS,
+            public_interface: true,
+            services: [service],
+            targets: spec.targets.map((t) => this.hetznerTarget(t)),
+        });
+        const lb = isArrayValue(body.load_balancer) ? body.load_balancer : {};
+        if (!isset(lb.id)) throw new IntegrationFailed(Provider.t('Hetzner didn’t say which load balancer it made.'));
+        const ip = dig(lb, 'public_net', 'ipv4', 'ip');
+
+        return new ProvisionedLoadBalancer(strval(lb.id), spec.region, typeof ip === 'string' ? ip : null);
+    }
+
+    async syncLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        spec: LoadBalancerSpec,
+        _poolId: string | null = null,
+        _monitorId: string | null = null,
+        _meta: Record<string, unknown> = {},
+    ): Promise<ProvisionedLoadBalancer> {
+        const client = this.client(integration);
+        const path = 'load_balancers/' + rawurlencode(externalId);
+        let body: Row;
+        try {
+            body = await client.get(path);
+        } catch (e) {
+            if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.NOT_FOUND) return this.createLoadBalancer(integration, spec);
+            throw e;
+        }
+        const lb = isArrayValue(body.load_balancer) ? body.load_balancer : {};
+
+        const keyOf = (target: Row): string | null => {
+            if (target.type === 'server') return isset(dig(target, 'server', 'id')) ? 'server:' + strval(dig(target, 'server', 'id')) : null;
+            if (target.type === 'ip') return isset(dig(target, 'ip', 'ip')) ? 'ip:' + strval(dig(target, 'ip', 'ip')) : null;
+            return null;
+        };
+
+        const have = new Map<string, Row>();
+        for (const target of rows(lb.targets)) {
+            const k = keyOf(target);
+            if (k !== null) have.set(k, target);
+        }
+
+        const want = new Map<string, Row>();
+        for (const target of spec.targets) {
+            const payload = this.hetznerTarget(target);
+            const k = keyOf(payload);
+            if (k !== null) want.set(k, payload);
+        }
+
+        for (const [k, payload] of want) {
+            if (!have.has(k)) await client.post(path + '/actions/add_target', payload);
+        }
+        for (const [k, payload] of have) {
+            if (want.has(k)) continue;
+            const remove =
+                payload.type === 'server'
+                    ? { type: 'server', server: { id: intval(dig(payload, 'server', 'id') ?? 0) } }
+                    : { type: 'ip', ip: { ip: strval(dig(payload, 'ip', 'ip') ?? '') } };
+            await client.post(path + '/actions/remove_target', remove);
+        }
+
+        // The service follows the spec too: its health check path, domain
+        // and protocol change with the deploy and the load balancer setting.
+        const wantService = this.hetznerService(spec);
+        const haveService = rows(lb.services).find((service) => intval(service.listen_port ?? 0) === spec.listenPort);
+        if (haveService === undefined) {
+            await client.post(path + '/actions/add_service', wantService);
+        } else if (
+            (haveService.protocol ?? null) !== wantService.protocol ||
+            intval(haveService.destination_port ?? 0) !== wantService.destination_port ||
+            dig(haveService, 'health_check', 'protocol') !== wantService.health_check.protocol ||
+            dig(haveService, 'health_check', 'http', 'path') !== (dig(wantService, 'health_check', 'http', 'path') ?? null) ||
+            dig(haveService, 'health_check', 'http', 'domain') !== (dig(wantService, 'health_check', 'http', 'domain') ?? null)
+        ) {
+            await client.post(path + '/actions/update_service', wantService);
+        }
+
+        const ip = dig(lb, 'public_net', 'ipv4', 'ip');
+
+        return new ProvisionedLoadBalancer(externalId, spec.region, typeof ip === 'string' ? ip : null);
+    }
+
+    async deleteLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        _region: string,
+        _poolId: string | null = null,
+        _monitorId: string | null = null,
+        _meta: Record<string, unknown> = {},
+    ): Promise<void> {
+        try {
+            await this.client(integration).delete('load_balancers/' + rawurlencode(externalId));
+        } catch (e) {
+            if (!(e instanceof IntegrationFailed) || e.reason !== IntegrationFailed.NOT_FOUND) throw e;
+        }
+    }
+
+    private hetznerService(spec: LoadBalancerSpec): {
+        protocol: string;
+        listen_port: number;
+        destination_port: number;
+        proxyprotocol: boolean;
+        health_check: { protocol: string; port: number; interval: number; timeout: number; retries: number; http?: Row };
+    } {
+        const protocol = spec.protocol === 'tcp' ? 'tcp' : 'http';
+        const health: { protocol: string; port: number; interval: number; timeout: number; retries: number; http?: Row } = {
+            protocol,
+            port: spec.healthPort,
+            interval: 15,
+            timeout: 10,
+            retries: 3,
+        };
+        if (protocol === 'http') {
+            health.http = Object.fromEntries(
+                Object.entries({ domain: spec.hostname, path: spec.healthPath, status_codes: ['2??', '3??'] }).filter(([, v]) => v !== null),
+            );
+        }
+
+        return { protocol, listen_port: spec.listenPort, destination_port: spec.targetPort, proxyprotocol: false, health_check: health };
+    }
+
+    private hetznerTarget(target: LoadBalancerTarget): Row {
+        if (target.providerServerId !== null && /^\d+$/.test(target.providerServerId)) {
+            return { type: 'server', server: { id: Number(target.providerServerId) }, use_private_ip: false };
+        }
+
+        return { type: 'ip', ip: { ip: target.address } };
     }
 }

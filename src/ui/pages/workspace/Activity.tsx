@@ -60,11 +60,14 @@ type Person = {
 
 type When = 'today' | '7d' | '30d';
 
+type Agent = 'any' | 'fixes' | 'assistant' | 'mcp' | 'api' | 'task';
+
 type Filters = {
     who: 'people' | 'system' | 'support' | null;
     person: string | null;
     group: string | null;
     machine: number | null;
+    agent: Agent | null;
     when: When | null;
     from: string | null;
     to: string | null;
@@ -300,7 +303,7 @@ export default function Activity({ workspace, machines, people, groups, filters,
         setCustom(false);
         setSearch('');
         clearTimeout(searchTimer.current);
-        apply({ who: null, person: null, group: null, machine: null, when: null, from: null, to: null, q: null });
+        apply({ who: null, person: null, group: null, machine: null, agent: null, when: null, from: null, to: null, q: null });
     }
 
     function loadMore(): void {
@@ -355,6 +358,16 @@ export default function Activity({ workspace, machines, people, groups, filters,
     const whenLabel = custom ? trans('Custom range') : (whenOptions.find((o) => o.value === filters.when)?.label ?? trans('Any time'));
 
     const machineLabel = machines.find((m) => m.id === filters.machine)?.name ?? trans('All machines');
+
+    const agentOptions: { value: Agent; label: string }[] = [
+        { value: 'any', label: trans('Any agent') },
+        { value: 'fixes', label: trans('Fixes agent') },
+        { value: 'assistant', label: trans('Ask AI') },
+        { value: 'mcp', label: trans('MCP clients') },
+        { value: 'api', label: trans('API keys') },
+        { value: 'task', label: trans('Coding agents') },
+    ];
+    const agentLabel = agentOptions.find((o) => o.value === filters.agent)?.label ?? trans('People and agents');
 
     function chooseWhen(when: When | null): void {
         setCustom(false);
@@ -463,6 +476,25 @@ export default function Activity({ workspace, machines, people, groups, filters,
                                 <DropdownMenuItem key={group.value} onSelect={() => apply({ group: group.value })}>
                                     {group.label}
                                     {filters.group === group.value ? <Check className="ml-auto size-3.5" /> : null}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <ToolbarButton icon="sparkle-fill" label={agentLabel} menu active={(filters.agent ?? null) !== null} />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="min-w-52 font-ui" align="start">
+                            <DropdownMenuItem onSelect={() => apply({ agent: null })}>
+                                {trans('People and agents')}
+                                {(filters.agent ?? null) === null ? <Check className="ml-auto size-3.5" /> : null}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {agentOptions.map((option) => (
+                                <DropdownMenuItem key={option.value} onSelect={() => apply({ agent: option.value })}>
+                                    {option.label}
+                                    {filters.agent === option.value ? <Check className="ml-auto size-3.5" /> : null}
                                 </DropdownMenuItem>
                             ))}
                         </DropdownMenuContent>

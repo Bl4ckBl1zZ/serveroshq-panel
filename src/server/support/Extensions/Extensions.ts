@@ -34,6 +34,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { InvalidArgumentException } from '@/server/models/exceptions';
 import type { Model } from '@/server/orm/Model';
+import type { LoadBalancerDriver } from '@/server/support/Deploys/LoadBalancing/LoadBalancerDriver';
 import { AdminPages } from '@/server/support/Admin/AdminPages';
 import { CommunityLicense } from '@/server/support/Licensing/CommunityLicense';
 import { registerScim } from '@/server/scim/ScimServiceProvider';
@@ -42,7 +43,7 @@ import type { NavItem } from './NavItem';
 import type { SettingsItem } from './SettingsItem';
 import type { UpgradeLink } from './UpgradeLink';
 import type { MarketingSite } from './MarketingSite';
-import { assertRouteSlot, compileSlotRoutes, setPackageRouteSource, withWorkspaceMiddleware, type RouteSlotRegister } from './routeSlots';
+import { assertRouteSlot, compileSlotRoutes, flushRouteCache, setPackageRouteSource, withWorkspaceMiddleware, type RouteSlotRegister } from './routeSlots';
 
 /** App\Support\Extensions\SignInHooks: a package's say in signing in and out. */
 export abstract class SignInHooks {
@@ -613,6 +614,19 @@ export class Extensions {
     auditTargets(): Record<string, AuditTarget> {
         return this.auditTargetList;
     }
+
+    // ------------------------------------------------------------ load balancer drivers
+
+    private loadBalancerDriverList: Record<string, LoadBalancerDriver> = {};
+
+    /** Extensions::addLoadBalancerDriver: a package's way of spreading a scaled app's traffic, by its key(). */
+    addLoadBalancerDriver(driver: LoadBalancerDriver): void {
+        this.loadBalancerDriverList[driver.key()] = driver;
+    }
+
+    loadBalancerDrivers(): Record<string, LoadBalancerDriver> {
+        return this.loadBalancerDriverList;
+    }
 }
 
 /** A package's audit target: its PHP class name and how to label one. */
@@ -634,9 +648,21 @@ const KEY = 'App\\Support\\Extensions\\Extensions';
 /** What AppServiceProvider::boot registers into the singleton (AdminPages, CommunityLicense), and IdentityServiceProvider's SCIM half. */
 const bootCallbacks: ((extensions: Extensions) => void)[] = [(made) => AdminPages.register(made), (made) => CommunityLicense.register(made), (made) => registerScim(made)];
 
-/** Run on every new app(Extensions::class) singleton, like a provider's boot(). */
+/**
+ * Run on every new app(Extensions::class) singleton, like a provider's boot(). One registered
+ * after the singleton was made also runs on it at once: the proxy routes a browser's first
+ * request (classify, routedUrl) before bootHttp() imports the providers and packages, and
+ * Laravel boots every provider before any request either way. The routes compile again, with
+ * its middleware slots and routes.
+ */
 export function onExtensionsBoot(callback: (extensions: Extensions) => void): void {
     bootCallbacks.push(callback);
+    if (!app.bound(KEY)) return;
+    const made = app.make<Extensions>(KEY);
+    callback(made);
+    if (isConfigLoaded()) made.applyConfig();
+    // The routes may have compiled already, without the middleware and routes it just added.
+    flushRouteCache();
 }
 
 /** app(Extensions::class). */

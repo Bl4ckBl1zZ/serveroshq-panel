@@ -342,7 +342,8 @@ test('workflow editor: canvas, inspector, add, drag, undo, list view', async ({ 
     await open(page, '/acme/workflows/1');
 
     const canvas = page.getByRole('application', { name: 'Workflow canvas' });
-    await expect(canvas).toBeVisible();
+    // A slow CI runner can take a while to hydrate the editor.
+    await expect(canvas).toBeVisible({ timeout: 15_000 });
     const cards = canvas.locator('[data-node]');
     await expect(cards).toHaveCount(3);
     await expect(page.getByRole('button', { name: 'Last run' })).toBeVisible();
@@ -364,14 +365,38 @@ test('workflow editor: canvas, inspector, add, drag, undo, list view', async ({ 
     await expect(cards).toHaveCount(4);
     await expect(page.getByText('Unsaved changes')).toBeVisible();
     await page.locator('.wf-inspector').getByRole('button', { name: 'Close step panel' }).click();
+    // The panel is gone before the drag, so nothing closing over the canvas takes the pointer.
+    await expect(inspector).toHaveCount(0);
 
     // Drag a node, then undo twice: back to the three saved steps where they were.
     const restart = canvas.locator('[data-node="restart"]');
     const before = await restart.evaluate((el) => (el as HTMLElement).style.translate);
-    const box = (await restart.boundingBox())!;
-    await page.mouse.move(box.x + 60, box.y + 40);
+    // Adding a step pans the canvas to it: wait for the node to stop moving, then press where the node itself is on top.
+    const grip = await restart.evaluate(async (el) => {
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        let last = '';
+        for (let still = 0, tries = 0; still < 5 && tries < 300; tries++) {
+            await frame();
+            const now = JSON.stringify(el.getBoundingClientRect());
+            still = now === last ? still + 1 : 0;
+            last = now;
+        }
+        const r = el.getBoundingClientRect();
+        for (const fy of [0.3, 0.5, 0.7, 0.15, 0.85]) {
+            for (const fx of [0.3, 0.5, 0.7, 0.15, 0.85]) {
+                const x = r.left + r.width * fx;
+                const y = r.top + r.height * fy;
+                const hit = document.elementFromPoint(x, y);
+                if (hit && el.contains(hit) && !hit.closest('button, input, a, [data-port]')) return { x, y };
+            }
+        }
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { x: -1, y: -1, covered: hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 80)}` : 'nothing' };
+    });
+    expect(grip.x, `the restart node is covered by ${'covered' in grip ? grip.covered : ''}`).toBeGreaterThanOrEqual(0);
+    await page.mouse.move(grip.x, grip.y, { steps: 4 });
     await page.mouse.down();
-    await page.mouse.move(box.x + 160, box.y + 90, { steps: 8 });
+    await page.mouse.move(grip.x + 100, grip.y + 50, { steps: 8 });
     await page.mouse.up();
     await expect.poll(() => restart.evaluate((el) => (el as HTMLElement).style.translate)).not.toBe(before);
     await page.locator('body').click({ position: { x: 5, y: 300 } });

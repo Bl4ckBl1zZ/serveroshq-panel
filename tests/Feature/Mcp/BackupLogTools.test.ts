@@ -12,12 +12,13 @@ import { BackupDestination } from '@/server/models/BackupDestination';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { LogEntry } from '@/server/models/LogEntry';
 import { Machine } from '@/server/models/Machine';
+import { McpToken } from '@/server/models/McpToken';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { LogIngest } from '@/server/support/Logs/LogIngest';
 import { LogLevel } from '@/server/support/Logs/LogLevel';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { config, matchArray, mcpCall, mcpKey, mcpRequest } from '@tests/harness';
+import { config, matchArray, mcpCall, mcpKey, mcpRequest, withToken } from '@tests/harness';
 
 type Row = Record<string, unknown>;
 
@@ -135,7 +136,7 @@ test('tools are listed by what the connection and role allow', async () => {
     const [workspace] = await backupLogSetup();
 
     const all = Object.fromEntries((await tools(workspace, await mcpKey(workspace))).map((t) => [t.name, t]));
-    expect(sorted(Object.keys(all))).toEqual(sorted(['list_backups', 'list_backup_destinations', 'run_backup', 'restore_backup', 'update_backup_settings', 'search_logs', 'get_log_stats']));
+    expect(sorted(Object.keys(all))).toEqual(sorted(['list_backups', 'list_backup_destinations', 'add_backup_destination', 'check_backup_destination', 'remove_backup_destination', 'run_backup', 'restore_backup', 'update_backup_settings', 'search_logs', 'get_log_stats']));
     expect(all.list_backups.annotations.readOnlyHint).toBe(true);
     matchArray(all.restore_backup.annotations, { readOnlyHint: false, destructiveHint: true });
     expect(all.restore_backup.inputSchema.required).toEqual(['backup', 'confirm']);
@@ -147,6 +148,69 @@ test('tools are listed by what the connection and role allow', async () => {
     const reading = ['list_backups', 'list_backup_destinations', 'search_logs', 'get_log_stats'];
     expect(sorted((await tools(workspace, await mcpKey(workspace, null, [Scopes.READ]))).map((t) => t.name))).toEqual(sorted(reading));
     expect(sorted((await tools(workspace, await backupLogViewer(workspace))).map((t) => t.name))).toEqual(sorted(reading));
+});
+
+test('update_backup_settings sets how many backups the machine keeps, once its daemon can', async () => {
+    const [workspace, machine, key] = await backupLogSetup();
+    await machine.forceFill({ backup_destination_id: (await backupLogS3(workspace)).id, backup_schedule: 'daily', daemon_version: '0.1.1-pre.53' }).save();
+    const keeps = async () => (await machine.fresh())!.backup_keep;
+
+    expect((await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 14 })).text).toContain(
+        'game-box keeps the last 7 backups of each service. The number can’t be chosen yet.',
+    );
+    expect(await keeps()).toBe(7);
+
+    config({ 'daemon.backup_keep_since': '0.1.1-pre.60' });
+    expect((await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 14 })).text).toContain(
+        'game-box keeps the last 7 backups of each service. Update its daemon to choose a different number.',
+    );
+    expect(await keeps()).toBe(7);
+
+    config({ 'daemon.backup_keep_since': '0.1.1-pre.53' });
+    expect((await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 91 })).text).toContain('Invalid arguments');
+
+    const result = await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 14 });
+    expect(result.error).toBe(false);
+    expect(data(result).changed).toBe(true);
+    matchArray(data(result).machine, { schedule: 'daily', keep: 14, canChooseKeep: true });
+    expect(await keeps()).toBe(14);
+    matchArray((await Activity.query().where('action', 'backups.schedule').sole()).meta, { keep: 14, keptBefore: 7, via: 'mcp' });
+    expect(data(await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 14 })).changed).toBe(false);
+    expect((await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 1 })).text).toContain('Invalid arguments');
+
+    const [, apiKey] = await McpToken.issueKey(workspace, await owner(workspace), 'CI', [...Scopes.ALL], McpToken.API);
+    (await withToken(apiKey).patchJson(`/api/v1/machines/${machine.id}/backup-settings`, { keep: 30 }))
+        .assertOk()
+        .assertJsonPath('data.machine.keep', 30)
+        .assertJsonPath('data.changed', true);
+    expect(await keeps()).toBe(30);
+
+    const viewer = await UserFactory.new().create();
+    await workspace.members().attach(viewer, { role: 'viewer' });
+    const [, viewerKey] = await McpToken.issueKey(workspace, viewer, 'viewer', [...Scopes.ALL], McpToken.API);
+    (await withToken(viewerKey).patchJson(`/api/v1/machines/${machine.id}/backup-settings`, { keep: 3 })).assertForbidden();
+    expect((await mcpCall(workspace, await backupLogViewer(workspace), 'update_backup_settings', { machine: 'game-box', keep: 3 })).error).toBe(true);
+    expect(await keeps()).toBe(30);
+});
+
+test('update_backup_settings won’t keep fewer until each service has backed up since the daemon update', async () => {
+    config({ 'daemon.backup_keep_since': '0.1.1-pre.60' });
+    const [workspace, machine, key] = await backupLogSetup();
+    await machine.forceFill({ backup_destination_id: (await backupLogS3(workspace)).id, backup_schedule: 'daily', daemon_version: '0.1.1-pre.60' }).save();
+    const before = (await machine.backups().create({ service: 'docker:mc', service_name: 'serveros-mc-mc-1', trigger: 'manual', state: 'succeeded' })) as Backup;
+    await before.forceFill({ snapshot: 'from-before', finished_at: now() }).save();
+    const why = 'Back up serveros-mc-mc-1 once more before game-box keeps fewer.';
+
+    expect((await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 3 })).text).toContain(why);
+    expect(data(await mcpCall(workspace, key, 'list_backups', {})).machines[0].cannotKeepFewer).toContain(why);
+    expect((await machine.fresh())!.backup_keep).toBe(7);
+
+    const [, apiKey] = await McpToken.issueKey(workspace, await owner(workspace), 'CI', [...Scopes.ALL], McpToken.API);
+    (await withToken(apiKey).patchJson(`/api/v1/machines/${machine.id}/backup-settings`, { keep: 3 }))
+        .assertStatus(422)
+        .assertJsonPath('error.message', (e: string) => e.includes(why));
+    expect((await machine.fresh())!.backup_keep).toBe(7);
+    expect(data(await mcpCall(workspace, key, 'update_backup_settings', { machine: 'game-box', keep: 30 })).changed).toBe(true);
 });
 
 test('list_backup_destinations shows where backups go, never the keys', async () => {

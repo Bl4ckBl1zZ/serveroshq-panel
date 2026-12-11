@@ -89,6 +89,8 @@ type Props = {
     files: { places: FilePlace[]; maxWrite: number; maxRead: number };
     consoleLock: {
         twoFactorEnabled: boolean;
+        authenticator: boolean;
+        passkey: boolean;
         unlockedUntil: string | null;
         minutes: number;
     };
@@ -773,8 +775,9 @@ export default function MachineShow(props: Props) {
                         onRefresh={() => void refreshNow()}
                         onOpenLog={openLog}
                     />
-                ) : current === 'system-updates' ? (
+                ) : current === 'system-updates' && machine.id ? (
                     <MachineUpdatesTab
+                        machineId={machine.id}
                         updates={overview.updates}
                         canManage={canManage}
                         connected={!!machine.uid}

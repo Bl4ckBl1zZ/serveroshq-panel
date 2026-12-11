@@ -27,6 +27,8 @@ import type { Monitor } from '@/server/models/Monitor';
 import type { RailwayService } from '@/server/models/RailwayService';
 import type { User } from '@/server/models/User';
 import { Vulnerability } from '@/server/models/Vulnerability';
+import type { Workflow } from '@/server/models/Workflow';
+import { WorkflowRun } from '@/server/models/WorkflowRun';
 import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
@@ -41,6 +43,7 @@ import { RailwaySync } from '@/server/support/Integrations/Railway/RailwaySync';
 import { SupportAsk } from '@/server/support/Licensing/SupportAsk';
 import { compareStrings } from '@/server/support/Machines/PackageUpdates';
 import { PanelUpdates } from '@/server/support/Updates/PanelUpdates';
+import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
 import { inertia } from '../inertia';
 import { MachineResource } from '../resources/MachineResource';
 import { back, toRoute } from '../redirect';
@@ -495,6 +498,27 @@ async function issuesFor(workspace: Workspace, machines: Machine[], health: Work
             detail: title ?? t('An agent found a fix and is waiting for you to approve it.'),
             brief: title ?? t('An agent found a fix and is waiting for you to approve it.'),
             href: route('workspace.fixes.index', { workspace: workspace.slug, fix: fixes[0].id }),
+            action: t('Review'),
+            since: null,
+            machineId: null,
+            ask: null,
+            dismissible: false,
+        });
+    }
+
+    const workflowIds = (await workspace.workflows().pluck('id')).map((id) => Number(id));
+    const asks = workflowIds.length === 0 ? [] : await WorkflowRun.query().whereIn('workflow_id', workflowIds).where('state', AgentRuns.STATE).with('workflow').latest('id').limit(20).get();
+    if (asks.length > 0) {
+        const first = asks[0];
+        const agentName = AgentRuns.of(first)?.name;
+        const detail = t(':agent wants to run :workflow.', { agent: typeof agentName === 'string' ? agentName : t('An agent'), workflow: (await first.related<Workflow>('workflow')).name });
+        issues.push({
+            id: 'agent-runs-waiting',
+            severity: WorkspaceHealth.WARNING,
+            title: asks.length === 1 ? t('An agent is waiting for your approval') : t(':count agent runs need your approval', { count: asks.length }),
+            detail,
+            brief: detail,
+            href: route('workspace.workflows.show', { workspace: workspace.slug, workflow: first.workflow_id, run: first.id }),
             action: t('Review'),
             since: null,
             machineId: null,

@@ -209,6 +209,10 @@ export class SiteSwitches {
         const { AppScaling } = await import('./AppScaling');
         await AppScaling.changeSettings(machine, app, (settings) => ({ ...settings, site: next, site_job: record.id }));
 
+        // Fan out password protection, maintenance mode, and redirects to any active edge/multi-entry proxies.
+        const { AppLoadBalancing } = await import('./LoadBalancing/AppLoadBalancing');
+        await AppLoadBalancing.make().syncIfActive(machine, app, user);
+
         await Activity.record(machine.workspace_id, 'app.site', app, machine, user, SiteSwitches.changes(before, next));
 
         return record;

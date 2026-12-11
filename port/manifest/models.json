@@ -500,6 +500,102 @@
         ]
     },
     {
+        "class": "App\\Models\\AppElasticNode",
+        "file": "app/Models/AppElasticNode.php:57",
+        "table": "app_elastic_nodes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "machine_id",
+            "service",
+            "integration_id",
+            "integration_operation_id",
+            "node_machine_id",
+            "server_id",
+            "name",
+            "location",
+            "server_type",
+            "hourly_cost",
+            "currency",
+            "state",
+            "error",
+            "failed_at",
+            "idle_since",
+            "ready_at",
+            "terminated_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "hourly_cost": "float",
+            "idle_since": "immutable_datetime",
+            "ready_at": "immutable_datetime",
+            "terminated_at": "immutable_datetime",
+            "failed_at": "immutable_datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:100",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "node",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:106",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "node_machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:112",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "operation",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:118",
+                "related": "App\\Models\\IntegrationOperation",
+                "foreignKeyName": "integration_operation_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
         "class": "App\\Models\\AppInstall",
         "file": "app/Models/AppInstall.php:20",
         "table": "app_installs",
@@ -549,6 +645,79 @@
         "soft_deletes": false,
         "prunable": false,
         "relations": []
+    },
+    {
+        "class": "App\\Models\\AppLoadBalancer",
+        "file": "app/Models/AppLoadBalancer.php:38",
+        "table": "app_load_balancers",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [
+            "secrets"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "origins": "array",
+            "config": "array",
+            "secrets": "encrypted:array",
+            "synced_at": "datetime"
+        },
+        "sensitive_casts": {
+            "secrets": "encrypted:array"
+        },
+        "custom_casts": {
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppLoadBalancer.php:66",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppLoadBalancer.php:72",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppLoadBalancer.php:78",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            }
+        ]
     },
     {
         "class": "App\\Models\\AppRemote",
@@ -684,6 +853,7 @@
             "service",
             "service_name",
             "trigger",
+            "keep",
             "state"
         ],
         "guarded": [
@@ -695,12 +865,16 @@
         "casts": {
             "id": "int",
             "finished_at": "datetime",
-            "restored_at": "datetime"
+            "restored_at": "datetime",
+            "keep": "integer",
+            "failed_after_snapshot": "boolean"
         },
         "sensitive_casts": {},
         "custom_casts": {
             "finished_at": "datetime",
-            "restored_at": "datetime"
+            "restored_at": "datetime",
+            "keep": "integer",
+            "failed_after_snapshot": "boolean"
         },
         "lifecycle_hooks": [],
         "traits": [
@@ -1868,14 +2042,16 @@
             "id": "int",
             "credentials": "encrypted:array",
             "snapshot": "encrypted:array",
-            "read_at": "datetime"
+            "read_at": "datetime",
+            "moved_at": "datetime"
         },
         "sensitive_casts": {
             "credentials": "encrypted:array",
             "snapshot": "encrypted:array"
         },
         "custom_casts": {
-            "read_at": "datetime"
+            "read_at": "datetime",
+            "moved_at": "datetime"
         },
         "lifecycle_hooks": [],
         "traits": [
@@ -1912,11 +2088,95 @@
                 "ownerKeyName": "id"
             },
             {
+                "name": "items",
+                "type": "HasMany",
+                "declared_in": "app/Models/Import.php:80",
+                "related": "App\\Models\\ImportItem",
+                "foreignKeyName": "import_id",
+                "localKeyName": "id"
+            },
+            {
                 "name": "machine",
                 "type": "BelongsTo",
                 "declared_in": "app/Models/Import.php:72",
                 "related": "App\\Models\\Machine",
                 "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ImportItem",
+        "file": "app/Models/ImportItem.php:38",
+        "table": "import_items",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "data_at": "datetime"
+        },
+        "sensitive_casts": [],
+        "custom_casts": {
+            "data_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "import",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:54",
+                "related": "App\\Models\\Import",
+                "foreignKeyName": "import_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "job",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:60",
+                "related": "App\\Models\\DaemonJob",
+                "foreignKeyName": "daemon_job_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "node",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:66",
+                "related": "App\\Models\\ProjectNode",
+                "foreignKeyName": "project_node_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "project",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:72",
+                "related": "App\\Models\\Project",
+                "foreignKeyName": "project_id",
                 "ownerKeyName": "id"
             }
         ]
@@ -2558,11 +2818,15 @@
             "id": "int",
             "environment": "App\\Enums\\MachineEnvironment",
             "last_backup_at": "datetime",
+            "backup_keep": "integer",
+            "backup_kept_from": "array",
             "last_seen_at": "datetime",
             "connected_at": "datetime",
             "disconnected_at": "datetime",
             "inventory_scanned_at": "datetime",
             "facts": "array",
+            "deploy_secrets": "boolean",
+            "deploy_secrets_path": "boolean",
             "inventory": "array",
             "service_labels": "array",
             "app_settings": "array",
@@ -2596,6 +2860,7 @@
             "reboot_required": "boolean",
             "restarts": "array",
             "held_packages": "array",
+            "protected_services": "array",
             "os_release": "array",
             "updates_complete": "boolean",
             "vulns_scanned_at": "datetime"
@@ -2604,6 +2869,8 @@
         "custom_casts": {
             "environment": "App\\Enums\\MachineEnvironment",
             "last_backup_at": "datetime",
+            "backup_keep": "integer",
+            "backup_kept_from": "array",
             "last_seen_at": "datetime",
             "connected_at": "datetime",
             "disconnected_at": "datetime",
@@ -2762,7 +3029,8 @@
         "with": [],
         "casts": {
             "id": "int",
-            "security": "boolean"
+            "security": "boolean",
+            "services": "array"
         },
         "sensitive_casts": {},
         "custom_casts": {},
@@ -2820,6 +3088,7 @@
             "error_reports": "boolean",
             "status_page_new": "boolean",
             "applies_to": "array",
+            "protected_services": "array",
             "position": "integer"
         },
         "sensitive_casts": {},
@@ -3785,6 +4054,70 @@
         ]
     },
     {
+        "class": "App\\Models\\NetbirdPeer",
+        "file": "app/Models/NetbirdPeer.php:37",
+        "table": "netbird_peers",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "groups": "array",
+            "connected": "boolean",
+            "created_at_peer": "datetime",
+            "last_seen_at": "datetime",
+            "synced_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at_peer": "datetime",
+            "last_seen_at": "datetime",
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/NetbirdPeer.php:67",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/NetbirdPeer.php:73",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
         "class": "App\\Models\\PackageRollout",
         "file": "app/Models/PackageRollout.php:30",
         "table": "package_rollouts",
@@ -3878,6 +4211,8 @@
         "casts": {
             "id": "int",
             "installed": "array",
+            "held_back": "array",
+            "restarts": "array",
             "started_at": "datetime",
             "finished_at": "datetime"
         },
@@ -5653,6 +5988,7 @@
         "casts": {
             "id": "int",
             "trigger": "array",
+            "agent": "array",
             "host_control": "boolean",
             "graph": "App\\Casts\\WorkflowGraph",
             "steps": "array",

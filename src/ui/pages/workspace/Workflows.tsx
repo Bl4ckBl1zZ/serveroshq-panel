@@ -15,7 +15,7 @@ import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { FilledIconName } from '@/ui/components/icons/filledIcons';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { EVENTS } from '@/ui/components/workflows/kinds';
-import type { Graph, Options } from '@/ui/components/workflows/kinds';
+import type { AgentRun, Graph, Options } from '@/ui/components/workflows/kinds';
 import TemplatePicker from '@/ui/components/workflows/TemplatePicker';
 import type { Template } from '@/ui/components/workflows/TemplatePicker';
 import WorkflowPreview from '@/ui/components/workflows/WorkflowPreview';
@@ -44,9 +44,19 @@ type WorkflowRow = {
     nextRunAt: string | null;
 };
 
+type Approval = {
+    id: number;
+    workflowId: number;
+    workflow: string;
+    agent: AgentRun;
+    by: string | null;
+    at: string;
+};
+
 type Props = {
     workspace: Workspace;
     workflows: WorkflowRow[];
+    approvals?: Approval[];
     templates: Template[];
     planAllows: boolean;
     preview: { graph: Graph; options: Options } | null;
@@ -98,7 +108,7 @@ function triggerLabel(row: WorkflowRow): string {
     return EVENTS.find((e) => e.id === row.trigger)?.label ?? row.trigger;
 }
 
-export default function Workflows({ workspace, workflows, templates, planAllows, preview }: Props) {
+export default function Workflows({ workspace, workflows, approvals = [], templates, planAllows, preview }: Props) {
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
     const canManage = page.props.workspaceAccess?.permissions.includes('manage-machines') ?? false;
     const mounted = useMounted();
@@ -133,6 +143,10 @@ export default function Workflows({ workspace, workflows, templates, planAllows,
         return onWorkspace(workflowsRoutes.show({ workspace: workspace.slug, workflow: row.id })).url;
     }
 
+    function approvalHref(row: Approval): string {
+        return onWorkspace(workflowsRoutes.show({ workspace: workspace.slug, workflow: row.workflowId }, { query: { run: row.id } })).url;
+    }
+
     const groups: { key: Exclude<Group, 'all'>; label: string; triggers: string[] }[] = [
         { key: 'deploys', label: trans('Deploys'), triggers: ['git.push', 'deploy.finished', 'webhook'] },
         { key: 'incidents', label: trans('Incidents'), triggers: ['service.down', 'service.crash_loop', 'monitor.down', 'monitor.up', 'machine.offline', 'machine.disk_full', 'backup.failed'] },
@@ -153,6 +167,7 @@ export default function Workflows({ workspace, workflows, templates, planAllows,
     const shown = workflows.filter((w) => (filter === 'all' || groupOf(w) === filter) && (!needle || `${w.name} ${w.description ?? ''}`.toLowerCase().includes(needle)));
 
     const runLook: Record<string, { status: DashStatus; label: string }> = {
+        approval: { status: 'pending', label: trans('Waiting for approval') },
         running: { status: 'deploying', label: trans('Running') },
         succeeded: { status: 'live', label: trans('Succeeded') },
         failed: { status: 'down', label: trans('Failed') },
@@ -196,6 +211,56 @@ export default function Workflows({ workspace, workflows, templates, planAllows,
                             <span className="min-w-0 flex-1" />
                             <span className="text-[12px]/4 text-fg-muted">{trans('Deploys, restarts, checks and alerts, run for you when something happens.')}</span>
                         </div>
+
+                        {approvals.length ? (
+                            <>
+                                <h2 className="border-t-[0.5px] border-edge-tabs px-5 pt-4 pb-2 text-[13px]/5 font-medium text-fg-primary">{trans('Waiting for your approval')}</h2>
+                                <DashTable
+                                    className="border-t-[0.5px] border-edge-tabs"
+                                    head={
+                                        <>
+                                            <DashTh icon="branch-fill" width={300} first>
+                                                {trans('Workflow')}
+                                            </DashTh>
+                                            <DashTh icon="user-fill" width={220}>
+                                                {trans('Asked by')}
+                                            </DashTh>
+                                            <DashTh icon="activity-fill" width={300}>
+                                                {trans('Why')}
+                                            </DashTh>
+                                            <DashTh icon="history" fill>
+                                                {trans('Asked')}
+                                            </DashTh>
+                                        </>
+                                    }
+                                >
+                                    {approvals.map((a) => (
+                                        <DashTr key={a.id} clickable onClick={() => router.visit(approvalHref(a))}>
+                                            <DashTd first>
+                                                <a href={approvalHref(a)} className="truncate font-medium tracking-[-0.01em] text-fg-primary" onClick={(e) => e.preventDefault()}>
+                                                    {a.workflow}
+                                                </a>
+                                            </DashTd>
+                                            <DashTd>
+                                                <span className="truncate">{a.agent.name}</span>
+                                                {a.by ? <span className="truncate text-[12px]/4 text-fg-faint">{trans('for :name', { name: a.by })}</span> : null}
+                                            </DashTd>
+                                            <DashTd>
+                                                <span className="truncate text-fg-secondary" title={a.agent.reason ?? undefined}>
+                                                    {a.agent.reason ?? ''}
+                                                </span>
+                                            </DashTd>
+                                            <DashTd>
+                                                <span className="text-[12px]/4 text-fg-tertiary" suppressHydrationWarning>
+                                                    {ago(a.at)}
+                                                </span>
+                                            </DashTd>
+                                        </DashTr>
+                                    ))}
+                                </DashTable>
+                                <h2 className="border-t-[0.5px] border-edge-tabs px-5 pt-4 pb-2 text-[13px]/5 font-medium text-fg-primary">{trans('Workflows')}</h2>
+                            </>
+                        ) : null}
 
                         <DashTable
                             className="border-t-[0.5px] border-edge-tabs"

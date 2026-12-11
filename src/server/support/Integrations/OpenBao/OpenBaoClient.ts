@@ -4,6 +4,7 @@
  * is given. The address is pinned for every request (PinnedAddress).
  */
 import { ConnectionException, type PendingRequest, type Response } from '@/server/httpClient';
+import { nowMs } from '@/server/laravel/clock';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { asRecord } from '../php';
 import { PinnedAddress } from '../PinnedAddress';
@@ -19,18 +20,49 @@ function untrusted(error: string): boolean {
 }
 
 export class OpenBaoClient extends ProviderClient {
+    /** How long a deploy waits for OpenBao, in seconds, once, before it's refused: see quick(). */
+    static readonly QUICK_TIMEOUT = 5;
+
+    /** How long a deploy waits for OpenBao in all, in seconds, however many secrets it reads: see quick(). */
+    static readonly DEADLINE = 20;
+
     /** Why the last connection failed, when it failed before any response (a certificate it doesn't trust). */
     private transportError: string | null = null;
     /** OpenBao's own words for the last failed response, null when its body had none. */
     private said: string | null = null;
     private pinned: Record<string, unknown> = {};
+    /** What a quick() request may wait, in seconds: the timeout, or what's left of the deadline. */
+    private wait: number = OpenBaoClient.QUICK_TIMEOUT;
 
+    /** `sharedLookup` is the host's lookup, shared by the clients made from one quick(). */
     constructor(
         private readonly address: string,
         private readonly token: string = '',
         private readonly namespace: string | null = null,
+        private readonly wrapTtl: number = 0,
+        private readonly isQuick: boolean = false,
+        private readonly deadline: number | null = null,
+        private readonly sharedLookup: { options?: Record<string, unknown> } | null = null,
     ) {
         super();
+    }
+
+    /**
+     * The same client, asking once with a short timeout. For a deploy being sent: an OpenBao
+     * that takes the connection and never answers then holds the request for seconds, not
+     * the minute three tries can take.
+     *
+     * Every call it and the clients made from it make (the sign-in, each wrapped read,
+     * giving the token back) shares one deadline, `within` seconds from now: each waits at
+     * most what's left of it, and none is made once it has passed. Many secrets then can't
+     * hold the request for minutes, and the first token is still fresh when the job goes.
+     *
+     * The host is looked up once for all of them, before the first call, and every call is
+     * pinned to that answer (PinnedAddress). No lookup is started once the deadline has
+     * passed, and one that ends after it refuses the deploy before anything is sent.
+     */
+    quick(within: number = OpenBaoClient.DEADLINE): OpenBaoClient {
+        return new OpenBaoClient(this.address, this.token, this.namespace, this.wrapTtl, true, OpenBaoClient.now() + within, {});
     }
 
     /** The address as it's kept, from what was typed (a /v1 on the end is dropped). */
@@ -53,7 +85,7 @@ export class OpenBaoClient extends ProviderClient {
      */
     async login(roleId: string, secretId: string, path = 'approle'): Promise<{ token: string; policies: string[] }> {
         let auth: unknown;
-        const bare = new OpenBaoClient(this.address, '', this.namespace);
+        const bare = new OpenBaoClient(this.address, '', this.namespace, 0, this.isQuick, this.deadline, this.sharedLookup);
         try {
             auth = (await bare.post('auth/' + path + '/login', { role_id: roleId, secret_id: secretId })).auth ?? null;
         } catch (e) {
@@ -131,7 +163,57 @@ export class OpenBaoClient extends ProviderClient {
     }
 
     withToken(token: string): OpenBaoClient {
-        return new OpenBaoClient(this.address, token, this.namespace);
+        return new OpenBaoClient(this.address, token, this.namespace, 0, this.isQuick, this.deadline, this.sharedLookup);
+    }
+
+    /**
+     * Reads a secret wrapped: OpenBao keeps the answer and gives a single-use token for it
+     * that runs out after `ttl` seconds, so the values never come here. Whoever unwraps the
+     * token gets them, once. Also says when it runs out, in Unix seconds (wrap_info's
+     * creation_time plus its ttl), or null when OpenBao didn't say.
+     *
+     * `path` is the API path, like secret/data/shop. @throws IntegrationFailed
+     */
+    async wrapped(path: string, ttl: number): Promise<{ token: string; expires_at: number | null }> {
+        const answer = await new OpenBaoClient(this.address, this.token, this.namespace, Math.max(1, ttl), this.isQuick, this.deadline, this.sharedLookup).get(path);
+        const info = answer.wrap_info;
+        const token = info !== null && typeof info === 'object' ? (info as Json).token : null;
+        // A proxy that drops X-Vault-Wrap-TTL gets the plain secret here instead: it's refused, never kept, logged or put in the message.
+        if (typeof token !== 'string' || token === '') {
+            throw new IntegrationFailed(this.t('OpenBao answered without a one-time token for the secret. Check nothing between ServerOS and OpenBao drops the X-Vault-Wrap-TTL header.'), IntegrationFailed.UNAVAILABLE);
+        }
+        const created = (info as Json).creation_time ?? null;
+        const lasts = (info as Json).ttl ?? null;
+        let expires: number | null = null;
+        if (typeof created === 'string' && typeof lasts === 'number' && Number.isInteger(lasts) && lasts > 0) {
+            // RFC 3339, with up to nine digits of a second: only whole seconds are needed.
+            const ms = Date.parse(created.replace(/(\.\d{3})\d+/, '$1'));
+            expires = Number.isNaN(ms) ? null : Math.floor(ms / 1000) + lasts;
+        }
+
+        return { token, expires_at: expires };
+    }
+
+    /**
+     * The newest version of a secret on a version 2 mount, from its metadata, which holds no
+     * values. Null when the sign-in can't read the metadata or there is none, so the version
+     * just isn't known.
+     *
+     * `path` is the metadata's API path, like secret/metadata/shop. @throws IntegrationFailed when OpenBao can't be asked at all
+     */
+    async version(path: string): Promise<number | null> {
+        let version: unknown;
+        try {
+            const data = (await this.get(path)).data;
+            version = data !== null && typeof data === 'object' ? ((data as Json).current_version ?? null) : null;
+        } catch (e) {
+            if (e instanceof IntegrationFailed && (e.status === 403 || e.status === 404) && e.field === null) {
+                return null;
+            }
+            throw e;
+        }
+
+        return typeof version === 'number' && Number.isInteger(version) && version > 0 ? version : null;
     }
 
     protected baseUrl(): string {
@@ -143,7 +225,12 @@ export class OpenBaoClient extends ProviderClient {
     }
 
     protected headers(): Record<string, string> {
-        const headers: Record<string, string> = { 'User-Agent': 'ServerOS', 'X-Vault-Token': this.token, 'X-Vault-Namespace': String(this.namespace ?? '') };
+        const headers: Record<string, string> = {
+            'User-Agent': 'ServerOS',
+            'X-Vault-Token': this.token,
+            'X-Vault-Namespace': String(this.namespace ?? ''),
+            'X-Vault-Wrap-TTL': this.wrapTtl > 0 ? String(this.wrapTtl) : '',
+        };
 
         return Object.fromEntries(Object.entries(headers).filter(([, v]) => v !== ''));
     }
@@ -169,11 +256,46 @@ export class OpenBaoClient extends ProviderClient {
     }
 
     protected override request(): PendingRequest {
-        return super.request().withOptions(this.pinned);
+        if (!this.isQuick) return super.request().withOptions(this.pinned);
+
+        return super.request().withOptions(this.pinned).timeout(this.wait).connectTimeout(this.wait).retry(1, 0, null, false);
+    }
+
+    /** Seconds left before the deadline, to the millisecond, or QUICK_TIMEOUT when there's none. @throws IntegrationFailed once it has passed */
+    private timeLeft(): number {
+        if (this.deadline === null) return OpenBaoClient.QUICK_TIMEOUT;
+        const left = Math.round((this.deadline - OpenBaoClient.now()) * 1000) / 1000;
+        if (left <= 0) throw this.late();
+
+        return left;
+    }
+
+    /**
+     * PinnedAddress's options for the address, looked up once and kept for every client made
+     * from the same quick() one, so a deploy waits on one lookup however many calls it makes.
+     * @throws IntegrationFailed
+     */
+    private async pinnedOptions(): Promise<Record<string, unknown>> {
+        if (this.sharedLookup === null) return PinnedAddress.options(this.address);
+        this.sharedLookup.options ??= await PinnedAddress.options(this.address);
+
+        return this.sharedLookup.options;
+    }
+
+    private late(): IntegrationFailed {
+        return new IntegrationFailed(
+            this.t('OpenBao took longer than :seconds seconds in all to answer for this deploy. Check it’s answering quickly, then deploy again.', { seconds: OpenBaoClient.DEADLINE }),
+            IntegrationFailed.UNAVAILABLE,
+        );
+    }
+
+    /** Now in Unix seconds, to the millisecond, from the app's clock so tests can move it. */
+    private static now(): number {
+        return nowMs() / 1000;
     }
 
     // A certificate problem is kept to be said in words, and not tried again: it won't fix itself in a second.
-    protected override retryable(e: Error, method: string | null): boolean {
+    protected override retryable(e: Error | null | undefined, method: string | null): boolean {
         if (e instanceof ConnectionException) {
             this.transportError = e.message;
             if (untrusted(e.message)) return false;
@@ -184,9 +306,18 @@ export class OpenBaoClient extends ProviderClient {
 
     protected override async send(method: string, path: string, options: Record<string, unknown>): Promise<Json> {
         try {
-            this.pinned = await PinnedAddress.options(this.address);
+            if (this.isQuick) {
+                // The deadline before the host is looked up, and again after: a slow lookup counts too.
+                this.timeLeft();
+                this.pinned = await this.pinnedOptions();
+                this.wait = Math.min(OpenBaoClient.QUICK_TIMEOUT, this.timeLeft());
+            } else {
+                this.pinned = await PinnedAddress.options(this.address);
+            }
             return await super.send(method, path, options);
         } catch (e) {
+            // A call cut short by the deadline says so, not that OpenBao couldn't be reached.
+            const late = (): boolean => e instanceof IntegrationFailed && e.reason === IntegrationFailed.UNAVAILABLE && e.status === null && this.deadline !== null && OpenBaoClient.now() >= this.deadline;
             if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.UNAVAILABLE && e.status === null && this.transportError !== null && untrusted(this.transportError)) {
                 throw new IntegrationFailed(
                     this.t('ServerOS doesn’t trust the certificate at :host. Use an address whose certificate is from a public authority, like Let’s Encrypt, and names that host.', {
@@ -197,6 +328,7 @@ export class OpenBaoClient extends ProviderClient {
                     'url',
                 );
             }
+            if (late()) throw this.late();
             throw e;
         } finally {
             this.transportError = null;

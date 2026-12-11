@@ -3,7 +3,9 @@ import { sql } from 'kysely';
 import type { Backup } from '@/server/models/Backup';
 import type { BackupDestination } from '@/server/models/BackupDestination';
 import type { Machine } from '@/server/models/Machine';
-import type { BackupRunner } from '@/server/support/Backups/BackupRunner';
+import { BackupDestinations } from '@/server/support/Backups/BackupDestinations';
+import { BackupRunner } from '@/server/support/Backups/BackupRunner';
+import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
 import type { McpContext } from '../../McpContext';
 import { Present } from '../../Present';
@@ -73,6 +75,9 @@ export const BackupView = {
             name: machine.name,
             status: Present.connection(machine),
             schedule: machine.backup_schedule ?? 'off',
+            keep: BackupRunner.keeps(machine),
+            canChooseKeep: DaemonJobQueue.canChooseBackupKeep(machine),
+            cannotKeepFewer: DaemonJobQueue.canChooseBackupKeep(machine) ? await BackupRunner.cannotKeepFewer(machine) : null,
             destination: destination === null ? null : { id: destination.id, name: destination.name, type: destination.type, status: destination.status },
             lastBackupAt: machine.last_backup_at?.toIso8601String() ?? null,
             backupableServices: machine.backupableServices().length,
@@ -92,6 +97,7 @@ export const BackupView = {
             type: destination.type,
             kind: destination.type === 's3' ? 'S3-compatible bucket' : 'Another machine (SFTP)',
             where: await destination.describe(),
+            accessKey: destination.type === 's3' ? BackupDestinations.maskKey(String((destination.settings as Record<string, unknown> | null)?.access_key ?? '')) : null,
             receivingMachine: receiver === null ? null : { id: receiver.id, name: receiver.name },
             status: destination.status,
             statusMessage: destination.status_message,
@@ -132,8 +138,14 @@ export const BackupView = {
 
         throw new ToolError(
             `No backup destination “${ref}” in ${context.workspace.name}.` +
-                (names.length > 0 ? ' There are: ' + names.join(', ') + '.' : ' There are none yet: add one on the Backups page (' + context.url('/backups') + ').'),
+                (names.length > 0 ? ' There are: ' + names.join(', ') + '.' : ' There are none yet: add one with add_backup_destination or on the Backups page (' + context.url('/backups') + ').'),
         );
+    },
+
+    /** Shares the Backups page's limit, so the API, MCP and the page together stay under it. */
+    async throttle(context: McpContext, message: string): Promise<void> {
+        const wait = await BackupDestinations.throttle(context.workspace, context.user);
+        if (wait !== null) throw new ToolError(`${message} Try again in ${wait} s.`);
     },
 
     reference(): (attribute: string, value: unknown, fail: Fail) => void {

@@ -217,6 +217,8 @@
                     "summary": "",
                     "model": null,
                     "stat": null,
+                    "isolation": null,
+                    "blocked": [],
                     "error": null,
                     "notes": null,
                     "followsOn": false,
@@ -248,6 +250,8 @@
                     "summary": "",
                     "model": null,
                     "stat": null,
+                    "isolation": null,
+                    "blocked": [],
                     "error": null,
                     "notes": null,
                     "followsOn": false,
@@ -272,7 +276,8 @@
             "capacity": {
                 "slots": 2,
                 "running": 2
-            }
+            },
+            "isolates": false
         },
         "tasks": [
             {

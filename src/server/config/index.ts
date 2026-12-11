@@ -21,6 +21,7 @@ import fortify from './fortify';
 import fortifyOptions from './fortifyOptions';
 import hashing from './hashing';
 import images from './images';
+import imports from './imports';
 import inertia from './inertia';
 import logging from './logging';
 import mail from './mail';
@@ -53,6 +54,7 @@ export const configFiles: Record<string, () => Record<string, unknown>> = {
     passkeys,
     hashing,
     images,
+    imports,
     inertia,
     sentry,
     logging,

@@ -2,6 +2,7 @@
 import { trim } from '@/server/laravel/php';
 import { blank } from '@/server/laravel/validation/support';
 import { phpTruthy } from '@/server/support/Ai/php';
+import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
 import { WorkflowSchedule } from '@/server/support/Workflows/WorkflowSchedule';
 import { WorkflowSteps } from '@/server/support/Workflows/WorkflowSteps';
 import type { McpContext } from '../../McpContext';
@@ -31,7 +32,7 @@ export class UpdateWorkflow extends Tool {
             'Saves a workflow as the dashboard’s editor does. Give any of: name, description (empty clears it), enabled (true turns it on, so it runs on its own when its trigger fires; false turns it off), and graph, which REPLACES the whole graph: send every node and edge to keep (start from get_workflow’s graph; get_workflow_reference describes kinds, ports and rules). What you leave out stays as it is. ' +
             'Steps that still need something (a machine, a service, a monitor…) can be saved while it’s off: they come back in `problems`. It can only be turned on, or stay on, with no problems, and on a plan that includes workflows. ' +
             'Saving makes you the one its machine steps run as (with your permissions), and moves a schedule’s next run; a webhook trigger gets its secret URL (shown only in the dashboard). ' +
-            'A workflow with a command step needs two-factor authentication on, and a connection allowed to run commands. Saved over a connection that isn’t, its redeploy and promote steps fail for an app that can control Docker on its machine (its repository’s own Compose file, or the Docker socket) until it is saved from the dashboard again. Turning one on means it will act on machines by itself (restart, stop, deploy, run commands): say what it will do and check with the person first. Returns the saved workflow as get_workflow does, and what changed.'
+            'A workflow with a command step needs two-factor authentication on, and a connection allowed to run commands. Saved over a connection that isn’t, its redeploy and promote steps fail for an app that can control Docker on its machine (its repository’s own Compose file, or the Docker socket) until it is saved from the dashboard again. Turning one on means it will act on machines by itself (restart, stop, deploy, run commands): say what it will do and check with the person first. Changing its steps sets its agent access back to off: only a person can let agents run it again, in its editor. Returns the saved workflow as get_workflow does, and what changed.'
         );
     }
 
@@ -155,6 +156,11 @@ export class UpdateWorkflow extends Tool {
         if (event === 'webhook' && workflow.webhook_token === null) {
             workflow.rotateWebhook();
         }
+        // Steps changed through a connection are new to the person who let agents run the old ones.
+        const closed = before.graph !== JSON.stringify(graph) && workflow.agent_access !== AgentAccess.OFF;
+        if (closed) {
+            workflow.agent_access = AgentAccess.OFF;
+        }
         await workflow.save();
 
         await context.record(enabled && !wasEnabled ? 'workflow.enable' : !enabled && wasEnabled ? 'workflow.disable' : 'workflow.update', workflow.name);
@@ -176,6 +182,7 @@ export class UpdateWorkflow extends Tool {
         else if (!enabled && wasEnabled) note = `“${workflow.name}” is off: it won’t run on its own.`;
         else if ((view.problems as unknown[]).length > 0) note = `Saved “${workflow.name}”, still off: fix its problems before turning it on.`;
         else note = `Saved “${workflow.name}”.` + (enabled ? '' : ' It’s off; turn it on with enabled true.');
+        if (closed) note += ' Its steps changed, so agents may no longer run it until a person allows it again in its editor.';
 
         return { changed, workflow: view, note };
     }

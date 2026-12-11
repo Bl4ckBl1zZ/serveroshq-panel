@@ -116,6 +116,19 @@ describe('migrations', () => {
                 'Migrated  2027_01_06_001600_add_proved_trust_to_workspace_sso_connections',
                 'Migrated  2027_01_06_002000_create_scim_provisioning',
                 'Migrated  2027_01_06_002100_add_ceiling_to_workspace_scim_tokens',
+                'Migrated  2027_01_06_003000_add_agent_access_to_workflows',
+                'Migrated  2027_01_06_011000_create_app_load_balancers',
+                'Migrated  2027_01_06_011100_create_app_elastic_nodes',
+                'Migrated  2027_01_07_000000_add_backup_keep_to_machines',
+                'Migrated  2027_01_07_000000_create_netbird_tables',
+                'Migrated  2027_01_07_000100_add_backup_kept_from_to_machines',
+                'Migrated  2027_01_07_000100_add_deploy_secrets_to_machines',
+                'Migrated  2027_01_07_000200_add_deploy_secrets_path_to_machines',
+                'Migrated  2027_01_07_000200_add_keep_to_backups',
+                'Migrated  2027_01_07_000300_add_failed_after_snapshot_to_backups',
+                'Migrated  2027_01_07_001100_add_update_restarts_and_protected_services',
+                'Migrated  2027_01_07_004950_create_import_items_table',
+                'Migrated  2027_01_07_005100_add_data_to_import_items',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 
@@ -204,8 +217,8 @@ describe('schedule', () => {
         setConfig({ 'serveros.edition': 'cloud' });
         extensions();
         const all = (await buildSchedule()).events().map((e) => e.toJSON());
-        // The panel’s 33, single sign-on’s metadata refresh (IdentityServiceProvider), then the package’s.
-        expect(all).toHaveLength(35);
+        // The panel’s 34, single sign-on’s metadata refresh (IdentityServiceProvider), then the package’s.
+        expect(all).toHaveLength(36);
         expect(all.at(-1)).toMatchObject({ command: 'artisan ledger:sync', expression: '*/5 * * * *', withoutOverlapping: true, expiresAt_minutes: 10 });
 
         const schedule = new Schedule();

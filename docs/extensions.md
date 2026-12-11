@@ -246,6 +246,18 @@ Listen with `Event.listen(DeployQueued, async (event) => { ... })` from the serv
 | `WorkspaceCreated`          | A workspace was made for its owner. Listeners run before it's returned.                                         |
 | `EmailUnsubscribed`         | Someone asked to stop getting email at an address (the address normalised).                                    |
 
+## Load balancer drivers
+
+A package can register its own load balancer driver for scaled apps (such as a managed partner load balancer) without the panel knowing about it:
+
+```ts
+onExtensionsBoot((extensions) => {
+    extensions.addLoadBalancerDriver(new MyLoadBalancerDriver());
+});
+```
+
+Extend `LoadBalancerDriver` (`src/server/support/Deploys/LoadBalancing/LoadBalancerDriver.ts`) and give it its key, name, description, `available()`, `sync()` and `remove()`. It appears alongside the built-in drivers on every app's Scaling tab.
+
 ## Migrations, config, commands, schedule and strings
 
 What a Laravel package did with `loadMigrationsFrom`, `mergeConfigFrom`, `commands`, `callAfterResolving(Schedule::class, ...)` and `loadJsonTranslationsFrom`, it does from its boot callback. Pass values, not paths: the server is bundled, so import the files.

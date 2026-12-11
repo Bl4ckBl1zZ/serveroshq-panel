@@ -46,6 +46,10 @@ import { Snapshot } from '../Servers/Snapshot';
 import { SshKey } from '../Servers/SshKey';
 import { StartedServer } from '../Servers/StartedServer';
 import { VultrClient } from './VultrClient';
+import type { LoadBalancerSpec } from '../LoadBalancers/LoadBalancerSpec';
+import type { LoadBalancerTarget } from '../LoadBalancers/LoadBalancerTarget';
+import type { ManagesLoadBalancers } from '../LoadBalancers/ManagesLoadBalancers';
+import { ProvisionedLoadBalancer } from '../LoadBalancers/ProvisionedLoadBalancer';
 
 const SYSTEMS = ['ubuntu', 'debian'];
 
@@ -53,8 +57,8 @@ const DEDICATED = ['vdc', 'voc'];
 
 const TAGS = ['serveros'];
 
-export class VultrProvider extends Provider implements ManagesServers {
-    override readonly contracts: readonly ProviderContract[] = ['ManagesServers'];
+export class VultrProvider extends Provider implements ManagesLoadBalancers, ManagesServers {
+    override readonly contracts: readonly ProviderContract[] = ['ManagesLoadBalancers', 'ManagesServers'];
 
     key(): string {
         return 'vultr';
@@ -79,7 +83,7 @@ export class VultrProvider extends Provider implements ManagesServers {
     }
 
     capabilities(): Capability[] {
-        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers];
+        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers, Capability.LoadBalancers];
     }
 
     override describe(capability: Capability): string {
@@ -368,5 +372,103 @@ export class VultrProvider extends Provider implements ManagesServers {
             disk === null ? null : Math.ceil(disk),
             isset(s.date_created) ? strval(s.date_created) : null,
         );
+    }
+
+    async loadBalancerRegions(integration: Integration): Promise<{ id: string; name: string }[]> {
+        const regions = await this.client(integration).all('regions', 'regions');
+
+        return regions
+            .filter((r) => typeof r.id === 'string')
+            .map((r) => ({ id: String(r.id), name: (strval(r.city ?? r.id) + ' (' + String(r.id) + ')').trim() }));
+    }
+
+    async createLoadBalancer(integration: Integration, spec: LoadBalancerSpec): Promise<ProvisionedLoadBalancer> {
+        const instances = this.instanceIds(spec.targets);
+        if (instances.length === 0) {
+            throw new IntegrationFailed(Provider.t('Vultr Load Balancers attach to instances linked to this Vultr account. Link the serving machines first.'));
+        }
+        const body = await this.client(integration).post('load-balancers', this.vultrLoadBalancerPayload(spec, instances));
+        const lb = isArrayValue(body.load_balancer) ? body.load_balancer : {};
+        if (typeof lb.id !== 'string' || lb.id === '') throw new IntegrationFailed(Provider.t('Vultr didn’t say which load balancer it made.'));
+
+        return new ProvisionedLoadBalancer(lb.id, spec.region, typeof lb.ipv4 === 'string' && lb.ipv4 !== '' ? lb.ipv4 : null);
+    }
+
+    async syncLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        spec: LoadBalancerSpec,
+        _poolId: string | null = null,
+        _monitorId: string | null = null,
+        _meta: Record<string, unknown> = {},
+    ): Promise<ProvisionedLoadBalancer> {
+        const instances = this.instanceIds(spec.targets);
+        if (instances.length === 0) {
+            throw new IntegrationFailed(Provider.t('Vultr Load Balancers attach to instances linked to this Vultr account. Link the serving machines first.'));
+        }
+        const client = this.client(integration);
+        let body: Row;
+        try {
+            await client.patch('load-balancers/' + rawurlencode(externalId), this.vultrLoadBalancerPayload(spec, instances));
+            body = await client.get('load-balancers/' + rawurlencode(externalId));
+        } catch (e) {
+            if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.NOT_FOUND) return this.createLoadBalancer(integration, spec);
+            throw e;
+        }
+        const lb = isArrayValue(body.load_balancer) ? body.load_balancer : {};
+
+        return new ProvisionedLoadBalancer(externalId, spec.region, typeof lb.ipv4 === 'string' && lb.ipv4 !== '' ? lb.ipv4 : null);
+    }
+
+    async deleteLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        _region: string,
+        _poolId: string | null = null,
+        _monitorId: string | null = null,
+        _meta: Record<string, unknown> = {},
+    ): Promise<void> {
+        try {
+            await this.client(integration).delete('load-balancers/' + rawurlencode(externalId));
+        } catch (e) {
+            if (!(e instanceof IntegrationFailed) || e.reason !== IntegrationFailed.NOT_FOUND) throw e;
+        }
+    }
+
+    private instanceIds(targets: LoadBalancerTarget[]): string[] {
+        const ids: string[] = [];
+        for (const target of targets) {
+            if (typeof target.providerServerId === 'string' && target.providerServerId !== '') ids.push(target.providerServerId);
+        }
+
+        return [...new Set(ids)];
+    }
+
+    private vultrLoadBalancerPayload(spec: LoadBalancerSpec, instances: string[]): Row {
+        const proto = spec.protocol === 'tcp' ? 'tcp' : 'http';
+
+        return {
+            region: spec.region,
+            label: spec.name,
+            balancing_algorithm: 'roundrobin',
+            health_check: {
+                protocol: proto,
+                port: spec.healthPort,
+                path: proto === 'http' ? spec.healthPath : '',
+                check_interval: 15,
+                response_timeout: 5,
+                unhealthy_threshold: 3,
+                healthy_threshold: 2,
+            },
+            forwarding_rules: [
+                {
+                    frontend_protocol: proto,
+                    frontend_port: spec.listenPort,
+                    backend_protocol: proto,
+                    backend_port: spec.targetPort,
+                },
+            ],
+            instances,
+        };
     }
 }

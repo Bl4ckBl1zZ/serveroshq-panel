@@ -61,6 +61,9 @@ export class PlanEntitlements implements Entitlements {
             case Feature.StatusPages:
             case Feature.Automations:
                 return plan === Plan.Pro || plan === Plan.Business;
+            case Feature.LoadBalancing:
+            case Feature.ElasticScaling:
+                return true;
         }
     }
 
@@ -107,7 +110,7 @@ export class PlanEntitlements implements Entitlements {
 
 /** App\Support\Entitlements\SelfHostedEntitlements. */
 export class SelfHostedEntitlements implements Entitlements {
-    static readonly FREE_FEATURES: readonly Feature[] = [Feature.StaffRoles, Feature.CustomRoles, Feature.Sso, Feature.Scim, Feature.StatusPages, Feature.Automations];
+    static readonly FREE_FEATURES: readonly Feature[] = [Feature.StaffRoles, Feature.CustomRoles, Feature.Sso, Feature.Scim, Feature.StatusPages, Feature.Automations, Feature.LoadBalancing, Feature.ElasticScaling];
 
     active(): boolean {
         return true;

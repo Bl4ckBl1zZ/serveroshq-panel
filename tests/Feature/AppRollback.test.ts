@@ -20,7 +20,7 @@ import { AppReleases } from '@/server/support/Deploys/AppReleases';
 import { AppVersions } from '@/server/support/Deploys/AppVersions';
 import { Placement } from '@/server/support/Projects/Placement';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, mcpCall, mcpKey } from '@tests/harness';
+import { actingAs, config, matchArray, mcpCall, mcpKey } from '@tests/harness';
 import { fakeGateway, ownerOf, sentJobs as rollbackCommands } from './AppsDeploy.helpers';
 
 type Bag = Record<string, unknown>;
@@ -163,6 +163,53 @@ test('a finished rollback makes the old version live, and its restore can be und
     expect(row.service_name).toBe('serveros-shop-aaaaaaaaaaaa');
 });
 
+test('a rollback that puts data back is sent the number of backups to keep, once the daemon takes one', async () => {
+    config({ 'daemon.backup_keep_since': '0.1.1-pre.60' });
+    const [workspace, machine] = await rollbackSetup();
+    await machine.forceFill({ daemon_version: '0.1.1-pre.60', backup_keep: 14 }).save();
+    const versions = AppVersions.make();
+    const owner = await ownerOf(workspace);
+
+    await versions.rollback(machine, owner, 'shop', ROLLBACK_OLD, true);
+    await versions.rollback(machine, owner, 'shop', ROLLBACK_OLD, false);
+    await machine.forceFill({ daemon_version: '0.1.1-pre.55' }).save();
+    await versions.rollback(machine, owner, 'shop', ROLLBACK_OLD, true);
+
+    const [withData, code, older] = rollbackCommands();
+    matchArray(withData, { restore: [{ service: 'docker:old', snapshot: '1760000000-predeploy' }], keep: 14 });
+    expect(code).not.toHaveProperty('keep');
+    expect(older).not.toHaveProperty('keep');
+});
+
+test('a rollback queued before keeping more never offers the backups its restore pruned', async () => {
+    config({ 'daemon.backup_keep_since': '0.1.1-pre.60' });
+    const [workspace, machine] = await rollbackSetup();
+    await machine.forceFill({ daemon_version: '0.1.1-pre.60', backup_keep: 2 }).save();
+    const backup = async (snapshot: string): Promise<number> => {
+        const row = await machine.backups().create({ service: 'docker:old', service_name: 'serveros-shop-aaaaaaaaaaaa', trigger: 'manual', state: 'succeeded' });
+        await row.forceFill({ snapshot, finished_at: now() }).save();
+
+        return row.id;
+    };
+    const a = await backup('a');
+    const b = await backup('b');
+
+    const job = await AppVersions.make().rollback(machine, await ownerOf(workspace), 'shop', ROLLBACK_OLD, true);
+    expect(((job.command as Bag).job as Bag).keep).toBe(2);
+    await BackupRunner.keep(machine, 14);
+    await machine.save();
+    const c = await backup('c');
+    const d = await backup('d');
+    expect(await BackupRunner.keptOnMachine((await machine.fresh())!, 'docker:old')).toEqual([d, c, b, a]);
+
+    // Its restore still keeps 2, so A and B go, even though the rollback
+    // failed after it.
+    await job.forceFill({ state: 'failed' }).save();
+    await BackupRunner.recordRollback(await job.load('machine'));
+
+    expect(await BackupRunner.keptOnMachine((await machine.fresh())!, 'docker:old')).toEqual([d, c]);
+});
+
 test('pre-deploy snapshots are kept apart from backups when working out what can be restored', async () => {
     const [, machine] = await rollbackSetup();
     const backup = await machine.backups().create({ service: 'docker:old', service_name: 'serveros-shop-aaaaaaaaaaaa', trigger: 'manual', state: 'succeeded' });
@@ -172,9 +219,9 @@ test('pre-deploy snapshots are kept apart from backups when working out what can
         await row.forceFill({ snapshot: `pd-${i}` }).save();
     }
 
-    expect(await BackupRunner.keptOnMachine(machine.id, 'docker:old')).toEqual([backup.id]);
-    expect(await BackupRunner.keptOnMachine(machine.id, 'docker:old', true)).toHaveLength(3);
-    expect(await BackupRunner.keptOnMachine(machine.id, 'docker:old', true)).not.toContain(await Backup.query().where('snapshot', '1760000000-predeploy').value('id'));
+    expect(await BackupRunner.keptOnMachine(machine, 'docker:old')).toEqual([backup.id]);
+    expect(await BackupRunner.keptOnMachine(machine, 'docker:old', true)).toHaveLength(3);
+    expect(await BackupRunner.keptOnMachine(machine, 'docker:old', true)).not.toContain(await Backup.query().where('snapshot', '1760000000-predeploy').value('id'));
 });
 
 test('AI apps roll back with the name typed back', async () => {

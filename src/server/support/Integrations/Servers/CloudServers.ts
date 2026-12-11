@@ -9,6 +9,7 @@ import { transaction } from '@/server/db';
 import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
 import { checkIp, filterIp } from '@/server/laravel/ip';
+import { report } from '@/server/log';
 import type { DaemonEnrolment } from '@/server/models/DaemonEnrolment';
 import { Integration } from '@/server/models/Integration';
 import { IntegrationOperation } from '@/server/models/IntegrationOperation';
@@ -151,6 +152,13 @@ export class CloudServers {
                 .whereIn('state', IntegrationOperation.ACTIVE)
                 .get();
             for (const op of operations) await ServerOperations.finish(op, { machine_id: machine.id });
+            // A cloud worker an app's scaling made joins the app's scaling machines and project network now.
+            try {
+                const { ElasticNodes } = await import('@/server/support/Deploys/ElasticNodes');
+                await ElasticNodes.make().onMachineClaimed(made, machine);
+            } catch (e) {
+                report(e);
+            }
             return;
         }
 

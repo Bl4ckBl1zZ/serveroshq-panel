@@ -24,7 +24,7 @@ import type { ToolRegistry } from './ToolRegistry';
 type Message = Record<string, unknown>;
 type Answer = Record<string, unknown>;
 
-const SECRET_ARGUMENTS = ['env', 'extra_env', 'set', 'password', 'secret', 'token', 'authorization', 'headers', 'access_key', 'secret_key', 'webhook', 'webhook_url'];
+const SECRET_ARGUMENTS = ['env', 'extra_env', 'set', 'password', 'secret', 'token', 'authorization', 'headers', 'access_key', 'secret_key', 'webhook', 'webhook_url', 'origin_ca_key', 'origin_ca_cert'];
 const SECRET_NAME = /(pass(word|wd)?|secret|token|api_?key|private_?key|credential|auth)/i;
 
 /** PHP's is_array(): a JSON object or array. */
@@ -241,7 +241,7 @@ export class McpServer {
         for (const [key, value] of entries) {
             // A PHP array key that looks like an integer is an int, not a string.
             const stringKey = typeof key === 'string' && !/^(0|-?[1-9]\d*)$/.test(key);
-            if (stringKey && (SECRET_ARGUMENTS.includes(key.toLowerCase()) || SECRET_NAME.test(key))) {
+            if (stringKey && McpServer.isSecret(key)) {
                 out.push([key, '[hidden]']);
             } else if (isArray(value)) {
                 out.push([key, depth >= 3 ? '[…]' : McpServer.redact(value as Record<string, unknown> | unknown[], depth + 1)]);
@@ -253,6 +253,11 @@ export class McpServer {
         }
 
         return list ? out.map(([, v]) => v) : Object.fromEntries(out);
+    }
+
+    /** Whether an argument with this name holds a secret, and so is never logged or shown. */
+    static isSecret(key: string): boolean {
+        return SECRET_ARGUMENTS.includes(key.toLowerCase()) || SECRET_NAME.test(key);
     }
 
     static result(id: unknown, result: unknown): Answer {

@@ -5,7 +5,8 @@
  *   index   GET  {workspace}/activity         workspace.activity.index   (workspace/Activity)
  *   export  GET  {workspace}/activity/export  workspace.activity.export
  */
-import { sql } from 'kysely';
+import { sql, type RawBuilder } from 'kysely';
+import { driver } from '@/server/db';
 import { Gate } from '@/server/auth/gate';
 import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
@@ -27,6 +28,16 @@ import type { Handler } from '../types';
 export const PAGE = 50;
 export const WHEN: Record<string, number> = { today: 1, '7d': 7, '30d': 30 };
 
+/** What an AI agent did: any of them, or one kind (AgentRuns). */
+export const AGENTS = ['any', 'fixes', 'assistant', 'mcp', 'api', 'task'];
+
+/** Laravel's JSON path column `meta->agent`, per driver. */
+function metaAgent(): RawBuilder<unknown> {
+    if (driver() === 'pgsql') return sql`("meta"->>'agent')`;
+    if (driver() === 'mysql' || driver() === 'mariadb') return sql`json_unquote(json_extract(\`meta\`, '$."agent"'))`;
+    return sql`json_extract("meta", '$."agent"')`;
+}
+
 export interface Person {
     value: string;
     name: string;
@@ -35,7 +46,7 @@ export interface Person {
     match: [string, string];
 }
 
-type Filters = Partial<Record<'who' | 'person' | 'group' | 'machine' | 'when' | 'from' | 'to' | 'tz' | 'q' | 'before', string>>;
+type Filters = Partial<Record<'who' | 'person' | 'group' | 'machine' | 'agent' | 'when' | 'from' | 'to' | 'tz' | 'q' | 'before', string>>;
 
 export interface Origin {
     source: string | null;
@@ -130,6 +141,7 @@ export const index: Handler = async (req) => {
             person: filters.person ?? null,
             group: filters.group ?? null,
             machine: filters.machine !== undefined ? Math.trunc(Number(filters.machine)) : null,
+            agent: filters.agent ?? null,
             when: filters.when ?? null,
             from: filters.from ?? null,
             to: filters.to ?? null,
@@ -280,6 +292,7 @@ async function filtersOf(req: Request, workspace: Workspace, people: Person[]): 
         person: ['nullable', 'string', Rule.in(people.map((p) => p.value))],
         group: ['nullable', Rule.in(Object.keys(ActivityGroups.GROUPS))],
         machine: ['nullable', 'integer', Rule.exists('machines', 'id').where('workspace_id', workspace.id)],
+        agent: ['nullable', Rule.in(AGENTS)],
         when: ['nullable', Rule.in(Object.keys(WHEN))],
         from: ['nullable', 'date_format:Y-m-d'],
         to: ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
@@ -322,6 +335,10 @@ function queryFor(workspace: Workspace, filters: Filters, people: Person[]): Bui
     }
     if (filters.group) ActivityGroups.scope(query, filters.group as ActivityGroup);
     if (filters.machine) query.where('machine_id', Math.trunc(Number(filters.machine)));
+    if (filters.agent) {
+        if (filters.agent === 'any') query.whereRaw(sql`${metaAgent()} is not null`);
+        else query.whereRaw(sql`${metaAgent()} = ${filters.agent}`);
+    }
     if (from !== null) query.where('created_at', '>=', from);
     if (to !== null) query.where('created_at', '<=', to);
     if (filters.q) search(query, filters.q);

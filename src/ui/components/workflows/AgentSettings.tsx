@@ -78,6 +78,10 @@ export default function AgentSettings({ node, options, twoFactor }: { node: Work
 
     const noAgentAnywhere = agentBox(options) === null;
 
+    // A daemon too old for fresh containers runs agents in the shared one.
+    const sharedMachine = options.machines.find((m) => String(m.id) === value('machine_id'));
+    const sharedOn = sharedMachine && sharedMachine.isolates === false ? sharedMachine.name : null;
+
     const presets = [
         {
             id: 'fix',
@@ -246,6 +250,23 @@ export default function AgentSettings({ node, options, twoFactor }: { node: Work
                     ) : null}
 
                     <label className="flex flex-col gap-1.5">
+                        <span className={label}>{trans('Also allow')}</span>
+                        <input
+                            className={cn(field, 'font-ui-mono text-[12px]!')}
+                            value={value('allow_hosts')}
+                            disabled={readOnly}
+                            placeholder="api.example.com, *.example.com"
+                            spellCheck={false}
+                            onChange={(e) => set('allow_hosts', e.target.value)}
+                        />
+                        <span className={hint}>
+                            {trans(
+                                'Each run gets a fresh container that can reach only its model’s API, GitHub and the common package registries. Add other hosts it needs, separated by commas.',
+                            )}
+                        </span>
+                    </label>
+
+                    <label className="flex flex-col gap-1.5">
                         <span className={label}>{trans('Time limit')}</span>
                         <SelectMenu
                             className={field}
@@ -257,6 +278,12 @@ export default function AgentSettings({ node, options, twoFactor }: { node: Work
                     </label>
                 </div>
             </details>
+
+            {sharedOn ? (
+                <span className="text-[12px]/4 text-(--ds-amber)">
+                    {trans('Update the ServerOS daemon on :machine to give each run a fresh container. Until then, runs share the Coding agent container.', { machine: sharedOn })}
+                </span>
+            ) : null}
 
             <span className={cn('text-[12px]/4', twoFactor ? 'text-(--wf-faint)' : 'text-(--ds-amber)')}>
                 {twoFactor ? trans('Runs in the container as you, the last person to save, and is stopped when its time is up.') : trans('Turn on two-factor authentication to save a workflow that runs agents.')}

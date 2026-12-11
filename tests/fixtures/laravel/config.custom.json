@@ -392,6 +392,7 @@
             "log_ip_masking_since": "0.1.1-pre.21",
             "project_data_since": "0.1.1-pre.35",
             "exec_env_since": "0.1.1-pre.34",
+            "agent_run_since": "0.1.1-pre.60",
             "log_skip_since": "0.1.1-pre.22",
             "disk_usage_since": "0.1.1-pre.19",
             "images_since": "0.1.1-pre.49",
@@ -417,6 +418,13 @@
             "deploy_build_since": "0.1.1-pre.51",
             "scaling_since": "0.2.0",
             "multi_server_since": null,
+            "multi_entry_since": null,
+            "compose_scaling_since": null,
+            "read_only_volumes_since": null,
+            "shared_storage_since": null,
+            "coordinated_rollout_since": null,
+            "backup_keep_since": null,
+            "deploy_secrets_since": null,
             "install_url": "http://panel.example.com:8080/sub/install.sh",
             "install_script": null,
             "releases_url": "https://releases.serveros.com",
@@ -709,6 +717,12 @@
         },
         "images": {
             "default": "gd"
+        },
+        "imports": {
+            "dokploy": {
+                "copy": false,
+                "copy_timeout": 3600
+            }
         },
         "inertia": {
             "ssr": {

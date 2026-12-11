@@ -38,11 +38,17 @@ export const SWEEP = {
     google: { email: 'sweep-google@example.com', password: 'password' },
     invitee: { email: 'sweep-invitee@example.com', password: 'password' },
     newbie: { email: 'sweep-newbie@example.com', password: 'password' },
+    /** A member of a workspace that requires SSO, signed in with a password. */
+    sso: { email: 'sweep-sso@example.com', password: 'password' },
     /** Signs in through the two-factor challenge (the e2e fixtures user loses its two-factor in settings.spec.ts). */
     twoFactor: { email: 'sweep-2fa@example.com', password: 'password', totpSecret: 'KRSXG5CTMVRXEZLUKN2XAZLDOJSXIZLU' },
     welcomeWorkspace: 'sweep-new',
     googleWorkspace: 'sweep-globex',
     staffWorkspace: 'sweep-ops',
+    ssoWorkspace: 'sweep-initech',
+    ssoUser: 7011,
+    ssoConnection: 7001,
+    externalService: 7001,
     invitationToken: 'sweep-invitation-token-0000000000000000000000000000000000000000',
     themeToken: 'sweepthemeshare0001',
     oauthClient: 'sweep-oauth-client',
@@ -210,6 +216,15 @@ export function seed(file: string): void {
         // A workspace that hasn't been through the welcome steps yet.
         insert(db, 'workspaces', { id: 7003, owner_id: 7009, name: 'Newco', slug: SWEEP.welcomeWorkspace, created_at: at(5), updated_at: at(5), onboarded_at: null, trial_ends_at: stamp(now + 14 * 86_400_000) });
         insert(db, 'user_workspace', { id: 7013, workspace_id: 7003, user_id: 7009, role: 'owner', created_at: at(5), updated_at: at(5) });
+        // Initech requires SSO and has two connections (its sign-in link offers a choice); Sam signed in with a password.
+        user(SWEEP.ssoUser, 'Sam Single', SWEEP.sso.email);
+        insert(db, 'workspaces', { id: 7004, owner_id: 7003, name: 'Initech', slug: SWEEP.ssoWorkspace, created_at: created, updated_at: created, onboarded_at: created, require_sso: 1 });
+        insert(db, 'user_workspace', { id: 7014, workspace_id: 7004, user_id: 7003, role: 'owner', created_at: created, updated_at: created });
+        insert(db, 'user_workspace', { id: 7015, workspace_id: 7004, user_id: SWEEP.ssoUser, role: 'member', created_at: created, updated_at: created });
+        const ssoConnection = (id: number, uid: string, name: string, issuer: string) =>
+            insert(db, 'workspace_sso_connections', { id, workspace_id: 7004, uid, type: 'oidc', name, enabled: 1, issuer, client_id: `sweep-${uid}`, created_at: created, updated_at: created });
+        ssoConnection(SWEEP.ssoConnection, 'sweepsso0001', 'Okta', 'https://okta.example.com');
+        ssoConnection(7002, 'sweepsso0002', 'Microsoft Entra ID', 'https://login.microsoftonline.example.com/initech/v2.0');
 
         // Machine policies and tags.
         insert(db, 'machine_policies', { id: 7001, workspace_id: W, name: 'Default', is_default: 1, position: 0, created_at: created, updated_at: created });
@@ -230,6 +245,21 @@ export function seed(file: string): void {
         tag(7001, 'Customer facing', 'green', 'Anything a customer can reach.');
         tag(7002, 'EU', 'blue', null);
         tag(7003, 'Legacy', 'amber', 'Move off before spring.');
+
+        // An external service: something the apps use that doesn't run on the machines.
+        insert(db, 'external_services', {
+            id: SWEEP.externalService,
+            workspace_id: W,
+            name: 'Main database',
+            kind: 'database',
+            provider: 'PlanetScale',
+            logo: 'planetscale',
+            url: 'db.example.com:3306',
+            notes: 'The shop’s orders and customers.',
+            created_by: OWNER,
+            created_at: created,
+            updated_at: created,
+        });
 
         // Machines in every state.
         const machine = (id: number, row: Row) =>

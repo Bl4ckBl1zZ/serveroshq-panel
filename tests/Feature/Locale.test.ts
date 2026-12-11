@@ -53,6 +53,19 @@ test('Hindi is offered, and its messages come in Hindi', async () => {
     );
 });
 
+test('no translation has text damaged in its encoding', () => {
+    for (const name of fs.readdirSync(langPath()).filter((file) => file.endsWith('.json'))) {
+        const bytes = fs.readFileSync(path.join(langPath(), name));
+        let text = '';
+        expect(() => {
+            text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        }, `${name} isn’t valid UTF-8`).not.toThrow();
+        // What's left where a character was cut in half, and a curly quote read as Latin-1.
+        expect(text.includes('\u{FFFD}'), `${name} has a replacement character (U+FFFD)`).toBe(false);
+        expect(text.includes('â€'), `${name} has a curly quote read as Latin-1`).toBe(false);
+    }
+});
+
 test('every language has the same strings as the others', () => {
     const keys = (code: string) => Object.keys(JSON.parse(fs.readFileSync(path.join(langPath(), `${code}.json`), 'utf8')) as Record<string, string>).sort();
     const spanish = keys('es');

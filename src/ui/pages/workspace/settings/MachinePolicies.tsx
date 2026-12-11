@@ -60,6 +60,7 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [rules, setRules] = useState<PolicyRule[]>([]);
+    const [protectedServices, setProtectedServices] = useState('');
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     const logsGoingOff = editing !== null && editing.logs && !settings.logs;
@@ -72,6 +73,7 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
         const start = policies.find((p) => p.id === defaultPolicyId);
         setSettings(start ? policySettings(start) : { ...policyBaseline });
         setRules([]);
+        setProtectedServices('');
         setClearLogs(false);
         setConfirmDelete(false);
         setErrors({});
@@ -83,6 +85,7 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
         setName(policy.name);
         setSettings(policySettings(policy));
         setRules((policy.appliesTo ?? []).map((rule) => ({ ...rule })));
+        setProtectedServices((policy.protectedServices ?? []).join(', '));
         setClearLogs(false);
         setConfirmDelete(false);
         setErrors({});
@@ -105,6 +108,10 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
             ...settings,
             applies_to: rules.filter((rule) => rule.value.trim() !== ''),
             clear_logs: offerClear && clearLogs,
+            protected_services: protectedServices
+                .split(/[\s,]+/)
+                .map((unit) => unit.trim())
+                .filter(Boolean),
         };
         if (editing) {
             router.put(`${base}/${editing.id}`, payload, requestOptions);
@@ -205,6 +212,7 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
     }
 
     const appliesError = Object.entries(errors).find(([key]) => key.startsWith('applies_to'))?.[1];
+    const protectedError = errors.protected_services ?? Object.entries(errors).find(([key]) => key.startsWith('protected_services.'))?.[1];
 
     return (
         <>
@@ -369,6 +377,24 @@ export default function MachinePolicies({ workspace, canManage, defaultPolicyId,
 
                                 <PolicySwitches value={settings} onValueChange={setSettings} releases={releases} />
                                 <InputError message={errors.pinned_version} />
+
+                                <div className="flex flex-col gap-1.5">
+                                    <label htmlFor="policy-protected" className={labelClass}>
+                                        {trans('Protected services')}
+                                    </label>
+                                    <Input
+                                        id="policy-protected"
+                                        value={protectedServices}
+                                        onChange={(e) => setProtectedServices(e.target.value)}
+                                        placeholder="postgresql.service, docker.service"
+                                        autoComplete="off"
+                                        className="font-ui-mono"
+                                    />
+                                    <span className="text-[13px]/4.5 text-(--ds-text-muted)">
+                                        {trans('Scheduled installs and rollouts leave out updates that may restart these. People can still install them by hand.')}
+                                    </span>
+                                    <InputError message={protectedError} />
+                                </div>
 
                                 {!editing?.isDefault ? (
                                     <div className="flex flex-col gap-2 rounded-[10px] border border-(--ds-border) px-3.5 py-3">

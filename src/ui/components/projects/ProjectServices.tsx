@@ -140,9 +140,19 @@ export default function ProjectServices({
                                             {nodeLinks.map((item) => (
                                                 <span
                                                     key={item.link.id}
-                                                    className={cn(pill, item.link.state === 'failed' ? 'text-status-down' : item.link.state === 'pending' ? 'text-status-deploying' : 'text-fg-tertiary')}
+                                                    className={cn(
+                                                        pill,
+                                                        item.link.state === 'failed'
+                                                            ? 'text-status-down'
+                                                            : item.link.state === 'pending'
+                                                              ? 'text-status-deploying'
+                                                              : item.link.note
+                                                                ? 'text-status-deploying'
+                                                                : 'text-fg-tertiary',
+                                                    )}
                                                     title={
                                                         item.link.error ??
+                                                        item.link.note ??
                                                         (item.other
                                                             ? trans('From :name', {
                                                                   name: item.other.name,
@@ -153,6 +163,13 @@ export default function ProjectServices({
                                                     {setting(item.link)}
                                                 </span>
                                             ))}
+                                            {nodeLinks
+                                                .filter((item) => item.link.note)
+                                                .map((item) => (
+                                                    <span key={'note-' + item.link.id} className="w-0 min-w-0 flex-1 truncate text-[12px]/4 text-status-deploying" title={item.link.note ?? undefined}>
+                                                        {item.link.note}
+                                                    </span>
+                                                ))}
                                             {!nodeLinks.length ? <span className="text-[13px]/5 text-fg-faint">–</span> : null}
                                         </span>
                                     ) : (

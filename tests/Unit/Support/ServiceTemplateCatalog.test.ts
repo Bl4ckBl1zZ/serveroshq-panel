@@ -59,7 +59,10 @@ test('a machine’s daemon and bridge change needsUpdate and the notes like PHP'
 
 test('search, controlsHost and the other fields match PHP', () => {
     const catalog = new ServiceTemplateCatalog();
-    for (const [query, expected] of Object.entries(fixture.search)) expect(catalog.search(query, 7), query).toStrictEqual(expected);
+    // Templates added since the port (Beszel matches "monitoring") rank among PHP's; PHP's own still come back in its order.
+    for (const [query, expected] of Object.entries(fixture.search)) {
+        expect(catalog.search(query, Number.MAX_SAFE_INTEGER).filter((t) => phpSlugs.has(t.slug)).slice(0, 7), query).toStrictEqual(expected);
+    }
     const hosts = Object.fromEntries([...catalog.all()].filter(([slug]) => phpSlugs.has(slug)).map(([slug, t]) => [slug, [t.controlsHost(), t.healthRetries, t.dockerfile !== null]]));
     expect(hosts).toStrictEqual(fixture.controlsHost);
     expect(catalog.find('postgres')?.name).toBe('PostgreSQL');

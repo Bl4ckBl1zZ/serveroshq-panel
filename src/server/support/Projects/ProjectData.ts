@@ -22,6 +22,7 @@ import { Deploys } from '@/server/mcp/tools/Deploy/Deploys';
 import { DaemonFacts } from '@/server/support/DaemonFacts';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { mbSubstr } from '@/server/support/Integrations/php';
 import { Connections } from './Connections';
 import { Placement } from './Placement';
@@ -42,6 +43,14 @@ export class ProjectData {
     static readonly COPYABLE = ['postgres', 'mysql', 'mariadb', 'mongodb'] as const;
 
     private static readonly TIMEOUT = 3600;
+
+    /** The settings of the original that sourceEnv signs in with. */
+    private static readonly SOURCE_SETTINGS: Record<string, string[]> = {
+        postgres: ['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB'],
+        mysql: ['MYSQL_ROOT_PASSWORD', 'MYSQL_DATABASE'],
+        mariadb: ['MARIADB_ROOT_PASSWORD', 'MARIADB_DATABASE'],
+        mongodb: ['MONGO_USER', 'MONGO_PASSWORD'],
+    };
 
     constructor(private readonly queueOverride: DaemonJobQueue | null = null) {}
 
@@ -103,6 +112,15 @@ export class ProjectData {
         const target = await Deploys.lastDeploy(machine, node.name);
         if (source === null) {
             await node.forceFill({ data_state: 'failed', data_error: `${origin.name} has no deploy to copy from.` }).save();
+
+            return;
+        }
+        const sourceJob = ((source.command ?? {}) as Record<string, unknown>).job;
+        const originEnv = sourceJob !== null && typeof sourceJob === 'object' ? (sourceJob as Record<string, unknown>).env : null;
+        const references = await ProjectData.sourceReferences(origin, originMachine, originEnv !== null && typeof originEnv === 'object' ? (originEnv as Record<string, unknown>) : {});
+        if (references.length > 0) {
+            const error = `${references.join(', ')} on ${origin.name}${references.length > 1 ? ' point at secrets' : ' points at a secret'} in OpenBao, which ServerOS never reads, so it can’t sign in to copy the data. Copy it yourself, or give ${origin.name} plain values.`;
+            await node.forceFill({ data_state: 'failed', data_error: mbSubstr(error, 0, 500) }).save();
 
             return;
         }
@@ -268,6 +286,18 @@ export class ProjectData {
             default:
                 throw new RuntimeException(`${template} can’t be copied.`);
         }
+    }
+
+    /**
+     * The settings the copy signs in to the original with that point at a secret in OpenBao.
+     * The machine fetches those only for a deploy, and a service_exec would get the bao:// text.
+     * With no OpenBao connected, bao:// is a plain value, as it is when deployed.
+     */
+    private static async sourceReferences(origin: ProjectNode, originMachine: Machine, env: Record<string, unknown>): Promise<string[]> {
+        if (!(await SecretReferences.usedBy(await originMachine.related<Workspace>('workspace')))) return [];
+        const read = ProjectData.SOURCE_SETTINGS[String(origin.template)] ?? [];
+
+        return read.filter((name) => SecretReferences.isReference(env[name] ?? null));
     }
 
     static command(template: string): string {

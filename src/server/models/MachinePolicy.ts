@@ -44,6 +44,8 @@ export interface MachinePolicyAttributes {
     created_at: Carbon | null;
     updated_at: Carbon | null;
     pinned_version: string | null;
+    /** services an automatic install mustn't restart, on every machine that follows it */
+    protected_services: string[] | null;
     /** rules: provider, region or tier by value, or tag by its id */
     applies_to: { field: string; value: string }[] | null;
     error_reports: boolean;
@@ -66,6 +68,7 @@ export class MachinePolicy extends Model {
         error_reports: 'boolean',
         status_page_new: 'boolean',
         applies_to: 'array',
+        protected_services: 'array',
         position: 'integer',
     } as const;
     static override attributeDefaults = {
@@ -138,6 +141,7 @@ export class MachinePolicy extends Model {
             isDefault: this.is_default,
             ...this.settings(),
             appliesTo: this.applies_to ?? [],
+            protectedServices: this.protected_services ?? [],
             position: this.position,
         };
     }

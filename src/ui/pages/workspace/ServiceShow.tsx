@@ -119,6 +119,8 @@ type Props = {
     files: { places: FilePlace[]; maxWrite: number; maxRead: number };
     consoleLock: {
         twoFactorEnabled: boolean;
+        authenticator: boolean;
+        passkey: boolean;
         unlockedUntil: string | null;
         minutes: number;
     };
@@ -1027,7 +1029,8 @@ export default function ServiceShow(props: Props) {
     const [removeData, setRemoveDataValue] = useState(false);
     const [removeDataSure, setRemoveDataSure] = useState(false);
     const removeAdopted = service.origin !== 'created';
-    const canRemove = canManage && commandsEnabled && online;
+    // An app that never ran is only removed from the panel, so its machine needn't be online.
+    const canRemove = canManage && (missing || (commandsEnabled && online));
     const [removeError, setRemoveError] = useState<string | null>(null);
     const [removeBusy, setRemoveBusy] = useState(false);
 
@@ -1987,7 +1990,11 @@ export default function ServiceShow(props: Props) {
                 <DialogContent className="workspace-panel ds-modal font-ui text-foreground sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>{trans('Remove :name?', { name: service.name })}</DialogTitle>
-                        {!service.container ? (
+                        {missing ? (
+                            <DialogDescription>
+                                {trans('It never ran on the machine, so this removes it from ServerOS: its settings and this page go.')}
+                            </DialogDescription>
+                        ) : !service.container ? (
                             <DialogDescription>
                                 {trans(
                                     'It stops, won’t start again at boot, and its unit file is deleted if it was made on this machine. A service installed by a package keeps its files: uninstall the package to remove it completely. Files and data it uses are never touched.',

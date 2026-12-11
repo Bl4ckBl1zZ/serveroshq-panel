@@ -6,6 +6,7 @@
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { Machine } from '@/server/models/Machine';
 import { Job } from '@/server/queue/Job';
+import { AppLoadBalancing } from '@/server/support/Deploys/LoadBalancing/AppLoadBalancing';
 import { CloudflareDns } from '@/server/support/Integrations/Cloudflare/CloudflareDns';
 
 export class PointCloudflareDomains extends Job {
@@ -36,13 +37,16 @@ export class PointCloudflareDomains extends Job {
         const dns = CloudflareDns.make();
         if (this.finishedJobId !== null) {
             const job = await DaemonJob.query().find(this.finishedJobId);
-            if (job !== null) await dns.jobFinished(job);
+            if (job !== null) {
+                if (typeof job.service === 'string' && AppLoadBalancing.usesMultiEntry(await job.related<Machine>('machine'), job.service)) return;
+                await dns.jobFinished(job);
+            }
 
             return;
         }
 
         const machine = await Machine.query().find(this.machineId);
-        if (machine !== null && (await dns.connected(machine.workspace_id))) {
+        if (machine !== null && (await dns.connected(machine.workspace_id)) && !AppLoadBalancing.usesMultiEntry(machine, this.service)) {
             await dns.point(machine, this.service, this.domains);
         }
     }

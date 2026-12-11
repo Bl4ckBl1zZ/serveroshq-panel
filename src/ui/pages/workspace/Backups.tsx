@@ -45,6 +45,7 @@ type Props = {
     summary: BackupsSummary;
     history: BackupRow[];
     storage?: StorageShortcut[];
+    keepReleased: boolean;
 };
 
 const TABS = ['machines', 'destinations', 'history'] as const;
@@ -59,7 +60,7 @@ const tests: Record<Filter, (m: BackupMachine) => boolean> = {
     failed: (m) => m.lastRun?.state === 'failed',
 };
 
-export default function Backups({ workspace, machines, destinations, summary, history, storage }: Props) {
+export default function Backups({ workspace, machines, destinations, summary, history, storage, keepReleased }: Props) {
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
     const canManage = page.props.workspaceAccess?.permissions.includes('manage-machines') ?? false;
 
@@ -98,18 +99,19 @@ export default function Backups({ workspace, machines, destinations, summary, hi
 
     const [saving, setSaving] = useState<number | null>(null);
 
-    function saveMachine(machine: BackupMachine, change: { destinationId?: number | null; schedule?: Schedule }): void {
+    function saveMachine(machine: BackupMachine, change: { destinationId?: number | null; schedule?: Schedule; keep?: number }): void {
         const destinationId = change.destinationId !== undefined ? change.destinationId : machine.destinationId;
         const schedule =
             change.schedule ?? (destinationId && machine.schedule === 'off' && !machine.destinationId ? 'daily' : destinationId ? machine.schedule : 'off');
 
         router.put(
             workspacePath(`/machines/${machine.id}/backups`),
-            { destination_id: destinationId, schedule },
+            { destination_id: destinationId, schedule, ...(change.keep === undefined ? {} : { keep: change.keep }) },
             {
                 preserveScroll: true,
                 preserveState: true,
-                only: ['machines', 'destinations', 'summary'],
+                // How many are kept decides which backups History can restore.
+                only: ['machines', 'destinations', 'summary', ...(change.keep === undefined ? [] : ['history'])],
                 onStart: () => setSaving(machine.id),
                 onFinish: () => setSaving(null),
                 onError: (bag: Record<string, string>) => toast.error(`${machine.name}: ${Object.values(bag)[0] ?? trans('That didn’t save.')}`),
@@ -524,6 +526,7 @@ export default function Backups({ workspace, machines, destinations, summary, hi
                                     canManage={canManage}
                                     saving={saving}
                                     running={running}
+                                    keepReleased={keepReleased}
                                     onSave={saveMachine}
                                     onRun={(machine) => void backUp(machine)}
                                     onRestore={restoreService}

@@ -1,19 +1,22 @@
 /** tests/Feature/AssistantTest.php */
 import { expect, test } from 'vitest';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, config } from '@tests/harness';
+import { actingAs, config, matchArray } from '@tests/harness';
 import { type ClientRequest, Http } from '@/server/httpClient';
+import { Cache } from '@/server/laravel/cache';
 import { app } from '@/server/laravel/container';
 import { RateLimiter } from '@/server/laravel/rateLimiter';
 import { McpContext } from '@/server/mcp/McpContext';
 import { McpServer } from '@/server/mcp/McpServer';
 import { Scopes } from '@/server/mcp/Scopes';
 import { toolRegistry } from '@/server/mcp/ToolRegistry';
+import { BackupDestination } from '@/server/models/BackupDestination';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { WorkspaceAiKey } from '@/server/models/WorkspaceAiKey';
 import { AssistantAgent } from '@/server/support/Assistant/AssistantAgent';
 import { NoDocs } from '@/server/support/Extensions/DocsSource';
+import { HostResolver } from '@/server/support/Monitors/HostResolver';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Event = Record<string, any>;
@@ -201,6 +204,102 @@ test('the approval card shows every argument in full, settings and nested values
     expect(fields.Set).toContain(long);
     expect(fields.J).toContain('deep');
     expect(Object.keys(fields)).toHaveLength(13);
+});
+
+test('the approval card hides secret keys and shows only the end of an access key', async () => {
+    useGroq();
+    Http.fake({
+        'api.groq.com/*': Http.sequence()
+            .push(groqTurn('', [['load_tools', { names: ['add_backup_destination'] }]]))
+            .push(
+                groqTurn('', [
+                    [
+                        'add_backup_destination',
+                        {
+                            type: 's3',
+                            name: 'Worlds',
+                            endpoint: 's3.eu-west-2.amazonaws.com',
+                            region: 'eu-west-2',
+                            bucket: 'my-worlds',
+                            access_key: 'AKIAEXAMPLE0007XYZ',
+                            secret_key: 'not-a-real-secret-0123456789',
+                            path_style: false,
+                        },
+                    ],
+                ]),
+            ),
+    });
+
+    const workspace = await WorkspaceFactory.new().create({ mcp_call_limit_override: -1 });
+    const body = (await actingAs(await ownerOf(workspace)).post(workspace.url() + '/assistant', { message: 'Add my bucket' })).content;
+    const approval = first(assistantEvents(body), 'approval')!;
+    const fields = Object.fromEntries((approval.fields as { label: string; value: string }[]).map((f) => [f.label, f.value]));
+
+    expect(approval.tool).toBe('add_backup_destination');
+    expect(approval.alwaysAsk).toBe(true);
+    expect(fields['Secret key']).toBe('Hidden');
+    expect(fields['Access key']).toBe('…7XYZ');
+    expect(fields.Bucket).toBe('my-worlds');
+    expect(fields['Path style']).toBe('No');
+    expect(body).not.toContain('not-a-real-secret-0123456789');
+    expect(body).not.toContain('AKIAEXAMPLE0007XYZ');
+});
+
+test('a change waiting for approval keeps its secret arguments encrypted in the cache, and runs with them once approved', async () => {
+    useGroq();
+    Http.fake({
+        'api.groq.com/*': Http.sequence()
+            .push(groqTurn('', [['load_tools', { names: ['add_backup_destination'] }]]))
+            .push(
+                groqTurn('', [
+                    [
+                        'add_backup_destination',
+                        {
+                            type: 's3',
+                            name: 'Worlds',
+                            endpoint: 's3.eu-west-2.amazonaws.com',
+                            region: 'eu-west-2',
+                            bucket: 'my-worlds',
+                            access_key: 'AKIAEXAMPLE0007XYZ',
+                            secret_key: 'not-a-real-secret-0123456789',
+                        },
+                    ],
+                ]),
+            )
+            .push(groqTurn('Added Worlds.')),
+        '*': Http.response('', 200),
+    });
+    app.instance(
+        HostResolver.KEY,
+        new (class extends HostResolver {
+            protected override async addresses(): Promise<string[]> {
+                return ['52.95.150.10'];
+            }
+        })(),
+    );
+
+    const workspace = await WorkspaceFactory.new().create({ mcp_call_limit_override: -1 });
+    const owner = await ownerOf(workspace);
+    const url = workspace.url() + '/assistant';
+    let events = await ask(owner, url, { message: 'Add my bucket' });
+    const chat = first(events, 'chat')!.id as string;
+    const approval = first(events, 'approval')!;
+    const cached = async () => JSON.stringify(await Cache.get(`assistant:chat:${chat}`));
+
+    expect(approval.tool).toBe('add_backup_destination');
+    let text = await cached();
+    expect(text).toContain('my-worlds');
+    expect(text).not.toContain('not-a-real-secret-0123456789');
+    expect(text).not.toContain('AKIAEXAMPLE0007XYZ');
+
+    events = await ask(owner, `${url}/decide`, { chat, call: approval.id, approve: true });
+
+    expect(first(events, 'result')!.ok).toBe(true);
+    matchArray((await BackupDestination.query().sole()).settings, { access_key: 'AKIAEXAMPLE0007XYZ', secret_key: 'not-a-real-secret-0123456789' });
+    text = await cached();
+    expect(text).toContain('my-worlds');
+    expect(text).not.toContain('not-a-real-secret-0123456789');
+    expect(text).not.toContain('AKIAEXAMPLE0007XYZ');
 });
 
 test('a call to a tool it has not loaded yet runs anyway, instead of Groq’s 400', async () => {

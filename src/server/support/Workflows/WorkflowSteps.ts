@@ -56,6 +56,8 @@ function ruleLength(key: string): number {
         case 'setup':
         case 'check':
             return 2000;
+        case 'allow_hosts':
+            return 1000;
         default:
             return 300;
     }

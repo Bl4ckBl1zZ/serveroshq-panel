@@ -6,7 +6,8 @@
  *   - deleted: its services leave the workspace's service groups (ServiceGroup.forget()).
  *   - creating: refuses a machine over the workspace's allowance (MachineLimitReached),
  *     unless a package hosts it (`hosted_by`).
- *   - deleting: AppNodes::machineLeaving() (hooks/Machine.ts), ported like PHP's.
+ *   - deleting: AppLoadBalancing::machineDeleting(), ElasticNodes::machineDeleting(), then
+ *     AppNodes::machineLeaving() (hooks/Machine.ts), ported like PHP's.
  */
 import { Carbon } from '@/server/laravel/carbon';
 import { config } from '@/server/laravel/config';
@@ -30,7 +31,7 @@ import { StatusPage } from './StatusPage';
 import { Tag } from './Tag';
 import { Workspace } from './Workspace';
 import { MachineLimitReached } from './exceptions';
-import { machineLeaving } from './hooks/Machine';
+import { machineDeleting } from './hooks/Machine';
 import { publicStorageUrl } from './seams';
 import { MachineDisks, type Disk } from '@/server/support/Machines/MachineDisks';
 import { MachineName } from '@/server/support/Machines/MachineName';
@@ -57,6 +58,10 @@ export interface MachineAttributes {
     uid: string | null;
     certificate_serial: string | null;
     daemon_version: string | null;
+    /** its daemon said in its last hello that deploys can carry `secrets` (OpenBao one-time tokens) */
+    deploy_secrets: boolean;
+    /** its daemon said in its last hello that it checks a token's `path` with OpenBao before unwrapping it */
+    deploy_secrets_path: boolean;
     last_seen_at: Carbon | null;
     disconnected_at: Carbon | null;
     facts: Record<string, unknown> | null;
@@ -68,6 +73,10 @@ export interface MachineAttributes {
     backup_destination_id: number | null;
     /** off, daily or weekly */
     backup_schedule: string;
+    /** how many backups of each service it keeps to restore from */
+    backup_keep: number;
+    /** per service, the oldest backup id still on it when backup_keep last went up */
+    backup_kept_from: Record<string, number> | null;
     disks: { mount: string; used: number; total: number }[] | null;
     disk_percent: number | null;
     alert_state: Record<string, number> | null;
@@ -116,6 +125,8 @@ export interface MachineAttributes {
     restarts: MachineRestarts | null;
     /** packages held at their version */
     held_packages: string[] | null;
+    /** services an automatic install mustn't restart */
+    protected_services: string[] | null;
     os_release: { id: string | null; version_id: string | null; pretty_name: string | null } | null;
     /** false when the list came from an older daemon's capped lines */
     updates_complete: boolean;
@@ -161,11 +172,15 @@ export class Machine extends Model {
     static override casts = {
         environment: enumCast(MachineEnvironment),
         last_backup_at: 'datetime',
+        backup_keep: 'integer',
+        backup_kept_from: 'array',
         last_seen_at: 'datetime',
         connected_at: 'datetime',
         disconnected_at: 'datetime',
         inventory_scanned_at: 'datetime',
         facts: 'array',
+        deploy_secrets: 'boolean',
+        deploy_secrets_path: 'boolean',
         inventory: 'array',
         service_labels: 'array',
         app_settings: 'array',
@@ -199,6 +214,7 @@ export class Machine extends Model {
         reboot_required: 'boolean',
         restarts: 'array',
         held_packages: 'array',
+        protected_services: 'array',
         os_release: 'array',
         updates_complete: 'boolean',
         vulns_scanned_at: 'datetime',
@@ -282,7 +298,7 @@ export class Machine extends Model {
             }
         });
         // App copies on it, or of its apps on other machines, go with it.
-        this.deleting((machine: Machine) => machineLeaving(machine));
+        this.deleting((machine: Machine) => machineDeleting(machine));
     }
 
     // ------------------------------------------------------------ HasTags

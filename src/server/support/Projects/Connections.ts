@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import { phpJsonEncode, rawurlencode } from '@/server/httpClient/php';
 import { app } from '@/server/laravel/container';
 import type { DaemonJob } from '@/server/models/DaemonJob';
+import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -62,7 +64,33 @@ export class Connections {
         return null;
     }
 
-    env(template: string, spec: Record<string, unknown>, host: string): Record<string, string> {
+    /**
+     * The settings that are a whole connection URL (DATABASE_URL, MONGODB_URI, REDIS_URL) of any
+     * template: the link never sets one as a reference to a secret, so one the app holds as a
+     * reference is its own.
+     */
+    urlSettings(): string[] {
+        const names: string[] = [];
+        for (const template of Object.keys(Connections.TEMPLATES)) {
+            const settings = this.settings(template, (_key, fallback = '') => fallback, () => '\0url', '', '');
+            names.push(...Object.keys(settings).filter((name) => settings[name] === '\0url'));
+        }
+
+        return [...new Set(names)];
+    }
+
+    /**
+     * The settings an app needs to connect to it. One of its settings that points at a secret in
+     * OpenBao (with `openBao`, the workspace has one connected) is passed on as that reference,
+     * which the app's machine fetches when it deploys. A URL built from one is left out: the panel
+     * never has the value to put in it. When nothing left holds the reference, as for MongoDB,
+     * whose only setting is its URI, it's refused instead of giving the app nothing to connect
+     * with, unless the app (`app`, its settings now) already holds each URL left out as a
+     * reference of its own.
+     *
+     * @throws RuntimeException in words for the person connecting
+     */
+    env(template: string, spec: Record<string, unknown>, host: string, openBao = false, app: Record<string, unknown> = {}): Record<string, string> {
         const env: Record<string, string> = {};
         const raw = spec.env;
         if (isRecord(raw) || Array.isArray(raw)) {
@@ -70,8 +98,43 @@ export class Connections {
         }
         const port = str(spec.port ?? env.PORT ?? '');
         const get = (key: string, fallback = '') => env[key] ?? fallback;
-        const url = (scheme: string, user: string, password: string, path = '') => `${scheme}://${rawurlencode(user)}:${rawurlencode(password)}@${host}:${port}${path}`;
+        const references: string[] = [];
+        const url = (scheme: string, user: string, password: string, path = ''): string | null => {
+            const held = openBao ? [user, password, path.replace(/^\/+/, '')].filter((value) => SecretReferences.isReference(value)) : [];
+            if (held.length > 0) {
+                references.push(...held);
 
+                return null;
+            }
+
+            return `${scheme}://${rawurlencode(user)}:${rawurlencode(password)}@${host}:${port}${path}`;
+        };
+
+        const settings = this.settings(template, get, url, host, port);
+        const given = Object.fromEntries(Object.entries(settings).filter((entry): entry is [string, string] => entry[1] !== null));
+        const leftOut = Object.keys(settings).filter((name) => !(name in given));
+        const uncovered = leftOut.filter((name) => !SecretReferences.isReference(app[name] ?? null));
+        if (uncovered.length > 0 && !Object.values(given).some((value) => SecretReferences.isReference(value))) {
+            // In English, like the link's other errors: it's stored on the link.
+            const names = Object.keys(env)
+                .filter((name) => references.includes(env[name]))
+                .join(', ');
+            const urls = uncovered.join(', ');
+            throw new RuntimeException(
+                `The database’s login (${names}) is kept in OpenBao, which ServerOS never reads, so it can’t build ${urls} for the app. Store the whole ${urls} in OpenBao and give the app a reference to it, or give the database a plain login.`,
+            );
+        }
+
+        return given;
+    }
+
+    private settings(
+        template: string,
+        get: (key: string, fallback?: string) => string,
+        url: (scheme: string, user: string, password: string, path?: string) => string | null,
+        host: string,
+        port: string,
+    ): Record<string, string | null> {
         switch (template) {
             case 'postgres':
                 return {
@@ -104,7 +167,7 @@ export class Connections {
                 const password = get(template === 'redis' ? 'REDIS_PASSWORD' : 'VALKEY_PASSWORD');
 
                 return {
-                    REDIS_URL: `redis://:${rawurlencode(password)}@${host}:${port}`,
+                    REDIS_URL: url('redis', '', password),
                     REDIS_HOST: host,
                     REDIS_PORT: port,
                     REDIS_PASSWORD: password,

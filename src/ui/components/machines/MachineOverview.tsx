@@ -2,6 +2,7 @@
 import { Check } from 'lucide-react';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
+import type { HeldBack, MayRestart, ScheduledInstall, UpdateService } from '@/ui/lib/updateRestarts';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashTray from '@/ui/components/dash/DashTray';
 import GaugeDial from '@/ui/components/dash/GaugeDial';
@@ -69,7 +70,13 @@ export type MachineOverviewData = {
             to: string | null;
             security: boolean;
             archs?: string[];
+            services?: UpdateService[] | null;
         }[];
+        restartsKnown?: boolean;
+        mayRestart?: MayRestart[];
+        protected?: string[];
+        heldBack?: HeldBack[];
+        scheduled?: ScheduledInstall[];
     };
     backup: { schedule: string; destination: string | null };
     backups: BackupRun[];

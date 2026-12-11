@@ -116,7 +116,7 @@ export type Health = {
     intervalSecs: number | null;
 };
 
-export type Volume = { name: string; path: string };
+export type Volume = { name: string; path: string; read_only?: boolean };
 
 export type AppVariableFlags = {
     name: string;

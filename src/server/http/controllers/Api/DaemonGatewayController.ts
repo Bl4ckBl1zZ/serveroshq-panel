@@ -42,7 +42,11 @@ import { FileJobs } from '@/server/support/Files/FileJobs';
 import { FixRunner } from '@/server/support/Fixes/FixRunner';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
 import { ImageUpdates } from '@/server/support/Images/ImageUpdates';
+import { DokployData } from '@/server/support/Imports/Dokploy/DokployData';
+import { Imports } from '@/server/support/Imports/Imports';
 import { GitLabHooks } from '@/server/support/Integrations/GitLab/GitLabHooks';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
+import { SecretRotation } from '@/server/support/Integrations/OpenBao/SecretRotation';
 import { SentryReleases } from '@/server/support/Integrations/Sentry/SentryReleases';
 import { SlackChat } from '@/server/support/Integrations/Slack/SlackChat';
 import { LogIngest } from '@/server/support/Logs/LogIngest';
@@ -77,7 +81,7 @@ const OTHER_PROCESS_MEMORY = 64 * 1024 * 1024;
 
 const FINISHED_JOB_STATES = ['succeeded', 'failed', 'cancelled', 'timed_out', 'refused'];
 
-const RESCAN_AFTER = ['deploy', 'rollback', 'service_remove', 'service_repair', 'service_action', 'service_clone', 'adopt', 'image_update', 'docker_prune', 'docker_install'];
+const RESCAN_AFTER = ['deploy', 'rollback', 'service_remove', 'service_repair', 'service_action', 'service_clone', 'adopt', 'unadopt', 'image_update', 'docker_prune', 'docker_install'];
 
 /** is_array() of a decoded JSON value (a list or an object). */
 const isRecord = (v: unknown): v is Bag => typeof v === 'object' && v !== null;
@@ -135,6 +139,8 @@ export const hello: Handler = async (req) => {
         'hello.updates_automatic': ['nullable', 'boolean'],
         'hello.pinned_version': ['nullable', 'string', 'max:40'],
         'hello.proxy': ['nullable', 'string', 'in:caddy,nginx,apache,traefik,none'],
+        'hello.deploy_secrets': ['nullable', 'boolean'],
+        'hello.deploy_secrets_path': ['nullable', 'boolean'],
     });
     const said = data.hello as Bag;
     const machine = await Machine.query().where('certificate_serial', data.serial).where('uid', said.machine_id).first();
@@ -154,6 +160,10 @@ export const hello: Handler = async (req) => {
             name: nameAfterHello(machine, facts),
             ...MachineMetadata.fromFacts(machine, facts, DaemonFacts.provider(facts)),
             daemon_version: said.daemon_version,
+            // Older daemons leave it out, and would deploy without the settings `secrets` fills.
+            deploy_secrets: said.deploy_secrets === true,
+            // Older daemons leave it out, and would unwrap without asking OpenBao where a token was made.
+            deploy_secrets_path: said.deploy_secrets_path === true,
             facts,
             ip_address: DaemonFacts.address(facts, machine.ip_address),
             last_seen_at: now(),
@@ -389,6 +399,8 @@ async function startSetupScan(machine: Machine): Promise<void> {
 
 /** What a finished job sets going, once the response is ready (PHP's defer()). */
 async function afterJob(job: DaemonJob): Promise<void> {
+    // Always, not only when the whole report was taken: the job is saved already, and the machine doesn't send a report
+    // the panel turned down again, so what follows the job would never run.
     await defer(async () => {
         await DaemonJobQueue.make().followUp(job);
         if (job.kind === 'network') {
@@ -409,9 +421,13 @@ async function afterJob(job: DaemonJob): Promise<void> {
         if (job.kind === 'deploy') {
             await make('App\\Support\\Projects\\ProjectLinks', () => new ProjectLinks()).deployFinished(job);
             await make('App\\Support\\Projects\\ProjectData', () => new ProjectData()).deployFinished(job);
+            await Imports.jobFinished(job);
         }
         if (job.kind === 'service_exec') {
             await make('App\\Support\\Projects\\ProjectData', () => new ProjectData()).jobFinished(job);
+        }
+        if (['service_exec', 'adopt', 'unadopt'].includes(job.kind)) {
+            await DokployData.make().jobFinished(job);
         }
         await PointCloudflareDomains.afterJob(job);
         await make('App\\Support\\Integrations\\Sentry\\SentryReleases', () => new SentryReleases()).jobFinished(job);
@@ -432,7 +448,7 @@ async function afterJob(job: DaemonJob): Promise<void> {
             );
             await JobAlerts.make().deployFinished(job);
         }
-    });
+    }, { always: true });
 }
 
 export const ingest: Handler = async (req) => {
@@ -465,6 +481,11 @@ export const ingest: Handler = async (req) => {
                 break;
             case 'logs':
                 await LogIngest.store(machine, payload);
+                break;
+            case 'event':
+                if (payload.kind === SecretReferences.TOKEN_USED) {
+                    await SecretReferences.tokenUsed(machine, payload);
+                }
                 break;
             case 'facts':
                 changes.facts = payload;
@@ -590,6 +611,12 @@ export const ingest: Handler = async (req) => {
                     }
                     if (job.kind === 'image_update') {
                         await ImageUpdates.finished(job);
+                    }
+                    try {
+                        await SecretRotation.deployed(job);
+                    } catch (e) {
+                        // The job is already saved as finished, so a resend would be dropped: what follows still has to run.
+                        report(e);
                     }
                     if (job.kind === SshAccess.KIND) {
                         await SshAccess.finished(job);

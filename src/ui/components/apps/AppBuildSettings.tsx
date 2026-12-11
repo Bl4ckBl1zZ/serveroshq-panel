@@ -46,7 +46,7 @@ type Draft = {
     healthAny: boolean;
     healthStatus: string;
     startPeriod: string;
-    volumes: { name: string; path: string }[];
+    volumes: { name: string; path: string; read_only?: boolean }[];
     releaseCommand: string;
     postDeployCommand: string;
     submodules: boolean;
@@ -172,6 +172,7 @@ export default function AppBuildSettings({ deploy, workspaceSlug, machineId, mac
             .map((volume) => ({
                 name: volume.name.trim(),
                 path: volume.path.trim(),
+                ...(volume.read_only ? { read_only: true } : {}),
             }))
             .filter((volume) => volume.name !== '' || volume.path !== '');
         if (JSON.stringify(volumes) !== JSON.stringify(was.volumes)) {

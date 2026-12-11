@@ -1344,7 +1344,7 @@
         "group": "App\\Mcp\\Tools\\MachineTools",
         "file": "app/Mcp/Tools/Machine/GetUpdatesResult.php:11",
         "title": "Get an updates check or install",
-        "description": "Follows an operating system updates job on a machine (from check_updates, install_updates or reboot_machine): its state (queued, running, succeeded, failed, or stale when the daemon has gone quiet), the last lines of its log, any error, and once it has a result, the report: package manager, every waiting package (name, from and to versions, security or not), how many are security updates, whether a reboot is needed, and whether they were installed. Leave job out for the machine’s latest check or install (a reboot needs its job id). canPick says whether install_updates can take a list of packages on this machine.",
+        "description": "Follows an operating system updates job on a machine (from check_updates, install_updates or reboot_machine): its state (queued, running, succeeded, failed, or stale when the daemon has gone quiet), the last lines of its log, any error, and once it has a result, the report: package manager, every waiting package (name, from and to versions, security or not), how many are security updates, whether a reboot is needed, and whether they were installed. Leave job out for the machine’s latest check or install (a reboot needs its job id). canPick says whether install_updates can take a list of packages on this machine. Each package lists the services installing it may restart, when the daemon can tell (services is null when it can’t). waiting sums that up for the updates waiting now: mayRestart (certain when the package ships the service’s unit file), the services the machine protects, the updates held back from scheduled installs because of them, and installs scheduled for later.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -1383,7 +1383,7 @@
         "group": "App\\Mcp\\Tools\\MachineTools",
         "file": "app/Mcp/Tools/Machine/InstallUpdates.php:13",
         "title": "Install operating system updates",
-        "description": "Installs operating system updates on a machine with its package manager: all of them, only security updates (security_only), or just the packages named (names as get_updates_result lists them; needs a daemon that can, see canPick). Package upgrades can restart the services they belong to, so ask the person first and pass confirm set to the machine’s name exactly. One install at a time per machine. It runs as a job that can take many minutes: pass wait (up to 25 seconds) or follow it with get_updates_result (or get_job). If the result says a reboot is needed, reboot_machine does that, once the person agrees.",
+        "description": "Installs operating system updates on a machine with its package manager: all of them, only security updates (security_only), or just the packages named (names as get_updates_result lists them; needs a daemon that can, see canPick). Package upgrades can restart the services they belong to: get_updates_result lists, per package, the services it may restart (services: via \"unit\" means its upgrade restarts that service by convention, \"program\" that it may). Tell the person which services, ask first, and pass confirm set to the machine’s name exactly. Updates that may restart a service the machine protects are refused unless confirm_protected is true; ask the person about those services by name before setting it. One install at a time per machine. It runs as a job that can take many minutes: pass wait (up to 25 seconds) or follow it with get_updates_result (or get_job). If the result says a reboot is needed, reboot_machine does that, once the person agrees.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -1416,6 +1416,10 @@
                     },
                     "description": "Just these packages, by name.",
                     "maxItems": 500
+                },
+                "confirm_protected": {
+                    "type": "boolean",
+                    "description": "Install updates that may restart a service this machine protects. Only once the person has agreed to restarting those services."
                 },
                 "wait": {
                     "type": "integer",
@@ -2769,7 +2773,7 @@
         "group": "App\\Mcp\\Tools\\ServiceTools",
         "file": "app/Mcp/Tools/Service/RemoveService.php:13",
         "title": "Remove a service",
-        "description": "Removes a service from its machine: a container, or a systemd service (on a daemon new enough). This can’t be undone: tell the person exactly what will go (and whether data will), get their go-ahead, then pass confirm set to the service’s name on the machine exactly (foundAs in list_services, which the dashboard asks to type too). Created by ServerOS (managedBy in get_service): its containers stop and are deleted, and if it belongs to a Compose project (details.composeProject), everything in that project goes with it; delete_data also deletes its volumes for good. Adopted: only that one container goes, nothing else in its Compose project. Its Docker volumes are kept unless delete_data and delete_adopted_volumes are both true; folders on the machine it uses (bind mounts) are never touched. A systemd service stops, won’t start at boot, and its unit file is deleted if it was made on the machine (a package’s stays; uninstall the package to remove it completely); its files and data are never touched, so delete_data doesn’t apply. Units the machine needs (SSH, Docker, systemd’s own) are refused. Discovered only (not adopted): it is adopted first, and the removal follows once that succeeds; the job returned is the adopt. Parts of ServerOS itself are refused. Needs an online machine. Returns the job; pass wait (up to 25 seconds) or follow it with get_job.",
+        "description": "Removes a service from its machine: a container, or a systemd service (on a daemon new enough). This can’t be undone: tell the person exactly what will go (and whether data will), get their go-ahead, then pass confirm set to the service’s name on the machine exactly (foundAs in list_services, which the dashboard asks to type too). Created by ServerOS (managedBy in get_service): its containers stop and are deleted, and if it belongs to a Compose project (details.composeProject), everything in that project goes with it; delete_data also deletes its volumes for good. Adopted: only that one container goes, nothing else in its Compose project. Its Docker volumes are kept unless delete_data and delete_adopted_volumes are both true; folders on the machine it uses (bind mounts) are never touched. A systemd service stops, won’t start at boot, and its unit file is deleted if it was made on the machine (a package’s stays; uninstall the package to remove it completely); its files and data are never touched, so delete_data doesn’t apply. Units the machine needs (SSH, Docker, systemd’s own) are refused. Discovered only (not adopted): it is adopted first, and the removal follows once that succeeds; the job returned is the adopt. Parts of ServerOS itself are refused. Needs an online machine. Returns the job; pass wait (up to 25 seconds) or follow it with get_job. An app whose deploys all failed (it never ran, so it has no container; get_app shows lastFailure) is removed from ServerOS straight away, with no job: pass its app name as service and as confirm. Its settings go, and deploying the same name later starts fresh.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -3765,18 +3769,11 @@
                 },
                 "kind": {
                     "type": "string",
-                    "description": "What it is.",
+                    "description": "What it is. A service that already has another kind (a Railway import) keeps it.",
                     "enum": [
                         "database",
                         "storage",
-                        "cache",
-                        "queue",
-                        "email",
-                        "cdn",
-                        "auth",
-                        "api",
-                        "app",
-                        "other"
+                        "api"
                     ]
                 },
                 "provider": {
@@ -3835,18 +3832,11 @@
                 },
                 "kind": {
                     "type": "string",
-                    "description": "What it is.",
+                    "description": "What it is. A service that already has another kind (a Railway import) keeps it.",
                     "enum": [
                         "database",
                         "storage",
-                        "cache",
-                        "queue",
-                        "email",
-                        "cdn",
-                        "auth",
-                        "api",
-                        "app",
-                        "other"
+                        "api"
                     ]
                 },
                 "provider": {
@@ -5554,6 +5544,465 @@
         }
     },
     {
+        "name": "get_app_scaling",
+        "class": "App\\Mcp\\Tools\\Deploy\\GetAppScaling",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/GetAppScaling.php:12",
+        "title": "Get an app’s scaling, load balancer, and cloud workers",
+        "description": "Returns how an app is scaled (off, manual, or automatic), its running copies across machines, CPU/memory/RPS/p95 usage, load balancer driver and live origins, elastic cloud workers pool, and recent scaling log entries.",
+        "scope": "workspace:read",
+        "permission": null,
+        "enabled": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app"
+            ]
+        }
+    },
+    {
+        "name": "update_app_scaling",
+        "class": "App\\Mcp\\Tools\\Deploy\\UpdateAppScaling",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/UpdateAppScaling.php:18",
+        "title": "Update an app’s scaling settings",
+        "description": "Configures manual or automatic horizontal scaling for an app, including copy limits, CPU/memory/RPS/p95 targets, cooldowns, max step size, secondary project machines, coordinated rollouts, shared storage confirmation, and stateless Compose service scaling.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "mode": {
+                    "type": "string",
+                    "description": "Scaling mode.",
+                    "enum": [
+                        "off",
+                        "manual",
+                        "auto"
+                    ]
+                },
+                "replicas": {
+                    "type": "integer",
+                    "description": "Desired copies when mode is manual.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "min": {
+                    "type": "integer",
+                    "description": "Minimum copies when mode is auto.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "max": {
+                    "type": "integer",
+                    "description": "Maximum copies when mode is auto.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "cpu_target": {
+                    "type": "integer",
+                    "description": "Target CPU % per copy (20 to 95).",
+                    "minimum": 20,
+                    "maximum": 95
+                },
+                "memory_target": {
+                    "type": "integer",
+                    "description": "Optional target memory % per copy (30 to 95).",
+                    "minimum": 30,
+                    "maximum": 95
+                },
+                "rps_target": {
+                    "type": "integer",
+                    "description": "Optional target requests per second per copy.",
+                    "minimum": 5,
+                    "maximum": 100000
+                },
+                "p95_target_ms": {
+                    "type": "integer",
+                    "description": "Optional target p95 latency in milliseconds.",
+                    "minimum": 50,
+                    "maximum": 30000
+                },
+                "up_cooldown_secs": {
+                    "type": "integer",
+                    "description": "Cooldown seconds after scaling up.",
+                    "minimum": 30,
+                    "maximum": 600
+                },
+                "down_cooldown_secs": {
+                    "type": "integer",
+                    "description": "Cooldown seconds before scaling down.",
+                    "minimum": 120,
+                    "maximum": 3600
+                },
+                "max_step": {
+                    "type": "integer",
+                    "description": "Most copies added in a single scale-up step.",
+                    "minimum": 1,
+                    "maximum": 10
+                },
+                "coordinated_rollout": {
+                    "type": "boolean",
+                    "description": "Stage new releases on every machine before switching traffic."
+                },
+                "shared_storage": {
+                    "type": "boolean",
+                    "description": "Confirm read-write volumes use shared external storage across copies."
+                },
+                "compose_service": {
+                    "type": "string",
+                    "description": "Stateless service name to scale in a Compose app.",
+                    "maxLength": 63
+                },
+                "nodes": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer",
+                        "description": "Machine id on the app’s project network."
+                    },
+                    "description": "Secondary machines that may run copies of this app.",
+                    "maxItems": 20
+                },
+                "wait": {
+                    "type": "integer",
+                    "description": "Seconds to wait before answering (0–25, default 0). Deploys usually take a few minutes, so this mostly catches early failures: follow the job with get_job or list_deploys.",
+                    "minimum": 0,
+                    "maximum": 25
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "mode"
+            ]
+        }
+    },
+    {
+        "name": "update_app_load_balancer",
+        "class": "App\\Mcp\\Tools\\Deploy\\UpdateAppLoadBalancer",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/UpdateAppLoadBalancer.php:16",
+        "title": "Configure an app’s load balancer",
+        "description": "Configures and syncs an app’s load balancer driver (entry_proxy, cloudflare, edge_proxy, cloud_lb, external, or an extension driver). For Cloudflare, supports full Load Balancing or automatic free proxied multi-origin DNS fallback and Origin TLS modes.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "driver": {
+                    "type": "string",
+                    "description": "Load balancer driver key (entry_proxy, cloudflare, edge_proxy, cloud_lb, external, or extension key).",
+                    "maxLength": 64
+                },
+                "steering": {
+                    "type": "string",
+                    "description": "Cloudflare steering policy.",
+                    "enum": [
+                        "off",
+                        "dynamic_latency",
+                        "geo"
+                    ]
+                },
+                "session_affinity": {
+                    "type": "string",
+                    "description": "Cloudflare session affinity.",
+                    "enum": [
+                        "none",
+                        "cookie",
+                        "ip_cookie"
+                    ]
+                },
+                "tls_mode": {
+                    "type": "string",
+                    "description": "Origin TLS mode for multi-entry setups.",
+                    "enum": [
+                        "dns01",
+                        "origin_ca",
+                        "tunnel"
+                    ]
+                },
+                "edge_nodes": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer",
+                        "description": "Machine id for edge_proxy."
+                    },
+                    "description": "Edge proxy machine ids.",
+                    "maxItems": 20
+                },
+                "integration_id": {
+                    "type": "integer",
+                    "description": "Connected cloud account id for cloud_lb.",
+                    "minimum": 1
+                },
+                "region": {
+                    "type": "string",
+                    "description": "Cloud provider region for cloud_lb.",
+                    "maxLength": 80
+                },
+                "protocol": {
+                    "type": "string",
+                    "description": "Cloud load balancer protocol.",
+                    "enum": [
+                        "http",
+                        "tcp"
+                    ]
+                },
+                "force_dns_fallback": {
+                    "type": "boolean",
+                    "description": "Force free proxied multi-origin DNS on Cloudflare."
+                },
+                "clear_origin_ca": {
+                    "type": "boolean",
+                    "description": "Remove stored Origin CA certificate and key."
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "driver"
+            ]
+        }
+    },
+    {
+        "name": "sync_app_load_balancer",
+        "class": "App\\Mcp\\Tools\\Deploy\\SyncAppLoadBalancer",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/SyncAppLoadBalancer.php:16",
+        "title": "Sync an app’s load balancer",
+        "description": "Reconciles an app’s configured load balancer with its current live origins, replica weights, and health check settings.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app"
+            ]
+        }
+    },
+    {
+        "name": "update_app_elastic_scaling",
+        "class": "App\\Mcp\\Tools\\Deploy\\UpdateAppElasticScaling",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/UpdateAppElasticScaling.php:15",
+        "title": "Configure automatic cloud workers for an app",
+        "description": "Configures elastic cloud-server auto-provisioning (Hetzner, DigitalOcean, Vultr, AWS) for a scaled app, including region, server size, warm standby min_nodes, hard max_nodes ceiling, idle teardown minutes, and optional hourly spend cap.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Enable or disable automatic cloud worker provisioning."
+                },
+                "integration_id": {
+                    "type": "integer",
+                    "description": "Connected cloud account id.",
+                    "minimum": 1
+                },
+                "location": {
+                    "type": "string",
+                    "description": "Provider region or location code (e.g. fsn1, nyc3, eu-west-2).",
+                    "maxLength": 80
+                },
+                "server_type": {
+                    "type": "string",
+                    "description": "Provider server size or instance type (e.g. cx22, s-2vcpu-4gb, t3.small).",
+                    "maxLength": 80
+                },
+                "image": {
+                    "type": "string",
+                    "description": "Optional OS image id (blank picks Ubuntu automatically).",
+                    "maxLength": 120
+                },
+                "min_nodes": {
+                    "type": "integer",
+                    "description": "Warm standby cloud workers to keep ready.",
+                    "minimum": 0,
+                    "maximum": 20
+                },
+                "max_nodes": {
+                    "type": "integer",
+                    "description": "Maximum cloud workers allowed for this app.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "idle_minutes": {
+                    "type": "integer",
+                    "description": "Idle minutes with zero copies before draining and deleting a worker.",
+                    "minimum": 5,
+                    "maximum": 1440
+                },
+                "hourly_cap": {
+                    "type": "number",
+                    "description": "Optional maximum hourly spend cap in the cloud account’s currency.",
+                    "minimum": 0.001,
+                    "maximum": 10000
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "enabled"
+            ]
+        }
+    },
+    {
+        "name": "provision_elastic_worker",
+        "class": "App\\Mcp\\Tools\\Deploy\\ProvisionElasticWorker",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/ProvisionElasticWorker.php:14",
+        "title": "Provision a cloud worker server for an app",
+        "description": "Creates one new cloud worker server using the app’s saved elastic scaling configuration (enforcing max_nodes and hourly_cap). Check with the person first: this creates a billed cloud server.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app"
+            ]
+        }
+    },
+    {
+        "name": "remove_elastic_worker",
+        "class": "App\\Mcp\\Tools\\Deploy\\RemoveElasticWorker",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/RemoveElasticWorker.php:15",
+        "title": "Drain and delete an elastic cloud worker server",
+        "description": "Drains any running copies off an app’s elastic cloud worker server and deletes the cloud VM at the provider. Ask the person before calling: deleting the server cannot be undone.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": true,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "worker": {
+                    "type": "integer",
+                    "description": "The elastic worker id (as get_app_scaling shows in elastic.nodes).",
+                    "minimum": 1
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "worker"
+            ]
+        }
+    },
+    {
         "name": "check_domain",
         "class": "App\\Mcp\\Tools\\Deploy\\CheckDomain",
         "group": "App\\Mcp\\Tools\\DeployTools",
@@ -5874,7 +6323,7 @@
         "group": "App\\Mcp\\Tools\\ImportTools",
         "file": "app/Mcp/Tools/Import/GetImport.php:13",
         "title": "Get an import",
-        "description": "Shows an import from Dokploy: whether it’s still reading, why it failed (on a read one, error is why reading it again didn’t work, and the services are what it read before), or, once read, each Dokploy service with what it becomes in ServerOS (target is the app name) and its state: ready, input (it needs something first, said in its notes, like connecting GitHub or joining a server) or skip (it can’t be imported yet). Leave out import for the workspace’s recent imports. Env values and passwords are never shown.",
+        "description": "Shows an import from Dokploy: whether it’s still reading, why it failed (on a read one, error is why reading it again didn’t work, and the services are what it read before; with errorField move, it’s why the last move stopped before it was through), or, once read, each Dokploy service with what it becomes in ServerOS (target is the app name) and its state: ready, input (it needs something first, said in its notes, like connecting GitHub or joining a server) or skip (it can’t be imported yet). import.moving is true while a move is queued or running, before or between its services’ deploys. Leave out import for the workspace’s recent imports. Env values and passwords are never shown.",
         "scope": "workspace:read",
         "permission": "manage-settings",
         "enabled": true,
@@ -5891,6 +6340,68 @@
                 }
             },
             "additionalProperties": false
+        }
+    },
+    {
+        "name": "move_import",
+        "class": "App\\Mcp\\Tools\\Import\\MoveImport",
+        "group": "App\\Mcp\\Tools\\ImportTools",
+        "file": "app/Mcp/Tools/Import/MoveImport.php:18",
+        "title": "Move an import’s services",
+        "description": "Moves an import from Dokploy onto its machine, as Move on the import page does: makes its projects, environments and tags, and deploys every service get_import calls ready as a ServerOS app next to Dokploy, with its env but without its domains, so Dokploy keeps serving. Databases are made empty, with Dokploy’s credentials, and apps are pointed at them; their data moves in a later step. Services that need something or can’t be imported are left, and so are Compose apps unless this connection may run commands, on this run and every run it queues. It runs in the background: follow each service’s state (deploying, done, failed and why) in get_import’s moves. Running it again tries only what failed or wasn’t ready. The import must be read and have a machine.",
+        "scope": "workspace:write",
+        "permission": "manage-settings",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "import": {
+                    "type": "integer",
+                    "description": "The import’s id, as import_from_dokploy returned it.",
+                    "minimum": 1
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "import"
+            ]
+        }
+    },
+    {
+        "name": "copy_import_data",
+        "class": "App\\Mcp\\Tools\\Import\\CopyImportData",
+        "group": "App\\Mcp\\Tools\\ImportTools",
+        "file": "app/Mcp/Tools/Import/CopyImportData.php:16",
+        "title": "Copy an import’s database data",
+        "description": "Copies the data of every database move_import moved (PostgreSQL, MySQL, MariaDB and MongoDB) from Dokploy’s copy into ServerOS’s, as Copy data on the import page does. It replaces everything the ServerOS copy holds: anything written to it since is lost. A database is skipped when an app that uses it (one in its project, or one in another project whose env names it, which move_import pointed at it) has a domain on ServerOS, since its ServerOS copy may be live. ServerOS adopts Dokploy’s database container for the copy, which changes nothing about it, and lets go of it after. The dump streams into the ServerOS container, which has to answer as that container before anything in it is emptied, and every table’s rows in the dump are checked against the ServerOS copy: the counts are the dump’s, from when it was taken, never Dokploy’s live database, which keeps taking writes. MySQL and MariaDB dump only InnoDB tables at a single moment, and MongoDB dumps each collection at its own. A failed PostgreSQL copy rolls back and changes nothing; a failed MySQL, MariaDB or MongoDB copy may leave the ServerOS copy empty or partial. Only the database Dokploy names is copied; the note names any other databases on the same server. Dokploy keeps serving and taking writes, so copy again right before switching domains. Redis is a cache and starts empty. Can’t be undone: ask the person first, then pass confirm set to the name of the machine the import moved to, exactly. It runs in the background: each database’s data state (adopting, copying, copied with its row check, failed or skipped and why) is in get_import’s moves.",
+        "scope": "workspace:commands",
+        "permission": "manage-settings",
+        "enabled": false,
+        "destructive": true,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "import": {
+                    "type": "integer",
+                    "description": "The import’s id, as import_from_dokploy returned it.",
+                    "minimum": 1
+                },
+                "confirm": {
+                    "type": "string",
+                    "description": "Type the name of the machine the import moved to exactly, to confirm. Ask the person first: this can’t be undone.",
+                    "maxLength": 200
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "import",
+                "confirm"
+            ]
         }
     },
     {
@@ -7318,7 +7829,7 @@
         "group": "App\\Mcp\\Tools\\WorkflowTools",
         "file": "app/Mcp/Tools/Workflow/UpdateWorkflow.php:13",
         "title": "Change a workflow, or turn it on or off",
-        "description": "Saves a workflow as the dashboard’s editor does. Give any of: name, description (empty clears it), enabled (true turns it on, so it runs on its own when its trigger fires; false turns it off), and graph, which REPLACES the whole graph: send every node and edge to keep (start from get_workflow’s graph; get_workflow_reference describes kinds, ports and rules). What you leave out stays as it is. Steps that still need something (a machine, a service, a monitor…) can be saved while it’s off: they come back in `problems`. It can only be turned on, or stay on, with no problems, and on the Pro or Scale plan. Saving makes you the one its machine steps run as (with your permissions), and moves a schedule’s next run; a webhook trigger gets its secret URL (shown only in the dashboard). A workflow with a command step needs two-factor authentication on, and a connection allowed to run commands. Saved over a connection that isn’t, its redeploy and promote steps fail for an app that can control Docker on its machine (its repository’s own Compose file, or the Docker socket) until it is saved from the dashboard again. Turning one on means it will act on machines by itself (restart, stop, deploy, run commands): say what it will do and check with the person first. Returns the saved workflow as get_workflow does, and what changed.",
+        "description": "Saves a workflow as the dashboard’s editor does. Give any of: name, description (empty clears it), enabled (true turns it on, so it runs on its own when its trigger fires; false turns it off), and graph, which REPLACES the whole graph: send every node and edge to keep (start from get_workflow’s graph; get_workflow_reference describes kinds, ports and rules). What you leave out stays as it is. Steps that still need something (a machine, a service, a monitor…) can be saved while it’s off: they come back in `problems`. It can only be turned on, or stay on, with no problems, and on the Pro or Scale plan. Saving makes you the one its machine steps run as (with your permissions), and moves a schedule’s next run; a webhook trigger gets its secret URL (shown only in the dashboard). A workflow with a command step needs two-factor authentication on, and a connection allowed to run commands. Saved over a connection that isn’t, its redeploy and promote steps fail for an app that can control Docker on its machine (its repository’s own Compose file, or the Docker socket) until it is saved from the dashboard again. Turning one on means it will act on machines by itself (restart, stop, deploy, run commands): say what it will do and check with the person first. Changing its steps sets its agent access back to off: only a person can let agents run it again, in its editor. Returns the saved workflow as get_workflow does, and what changed.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -7474,7 +7985,7 @@
         "group": "App\\Mcp\\Tools\\WorkflowTools",
         "file": "app/Mcp/Tools/Workflow/RunWorkflow.php:15",
         "title": "Run a workflow now",
-        "description": "Runs a workflow now, by hand, like the Run button in its editor: whether or not it’s on, so it can be tried before it is. Its steps really happen (restarts, deploys, backups, commands, alerts, HTTP calls), so say what it will do and check with the person first. An event trigger pretends the event happened to what its filters name (or the first machine and service), with data.test true; a webhook trigger gets ref “refs/heads/main”. It must have no problems (get_workflow), the plan must include workflows, and a workflow runs at most 30 times an hour. A workflow with a command step needs a connection allowed to run commands, and without one its redeploy and promote steps fail for an app that can control Docker on its machine (its repository’s own Compose file, or the Docker socket). Returns the run (id, state, each step’s state and message, the log). Steps that wait for a machine, a wait or a monitor check keep the run going after this answers: pass wait (seconds, up to 25) to wait for it to finish first, and follow it with get_workflow_run (and the jobs it lists with get_job).",
+        "description": "Runs a workflow now, by hand, like the Run button in its editor: whether or not it’s on, so it can be tried before it is. Its steps really happen (restarts, deploys, backups, commands, alerts, HTTP calls), so say what it will do and check with the person first. An event trigger pretends the event happened to what its filters name (or the first machine and service), with data.test true; a webhook trigger gets ref “refs/heads/main”. It must have no problems (get_workflow), the plan must include workflows, and a workflow runs at most 30 times an hour. A workflow with a command step needs a connection allowed to run commands, and without one its redeploy and promote steps fail for an app that can control Docker on its machine (its repository’s own Compose file, or the Docker socket). Agents only run workflows a person allowed for them (agentAccess in get_workflow): off refuses; ask queues the run for a person to approve in ServerOS (state approval, waitingForApproval true; nothing runs until they do, and the request expires after 24 hours); auto runs it now. Give reason: the person approving reads it. Returns the run (id, state, each step’s state and message, the log). Steps that wait for a machine, a wait or a monitor check keep the run going after this answers: pass wait (seconds, up to 25) to wait for it to finish first, and follow it with get_workflow_run (and the jobs it lists with get_job).",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -7494,6 +8005,11 @@
                     "description": "Seconds to wait for the run to finish before answering (0–25, default 0). Runs that take longer keep going.",
                     "minimum": 0,
                     "maximum": 25
+                },
+                "reason": {
+                    "type": "string",
+                    "description": "Why you want to run it, in a sentence or two. The person who approves it sees this, and it stays in the activity log.",
+                    "maxLength": 500
                 }
             },
             "additionalProperties": false,
@@ -7508,7 +8024,7 @@
         "group": "App\\Mcp\\Tools\\WorkflowTools",
         "file": "app/Mcp/Tools/Workflow/ListWorkflowRuns.php:10",
         "title": "List workflow runs",
-        "description": "Lists runs newest first: of one workflow (its Runs view), or of every workflow in the workspace when workflow is left out. Each has its id (for get_workflow_run), the workflow, state (running, succeeded, failed or cancelled), what started it (kind: manual, schedule, webhook or the event; and a summary), who ran it by hand, start and finish times, seconds, and for failed runs the step message that failed it. Filter by state; page with before (a run id: only older runs). Runs are kept 30 days.",
+        "description": "Lists runs newest first: of one workflow (its Runs view), or of every workflow in the workspace when workflow is left out. Each has its id (for get_workflow_run), the workflow, state (approval: an agent’s run waiting for a person to approve it; running, succeeded, failed or cancelled), what started it (kind: manual, schedule, webhook or the event; and a summary), who ran it by hand, start and finish times, seconds, and for failed runs the step message that failed it. Filter by state; page with before (a run id: only older runs). Runs are kept 30 days.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -7527,6 +8043,7 @@
                     "type": "string",
                     "description": "Only runs in this state.",
                     "enum": [
+                        "approval",
                         "running",
                         "succeeded",
                         "failed",
@@ -8071,7 +8588,7 @@
         "group": "App\\Mcp\\Tools\\BackupTools",
         "file": "app/Mcp/Tools/Backup/ListBackupDestinations.php:10",
         "title": "List backup destinations",
-        "description": "The places this workspace’s backups can go, as the Backups page’s Destinations tab lists them: an S3-compatible bucket (type s3, `where` like s3://bucket/prefix) or another of the workspace’s machines that receives them over SFTP (type machine, with receivingMachine). Each has its id and name (update_backup_settings takes either), status (ready, setting_up or failed, with statusMessage saying why), the machines that send their backups there with each one’s schedule, and the latest backup sent there. Access keys, secrets, storage endpoints and SSH keys are never shown. Destinations are added, edited and removed on the Backups page, since they need credentials.",
+        "description": "The places this workspace’s backups can go, as the Backups page’s Destinations tab lists them: an S3-compatible bucket (type s3, `where` like s3://bucket/prefix) or another of the workspace’s machines that receives them over SFTP (type machine, with receivingMachine). Each has its id and name (update_backup_settings takes either), status (ready, setting_up or failed, with statusMessage saying why), the machines that send their backups there with each one’s schedule, and the latest backup sent there. Secret keys, storage endpoints and SSH keys are never shown; a bucket’s access key shows only its last 4 characters (accessKey). add_backup_destination, check_backup_destination and remove_backup_destination add, test and remove them; editing one is on the Backups page.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -8082,6 +8599,143 @@
             "type": "object",
             "properties": {},
             "additionalProperties": false
+        }
+    },
+    {
+        "name": "add_backup_destination",
+        "class": "App\\Mcp\\Tools\\Backup\\AddBackupDestination",
+        "group": "App\\Mcp\\Tools\\BackupTools",
+        "file": "app/Mcp/Tools/Backup/AddBackupDestination.php:16",
+        "title": "Add a backup destination",
+        "description": "Adds a place for this workspace’s backups to go, as the Backups page’s Add destination does. type s3: an S3-compatible bucket (AWS, R2, B2, Tigris, MinIO). Give endpoint (the host, like s3.eu-west-2.amazonaws.com), region (auto for R2), bucket, access_key and secret_key; path_style for MinIO and other hosts that want the bucket in the path; prefix for a folder in the bucket. ServerOS uploads a small test file first and only adds the bucket if that works, saying why when it doesn’t. type machine: another of the workspace’s machines takes the backups over SFTP. Give machine; it must be online. It starts as setting_up and is ready once the machine has set up the receiver: list_backup_destinations shows its status. type is taken from what you give when left out. The secret key is never shown again, and the access key only by its last 4 characters. Then point machines at it with update_backup_settings.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": true,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "description": "s3 for a bucket, machine for another machine.",
+                    "enum": [
+                        "s3",
+                        "machine"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "description": "What to call it, like “R2 worlds”.",
+                    "maxLength": 60
+                },
+                "endpoint": {
+                    "type": "string",
+                    "description": "type s3: the storage host, like s3.eu-west-2.amazonaws.com or <account>.r2.cloudflarestorage.com.",
+                    "maxLength": 253
+                },
+                "region": {
+                    "type": "string",
+                    "description": "type s3: the bucket’s region, like eu-west-2. auto for R2.",
+                    "maxLength": 64
+                },
+                "bucket": {
+                    "type": "string",
+                    "description": "type s3: the bucket’s name.",
+                    "maxLength": 63
+                },
+                "access_key": {
+                    "type": "string",
+                    "description": "type s3: the access key id.",
+                    "maxLength": 200
+                },
+                "secret_key": {
+                    "type": "string",
+                    "description": "type s3: the secret access key. Write-only: it’s never shown again.",
+                    "maxLength": 200
+                },
+                "path_style": {
+                    "type": "boolean",
+                    "description": "type s3: put the bucket in the path (MinIO and some others) instead of the host. Default false."
+                },
+                "prefix": {
+                    "type": "string",
+                    "description": "type s3: a folder in the bucket to keep backups under, like serveros.",
+                    "maxLength": 200
+                },
+                "machine": {
+                    "type": "string",
+                    "description": "type machine: the machine that takes the backups, by id or name (list_machines shows them).",
+                    "maxLength": 120
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "name"
+            ]
+        }
+    },
+    {
+        "name": "check_backup_destination",
+        "class": "App\\Mcp\\Tools\\Backup\\CheckBackupDestination",
+        "group": "App\\Mcp\\Tools\\BackupTools",
+        "file": "app/Mcp/Tools/Backup/CheckBackupDestination.php:12",
+        "title": "Check a backup destination",
+        "description": "Checks that backups can go to a destination now. A bucket (type s3) gets a small test upload with its saved keys, as when it was added, and you get back why it was turned down if it was: wrong keys, no such bucket, a wrong region or an endpoint that can’t be reached. A machine (type machine) is checked for being set up and online. ok is true when backups can go there; problem says why not. Nothing about the destination changes.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": true,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string",
+                    "description": "The backup destination: its id or name (list_backup_destinations shows them).",
+                    "maxLength": 120
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "destination"
+            ]
+        }
+    },
+    {
+        "name": "remove_backup_destination",
+        "class": "App\\Mcp\\Tools\\Backup\\RemoveBackupDestination",
+        "group": "App\\Mcp\\Tools\\BackupTools",
+        "file": "app/Mcp/Tools/Backup/RemoveBackupDestination.php:12",
+        "title": "Remove a backup destination",
+        "description": "Removes a backup destination, as the Backups page’s Remove does. Machines that sent their backups there stop backing up until they get another destination (update_backup_settings). Backups already in the bucket or on the machine are left there; for a machine, the key ServerOS used to send to it stops working. Can’t be undone: ask the person first, then pass confirm set to the destination’s name exactly.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": true,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string",
+                    "description": "The backup destination: its id or name (list_backup_destinations shows them).",
+                    "maxLength": 120
+                },
+                "confirm": {
+                    "type": "string",
+                    "description": "Type the destination’s name exactly, to confirm. Ask the person first: this can’t be undone.",
+                    "maxLength": 200
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "destination",
+                "confirm"
+            ]
         }
     },
     {
@@ -8124,7 +8778,7 @@
         "group": "App\\Mcp\\Tools\\BackupTools",
         "file": "app/Mcp/Tools/Backup/RestoreBackup.php:15",
         "title": "Restore a backup",
-        "description": "Restores a service’s data from one of its backups (list_backups gives the ids, and canRestore says which can be), as the Backups page’s Restore does. Whatever the service has now is replaced: rows written, files changed and uploads since that backup are lost, and databases may be briefly unavailable. Before restoring, the machine takes a snapshot of the data as it is, which shows in list_backups with trigger pre-restore: restoring that one undoes this. Only the newest 7 backups of each service are still on the machine to restore from; older ones are only at the destination, which isn’t supported yet. Tell the person which service, which backup (its time) and that newer data will be replaced, get their go-ahead, then pass confirm set to the service’s name (serviceName) exactly. Runs as a job: pass wait (up to 25 seconds), then follow it with get_job or list_backups (lastRestore).",
+        "description": "Restores a service’s data from one of its backups (list_backups gives the ids, and canRestore says which can be), as the Backups page’s Restore does. Whatever the service has now is replaced: rows written, files changed and uploads since that backup are lost, and databases may be briefly unavailable. Before restoring, the machine takes a snapshot of the data as it is, which shows in list_backups with trigger pre-restore: restoring that one undoes this. Only the newest backups of each service are still on the machine to restore from (its keep: 7 unless update_backup_settings changed it). On a daemon that can’t be told how many to keep, the oldest of those can’t be restored either, since the snapshot taken before a restore would remove it first: 6 can. canRestore and cannotRestore in list_backups say which. Older ones are only at the destination, which isn’t supported yet. Tell the person which service, which backup (its time) and that newer data will be replaced, get their go-ahead, then pass confirm set to the service’s name (serviceName) exactly. Runs as a job: pass wait (up to 25 seconds), then follow it with get_job or list_backups (lastRestore).",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -8163,8 +8817,8 @@
         "class": "App\\Mcp\\Tools\\Backup\\UpdateBackupSettings",
         "group": "App\\Mcp\\Tools\\BackupTools",
         "file": "app/Mcp/Tools/Backup/UpdateBackupSettings.php:16",
-        "title": "Change a machine’s backup schedule or destination",
-        "description": "Sets where a machine’s backups go and how often they run, as the Backups page’s Machines tab does. destination: a backup destination’s id or name (list_backup_destinations shows them), or \"none\" to stop sending backups anywhere (which also turns the schedule off). A machine can’t keep its own backups. schedule: off, daily or weekly; scheduled backups run once a day or week, at the first hourly check after they’re due. A schedule other than off needs a destination. Give either or both; what you leave out stays as it is, except that picking a destination for a machine that had none turns on daily backups unless you pass a schedule, as the page does. Returns the machine’s backup settings afterwards, whether anything changed, and whether it can back up now (a destination still being set up can’t take backups yet). run_backup backs it up straight away.",
+        "title": "Change a machine’s backup schedule, destination or how many it keeps",
+        "description": "Sets where a machine’s backups go and how often they run, as the Backups page’s Machines tab does. destination: a backup destination’s id or name (list_backup_destinations shows them), or \"none\" to stop sending backups anywhere (which also turns the schedule off). A machine can’t keep its own backups. schedule: off, daily or weekly; scheduled backups run once a day or week, at the first hourly check after they’re due. A schedule other than off needs a destination. keep: how many backups of each service the machine keeps to restore from (2 to 90, 7 unless changed). The snapshot taken before a restore (trigger pre-restore) counts toward it once that restore works; a failed restore’s doesn’t. Lowering it removes the oldest from the machine at its next backup or restore. Only a daemon that supports it can keep a number other than 7 (canChooseKeep says), and it can keep fewer only once each service has backed up since its update (cannotKeepFewer says why not). Give any of them; what you leave out stays as it is, except that picking a destination for a machine that had none turns on daily backups unless you pass a schedule, as the page does. Returns the machine’s backup settings afterwards, whether anything changed, and whether it can back up now (a destination still being set up can’t take backups yet). run_backup backs it up straight away.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -8192,6 +8846,12 @@
                         "daily",
                         "weekly"
                     ]
+                },
+                "keep": {
+                    "type": "integer",
+                    "description": "How many backups of each service the machine keeps to restore from.",
+                    "minimum": 2,
+                    "maximum": 90
                 }
             },
             "additionalProperties": false,

@@ -77,7 +77,7 @@ async function wfToolsViewer(workspace: Workspace): Promise<string> {
 
 type Step = [string, string, Row, string?, string?];
 
-async function wfToolsFlow(workspace: Workspace, steps: Step[], enabled = false, name = 'Test flow'): Promise<Workflow> {
+async function wfToolsFlow(workspace: Workspace, steps: Step[], enabled = false, name = 'Test flow', agentAccess = 'auto'): Promise<Workflow> {
     const nodes: Row[] = [];
     const edges: Row[] = [];
     steps.forEach((step, i) => {
@@ -94,6 +94,7 @@ async function wfToolsFlow(workspace: Workspace, steps: Step[], enabled = false,
         enabled,
         run_as: workspace.owner_id,
         trigger: (steps[0][2].event as string | undefined) ?? 'manual',
+        agent_access: agentAccess,
     })) as Workflow;
 }
 

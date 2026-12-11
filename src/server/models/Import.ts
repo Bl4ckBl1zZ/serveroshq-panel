@@ -8,7 +8,8 @@
  */
 import type { Carbon } from '@/server/laravel/carbon';
 import { Model } from '@/server/orm/Model';
-import type { BelongsTo } from '@/server/orm/relations';
+import type { BelongsTo, HasMany } from '@/server/orm/relations';
+import { ImportItem } from './ImportItem';
 import { Machine } from './Machine';
 import { User } from './User';
 import { Workspace } from './Workspace';
@@ -28,15 +29,18 @@ export interface ImportAttributes {
     label: string;
     /** reading, ready or failed */
     status: string;
+    /** why reading it failed, or (error_field move) why the last move stopped */
     error: string | null;
-    /** the form field to fix (url, api_key, file, passphrase) */
+    /** the form field to fix (url, api_key, file, passphrase), or move */
     error_field: string | null;
     /** the platform's version, when it said */
     version: string | null;
-    /** what reading it needs: kept for an API, dropped once a file is read */
+    /** what reading it needs, dropped once it's read */
     credentials: { url?: string; key?: string; bundle?: string; passphrase?: string } | null;
     snapshot: Record<string, unknown> | null;
     read_at: Carbon | null;
+    /** when moving its services last started */
+    moved_at: Carbon | null;
     created_at: Carbon | null;
     updated_at: Carbon | null;
 }
@@ -53,11 +57,15 @@ export class Import extends Model {
         credentials: 'encrypted:array',
         snapshot: 'encrypted:array',
         read_at: 'datetime',
+        moved_at: 'datetime',
     } as const;
 
     static readonly READING = 'reading';
     static readonly READY = 'ready';
     static readonly FAILED = 'failed';
+
+    /** error_field when error is why a move stopped before it was through, not why a read failed. */
+    static readonly MOVE_FAILED = 'move';
 
     workspace(): BelongsTo<Workspace> {
         return this.belongsTo(Workspace, 'workspace_id', 'id');
@@ -65,6 +73,10 @@ export class Import extends Model {
 
     user(): BelongsTo<User> {
         return this.belongsTo(User, 'user_id', 'id');
+    }
+
+    items(): HasMany<ImportItem> {
+        return this.hasMany(ImportItem, 'import_id', 'id');
     }
 
     machine(): BelongsTo<Machine> {

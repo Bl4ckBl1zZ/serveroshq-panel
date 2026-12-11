@@ -265,8 +265,8 @@ export const schedules: Handler = async (req) => {
     }
     const user = req.user<User>() as User;
     const console = new ConsoleLock(req.session());
-    if (given.length > 0 && console.requiresSetup(user)) return json({ error: 'Turn on two-factor authentication to schedule commands.', code: 'two_factor_required' }, 403);
-    if (given.length > 0 && !console.isUnlocked(user)) return json({ error: 'Unlock the console with a two-factor code first.', code: 'console_locked' }, 423);
+    if (given.length > 0 && (await console.requiresSetup(user))) return json({ error: 'Turn on two-factor authentication to schedule commands.', code: 'two_factor_required' }, 403);
+    if (given.length > 0 && !(await console.isUnlocked(user))) return json({ error: 'Unlock the console with a two-factor code first.', code: 'console_locked' }, 423);
 
     const counts = await AppSchedules.save(machine, service, given, user);
     if (counts.added + counts.changed + counts.removed === 0) {

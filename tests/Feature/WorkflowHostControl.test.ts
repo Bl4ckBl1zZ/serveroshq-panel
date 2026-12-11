@@ -16,6 +16,7 @@ import type { Workflow } from '@/server/models/Workflow';
 import { WorkflowRun } from '@/server/models/WorkflowRun';
 import type { Workspace } from '@/server/models/Workspace';
 import { Notification } from '@/server/notifications';
+import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
 import { WorkflowEngine } from '@/server/support/Workflows/WorkflowEngine';
 import { WorkflowSteps } from '@/server/support/Workflows/WorkflowSteps';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
@@ -125,8 +126,11 @@ test('a workflow saved and run by a key that can’t run commands promotes nothi
     expect(saved.error, saved.text).toBe(false);
     expect(((await workspace.workflows().sole()) as Workflow).host_control).toBe(false);
 
+    await ((await workspace.workflows().sole()) as Workflow).forceFill({ agent_access: 'ask' }).save();
     const ran = await mcpCall(workspace, writeOnly, 'run_workflow', { workflow: 'Ship' });
     expect(ran.error, ran.text).toBe(false);
+    // A person's approval runs it with the access the asking key had.
+    await AgentRuns.make().approve(await whcLatestRun(), await ownerOf(workspace));
 
     const run = await whcLatestRun();
     expect(await whcProductionDeploys(machine)).toBe(0);
@@ -164,8 +168,10 @@ test('the owner’s workflow still promotes a Compose app from its own copy, but
     const [workspace, machine, project, production, staging] = await whcProject();
     const workflow = await whcOwnersWorkflow(workspace, 'promote', { project: project.id, from: staging.id, to: production.id });
 
+    await workflow.forceFill({ agent_access: 'ask' }).save();
     const ran = await mcpCall(workspace, await mcpKey(workspace, null, [Scopes.READ, Scopes.WRITE]), 'run_workflow', { workflow: 'Ship' });
     expect(ran.error, ran.text).toBe(false);
+    await AgentRuns.make().approve(await whcLatestRun(), await ownerOf(workspace));
     expect(await whcProductionDeploys(machine)).toBe(0);
     expect((await whcLatestRun()).steps.s.state).toBe('failed');
     expect((await workflow.refresh()).host_control).toBe(true);
@@ -218,6 +224,7 @@ test('a redeploy step takes a new commit for a Compose app only from a push, and
     expect((await mcpCall(workspace, writeOnly, 'create_workflow', { template: 'blank', name: 'Again' })).error).toBe(false);
     const saved = await mcpCall(workspace, writeOnly, 'update_workflow', { workflow: 'Again', graph: whcGraph('redeploy', rules) });
     expect(saved.error, saved.text).toBe(false);
+    await ((await workspace.workflows().where('name', 'Again').sole()) as Workflow).forceFill({ agent_access: 'auto' }).save();
     const ran = await mcpCall(workspace, writeOnly, 'run_workflow', { workflow: 'Again' });
     expect(ran.error, ran.text).toBe(false);
     expect(await whcProductionDeploys(machine)).toBe(0);

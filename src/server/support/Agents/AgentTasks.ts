@@ -59,6 +59,7 @@ export interface AgentTaskInput {
     agents: number;
     setup?: string | null;
     check?: string | null;
+    allow_hosts?: string | null;
     minutes?: number | null;
 }
 
@@ -219,6 +220,8 @@ export class AgentTasks {
                 pr_title: repo !== null ? title : null,
                 setup: repo !== null ? trimmedOrNull(input.setup ?? '') : null,
                 check: repo !== null ? trimmedOrNull(input.check ?? '') : null,
+                // More hosts a fresh run's container may reach, on top of the model's API, GitHub and package registries.
+                allow_hosts: trimmedOrNull(input.allow_hosts ?? ''),
                 minutes: AgentSpec.minutes(input.minutes ?? null),
             }).filter(([, v]) => v !== null),
         );
@@ -604,6 +607,15 @@ export class AgentTasks {
     /** Ends a run's script and everything under it, found by the pid file the script writes. The run id is a number, so it's safe in the command. */
     private async kill(task: AgentTask, run: WorkflowRun, user: User): Promise<void> {
         const machine = (await task.related<Machine>('machine'))!;
+        // A run in a container of its own stops with its job: the daemon removes the container.
+        const job = (await DaemonJob.query().where('workflow_run_id', run.id).where('workflow_node', AgentTasks.NODE).latest().first()) as DaemonJob | null;
+        if (job !== null && job.kind === 'agent_run') {
+            if (['queued', 'running'].includes(job.state)) {
+                await this.queue.stopWaiting(job);
+            }
+
+            return;
+        }
         if ((await this.queue.unavailable(machine)) !== null) {
             return;
         }
@@ -1065,6 +1077,9 @@ export class AgentTasks {
                 summary: full ? String(step.summary ?? outcome?.summary ?? '') : '',
                 model: step.model ?? outcome?.model ?? null,
                 stat: outcome?.stat ?? null,
+                // A fresh container that reached only the hosts it was allowed, or the Coding agent's shared one.
+                isolation: step.isolation ?? (job === null ? null : job.kind === 'agent_run' ? 'container' : 'shared'),
+                blocked: Object.values((step.blocked ?? outcome?.blocked ?? []) as Record<string, unknown> | unknown[]),
                 error: full ? (outcome?.error ?? null) : null,
                 notes: data.notes ?? null,
                 followsOn: data.previous !== undefined && data.previous !== null,
@@ -1121,6 +1136,7 @@ export class AgentTasks {
             agents,
             waiting,
             capacity: { slots: AgentTasks.slots(machine), running: await AgentTasks.running(machine) },
+            isolates: DaemonJobQueue.canRunIsolatedAgents(machine),
         };
     }
 

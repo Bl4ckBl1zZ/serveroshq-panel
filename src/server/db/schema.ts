@@ -281,6 +281,8 @@ export interface BackupsTable {
     restore_state: string | null;
     restore_error: string | null;
     restored_at: Timestamp | null;
+    keep: number | null;
+    failed_after_snapshot: Generated<Bool>;
 }
 
 export interface LogEntriesTable {
@@ -360,6 +362,7 @@ export interface WorkflowsTable {
     updated_at: Timestamp | null;
     internal: Generated<Bool>;
     host_control: Generated<Bool>;
+    agent_access: Generated<string>;
 }
 
 export interface MachineSamplesTable {
@@ -649,6 +652,7 @@ export interface WorkflowRunsTable {
     wake_at: Timestamp | null;
     impersonation_session_id: number | null;
     host_control: Generated<Bool>;
+    agent: string | null;
 }
 
 export interface WorkspaceDomainsTable {
@@ -846,6 +850,7 @@ export interface MachinePoliciesTable {
     applies_to: string | null;
     error_reports: Generated<Bool>;
     position: Generated<number>;
+    protected_services: string | null;
 }
 
 export interface ThemeSharesTable {
@@ -1043,6 +1048,7 @@ export interface MachinePackageUpdatesTable {
     security: Generated<Bool>;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    services: string | null;
 }
 
 export interface PackageRolloutsTable {
@@ -1078,6 +1084,8 @@ export interface PackageRolloutMachinesTable {
     finished_at: Timestamp | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    held_back: string | null;
+    restarts: string | null;
 }
 
 export interface AppInstallsTable {
@@ -1617,6 +1625,29 @@ export interface TailscaleDevicesTable {
     updated_at: Timestamp | null;
 }
 
+export interface NetbirdPeersTable {
+    id: Generated<number>;
+    integration_id: number;
+    machine_id: number | null;
+    peer_id: string;
+    name: string;
+    hostname: string;
+    ip: string | null;
+    ipv6: string | null;
+    dns_label: string | null;
+    os: string | null;
+    version: string | null;
+    groups: string | null;
+    connection_ip: string | null;
+    connected: Bool | null;
+    linked_by: string | null;
+    created_at_peer: Timestamp | null;
+    last_seen_at: Timestamp | null;
+    synced_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
 export interface TailscaleChangesTable {
     id: Generated<number>;
     integration_id: number;
@@ -1824,6 +1855,27 @@ export interface ImportsTable {
     read_at: Timestamp | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    moved_at: Timestamp | null;
+}
+
+export interface ImportItemsTable {
+    id: Generated<number>;
+    import_id: number;
+    key: string;
+    project_id: number | null;
+    environment_id: number | null;
+    project_node_id: number | null;
+    service: string | null;
+    daemon_job_id: string | null;
+    state: string;
+    error: string | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+    data_state: string | null;
+    data_job_id: string | null;
+    data_note: string | null;
+    data_at: Timestamp | null;
+    data_adopted: string | null;
 }
 
 export interface AppScalingEventsTable {
@@ -1860,6 +1912,53 @@ export interface AppRemotesTable {
     proxy_owed: Generated<Bool>;
     error: string | null;
     failed_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface AppLoadBalancersTable {
+    id: Generated<number>;
+    machine_id: number | null;
+    workspace_id: number | null;
+    service: string;
+    driver: Generated<string>;
+    mode: string | null;
+    integration_id: number | null;
+    external_id: string | null;
+    pool_id: string | null;
+    monitor_id: string | null;
+    region: string | null;
+    hostname: string | null;
+    address: string | null;
+    origins: string | null;
+    config: string | null;
+    secrets: string | null;
+    state: Generated<string>;
+    error: string | null;
+    synced_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface AppElasticNodesTable {
+    id: Generated<number>;
+    machine_id: number | null;
+    service: string;
+    integration_id: number;
+    integration_operation_id: number | null;
+    node_machine_id: number | null;
+    server_id: string;
+    name: string;
+    location: string;
+    server_type: string;
+    hourly_cost: Decimal | null;
+    currency: string | null;
+    state: Generated<string>;
+    error: string | null;
+    failed_at: Timestamp | null;
+    idle_since: Timestamp | null;
+    ready_at: Timestamp | null;
+    terminated_at: Timestamp | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
 }
@@ -1906,6 +2005,8 @@ export interface MachinesTable {
     other_processes: string | null;
     backup_destination_id: number | null;
     backup_schedule: Generated<string>;
+    backup_keep: Generated<number>;
+    backup_kept_from: string | null;
     disks: string | null;
     disk_percent: number | null;
     alert_state: string | null;
@@ -1934,6 +2035,7 @@ export interface MachinesTable {
     reboot_required: Generated<Bool>;
     restarts: string | null;
     held_packages: string | null;
+    protected_services: string | null;
     os_release: string | null;
     updates_complete: Generated<Bool>;
     tunnel: string | null;
@@ -1951,6 +2053,8 @@ export interface MachinesTable {
     net_rx_bytes: number | null;
     net_tx_bytes: number | null;
     telemetry_ts: number | null;
+    deploy_secrets: Generated<Bool>;
+    deploy_secrets_path: Generated<Bool>;
 }
 
 export interface DaemonEnrolmentsTable {
@@ -2077,6 +2181,7 @@ export interface DB {
     gitlab_project_hooks: GitlabProjectHooksTable;
     tailscale_devices: TailscaleDevicesTable;
     tailscale_changes: TailscaleChangesTable;
+    netbird_peers: NetbirdPeersTable;
     integration_operations: IntegrationOperationsTable;
     integration_buckets: IntegrationBucketsTable;
     chat_posts: ChatPostsTable;
@@ -2089,8 +2194,11 @@ export interface DB {
     docker_hub_apps: DockerHubAppsTable;
     mail_failures: MailFailuresTable;
     imports: ImportsTable;
+    import_items: ImportItemsTable;
     app_scaling_events: AppScalingEventsTable;
     app_remotes: AppRemotesTable;
+    app_load_balancers: AppLoadBalancersTable;
+    app_elastic_nodes: AppElasticNodesTable;
     tags: TagsTable;
     taggables: TaggablesTable;
     machines: MachinesTable;

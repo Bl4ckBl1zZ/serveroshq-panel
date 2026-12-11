@@ -518,7 +518,7 @@ test('checking for updates and reading the result', async () => {
         expect(result.error).toBe(false);
         matches(result.data, { jobId, state: 'succeeded', finished: true, log: ['Reading package lists...', 'Done'], canPick: true });
         matches(result.data.report, { manager: 'apt', total: 2, securityCount: 1, rebootRequired: true, applied: false });
-        same(result.data.report.packages[0], { name: 'openssl', from: '3.0.13-0ubuntu3.4', to: '3.0.13-0ubuntu3.5', security: true, archs: ['amd64'] });
+        same(result.data.report.packages[0], { name: 'openssl', from: '3.0.13-0ubuntu3.4', to: '3.0.13-0ubuntu3.5', security: true, archs: ['amd64'], services: null });
     }
 
     const other = await machineToolsMachine(workspace, 'db-1');

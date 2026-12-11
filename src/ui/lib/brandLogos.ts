@@ -48,6 +48,7 @@ import {
 } from 'simple-icons';
 import type { SimpleIcon } from 'simple-icons';
 import awsSvg from '@/ui/components/dash/assets/aws.svg';
+import netbirdSvg from '@/ui/components/dash/assets/netbird.svg';
 import slackSvg from '@/ui/components/dash/assets/slack.svg';
 import { AI_BRANDS } from '@/ui/lib/aiBrands';
 import { providerBrand } from '@/ui/lib/providerBrand';
@@ -117,6 +118,7 @@ export const brandLogos = {
     proxmox: mark(siProxmox),
     railway: mono(siRailway),
     tailscale: mono(siTailscale),
+    netbird: { kind: 'svg', title: 'NetBird', svg: netbirdSvg },
     anthropic: mono(siAnthropic),
     openai: {
         kind: 'path',

@@ -131,7 +131,7 @@ test('the Integrations page shows Hetzner as connectable, then as a real account
             .where('providers.hetzner.fields.0.key', 'token')
             .where('providers.hetzner.fields.0.secret', true)
             .where('providers.hetzner.fields.0.link', 'https://console.hetzner.com/projects')
-            .has('providers.hetzner.capabilities', 6),
+            .has('providers.hetzner.capabilities', 7),
     );
     let hetzner = ((await hzIndexProps(workspace)).integrations as Row[]).find((row) => row.key === 'hetzner')!;
     expect(hetzner.action).toStrictEqual({ label: 'Connect', connect: 'hetzner' });

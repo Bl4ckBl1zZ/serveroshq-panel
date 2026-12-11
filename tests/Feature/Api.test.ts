@@ -148,7 +148,13 @@ test('the OpenAPI spec describes every route, and needs no key', async () => {
     const operations = Object.values(spec.paths).flatMap((methods) => Object.values(methods));
     const ids = operations.map((operation) => operation.operationId);
     expect(spec.openapi).toBe('3.1.0');
-    expect(operations).toHaveLength(ApiRoutes.all().length);
+    // Less those of tools switched off here.
+    let enabled = 0;
+    for (const route of ApiRoutes.all()) {
+        const tool = await toolRegistry().find(route.tool);
+        if (tool !== null && (await tool.enabled())) enabled++;
+    }
+    expect(operations).toHaveLength(enabled);
     expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
     expect(spec.paths['/machines/{machine}/services/{service}/restart'].post['x-scope']).toBe(Scopes.WRITE);
     expect((spec.paths['/machines'].get.parameters as { name: string }[]).map((parameter) => parameter.name)).toContain('limit');

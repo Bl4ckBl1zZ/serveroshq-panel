@@ -14,6 +14,8 @@ import { now } from '@/server/laravel/clock';
 import { __, transChoice } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
+import { AppElasticNode } from '@/server/models/AppElasticNode';
+import { AppLoadBalancer } from '@/server/models/AppLoadBalancer';
 import { Integration } from '@/server/models/Integration';
 import { IntegrationDnsRecord } from '@/server/models/IntegrationDnsRecord';
 import { IntegrationOperation } from '@/server/models/IntegrationOperation';
@@ -42,6 +44,10 @@ import { CloudRegions } from '@/server/support/Integrations/Servers/CloudRegions
 import { CloudServers } from '@/server/support/Integrations/Servers/CloudServers';
 import { Server } from '@/server/support/Integrations/Servers/Server';
 import { ServerOperations } from '@/server/support/Integrations/Servers/ServerOperations';
+import { NetbirdDevices } from '@/server/support/Integrations/Netbird/NetbirdDevices';
+import { NetbirdProvider } from '@/server/support/Integrations/Netbird/NetbirdProvider';
+import { OpenBaoProvider } from '@/server/support/Integrations/OpenBao/OpenBaoProvider';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { TailscaleDevices } from '@/server/support/Integrations/Tailscale/TailscaleDevices';
 import { TailscaleProvider } from '@/server/support/Integrations/Tailscale/TailscaleProvider';
 import { Inertia, inertia, type Props } from '../inertia';
@@ -97,7 +103,17 @@ export const show: Handler = async (req) => {
         projects: hostsRepositories(provider) ? Inertia.defer(() => provider.projects(integration)) : null,
         regions: choosesRegions(provider) ? Inertia.defer(() => CloudRegions.props(integration, provider)) : null,
         tailscale: provider instanceof TailscaleProvider ? Inertia.defer(() => TailscaleDevices.make().accountProps(integration)) : null,
+        netbird: provider instanceof NetbirdProvider ? Inertia.defer(() => NetbirdDevices.make().accountProps(integration)) : null,
         dockerHub: provider instanceof DockerHubProvider ? Inertia.defer(() => DockerHubApps.make().accountProps(integration)) : null,
+        openBaoPaths:
+            provider instanceof OpenBaoProvider
+                ? {
+                      paths: SecretReferences.allowedPaths(integration),
+                      stale: SecretReferences.stalePaths(integration),
+                      mount: String(integration.meta?.mount ?? ''),
+                      kv: Math.trunc(Number(integration.meta?.kv ?? 2)) === 1 ? 1 : 2,
+                  }
+                : null,
         account: hasAccountPage(provider) ? Inertia.defer(() => provider.accountPage(integration, { refresh: req.header(ACCOUNT_REFRESH_HEADER) === 'account' })) : null,
         operations: ops,
         ...(await AccountPage.props(integration, provider)),
@@ -273,6 +289,21 @@ export const destroy: Handler = async (req) => {
     const chosen = offered.filter((key) => asked.includes(key));
     if (((await dependents(integration)).length > 0 || chosen.length > 0) && req.string('confirm').trim() !== integration.label) {
         throw ValidationException.withMessages({ confirm: __('Type :name to disconnect it.', { name: integration.label }) });
+    }
+
+    // Its credentials are the only way to delete what it made for apps: disconnecting would
+    // leave those servers billing, untracked.
+    const billed =
+        (await AppElasticNode.query().where('integration_id', integration.id).whereIn('state', [...AppElasticNode.ACTIVE]).count()) +
+        (await AppLoadBalancer.query().where('integration_id', integration.id).count());
+    if (billed > 0) {
+        throw ValidationException.withMessages({
+            confirm: transChoice(
+                'This account still runs :count cloud worker or load balancer for an app. Turn it off in the app’s Scaling tab first, so it’s deleted.|This account still runs :count cloud workers or load balancers for apps. Turn them off in the apps’ Scaling tabs first, so they’re deleted.',
+                billed,
+                { count: billed },
+            ),
+        });
     }
 
     const machines = await integration.servers().whereNotNull('machine_id').count();

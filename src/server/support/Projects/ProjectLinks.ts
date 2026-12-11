@@ -5,6 +5,7 @@
  * project network across two); disconnecting takes them out again.
  */
 import { app } from '@/server/laravel/container';
+import { __ } from '@/server/laravel/translator';
 import { report } from '@/server/log';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { DeploySource } from '@/server/models/DeploySource';
@@ -14,10 +15,12 @@ import { ProjectLink } from '@/server/models/ProjectLink';
 import type { ProjectMachine } from '@/server/models/ProjectMachine';
 import { ProjectNode } from '@/server/models/ProjectNode';
 import type { User } from '@/server/models/User';
+import type { Workspace } from '@/server/models/Workspace';
 import { Deploys } from '@/server/mcp/tools/Deploy/Deploys';
 import { DaemonFacts } from '@/server/support/DaemonFacts';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { looseEquals, mbSubstr } from '@/server/support/Integrations/php';
 import { Connections } from './Connections';
 import { Placement } from './Placement';
@@ -88,8 +91,54 @@ export class ProjectLinks {
             return;
         }
 
-        const set = this.connections.env(template, asMap(jobSpec(resourceDeploy)), host);
-        await this.write(link, appNode, set, [], user, Object.keys(set));
+        const spec = asMap(jobSpec(resourceDeploy));
+        const current = asMap(jobSpec(await Placement.latestDeploy(appMachine, appNode.name))?.env);
+        let set: Record<string, string>;
+        try {
+            set = this.connections.env(template, spec, host, await SecretReferences.usedBy(await project.related<Workspace>('workspace')), current);
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+            await link.forceFill({ state: 'failed', error: mbSubstr(e.message, 0, 500) }).save();
+
+            return;
+        }
+        // A URL left out because it would be built from a secret reference goes, so the app never keeps an older one.
+        // One the app holds as a reference of its own stays: that's how it gets the whole URL from OpenBao.
+        const leftOut = Object.keys(this.connections.env(template, spec, host)).filter((name) => !(name in set) && !SecretReferences.isReference(current[name] ?? null));
+        await this.write(link, appNode, set, leftOut, user, Object.keys(set));
+    }
+
+    /**
+     * What an applied link left out, for the project page: a connection URL can't be built when
+     * the database's login is a reference to a secret in OpenBao, so the link takes any such URL
+     * off the app (one the app set by hand included) and says applied all the same. Nothing when
+     * the app holds each one as a reference of its own, or when nothing was left out.
+     */
+    async note(link: ProjectLink, openBao: boolean): Promise<string | null> {
+        if (link.state !== 'applied' || !openBao) return null;
+        const appNode = await link.related<ProjectNode>('app');
+        const resource = await link.related<ProjectNode>('resource');
+        const resourceDeploy = await this.lastDeploy(resource);
+        const template = resource.template ?? (resourceDeploy !== null ? this.connections.templateOf(resourceDeploy) : null);
+        if (resourceDeploy === null || template === null) return null;
+        const spec = asMap(jobSpec(resourceDeploy));
+        const current = asMap(jobSpec(await Placement.latestDeploy(await appNode.related<Machine>('machine'), appNode.name))?.env);
+        let left: string[];
+        try {
+            const built = Object.keys(this.connections.env(template, spec, 'host', true, current));
+            left = Object.keys(this.connections.env(template, spec, 'host')).filter((name) => !built.includes(name));
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+
+            return null;
+        }
+        left = left.filter((name) => !SecretReferences.isReference(current[name] ?? null));
+        if (left.length === 0) return null;
+
+        return __(':urls for :app can’t be built, because the database’s login is kept in OpenBao, which ServerOS never reads. Give :app the whole value as a reference to a secret (bao://…), or give the database a plain login.', {
+            urls: left.join(', '),
+            app: appNode.name,
+        });
     }
 
     async disconnect(link: ProjectLink, user: User): Promise<void> {
@@ -190,10 +239,17 @@ export class ProjectLinks {
         }
 
         const env = asMap(spec.env);
+        // A connection URL the app holds as an OpenBao reference of its own is never the link's: an older link
+        // may have set a plain one there before the app swapped it, so it's neither removed nor remembered as the link's.
+        // Anything else the link set, a reference to the database's password included, goes with it.
+        const urls = this.connections.urlSettings();
+        const own = (name: string) => urls.includes(name) && SecretReferences.isReference(env[name] ?? null);
+        remove = remove.filter((name) => !own(name));
         const next: Record<string, unknown> = { ...env, ...set };
         for (const name of remove) delete next[name];
         if (looseEquals(next, env)) {
-            await link.forceFill({ state: 'applied', error: null, env: remember.length > 0 ? remember : link.env }).save();
+            const kept = (Array.isArray(link.env) ? link.env : isRecord(link.env) ? Object.values(link.env) : []).filter((name): name is string => typeof name === 'string' && !own(name));
+            await link.forceFill({ state: 'applied', error: null, env: remember.length > 0 ? remember : kept }).save();
 
             return;
         }

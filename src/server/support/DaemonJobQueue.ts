@@ -21,6 +21,7 @@ import { config } from '@/server/laravel/config';
 import { app } from '@/server/laravel/container';
 import { ltrim, strval } from '@/server/laravel/php';
 import { Str } from '@/server/laravel/str';
+import { __ } from '@/server/laravel/translator';
 import { report } from '@/server/log';
 import { Activity } from '@/server/models/Activity';
 import { AppRemote } from '@/server/models/AppRemote';
@@ -39,6 +40,8 @@ import { SettingNames } from '@/server/support/Deploys/SettingNames';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 type Bag = Record<string, unknown>;
+/** How a job was sent, for the activity log: sent again, or once the deploy before it finished. */
+type SendHow = { retry?: true; held?: true };
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -60,6 +63,11 @@ export interface QueueOptions {
     audit?: boolean;
     /** Settings added to the job's env as it's sent, never stored (a one-off key). */
     secretEnv?: Record<string, string>;
+    /**
+     * Fields set on the job as it's sent, never stored: an agent run's checkout
+     * with the token the daemon clones with.
+     */
+    secretJob?: Bag;
 }
 
 export interface DeployOptions {
@@ -79,7 +87,7 @@ export class DaemonJobQueue {
 
     static readonly DEPLOY_TIMEOUT_SECS = 1800;
 
-    static readonly NEEDS_PLAN = ['deploy', 'release', 'rollback', 'scale', 'service_exec', 'service_clone', 'database_query'];
+    static readonly NEEDS_PLAN = ['deploy', 'release', 'rollback', 'scale', 'service_exec', 'agent_run', 'service_clone', 'database_query'];
 
     private static readonly READS = ['database_query', 'service_logs', 'service_inspect', 'discover', 'file_list', 'file_read', 'package_updates', 'disk_usage', 'docker_resources', 'image_packages', 'repo_inspect'];
 
@@ -152,6 +160,7 @@ export class DaemonJobQueue {
 
         switch (kind) {
             case 'service_exec':
+            case 'agent_run':
                 return 'The console needs a plan. Choose one in Billing to run commands again.';
             case 'database_query':
                 return 'The Database tab needs a plan. Choose one in Billing to run queries again.';
@@ -213,7 +222,7 @@ export class DaemonJobQueue {
         }
 
         try {
-            await this.send(machine, record, command);
+            await this.send(machine, record, command, {}, {}, { held: true });
         } catch (e) {
             // send() has marked it refused, with why.
             if (!(e instanceof RuntimeException)) throw e;
@@ -222,7 +231,7 @@ export class DaemonJobQueue {
 
     /** @throws RuntimeException */
     async queue(machine: Machine, user: User, kind: string, job: Bag, service: string | null, timeoutSecs = 300, options: QueueOptions = {}): Promise<DaemonJob> {
-        const { then = null, meta = {}, hold = false, trigger = null, audit = true, secretEnv = {} } = options;
+        const { then = null, meta = {}, hold = false, trigger = null, audit = true, secretEnv = {}, secretJob = {} } = options;
         let reason = await DaemonJobQueue.needsPlan(machine, kind, job);
         if (reason !== null) throw new RuntimeException(reason);
         // Copies of another machine's app change only with that app.
@@ -231,9 +240,11 @@ export class DaemonJobQueue {
             reason = (await AppNodes.copyRefusal(machine, kind, job, service)) ?? (then !== null ? await AppNodes.copyRefusal(machine, then.kind, then.job, then.service) : null);
             if (reason !== null) throw new RuntimeException(reason);
         }
-        if (hold && Object.keys(secretEnv).length > 0) {
+        if (hold && (Object.keys(secretEnv).length > 0 || Object.keys(secretJob).length > 0)) {
             throw new RuntimeException('A job with secrets is sent straight away, never held.');
         }
+        reason = DaemonJobQueue.fieldRefusal(machine, kind, job) ?? (then !== null ? DaemonJobQueue.fieldRefusal(machine, then.kind, then.job) : null);
+        if (reason !== null) throw new RuntimeException(reason);
         // Every deploy is checked here, whatever queued it: a tool, a workflow step, a retry.
         if (kind === 'deploy') {
             await DaemonJobQueue.keepResourceName(machine, job, service);
@@ -271,7 +282,7 @@ export class DaemonJobQueue {
         await record.save();
 
         if (!hold) {
-            await this.send(machine, record, command, secretEnv);
+            await this.send(machine, record, command, secretEnv, secretJob);
         }
         // A scheduled command is recorded once, when it's saved, not every run.
         if (audit) {
@@ -316,6 +327,7 @@ export class DaemonJobQueue {
                 action = typeof job.action === 'string' && ['start', 'stop', 'restart', 'reload'].includes(job.action) ? `service.${job.action}` : null;
                 break;
             case 'service_exec':
+            case 'agent_run':
                 action = 'console.command';
                 break;
             // A query is audited by what it asked; a listing of tables isn't.
@@ -401,8 +413,12 @@ export class DaemonJobQueue {
         if (kind === 'image_update' && typeof details?.image === 'string') {
             meta.image = details.image;
         }
-        if (kind === 'service_exec') {
+        if (kind === 'service_exec' || kind === 'agent_run') {
             meta.command = mbCut(strval(job.command ?? ''), 500);
+        }
+        if (kind === 'agent_run') {
+            meta.isolated = true;
+            meta.allowed = values(job.allow_hosts).filter((host): host is string => typeof host === 'string');
         }
         if (kind === 'service_remove' && job.delete_data) {
             meta.deleted_data = true;
@@ -507,7 +523,7 @@ export class DaemonJobQueue {
             mcp_call_id: DaemonJobQueue.callId(),
         });
 
-        await this.send(machine, record, command);
+        await this.send(machine, record, command, {}, {}, { retry: true });
         await this.recordActivity(machine, user, job.kind, isRecord(command.job) ? command.job : {}, job.service, { retry: true });
 
         return record;
@@ -582,6 +598,86 @@ export class DaemonJobQueue {
         return { ...command, job: { ...job, registries: logins } };
     }
 
+    /**
+     * A deploy's settings that point at a secret in OpenBao (bao://…) leave its env and go as
+     * `secrets`: one single-use token per secret, asked for as the job is sent and never
+     * stored. The machine unwraps them, so the values never pass through here.
+     *
+     * Also says what was asked for, for the activity log once the job is on its way (null
+     * when nothing was).
+     *
+     * @throws RuntimeException
+     */
+    private async withSecrets(machine: Machine, command: Bag): Promise<[Bag, Bag | null]> {
+        const job = isRecord(command.job) ? command.job : {};
+        if (job.type !== 'deploy') return [command, null];
+        const workspace = await machine.related<Workspace>('workspace');
+        // With no OpenBao connected, bao:// is only text: nothing to fetch, so a plain value that starts with it isn't refused.
+        const { SecretReferences } = await import('@/server/support/Integrations/OpenBao/SecretReferences');
+        if (!(await SecretReferences.usedBy(workspace))) return [command, null];
+        const out = SecretReferences.outOfBuild(job);
+        command = { ...command, job: out };
+        const env = asArray(out.env) as Bag;
+        if (Object.keys(SecretReferences.in(Array.isArray(env) ? Object.assign({}, env) : env)).length === 0) return [command, null];
+        if (!DaemonJobQueue.canFetchSecrets(machine)) {
+            throw new RuntimeException(DaemonJobQueue.whyNoSecrets(machine));
+        }
+        const fetched = await new SecretReferences().forDeploy(workspace, Array.isArray(env) ? Object.assign({}, env) : env, DaemonJobQueue.checksSecretPaths(machine));
+
+        return [{ ...command, job: { ...out, env: fetched.env, secrets: fetched.secrets } }, fetched.read];
+    }
+
+    /**
+     * Who was handed which secret, and when, once the gateway took the job: OpenBao's own
+     * audit log has the other half, the machine unwrapping it.
+     *
+     * What started the deploy goes with it, since a push or a deploy hook runs as the person
+     * who turned it on (or the workspace's owner).
+     */
+    private static async recordSecretRead(machine: Machine, record: DaemonJob, read: Bag, how: SendHow): Promise<void> {
+        const meta = Object.fromEntries(Object.entries({ ...read, ...how, trigger: record.trigger, job: record.id }).filter(([, value]) => value !== null && value !== undefined && value !== ''));
+        const user = record.user_id === null ? null : await record.related<User>('user');
+        if (user === null) {
+            await Activity.system(machine.workspace_id, 'secret.read', record.service, machine, meta);
+        } else {
+            await Activity.record(machine.workspace_id, 'secret.read', record.service, machine, user, meta);
+        }
+    }
+
+    /**
+     * Whether the daemon fetches a deploy's secret settings from OpenBao itself: it says so in
+     * its hello. One that doesn't would ignore `secrets` and deploy without those settings.
+     */
+    static canFetchSecrets(machine: Machine): boolean {
+        return machine.deploy_secrets === true;
+    }
+
+    /**
+     * Whether the daemon asks OpenBao where each token was made before it unwraps it, so it can
+     * be sent the path: it says so in its hello. One that doesn't would ignore `path` and unwrap
+     * without asking.
+     */
+    static checksSecretPaths(machine: Machine): boolean {
+        return machine.deploy_secrets_path === true;
+    }
+
+    /**
+     * Why a machine isn't sent secrets. The gateway passes the daemon's hello on, and one older
+     * than deploy_secrets drops it, so a missing deploy_secrets can be either side. With the first
+     * daemon release that says it set (DAEMON_DEPLOY_SECRETS_SINCE), a daemon at or past it points
+     * at the gateway. Otherwise the panel can't tell, and says both.
+     */
+    private static whyNoSecrets(machine: Machine): string {
+        const since = config('daemon.deploy_secrets_since');
+        if (typeof since !== 'string' || since === '' || !DaemonJobQueue.versionKnown(machine)) {
+            return __('This machine’s daemon, or the gateway between it and ServerOS, is too old to fetch secrets from OpenBao. Update whichever is older, then deploy again.');
+        }
+
+        return DaemonJobQueue.atLeast(machine, since)
+            ? __('This machine’s daemon can fetch secrets from OpenBao, but the gateway between it and ServerOS is older and leaves that out. Update the gateway, then deploy again.')
+            : __('This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.');
+    }
+
     static canFetchPrivate(machine: Machine): boolean {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.repo_token_since')));
     }
@@ -604,6 +700,18 @@ export class DaemonJobQueue {
 
     static canResolveRef(machine: Machine): boolean {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.resolve_ref_since')));
+    }
+
+    /** Whether any daemon release can keep a number of backups other than 7 (DAEMON_BACKUP_KEEP_SINCE is set). */
+    static backupKeepReleased(): boolean {
+        const since = config('daemon.backup_keep_since');
+
+        return typeof since === 'string' && since !== '';
+    }
+
+    /** Whether the daemon keeps as many backups of each service as the machine's backup_keep says, not always 7. */
+    static canChooseBackupKeep(machine: Machine): boolean {
+        return DaemonJobQueue.backupKeepReleased() && DaemonJobQueue.atLeast(machine, strval(config('daemon.backup_keep_since')));
     }
 
     static canLimitResources(machine: Machine): boolean {
@@ -636,6 +744,11 @@ export class DaemonJobQueue {
 
     static canProjectData(machine: Machine): boolean {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.project_data_since')));
+    }
+
+    /** Whether the daemon runs each coding agent run in a fresh container of its own (agent_run). */
+    static canRunIsolatedAgents(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.agent_run_since')));
     }
 
     static canExecEnv(machine: Machine): boolean {
@@ -703,6 +816,94 @@ export class DaemonJobQueue {
         return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
     }
 
+    /** Whether the daemon can serve a scaled app's domains on secondary or edge machines. */
+    static canRunMultiEntry(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.multi_entry_since');
+    }
+
+    /** Whether the daemon can scale a named service inside a Compose app. */
+    static canScaleCompose(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.compose_scaling_since');
+    }
+
+    /** Whether the daemon mounts a volume read-only (`read_only` on a deploy's volumes). */
+    static canMountReadOnly(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.read_only_volumes_since');
+    }
+
+    /** Whether the daemon runs copies of an app whose read-write volumes are on shared storage (`shared_storage`). */
+    static canShareStorage(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.shared_storage_since');
+    }
+
+    /** Whether the daemon takes part in a coordinated rollout, `retire` with `rollback` included. */
+    static canCoordinateRollout(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.coordinated_rollout_since');
+    }
+
+    private static since(machine: Machine, key: string): boolean {
+        const since = config(key);
+        return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
+    }
+
+    /**
+     * The gate, and both refusals, for each feature a job field carries: one for while no daemon
+     * release has it (updating can't help), one for a machine whose daemon is older than the
+     * release that does.
+     */
+    private static readonly FIELD_FEATURES: Record<string, [string, string, string]> = {
+        read_only_volumes: [
+            'daemon.read_only_volumes_since',
+            'Read-only volumes aren’t available yet: no ServerOS daemon release has them.',
+            ':machine’s daemon can’t mount a volume read-only yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+        shared_storage: [
+            'daemon.shared_storage_since',
+            'Copies on shared storage aren’t available yet: no ServerOS daemon release has them.',
+            ':machine’s daemon can’t run copies on shared storage yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+        coordinated_rollout: [
+            'daemon.coordinated_rollout_since',
+            'Staging a release on every machine first isn’t available yet: no ServerOS daemon release has it.',
+            ':machine’s daemon can’t take a staged release back yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+        multi_entry: [
+            'daemon.multi_entry_since',
+            'Serving an app from other machines isn’t available yet: no ServerOS daemon release has it.',
+            ':machine’s daemon can’t serve another machine’s app yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+    };
+
+    /** Why this machine can't use a feature a job field carries (FIELD_FEATURES), in the reader's language, or null when it can. */
+    static featureRefusal(machine: Machine, feature: string): string | null {
+        const [key, unreleased, outdated] = DaemonJobQueue.FIELD_FEATURES[feature];
+        const since = config(key);
+        if (typeof since !== 'string' || since === '') return __(unreleased);
+
+        return DaemonJobQueue.atLeast(machine, since) ? null : __(outdated, { machine: machine.name });
+    }
+
+    /**
+     * Why a job can't go to this machine because it carries a field its daemon doesn't have yet,
+     * or null. A daemon ignores a field it doesn't know, so the job would do something else than
+     * asked: a read-only volume mounted writable, a retire that stops the live release.
+     */
+    static fieldRefusal(machine: Machine, kind: string, job: Bag): string | null {
+        const volumes = Array.isArray(job.volumes) ? job.volumes : isRecord(job.volumes) ? Object.values(job.volumes) : [];
+        let feature: string | null = null;
+        if (kind === 'deploy' && DaemonJobQueue.hasReadOnlyVolume(volumes)) feature = 'read_only_volumes';
+        else if ((kind === 'deploy' || kind === 'scale') && job.shared_storage === true) feature = 'shared_storage';
+        else if (kind === 'retire' && job.rollback === true) feature = 'coordinated_rollout';
+        else if (kind === 'upstreams' && job.edge === true) feature = 'multi_entry';
+
+        return feature === null ? null : DaemonJobQueue.featureRefusal(machine, feature);
+    }
+
+    /** @param volumes a deploy's volumes */
+    static hasReadOnlyVolume(volumes: unknown[]): boolean {
+        return volumes.some((v) => isRecord(v) && v.read_only === true);
+    }
+
     static canScale(machine: Machine): boolean {
         const since = config('daemon.scaling_since');
         return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
@@ -733,6 +934,13 @@ export class DaemonJobQueue {
         return latest !== null && DaemonRelease.compare(latest, strval(config('daemon.inspect_since'))) >= 0;
     }
 
+    // A release's number says what it can do; a build made on the machine (-local) doesn't say how old its code is.
+    private static versionKnown(machine: Machine): boolean {
+        const version = ltrim(strval(machine.daemon_version), 'v');
+
+        return !version.endsWith('-local') && /^\d+\.\d+\.\d+/.test(version);
+    }
+
     private static atLeast(machine: Machine, since: string): boolean {
         const version = ltrim(strval(machine.daemon_version), 'v');
         if (version.endsWith('-local')) return true;
@@ -740,28 +948,48 @@ export class DaemonJobQueue {
         return /^\d+\.\d+\.\d+/.test(version) && DaemonRelease.compare(version, since) >= 0;
     }
 
-    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}): Promise<void> {
+    /** `secretJob`: job fields sent but never stored. `how`: sent again, or after waiting for the deploy before it, for the activity log. */
+    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}, secretJob: Bag = {}, how: SendHow = {}): Promise<void> {
         const sends = deferred.getStore();
         if (sends !== undefined) {
             // Recorded now, sent once the transaction commits (afterCommit()).
-            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv)));
+            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv, secretJob, how)));
             return;
         }
         if (Object.keys(secretEnv).length > 0 && isRecord(command.job)) {
             command = { ...command, job: { ...command.job, env: { ...(asArray(command.job.env) as Bag), ...secretEnv } } };
+        }
+        if (Object.keys(secretJob).length > 0 && isRecord(command.job)) {
+            command = { ...command, job: { ...command.job, ...secretJob } };
         }
 
         if (isRecord(command.job)) {
             command = { ...command, job: SettingNames.strip(command.job) };
         }
 
+        let read: Bag | null;
         try {
-            await this.gateway.dispatch(machine, record.id, await this.withRegistryLogins(machine, await this.withRepoToken(machine, DaemonJobQueue.withMaps(command))));
+            // Asked of every deploy however it's sent (queued, retried, or released after waiting), so none gives a domain to an app whose database is copying.
+            // Imported here: DokployData imports this file.
+            const { DokployData } = await import('@/server/support/Imports/Dokploy/DokployData');
+            const refused = await DokployData.refusal(machine, record.kind, isRecord(command.job) ? command.job : {});
+            if (refused !== null) {
+                throw new RuntimeException(refused);
+            }
+            command = await this.withRegistryLogins(machine, await this.withRepoToken(machine, DaemonJobQueue.withMaps(command)));
+            // OpenBao's one-time tokens last, right before the job goes: one minted for a deploy refused above would never be used.
+            [command, read] = await this.withSecrets(machine, command);
+            // withMaps again, so settings that were all references still go as an empty map.
+            await this.gateway.dispatch(machine, record.id, DaemonJobQueue.withMaps(command));
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
             await record.forceFill({ state: 'refused', error: { phase: 'queue', message: e.message }, finished_at: now() }).save();
 
             throw e;
+        }
+        // Only a job the gateway took was handed its tokens.
+        if (read !== null) {
+            await DaemonJobQueue.recordSecretRead(machine, record, read, how);
         }
     }
 }

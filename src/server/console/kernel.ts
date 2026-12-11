@@ -70,6 +70,7 @@ export const commandModules: Record<string, () => Promise<Partial<CommandModule>
     PruneDeploySources: () => import('./commands/PruneDeploySources'),
     RunAppSchedules: () => import('./commands/RunAppSchedules'),
     AutoscaleApps: () => import('./commands/AutoscaleApps'),
+    CleanUpAppCloud: () => import('./commands/CleanUpAppCloud'),
     ReleaseWaitingDeploys: () => import('./commands/ReleaseWaitingDeploys'),
     BackfillAppInstalls: () => import('./commands/BackfillAppInstalls'),
     WatchVulnerabilities: () => import('./commands/WatchVulnerabilities'),
@@ -83,6 +84,8 @@ export const commandModules: Record<string, () => Promise<Partial<CommandModule>
     PanelBackupSchedule: () => import('./commands/PanelBackupSchedule'),
     SendInstallPing: () => import('./commands/SendInstallPing'),
     ShowInstallCode: () => import('./commands/ShowInstallCode'),
+    InstallOwner: () => import('./commands/InstallOwner'),
+    SetUserPassword: () => import('./commands/SetUserPassword'),
     PushIntegrationMetrics: () => import('./commands/PushIntegrationMetrics'),
     SyncRailwayIntegrations: () => import('./commands/SyncRailwayIntegrations'),
 };

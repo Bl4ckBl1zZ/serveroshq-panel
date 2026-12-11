@@ -133,6 +133,7 @@ export class ProjectNetwork {
 
     /** Machines the project's apps may run copies on, from each app's scaling. */
     static async copyMachines(project: Project): Promise<number[]> {
+        const { EdgeProxyDriver } = await import('@/server/support/Deploys/LoadBalancing/EdgeProxyDriver');
         const ids: number[] = [];
         for (const node of (await project.nodes().with('machine').get()) as ProjectNode[]) {
             const machine = await node.related<Machine | null>('machine');
@@ -142,6 +143,10 @@ export class ProjectNetwork {
             const nodes = isRecord(scaling) ? scaling.nodes : null;
             const list = Array.isArray(nodes) ? nodes : isRecord(nodes) ? Object.values(nodes) : [];
             ids.push(...list.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)));
+            // The app's dedicated edge proxies reach its copies over the project network too.
+            const lb = isRecord(scaling) ? scaling.lb : null;
+            const edgeNodes = isRecord(lb) && lb.driver === EdgeProxyDriver.KEY && Array.isArray(lb.edge_nodes) ? lb.edge_nodes : [];
+            ids.push(...edgeNodes.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)));
             // Copies of this app only: its machine may run apps of other projects.
             ids.push(...(await AppRemote.query().where('machine_id', node.machine_id).where('service', node.name).pluck<number>('node_machine_id')));
         }
@@ -236,6 +241,17 @@ export class ProjectNetwork {
         // App copies here, for another machine's proxy.
         const { AppNodes } = await appNodes();
         ports.push(...(await (AppNodes as unknown as { exposedOn(projectId: number, nodeId: number): Promise<number[]> }).exposedOn(member.project_id, member.machine_id)));
+        // Entry container ports for apps served by dedicated edge proxies over this project network.
+        const { EdgeProxyDriver } = await import('@/server/support/Deploys/LoadBalancing/EdgeProxyDriver');
+        const { AppLoadBalancing } = await import('@/server/support/Deploys/LoadBalancing/AppLoadBalancing');
+        const memberMachine = await member.related<Machine>('machine');
+        for (const appNode of await ProjectNode.query().where('project_id', member.project_id).where('machine_id', member.machine_id).where('kind', 'app').get()) {
+            const settings = memberMachine.app_settings;
+            const app = isRecord(settings) ? settings[appNode.name] : null;
+            const scaling = isRecord(app) ? app.scaling : null;
+            const lb = isRecord(scaling) ? scaling.lb : null;
+            if (isRecord(lb) && lb.driver === EdgeProxyDriver.KEY) ports.push(...(await AppLoadBalancing.entryPorts(memberMachine, appNode.name)));
+        }
 
         const unique: number[] = [];
         for (const port of ports) {

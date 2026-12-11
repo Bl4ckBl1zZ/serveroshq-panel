@@ -350,6 +350,101 @@ ALTER SEQUENCE public.app_installs_id_seq OWNED BY public.app_installs.id;
 
 
 --
+-- Name: app_elastic_nodes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.app_elastic_nodes (
+    id bigint NOT NULL,
+    machine_id bigint,
+    service character varying(120) NOT NULL,
+    integration_id bigint NOT NULL,
+    integration_operation_id bigint,
+    node_machine_id bigint,
+    server_id character varying(120) NOT NULL,
+    name character varying(120) NOT NULL,
+    location character varying(80) NOT NULL,
+    server_type character varying(80) NOT NULL,
+    hourly_cost numeric(10,4),
+    currency character varying(8),
+    state character varying(24) DEFAULT 'provisioning'::character varying NOT NULL,
+    error character varying(500),
+    failed_at timestamp(0) without time zone,
+    idle_since timestamp(0) without time zone,
+    ready_at timestamp(0) without time zone,
+    terminated_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: app_elastic_nodes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.app_elastic_nodes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: app_elastic_nodes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.app_elastic_nodes_id_seq OWNED BY public.app_elastic_nodes.id;
+
+
+--
+-- Name: app_load_balancers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.app_load_balancers (
+    id bigint NOT NULL,
+    machine_id bigint,
+    workspace_id bigint,
+    service character varying(255) NOT NULL,
+    driver character varying(60) DEFAULT 'entry_proxy'::character varying NOT NULL,
+    mode character varying(40),
+    integration_id bigint,
+    external_id character varying(255),
+    pool_id character varying(255),
+    monitor_id character varying(255),
+    region character varying(80),
+    hostname character varying(255),
+    address character varying(255),
+    origins json,
+    config json,
+    secrets text,
+    state character varying(24) DEFAULT 'idle'::character varying NOT NULL,
+    error character varying(500),
+    synced_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: app_load_balancers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.app_load_balancers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: app_load_balancers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.app_load_balancers_id_seq OWNED BY public.app_load_balancers.id;
+
+
+--
 -- Name: app_remotes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -498,7 +593,9 @@ CREATE TABLE public.backups (
     restore_job_id uuid,
     restore_state character varying(16),
     restore_error character varying(1000),
-    restored_at timestamp(0) without time zone
+    restored_at timestamp(0) without time zone,
+    keep smallint,
+    failed_after_snapshot boolean DEFAULT false NOT NULL
 );
 
 
@@ -1294,6 +1391,50 @@ ALTER SEQUENCE public.impersonation_views_id_seq OWNED BY public.impersonation_v
 
 
 --
+-- Name: import_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.import_items (
+    id bigint NOT NULL,
+    import_id bigint NOT NULL,
+    key character varying(160) NOT NULL,
+    project_id bigint,
+    environment_id bigint,
+    project_node_id bigint,
+    service character varying(63),
+    daemon_job_id character varying(36),
+    state character varying(16) NOT NULL,
+    error text,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone,
+    data_state character varying(16),
+    data_job_id character varying(36),
+    data_note text,
+    data_at timestamp(0) without time zone,
+    data_adopted character varying(191)
+);
+
+
+--
+-- Name: import_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.import_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: import_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.import_items_id_seq OWNED BY public.import_items.id;
+
+
+--
 -- Name: imports; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1313,7 +1454,8 @@ CREATE TABLE public.imports (
     snapshot text,
     read_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    moved_at timestamp(0) without time zone
 );
 
 
@@ -1816,7 +1958,8 @@ CREATE TABLE public.machine_package_updates (
     candidate character varying(128) NOT NULL,
     security boolean DEFAULT false NOT NULL,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    services json
 );
 
 
@@ -1859,7 +2002,8 @@ CREATE TABLE public.machine_policies (
     pinned_version character varying(40),
     applies_to json,
     error_reports boolean DEFAULT true NOT NULL,
-    "position" integer DEFAULT 0 NOT NULL
+    "position" integer DEFAULT 0 NOT NULL,
+    protected_services json
 );
 
 
@@ -2128,7 +2272,12 @@ CREATE TABLE public.machines (
     net_tx_bytes bigint,
     telemetry_ts bigint,
     restarts json,
-    other_processes json
+    other_processes json,
+    backup_keep smallint DEFAULT '7'::smallint NOT NULL,
+    backup_kept_from json,
+    deploy_secrets boolean DEFAULT false NOT NULL,
+    deploy_secrets_path boolean DEFAULT false NOT NULL,
+    protected_services json
 );
 
 
@@ -2609,6 +2758,53 @@ ALTER SEQUENCE public.monitors_id_seq OWNED BY public.monitors.id;
 
 
 --
+-- Name: netbird_peers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.netbird_peers (
+    id bigint NOT NULL,
+    integration_id bigint NOT NULL,
+    machine_id bigint,
+    peer_id character varying(64) NOT NULL,
+    name character varying(255) NOT NULL,
+    hostname character varying(255) NOT NULL,
+    ip character varying(45),
+    ipv6 character varying(45),
+    dns_label character varying(255),
+    os character varying(40),
+    version character varying(80),
+    groups json,
+    connection_ip character varying(45),
+    connected boolean,
+    linked_by character varying(20),
+    created_at_peer timestamp(0) without time zone,
+    last_seen_at timestamp(0) without time zone,
+    synced_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: netbird_peers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.netbird_peers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: netbird_peers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.netbird_peers_id_seq OWNED BY public.netbird_peers.id;
+
+
+--
 -- Name: package_rollout_machines; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2625,7 +2821,9 @@ CREATE TABLE public.package_rollout_machines (
     started_at timestamp(0) without time zone,
     finished_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    held_back json,
+    restarts json
 );
 
 
@@ -4063,7 +4261,8 @@ CREATE TABLE public.workflow_runs (
     finished_at timestamp(0) without time zone,
     wake_at timestamp(0) without time zone,
     impersonation_session_id bigint,
-    host_control boolean DEFAULT true NOT NULL
+    host_control boolean DEFAULT true NOT NULL,
+    agent json
 );
 
 
@@ -4106,7 +4305,8 @@ CREATE TABLE public.workflows (
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone,
     internal boolean DEFAULT false NOT NULL,
-    host_control boolean DEFAULT true NOT NULL
+    host_control boolean DEFAULT true NOT NULL,
+    agent_access character varying(8) DEFAULT 'off'::character varying NOT NULL
 );
 
 
@@ -4862,6 +5062,20 @@ ALTER TABLE ONLY public.app_installs ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: app_elastic_nodes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes ALTER COLUMN id SET DEFAULT nextval('public.app_elastic_nodes_id_seq'::regclass);
+
+
+--
+-- Name: app_load_balancers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers ALTER COLUMN id SET DEFAULT nextval('public.app_load_balancers_id_seq'::regclass);
+
+
+--
 -- Name: app_remotes id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5020,6 +5234,13 @@ ALTER TABLE ONLY public.impersonation_sessions ALTER COLUMN id SET DEFAULT nextv
 --
 
 ALTER TABLE ONLY public.impersonation_views ALTER COLUMN id SET DEFAULT nextval('public.impersonation_views_id_seq'::regclass);
+
+
+--
+-- Name: import_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items ALTER COLUMN id SET DEFAULT nextval('public.import_items_id_seq'::regclass);
 
 
 --
@@ -5230,6 +5451,13 @@ ALTER TABLE ONLY public.monitor_incidents ALTER COLUMN id SET DEFAULT nextval('p
 --
 
 ALTER TABLE ONLY public.monitors ALTER COLUMN id SET DEFAULT nextval('public.monitors_id_seq'::regclass);
+
+
+--
+-- Name: netbird_peers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers ALTER COLUMN id SET DEFAULT nextval('public.netbird_peers_id_seq'::regclass);
 
 
 --
@@ -5699,6 +5927,30 @@ ALTER TABLE ONLY public.app_installs
 
 
 --
+-- Name: app_elastic_nodes app_elastic_nodes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: app_load_balancers app_lb_machine_service_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_lb_machine_service_unique UNIQUE (machine_id, service);
+
+
+--
+-- Name: app_load_balancers app_load_balancers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: app_remotes app_remotes_machine_id_service_node_machine_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6056,6 +6308,22 @@ ALTER TABLE ONLY public.impersonation_sessions
 
 ALTER TABLE ONLY public.impersonation_views
     ADD CONSTRAINT impersonation_views_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: import_items import_items_import_id_key_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_import_id_key_unique UNIQUE (import_id, key);
+
+
+--
+-- Name: import_items import_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_pkey PRIMARY KEY (id);
 
 
 --
@@ -6480,6 +6748,22 @@ ALTER TABLE ONLY public.monitor_incidents
 
 ALTER TABLE ONLY public.monitors
     ADD CONSTRAINT monitors_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: netbird_peers netbird_peers_integration_id_peer_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_integration_id_peer_id_unique UNIQUE (integration_id, peer_id);
+
+
+--
+-- Name: netbird_peers netbird_peers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_pkey PRIMARY KEY (id);
 
 
 --
@@ -7491,6 +7775,34 @@ CREATE INDEX app_installs_template_index ON public.app_installs USING btree (tem
 
 
 --
+-- Name: app_elastic_nodes_integration_id_server_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_elastic_nodes_integration_id_server_id_index ON public.app_elastic_nodes USING btree (integration_id, server_id);
+
+
+--
+-- Name: app_elastic_nodes_machine_id_service_state_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_elastic_nodes_machine_id_service_state_index ON public.app_elastic_nodes USING btree (machine_id, service, state);
+
+
+--
+-- Name: app_elastic_nodes_node_machine_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_elastic_nodes_node_machine_id_index ON public.app_elastic_nodes USING btree (node_machine_id);
+
+
+--
+-- Name: app_lb_integration_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_lb_integration_index ON public.app_load_balancers USING btree (integration_id);
+
+
+--
 -- Name: app_remotes_job_id_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7649,6 +7961,20 @@ CREATE INDEX impersonation_sessions_user_id_index ON public.impersonation_sessio
 --
 
 CREATE INDEX impersonation_views_impersonation_session_id_index ON public.impersonation_views USING btree (impersonation_session_id);
+
+
+--
+-- Name: import_items_daemon_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX import_items_daemon_job_id_index ON public.import_items USING btree (daemon_job_id);
+
+
+--
+-- Name: import_items_data_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX import_items_data_job_id_index ON public.import_items USING btree (data_job_id);
 
 
 --
@@ -7894,6 +8220,13 @@ CREATE INDEX monitor_incidents_monitor_id_started_at_index ON public.monitor_inc
 --
 
 CREATE INDEX monitors_next_check_at_index ON public.monitors USING btree (next_check_at);
+
+
+--
+-- Name: netbird_peers_machine_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX netbird_peers_machine_id_index ON public.netbird_peers USING btree (machine_id);
 
 
 --
@@ -8488,6 +8821,62 @@ ALTER TABLE ONLY public.app_installs
 
 
 --
+-- Name: app_elastic_nodes app_elastic_nodes_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_integration_operation_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_integration_operation_id_foreign FOREIGN KEY (integration_operation_id) REFERENCES public.integration_operations(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_node_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_node_machine_id_foreign FOREIGN KEY (node_machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_load_balancers app_load_balancers_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_load_balancers app_load_balancers_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_load_balancers app_load_balancers_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
 -- Name: app_remotes app_remotes_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8853,6 +9242,38 @@ ALTER TABLE ONLY public.impersonation_sessions
 
 ALTER TABLE ONLY public.impersonation_views
     ADD CONSTRAINT impersonation_views_impersonation_session_id_foreign FOREIGN KEY (impersonation_session_id) REFERENCES public.impersonation_sessions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: import_items import_items_environment_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_environment_id_foreign FOREIGN KEY (environment_id) REFERENCES public.project_environments(id) ON DELETE SET NULL;
+
+
+--
+-- Name: import_items import_items_import_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_import_id_foreign FOREIGN KEY (import_id) REFERENCES public.imports(id) ON DELETE CASCADE;
+
+
+--
+-- Name: import_items import_items_project_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_project_id_foreign FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE SET NULL;
+
+
+--
+-- Name: import_items import_items_project_node_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_project_node_id_foreign FOREIGN KEY (project_node_id) REFERENCES public.project_nodes(id) ON DELETE SET NULL;
 
 
 --
@@ -9317,6 +9738,22 @@ ALTER TABLE ONLY public.monitors
 
 ALTER TABLE ONLY public.monitors
     ADD CONSTRAINT monitors_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: netbird_peers netbird_peers_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: netbird_peers netbird_peers_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
 
 
 --

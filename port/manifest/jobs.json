@@ -223,6 +223,32 @@
         ]
     },
     {
+        "class": "App\\Jobs\\MoveImport",
+        "file": "app/Jobs/MoveImport.php:29",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable"
+        ],
+        "tries": 1,
+        "timeout": 80,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $importId",
+            "int $userId",
+            "bool $compose = false",
+            "?string $owner = null"
+        ]
+    },
+    {
         "class": "App\\Jobs\\OpenAgentPullRequest",
         "file": "app/Jobs/OpenAgentPullRequest.php:9",
         "interfaces": [

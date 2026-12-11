@@ -36,8 +36,8 @@ import {
 } from './responses';
 import type { Middleware, Next } from './types';
 
-/** Input never flashed back on validation errors (Handler::$dontFlash, plus bootstrap/app.php's api_key and passphrase, and secret_key, which is new in the port). */
-const DONT_FLASH = ['current_password', 'password', 'password_confirmation', 'api_key', 'passphrase', 'secret_key'];
+/** Input never flashed back on validation errors (Handler::$dontFlash, plus bootstrap/app.php's import and storage credentials: api_key, passphrase, access_key and secret_key). */
+const DONT_FLASH = ['current_password', 'password', 'password_confirmation', 'api_key', 'passphrase', 'access_key', 'secret_key'];
 
 /** Extension point: exception renderers tried before the defaults (ErrorPage, extensions). */
 export type ExceptionRenderer = (req: Request, error: unknown) => Promise<HttpResponse | null> | HttpResponse | null;

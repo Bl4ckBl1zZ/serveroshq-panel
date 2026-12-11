@@ -37,6 +37,11 @@ import { StartedServer } from '../Servers/StartedServer';
 import { AwsClient } from './AwsClient';
 import { AwsPrices } from './AwsPrices';
 import { AwsRegions } from './AwsRegions';
+import { LoadBalancerLeftBehind } from '../LoadBalancers/LoadBalancerLeftBehind';
+import type { LoadBalancerSpec } from '../LoadBalancers/LoadBalancerSpec';
+import type { LoadBalancerTarget } from '../LoadBalancers/LoadBalancerTarget';
+import type { ManagesLoadBalancers } from '../LoadBalancers/ManagesLoadBalancers';
+import { ProvisionedLoadBalancer } from '../LoadBalancers/ProvisionedLoadBalancer';
 
 /** An instance type ServerOS offers, as regionTypes() keeps it. */
 interface Spec {
@@ -57,7 +62,7 @@ const LARGEST = 64;
 
 const LISTED_STATES = ['pending', 'running', 'shutting-down', 'stopping', 'stopped'];
 
-export class AwsProvider extends Provider implements ChoosesRegions, ManagesServers {
+export class AwsProvider extends Provider implements ChoosesRegions, ManagesLoadBalancers, ManagesServers {
     static readonly SECURITY_GROUP = 'serveros';
 
     static readonly TAG = 'ManagedBy';
@@ -101,9 +106,22 @@ export class AwsProvider extends Provider implements ChoosesRegions, ManagesServ
         'ec2:CreateSnapshot',
         'ec2:DeleteSnapshot',
         'pricing:GetProducts',
+        'elasticloadbalancing:DescribeLoadBalancers',
+        'elasticloadbalancing:CreateLoadBalancer',
+        'elasticloadbalancing:DeleteLoadBalancer',
+        'elasticloadbalancing:AddTags',
+        'elasticloadbalancing:DescribeTargetGroups',
+        'elasticloadbalancing:CreateTargetGroup',
+        'elasticloadbalancing:ModifyTargetGroup',
+        'elasticloadbalancing:DeleteTargetGroup',
+        'elasticloadbalancing:RegisterTargets',
+        'elasticloadbalancing:DeregisterTargets',
+        'elasticloadbalancing:DescribeTargetHealth',
+        'elasticloadbalancing:CreateListener',
+        'elasticloadbalancing:DeleteListener',
     ];
 
-    override readonly contracts: readonly ProviderContract[] = ['ChoosesRegions', 'ManagesServers'];
+    override readonly contracts: readonly ProviderContract[] = ['ChoosesRegions', 'ManagesLoadBalancers', 'ManagesServers'];
 
     key(): string {
         return 'aws';
@@ -163,7 +181,7 @@ export class AwsProvider extends Provider implements ChoosesRegions, ManagesServ
     }
 
     capabilities(): Capability[] {
-        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers];
+        return [Capability.Servers, Capability.CreateServers, Capability.Resize, Capability.Power, Capability.Snapshots, Capability.DeleteServers, Capability.LoadBalancers];
     }
 
     override describe(capability: Capability): string {
@@ -856,4 +874,218 @@ export class AwsProvider extends Provider implements ChoosesRegions, ManagesServ
             typeof s.startTime === 'string' ? s.startTime : null,
         );
     }
+
+    async loadBalancerRegions(integration: Integration): Promise<{ id: string; name: string }[]> {
+        return (await this.regions(integration)).map((loc) => ({ id: loc.name, name: loc.city + ' (' + loc.name + ')' }));
+    }
+
+    async createLoadBalancer(integration: Integration, spec: LoadBalancerSpec): Promise<ProvisionedLoadBalancer> {
+        const client = this.client(integration);
+        const region = spec.region;
+
+        const vpcs = AwsClient.items((await client.ec2(region, 'DescribeVpcs', AwsClient.filters({ 'is-default': 'true' }))).vpcSet ?? null);
+        const vpcId = vpcs[0]?.vpcId;
+        if (typeof vpcId !== 'string') {
+            throw new IntegrationFailed(Provider.t('AWS has no default VPC in :region for a load balancer.', { region: AwsRegions.label(region) }));
+        }
+
+        const subnets = AwsClient.items((await client.ec2(region, 'DescribeSubnets', AwsClient.filters({ 'vpc-id': vpcId, 'default-for-az': 'true' }))).subnetSet ?? null);
+        const subnetIds: string[] = [];
+        const seenAz = new Set<string>();
+        for (const subnet of subnets) {
+            const id = typeof subnet.subnetId === 'string' ? subnet.subnetId : null;
+            const az = typeof subnet.availabilityZone === 'string' ? subnet.availabilityZone : null;
+            if (id !== null && az !== null && !seenAz.has(az)) {
+                seenAz.add(az);
+                subnetIds.push(id);
+            }
+        }
+        const isNetwork = spec.protocol === 'tcp';
+        if (subnetIds.length === 0 || (!isNetwork && subnetIds.length < 2)) {
+            throw new IntegrationFailed(
+                Provider.t('AWS needs at least two default subnets in different availability zones in :region to create an Application Load Balancer.', { region: AwsRegions.label(region) }),
+            );
+        }
+
+        // Target EC2 instance IDs when every target is a linked instance in this region; otherwise use IP targets.
+        const instanceTargets = spec.targets.map((target) => this.awsInstanceIdInRegion(target, region)).filter((id): id is string => id !== null);
+        const targetType = instanceTargets.length === spec.targets.length && instanceTargets.length > 0 ? 'instance' : 'ip';
+        const proto = isNetwork ? 'TCP' : 'HTTP';
+
+        const tgName = ((spec.name + '-tg').replace(/[^a-zA-Z0-9-]/g, '-') || 'serveros-tg').slice(0, 32);
+        const lbName = (trimDashes(spec.name.replace(/[^a-zA-Z0-9-]/g, '-')) || 'serveros-lb').slice(0, 32);
+        const securityGroup = isNetwork ? null : await this.securityGroup(client, region, vpcId);
+        let tgArn: string | null = null;
+        let lbArn: string | null = null;
+        let dnsName: string | null;
+        let listenerArn: string;
+
+        // Four calls make one load balancer: if a later one fails, what the
+        // earlier ones made is deleted again, or, when even that fails,
+        // handed back (LoadBalancerLeftBehind) so it's never forgotten.
+        try {
+            const tgBody = await client.elb(region, 'CreateTargetGroup', {
+                Name: trimDashes(tgName),
+                Protocol: proto,
+                Port: spec.targetPort,
+                VpcId: vpcId,
+                TargetType: targetType,
+                HealthCheckProtocol: proto,
+                HealthCheckPort: String(spec.healthPort),
+                ...(isNetwork ? {} : { HealthCheckPath: spec.healthPath }),
+            });
+            const tg = AwsClient.items(dig(tgBody, 'CreateTargetGroupResult', 'TargetGroups'))[0] ?? {};
+            if (typeof tg.TargetGroupArn !== 'string') throw new IntegrationFailed(Provider.t('AWS didn’t return a target group ARN.'));
+            tgArn = tg.TargetGroupArn;
+
+            const awsTargets = this.awsTargetDescriptors(spec.targets, targetType, region, spec.targetPort);
+            if (awsTargets.length > 0) {
+                await client.elb(region, 'RegisterTargets', { TargetGroupArn: tgArn, Targets: { member: awsTargets } });
+            }
+
+            const lbParams: Row = {
+                Name: lbName,
+                Type: isNetwork ? 'network' : 'application',
+                Scheme: 'internet-facing',
+                Subnets: { member: subnetIds },
+                Tags: { member: [{ Key: AwsProvider.TAG, Value: AwsProvider.TAG_VALUE }] },
+            };
+            if (securityGroup !== null) lbParams.SecurityGroups = { member: [securityGroup] };
+            const lbBody = await client.elb(region, 'CreateLoadBalancer', lbParams);
+            const lb = AwsClient.items(dig(lbBody, 'CreateLoadBalancerResult', 'LoadBalancers'))[0] ?? {};
+            if (typeof lb.LoadBalancerArn !== 'string') throw new IntegrationFailed(Provider.t('AWS didn’t return a load balancer ARN.'));
+            lbArn = lb.LoadBalancerArn;
+            dnsName = typeof lb.DNSName === 'string' ? lb.DNSName : null;
+
+            const listenerBody = await client.elb(region, 'CreateListener', {
+                LoadBalancerArn: lbArn,
+                Protocol: proto,
+                Port: spec.listenPort,
+                DefaultActions: { member: [{ Type: 'forward', TargetGroupArn: tgArn }] },
+            });
+            const listener = AwsClient.items(dig(listenerBody, 'CreateListenerResult', 'Listeners'))[0] ?? {};
+            if (typeof listener.ListenerArn !== 'string') throw new IntegrationFailed(Provider.t('AWS didn’t return a listener ARN.'));
+            listenerArn = listener.ListenerArn;
+        } catch (e) {
+            if (e instanceof IntegrationFailed) await this.undoCreate(integration, region, lbArn, tgArn, e);
+            throw e;
+        }
+
+        return new ProvisionedLoadBalancer(lbArn, region, dnsName, tgArn, listenerArn, { target_type: targetType, health_path: isNetwork ? null : spec.healthPath });
+    }
+
+    /**
+     * Deletes what a failed createLoadBalancer() made. What can't be deleted
+     * is thrown back with the failure, for the panel to keep and retry.
+     */
+    private async undoCreate(integration: Integration, region: string, lbArn: string | null, tgArn: string | null, failure: IntegrationFailed): Promise<void> {
+        if (lbArn === null && tgArn === null) return;
+        try {
+            await this.deleteLoadBalancer(integration, lbArn ?? '', region, tgArn);
+        } catch (e) {
+            if (!(e instanceof IntegrationFailed)) throw e;
+            throw new LoadBalancerLeftBehind(failure, new ProvisionedLoadBalancer(lbArn ?? '', region, null, tgArn));
+        }
+    }
+
+    async syncLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        spec: LoadBalancerSpec,
+        poolId: string | null = null,
+        monitorId: string | null = null,
+        meta: Record<string, unknown> = {},
+    ): Promise<ProvisionedLoadBalancer> {
+        if (typeof poolId !== 'string' || poolId === '') return this.createLoadBalancer(integration, spec);
+        const client = this.client(integration);
+        const region = spec.region;
+        const targetType = meta.target_type === 'instance' ? 'instance' : 'ip';
+
+        let lbBody: Row;
+        let healthBody: Row;
+        try {
+            lbBody = await client.elb(region, 'DescribeLoadBalancers', { LoadBalancerArns: { member: [externalId] } });
+            healthBody = await client.elb(region, 'DescribeTargetHealth', { TargetGroupArn: poolId });
+        } catch (e) {
+            if (e instanceof IntegrationFailed && e.reason === IntegrationFailed.NOT_FOUND) return this.createLoadBalancer(integration, spec);
+            throw e;
+        }
+
+        const have = new Map<string, { Id: string; Port: number }>();
+        for (const desc of AwsClient.items(dig(healthBody, 'DescribeTargetHealthResult', 'TargetHealthDescriptions'))) {
+            const id = dig(desc, 'Target', 'Id');
+            const rawPort = dig(desc, 'Target', 'Port');
+            const port = rawPort !== null ? intval(rawPort) : spec.targetPort;
+            if (typeof id === 'string') have.set(id + ':' + port, { Id: id, Port: port });
+        }
+
+        const want = new Map<string, { Id: string; Port: number }>();
+        for (const desc of this.awsTargetDescriptors(spec.targets, targetType, region, spec.targetPort)) {
+            want.set(desc.Id + ':' + desc.Port, desc);
+        }
+
+        const toAdd = [...want].filter(([k]) => !have.has(k)).map(([, v]) => v);
+        const toRemove = [...have].filter(([k]) => !want.has(k)).map(([, v]) => v);
+
+        if (toAdd.length > 0) await client.elb(region, 'RegisterTargets', { TargetGroupArn: poolId, Targets: { member: toAdd } });
+        if (toRemove.length > 0) await client.elb(region, 'DeregisterTargets', { TargetGroupArn: poolId, Targets: { member: toRemove } });
+        // The deploy's health check moved: the target group checks the new path.
+        const healthPath = spec.protocol === 'tcp' ? null : spec.healthPath;
+        if (healthPath !== null && (meta.health_path ?? null) !== healthPath) {
+            await client.elb(region, 'ModifyTargetGroup', { TargetGroupArn: poolId, HealthCheckPath: healthPath });
+        }
+
+        const lb = AwsClient.items(dig(lbBody, 'DescribeLoadBalancersResult', 'LoadBalancers'))[0] ?? {};
+        const dnsName = typeof lb.DNSName === 'string' ? lb.DNSName : null;
+
+        return new ProvisionedLoadBalancer(externalId, region, dnsName, poolId, monitorId, { target_type: targetType, health_path: healthPath });
+    }
+
+    async deleteLoadBalancer(
+        integration: Integration,
+        externalId: string,
+        region: string,
+        poolId: string | null = null,
+        monitorId: string | null = null,
+        _meta: Record<string, unknown> = {},
+    ): Promise<void> {
+        const client = this.client(integration);
+        const ignore = async (work: () => Promise<unknown>): Promise<void> => {
+            try {
+                await work();
+            } catch (e) {
+                if (!(e instanceof IntegrationFailed) || e.reason !== IntegrationFailed.NOT_FOUND) throw e;
+            }
+        };
+
+        if (typeof monitorId === 'string' && monitorId !== '') await ignore(() => client.elb(region, 'DeleteListener', { ListenerArn: monitorId }));
+        if (externalId !== '') await ignore(() => client.elb(region, 'DeleteLoadBalancer', { LoadBalancerArn: externalId }));
+        if (typeof poolId === 'string' && poolId !== '') await ignore(() => client.elb(region, 'DeleteTargetGroup', { TargetGroupArn: poolId }));
+    }
+
+    private awsInstanceIdInRegion(target: LoadBalancerTarget, region: string): string | null {
+        if (typeof target.providerServerId !== 'string' || !target.providerServerId.startsWith(region + '_')) return null;
+        const id = target.providerServerId.slice(region.length + 1);
+
+        return id.startsWith('i-') ? id : null;
+    }
+
+    private awsTargetDescriptors(targets: LoadBalancerTarget[], targetType: string, region: string, port: number): { Id: string; Port: number }[] {
+        const out: { Id: string; Port: number }[] = [];
+        for (const target of targets) {
+            if (targetType === 'instance') {
+                const id = this.awsInstanceIdInRegion(target, region);
+                if (id !== null) out.push({ Id: id, Port: port });
+            } else {
+                out.push({ Id: target.address, Port: port });
+            }
+        }
+
+        return out;
+    }
+}
+
+/** PHP's trim($value, '-'). */
+function trimDashes(value: string): string {
+    return value.replace(/^-+|-+$/g, '');
 }

@@ -10,6 +10,7 @@ import DashTd from '@/ui/components/dash/DashTd';
 import DashTh from '@/ui/components/dash/DashTh';
 import DashTr from '@/ui/components/dash/DashTr';
 import DashUnitField from '@/ui/components/dash/DashUnitField';
+import ConsolePasskeyUnlock from '@/ui/components/machines/ConsolePasskeyUnlock';
 import FilterPills from '@/ui/components/dash/FilterPills';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
@@ -34,6 +35,8 @@ type Props = {
     running: boolean;
     consoleLock: {
         twoFactorEnabled: boolean;
+        authenticator: boolean;
+        passkey: boolean;
         unlockedUntil: string | null;
         minutes: number;
     };
@@ -205,22 +208,25 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
 
                 return;
             }
-            onUnlocked?.();
-            if (retry.current) {
-                const pendingList = retry.current;
-                const errors = await put(pendingList);
-                if (errors === null) {
-                    setEditOpen(false);
-                    toast.success(trans('Scheduled commands saved.'));
-                } else if (!needsNow.current) {
-                    const index = editing.id ? pendingList.findIndex((d) => d.id === editing.id) : pendingList.length - 1;
-                    showEditErrors(errors, index);
-                }
-            }
+            await saveAfterUnlock();
         } catch (cause) {
             setUnlockError(errorMessage(cause));
         } finally {
             setUnlocking(false);
+        }
+    }
+
+    async function saveAfterUnlock(): Promise<void> {
+        onUnlocked?.();
+        if (!retry.current) return;
+        const pendingList = retry.current;
+        const errors = await put(pendingList);
+        if (errors === null) {
+            setEditOpen(false);
+            toast.success(trans('Scheduled commands saved.'));
+        } else if (!needsNow.current) {
+            const index = editing.id ? pendingList.findIndex((d) => d.id === editing.id) : pendingList.length - 1;
+            showEditErrors(errors, index);
         }
     }
 
@@ -466,23 +472,32 @@ export default function AppSchedules({ deploy, workspaceSlug, machineId, canMana
                             }}
                         >
                             <p className="text-[13px]/5 text-fg-secondary">
-                                {trans('Unlock the console to save this. Enter the 6-digit code from your authenticator app. It stays unlocked for :minutes minutes on this device.', { minutes: String(consoleLock.minutes) })}
+                                {consoleLock.authenticator
+                                    ? trans('Unlock the console to save this. Enter the 6-digit code from your authenticator app. It stays unlocked for :minutes minutes on this device.', { minutes: String(consoleLock.minutes) })
+                                    : trans('Unlock the console to save this. Confirm it’s you with your passkey. It stays unlocked for :minutes minutes on this device.', { minutes: String(consoleLock.minutes) })}
                             </p>
-                            <InputOTP value={unlockCode} onChange={setUnlockCode} maxLength={6} disabled={unlocking} autoFocus onComplete={(code: string) => void unlock(code)}>
-                                <InputOTPGroup>
-                                    {[0, 1, 2, 3, 4, 5].map((index) => (
-                                        <InputOTPSlot key={index} index={index} />
-                                    ))}
-                                </InputOTPGroup>
-                            </InputOTP>
-                            {unlockError ? (
-                                <p className="text-[12px]/4 text-status-down" role="alert">
-                                    {unlockError}
-                                </p>
+                            {consoleLock.authenticator ? (
+                                <>
+                                    <InputOTP value={unlockCode} onChange={setUnlockCode} maxLength={6} disabled={unlocking} autoFocus onComplete={(code: string) => void unlock(code)}>
+                                        <InputOTPGroup>
+                                            {[0, 1, 2, 3, 4, 5].map((index) => (
+                                                <InputOTPSlot key={index} index={index} />
+                                            ))}
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                    {unlockError ? (
+                                        <p className="text-[12px]/4 text-status-down" role="alert">
+                                            {unlockError}
+                                        </p>
+                                    ) : null}
+                                </>
                             ) : null}
+                            {consoleLock.passkey ? <ConsolePasskeyUnlock primary={!consoleLock.authenticator} onUnlocked={() => void saveAfterUnlock()} /> : null}
                             <div className="flex justify-end gap-2 self-stretch">
                                 <DashButton size="sm" label={trans('Back')} onClick={() => setNeeds(null)} />
-                                <DashButton size="sm" type="submit" variant="primary" label={trans('Unlock and save')} loading={unlocking || saving} disabled={unlockCode.length !== 6} />
+                                {consoleLock.authenticator ? (
+                                    <DashButton size="sm" type="submit" variant="primary" label={trans('Unlock and save')} loading={unlocking || saving} disabled={unlockCode.length !== 6} />
+                                ) : null}
                             </div>
                         </form>
                     ) : needs === 'two_factor' ? (

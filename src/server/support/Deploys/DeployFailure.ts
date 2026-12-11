@@ -8,7 +8,7 @@
  */
 import { intval } from '@/server/laravel/php';
 import { Str } from '@/server/laravel/str';
-import type { DaemonJob } from '@/server/models/DaemonJob';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Machine } from '@/server/models/Machine';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 
@@ -51,7 +51,7 @@ export class DeployFailure {
     private static readonly LOG_LINES = 60;
 
     static async explain(job: DaemonJob): Promise<Explanation | null> {
-        if (!['failed', 'timed_out', 'refused'].includes(job.state) || job.kind === 'service_exec') return null;
+        if (!['failed', 'timed_out', 'refused'].includes(job.state) || (DaemonJob.CONSOLE_KINDS as readonly string[]).includes(job.kind)) return null;
 
         const error: Bag = isBag(job.error) && !Array.isArray(job.error) ? job.error : {};
         const message = typeof error.message === 'string' ? error.message : '';

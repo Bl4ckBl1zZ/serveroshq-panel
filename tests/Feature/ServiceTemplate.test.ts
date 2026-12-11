@@ -1,5 +1,5 @@
 /** tests/Feature/ServiceTemplateTest.php */
-import crypto, { createHmac } from 'node:crypto';
+import crypto, { createHash, createHmac } from 'node:crypto';
 import yaml from 'js-yaml';
 import { expect, test } from 'vitest';
 import { Http, RequestException, Response as ClientResponse, type Request as ClientRequest } from '@/server/httpClient';
@@ -14,6 +14,8 @@ import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { RepositoryDetector } from '@/server/support/ServiceTemplates/RepositoryDetector';
 import { ServiceTemplate } from '@/server/support/ServiceTemplates/ServiceTemplate';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
+import { TemplateDeployment } from '@/server/support/ServiceTemplates/TemplateDeployment';
+import { phpJsonEncode } from '@/server/support/Deploys/php';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, config } from '@tests/harness';
 import { commandRequests, fakeGateway, ownerOf } from './AppsDeploy.helpers';
@@ -95,6 +97,31 @@ test('a database template deploys its compose file with a generated password', a
 
     expect(response.json('generated.0.key')).toBe('POSTGRES_PASSWORD');
     expect(response.json('generated.0.value')).toBe(job.env.POSTGRES_PASSWORD);
+});
+
+test('a database template runs another tag of its image when one is asked for, and is the same deploy as before without one', async () => {
+    const template = ServiceTemplateCatalog.make().find('postgres')!;
+    const machine = await MachineFactory.new().create();
+    const plain = await TemplateDeployment.make(template, machine, { service: 'db' });
+    const tagged = await TemplateDeployment.make(template, machine, { service: 'db', tag: '16-alpine' });
+    const sent = (deployment: TemplateDeployment) => JSON.parse(JSON.stringify(deployment.job())) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const composeOf = async (tag: string) => sent(await TemplateDeployment.make(template, machine, { service: 'db', tag })).files['compose.yaml'] as string;
+
+    expect(plain.commit()).toBe(createHash('sha1').update(`postgres\n${phpJsonEncode(template.files)}`).digest('hex'));
+    expect(sent(plain).files['compose.yaml']).toBe(template.files['compose.yaml']);
+    expect(tagged.commit()).not.toBe(plain.commit());
+    expect(sent(tagged).files['compose.yaml']).toContain('image: postgres:16-alpine\n');
+    expect(sent(tagged).files['compose.yaml']).toContain('- data:/var/lib/postgresql/data\n');
+    // What a deploy ran on is read back from it, so a copy of it runs the same.
+    expect(TemplateDeployment.tagOf(template, sent(tagged))).toBe('16-alpine');
+    expect(TemplateDeployment.tagOf(template, sent(plain))).toBeNull();
+    // PostgreSQL 18 keeps its data a folder up.
+    const eighteen = await composeOf('18');
+    expect(eighteen).toContain('image: postgres:18\n');
+    expect(eighteen).toContain('- data:/var/lib/postgresql\n');
+    expect(eighteen).not.toContain('/var/lib/postgresql/data');
+    // Not a tag Docker takes.
+    expect(await composeOf('16 && rm')).toBe(template.files['compose.yaml']);
 });
 
 test('Stalwart 1 keeps its config and publishes the domain as its public URL', async () => {

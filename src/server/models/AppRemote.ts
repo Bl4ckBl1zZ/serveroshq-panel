@@ -55,7 +55,7 @@ export class AppRemote extends Model {
     } as const;
 
     /** Steps that wait on a job or the network, and their order. */
-    static readonly BUSY = ['starting', 'exposing', 'adding', 'draining', 'shrinking', 'removing', 'stopping', 'rolling', 'roll_exposing', 'swapping', 'retiring', 'evicting', 'replacing'] as const;
+    static readonly BUSY = ['starting', 'exposing', 'adding', 'draining', 'shrinking', 'removing', 'stopping', 'rolling', 'roll_exposing', 'roll_staged', 'swapping', 'unrouting', 'retiring', 'evicting', 'replacing'] as const;
 
     machine(): BelongsTo<Machine> {
         return this.belongsTo(Machine, 'machine_id', 'id');

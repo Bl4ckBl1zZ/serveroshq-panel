@@ -1,11 +1,11 @@
 /**
  * App\Http\Controllers\ImportController (app/Http/Controllers/ImportController.php): moving
  * another platform's projects into ServerOS, starting with reading them: a Dokploy install
- * through its API, or a project it exported. For now an import shows what would move and
- * changes nothing on any machine. Reading takes a workspace admin, since it brings in every
- * app's secrets.
+ * through its API, or a project it exported, then moving its ready services onto a machine next
+ * to Dokploy. Reading takes a workspace admin, since it brings in every app's secrets.
  */
 import { Gate } from '@/server/auth/gate';
+import { MoveImport } from '@/server/jobs/MoveImport';
 import { __ } from '@/server/laravel/translator';
 import { Rule } from '@/server/laravel/validation';
 import { ValidationException } from '@/server/laravel/validation/ValidationException';
@@ -17,6 +17,9 @@ import type { Workspace } from '@/server/models/Workspace';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { DokployApi } from '@/server/support/Imports/Dokploy/DokployApi';
 import { DokployBundle } from '@/server/support/Imports/Dokploy/DokployBundle';
+import { DokployData } from '@/server/support/Imports/Dokploy/DokployData';
+import { DokployMove } from '@/server/support/Imports/Dokploy/DokployMove';
+import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { Imports, type ImportCredentials } from '@/server/support/Imports/Imports';
 import { inertia } from '../inertia';
 import { back, toRoute } from '../redirect';
@@ -28,6 +31,8 @@ export const audit: ControllerAudit = {
     store: Audited,
     update: Audited,
     read: Audited,
+    move: Audited,
+    copyData: Audited,
     destroy: Audited,
 };
 
@@ -101,8 +106,10 @@ export const show: Handler = async (req) => {
 
     return inertia('workspace/ImportShow', {
         workspace: await workspace.toPageProps(),
-        summary: Imports.present(record),
+        summary: await Imports.present(record),
         preview: () => Imports.preview(record),
+        moves: () => Imports.moves(record),
+        canCopyData: DokployData.enabled(),
         machines: machines.map((machine) => ({ id: machine.id, name: machine.name })),
     });
 };
@@ -115,6 +122,11 @@ export const update: Handler = async (req) => {
     });
     if (record.status === Import.READING) {
         throw ValidationException.withMessages({ machine: __('Wait until it’s read, then change it.') });
+    }
+    // What's moved is on that machine: the rest has to go there too.
+    const chosen = data.machine === null || data.machine === undefined ? null : Math.trunc(Number(data.machine));
+    if ((await record.items().whereNotNull('service').exists()) && chosen !== record.machine_id) {
+        throw ValidationException.withMessages({ machine: __('Services have moved to this machine already, so the rest move there too.') });
     }
 
     await record.forceFill({ machine_id: data.machine ?? null }).save();
@@ -161,9 +173,80 @@ export const read: Handler = async (req) => {
     return back();
 };
 
+export const move: Handler = async (req) => {
+    const { workspace, record } = scope(req);
+    const gate = Gate.forUser(req.user<User>());
+    await gate.authorize('manageSettings', workspace);
+    // It deploys onto a machine, which takes what deploying does.
+    await gate.authorize('manageMachines', workspace);
+    if (record.status !== Import.READY) {
+        throw ValidationException.withMessages({ import: __('Wait until it’s read, then move it.') });
+    }
+    if (Imports.cleared(record)) {
+        throw ValidationException.withMessages({ import: Imports.clearedMessage() });
+    }
+    const machine = await record.related<Machine | null>('machine');
+    if (machine === null) {
+        throw ValidationException.withMessages({ machine: __('Choose the machine to move it to first.') });
+    }
+    try {
+        DokployMove.assertOwnMachine(record, machine);
+    } catch (e) {
+        if (e instanceof RuntimeException) throw ValidationException.withMessages({ machine: e.message });
+        throw e;
+    }
+
+    // On the page it's the person's own Compose file going onto their own machine.
+    if (!(await MoveImport.start(record, req.user<User>() as User, true))) {
+        throw ValidationException.withMessages({ import: __('It’s already moving. Move it again once that’s done.') });
+    }
+    await Activity.record(workspace, 'import.move', record.label, machine);
+
+    return back();
+};
+
+export const copyData: Handler = async (req) => {
+    abortUnless(DokployData.enabled(), 404);
+    const { workspace, record } = scope(req);
+    const gate = Gate.forUser(req.user<User>());
+    await gate.authorize('manageSettings', workspace);
+    // It runs in containers on the machine, which takes what managing machines does.
+    await gate.authorize('manageMachines', workspace);
+    if (!(await record.items().where('state', 'done').whereNotNull('service').exists())) {
+        throw ValidationException.withMessages({ import: __('Move the services first, then copy their data.') });
+    }
+
+    let started: number;
+    try {
+        started = await DokployData.make().start(record, req.user<User>() as User);
+    } catch (e) {
+        if (e instanceof RuntimeException) throw ValidationException.withMessages({ import: e.message });
+        throw e;
+    }
+    if (started === 0) {
+        // Each database's row says why: skipped, already copying, or what's missing.
+        throw ValidationException.withMessages({ import: __('No copy started. Each database’s row says why.') });
+    }
+    await Activity.record(workspace, 'import.copy', record.label, await record.related<Machine | null>('machine'), null, { databases: started });
+
+    return back();
+};
+
 export const destroy: Handler = async (req) => {
     const { workspace, record } = scope(req);
     await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+    // Its items are what lets go of a Dokploy container a copy adopted: deleted, it would stay ServerOS's.
+    // Without its machine, there's nothing left to let go of.
+    const holding = await record
+        .items()
+        .where((q) => {
+            q.whereIn('data_state', DokployData.BUSY);
+            if (record.machine_id !== null) q.orWhereNotNull('data_adopted');
+        })
+        .exists();
+    if (holding) {
+        throw ValidationException.withMessages({ import: __('Wait until its data has copied and ServerOS has let go of Dokploy’s database containers, then discard it.') });
+    }
 
     await record.delete();
     await Activity.record(workspace, 'import.delete', record.label);

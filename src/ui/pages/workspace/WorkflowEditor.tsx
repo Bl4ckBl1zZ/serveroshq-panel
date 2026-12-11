@@ -8,7 +8,8 @@ import type { DashStatus } from '@/ui/components/dash/StatusBadge';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { SelectMenu } from '@/ui/components/ui/select';
-import type { Graph, Options, Run } from '@/ui/components/workflows/kinds';
+import AgentRunPanel from '@/ui/components/workflows/AgentRunPanel';
+import type { AgentRun, Graph, Options, Run } from '@/ui/components/workflows/kinds';
 import { WorkflowEditorProvider, createWorkflowEditor } from '@/ui/components/workflows/useWorkflowEditor';
 import WorkflowCanvas from '@/ui/components/workflows/WorkflowCanvas';
 import type { WorkflowCanvasHandle } from '@/ui/components/workflows/WorkflowCanvas';
@@ -26,6 +27,7 @@ import type { Workspace } from '@/ui/types';
 type RunSummary = {
     id: number;
     state: Run['state'];
+    agent: string | null;
     trigger: string;
     kind: string;
     user: string | null;
@@ -35,6 +37,8 @@ type RunSummary = {
 
 type FullRun = Run & { graph: Graph };
 
+type AgentAccessLevel = 'off' | 'ask' | 'auto';
+
 type Props = {
     workspace: Workspace;
     workflow: {
@@ -42,6 +46,9 @@ type Props = {
         name: string;
         description: string | null;
         enabled: boolean;
+        agentAccess: AgentAccessLevel;
+        agentCeiling: AgentAccessLevel;
+        destructive: string[];
         trigger: string;
         graph: Graph;
         webhookUrl: string | null;
@@ -54,6 +61,7 @@ type Props = {
     runs: RunSummary[];
     run: FullRun | null;
     lastRun: FullRun | null;
+    waiting: number[];
     canManage: boolean;
     planAllows: boolean;
     twoFactor: boolean;
@@ -95,7 +103,7 @@ const dockPrimary = `${dockButton} border-[0.5px] border-[#dcdcdc] bg-[#f4f4f4] 
 const dockQuiet = `${dockButton} text-fg-secondary hover:bg-black/[0.05] hover:text-fg-primary dark:hover:bg-[#242424]`;
 
 export default function WorkflowEditor(props: Props) {
-    const { workspace, workflow, problems, options, runs, run, lastRun, canManage, planAllows, twoFactor } = props;
+    const { workspace, workflow, problems, options, runs, run, lastRun, waiting = [], canManage, planAllows, twoFactor } = props;
     const upgrade = useUpgradeLink();
     const page = usePage<{ errors: Record<string, string> }>();
     const mounted = useMounted();
@@ -154,6 +162,9 @@ export default function WorkflowEditor(props: Props) {
     const [renaming, setRenaming] = useState(false);
     const [renameTo, setRenameTo] = useState('');
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [editingAccess, setEditingAccess] = useState(false);
+    const [accessChoice, setAccessChoice] = useState<AgentAccessLevel>(workflow.agentAccess);
+    const [savingAccess, setSavingAccess] = useState(false);
     // The clock for "Saved 2 min ago": unknown on the server, read once mounted.
     const [now, setNow] = useState<number | null>(null);
 
@@ -255,6 +266,35 @@ export default function WorkflowEditor(props: Props) {
                 preserveState: true,
                 only: ['workflow'],
                 onSuccess: () => toast.success(trans('New webhook URL; the old one no longer works.')),
+            },
+        );
+    }
+
+    const accessOptions: { value: AgentAccessLevel; label: string; detail: string; disabled: boolean }[] = [
+        { value: 'off', label: trans('Off'), detail: trans('Agents can’t run it.'), disabled: false },
+        { value: 'ask', label: trans('Ask first'), detail: trans('Agents can ask to run it. It waits until someone here approves it.'), disabled: false },
+        { value: 'auto', label: trans('Run on their own'), detail: trans('Agents can run it without asking.'), disabled: workflow.agentCeiling !== 'auto' },
+    ];
+
+    const accessPill = workflow.agentAccess === 'auto' ? trans('Agents can run it') : workflow.agentAccess === 'ask' ? trans('Agents ask first') : null;
+
+    function openAccess(): void {
+        setAccessChoice(workflow.agentAccess);
+        setEditingAccess(true);
+    }
+
+    function saveAccess(): void {
+        setSavingAccess(true);
+        router.put(
+            workspacePath(`/workflows/${workflow.id}/agent-access`),
+            { access: accessChoice },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                only: ['workflow', 'errors', 'flash'],
+                onSuccess: () => setEditingAccess(false),
+                onError: (errors) => toast.error(Object.values(errors)[0] ?? trans('Couldn’t save it.')),
+                onFinish: () => setSavingAccess(false),
             },
         );
     }
@@ -365,12 +405,17 @@ export default function WorkflowEditor(props: Props) {
         if (message) toast.error(message);
     });
 
+    const agentRun = run?.agent ? (run as FullRun & { agent: AgentRun }) : null;
+
     const stateLook: Record<Run['state'], { label: string; badge: DashStatus; dot: string }> = {
+        approval: { label: trans('Waiting for approval'), badge: 'pending', dot: 'bg-status-pending' },
         running: { label: trans('Running'), badge: 'deploying', dot: 'bg-status-deploying animate-pulse' },
         succeeded: { label: trans('Succeeded'), badge: 'live', dot: 'bg-status-live' },
         failed: { label: trans('Failed'), badge: 'down', dot: 'bg-status-down' },
         cancelled: { label: trans('Cancelled'), badge: 'stopped', dot: 'bg-status-stopped' },
     };
+
+    const waitingText = waiting.length === 1 ? trans('An agent is waiting for approval') : trans(':count agent runs are waiting for approval', { count: String(waiting.length) });
 
     // A local date and time: shown once mounted, where the browser's time zone is known.
     const whenShown = (iso: string): string => (mounted ? when(iso) : '');
@@ -402,7 +447,7 @@ export default function WorkflowEditor(props: Props) {
                 noSidebar
                 crumbs={crumbs}
                 meta={
-                    savedLabel || (problemCount && mode === 'edit' && canManage) ? (
+                    savedLabel || accessPill || (problemCount && mode === 'edit' && canManage) ? (
                         <>
                             {savedLabel ? (
                                 <span
@@ -411,6 +456,16 @@ export default function WorkflowEditor(props: Props) {
                                 >
                                     {savedLabel}
                                 </span>
+                            ) : null}
+                            {accessPill ? (
+                                <button
+                                    type="button"
+                                    className="ml-2 cursor-pointer rounded-full bg-dash-blue/10 px-2 py-0.5 text-[12px]/4 font-medium whitespace-nowrap text-dash-blue disabled:cursor-default"
+                                    disabled={!canManage}
+                                    onClick={openAccess}
+                                >
+                                    {accessPill}
+                                </button>
                             ) : null}
                             {problemCount && mode === 'edit' && canManage ? (
                                 <span className="ml-2 rounded-full bg-status-pending/10 px-2 py-0.5 text-[12px]/4 font-medium whitespace-nowrap text-status-pending" title={Object.values(problems).join('\n')}>
@@ -431,6 +486,7 @@ export default function WorkflowEditor(props: Props) {
                             <DropdownMenuContent className="min-w-52 font-ui" align="end">
                                 {canManage ? <DropdownMenuItem onSelect={startRename}>{trans('Rename')}</DropdownMenuItem> : null}
                                 <DropdownMenuItem onSelect={() => setView(view === 'easy' ? 'power' : 'easy')}>{view === 'easy' ? trans('Show as a canvas') : trans('Show as a list')}</DropdownMenuItem>
+                                {canManage ? <DropdownMenuItem onSelect={openAccess}>{trans('Agent access')}</DropdownMenuItem> : null}
                                 {canManage && workflow.trigger === 'webhook' ? <DropdownMenuItem onSelect={rotateWebhook}>{trans('New webhook URL')}</DropdownMenuItem> : null}
                                 {canManage ? (
                                     <>
@@ -515,6 +571,16 @@ export default function WorkflowEditor(props: Props) {
                                     <DashButton size="sm" label={trans('Run now')} disabled={!planAllows || saving || problemCount > 0} onClick={runNow} />
                                 </div>
                             ) : null}
+                            {mode === 'runs' && agentRun ? (
+                                <div className="border-b-[0.5px] border-edge px-5 py-3">
+                                    <AgentRunPanel run={agentRun} workflowId={workflow.id} canManage={canManage} twoFactor={twoFactor} />
+                                </div>
+                            ) : mode === 'edit' && waiting.length ? (
+                                <div className="flex items-center gap-3 border-b-[0.5px] border-edge bg-status-pending/8 px-5 py-2 text-[13px]/5 text-fg-secondary">
+                                    {waitingText}
+                                    <DashButton size="sm" label={trans('Review')} onClick={() => openRun(waiting[0])} />
+                                </div>
+                            ) : null}
                             <WorkflowSimple options={options} webhookUrl={workflow.webhookUrl} twoFactor={twoFactor} problems={shownProblems} onRotateWebhook={rotateWebhook} />
                         </>
                     ) : (
@@ -538,16 +604,25 @@ export default function WorkflowEditor(props: Props) {
                                             {trans('Back to editing')}
                                         </button>
                                     </>
-                                ) : canManage ? (
-                                    <button
-                                        type="button"
-                                        className={dockPrimary}
-                                        disabled={!planAllows || saving || problemCount > 0}
-                                        title={problemCount ? trans('Fix the steps marked with a warning first') : trans('Run it now, by hand')}
-                                        onClick={runNow}
-                                    >
-                                        {trans('Run now')}
-                                    </button>
+                                ) : waiting.length || canManage ? (
+                                    <>
+                                        {waiting.length ? (
+                                            <button type="button" className={dockQuiet} onClick={() => openRun(waiting[0])}>
+                                                {waitingText}
+                                            </button>
+                                        ) : null}
+                                        {canManage ? (
+                                            <button
+                                                type="button"
+                                                className={dockPrimary}
+                                                disabled={!planAllows || saving || problemCount > 0}
+                                                title={problemCount ? trans('Fix the steps marked with a warning first') : trans('Run it now, by hand')}
+                                                onClick={runNow}
+                                            >
+                                                {trans('Run now')}
+                                            </button>
+                                        ) : null}
+                                    </>
                                 ) : null
                             }
                         >
@@ -558,6 +633,11 @@ export default function WorkflowEditor(props: Props) {
                                     className="absolute top-5 left-5 z-20 flex max-h-[calc(100%-110px)] w-[min(300px,calc(100%-40px))] flex-col overflow-hidden rounded-[14px] border-[0.5px] border-edge-field bg-[#fafafa] shadow-[0_10px_24px_-6px_rgb(0_0_0/0.45),0_1px_2px_rgb(0_0_0/0.5)] dark:bg-[#171717]"
                                     onPointerDown={(e) => e.stopPropagation()}
                                 >
+                                    {agentRun ? (
+                                        <div className="shrink-0 border-b-[0.5px] border-edge px-4 py-3.5">
+                                            <AgentRunPanel run={agentRun} workflowId={workflow.id} canManage={canManage} twoFactor={twoFactor} />
+                                        </div>
+                                    ) : null}
                                     <div className="flex shrink-0 items-baseline justify-between px-4 pt-3.5 pb-2.5">
                                         <span className="text-[14px]/5 font-medium tracking-[-0.01em] text-fg-primary">{trans('Runs')}</span>
                                         <span className="text-[12px]/4 text-fg-faint">{trans('Last 30')}</span>
@@ -581,7 +661,7 @@ export default function WorkflowEditor(props: Props) {
                                                             <span className="ml-auto text-[12px] text-fg-faint tabular-nums">{whenShown(r.startedAt)}</span>
                                                         </span>
                                                         <span className="truncate pl-3.5 text-[12px]/4 text-fg-tertiary">
-                                                            {r.trigger} · {took(r.seconds)}
+                                                            {r.agent ?? r.trigger} · {took(r.seconds)}
                                                         </span>
                                                     </button>
                                                 </li>
@@ -645,6 +725,64 @@ export default function WorkflowEditor(props: Props) {
                         <div className="dash-card-footer gap-2">
                             <DashButton label={trans('Cancel')} onClick={() => setRenaming(false)} />
                             <DashButton type="submit" variant="primary" label={trans('Rename')} />
+                        </div>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={editingAccess} onOpenChange={setEditingAccess}>
+                <DialogContent className="gap-0 p-0 font-ui sm:max-w-md">
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            saveAccess();
+                        }}
+                    >
+                        <div className="flex flex-col gap-3 p-5">
+                            <div className="flex flex-col gap-1">
+                                <DialogTitle className="text-[15px]/6 font-medium text-fg-primary">{trans('Agent access')}</DialogTitle>
+                                <DialogDescription className="text-[13px]/5 text-fg-tertiary">
+                                    {trans('Whether AI agents (the Fixes agent, Ask AI, MCP and API clients) may run this workflow. Agents never get SSH or tokens: they only run workflows you allow here.')}
+                                </DialogDescription>
+                            </div>
+                            <fieldset className="flex flex-col gap-1.5">
+                                <legend className="sr-only">{trans('Agent access')}</legend>
+                                {accessOptions.map((option) => (
+                                    <label
+                                        key={option.value}
+                                        className={cn(
+                                            'flex cursor-pointer items-start gap-2.5 rounded-[10px] border-[0.5px] border-edge-field px-3 py-2.5',
+                                            option.disabled && 'cursor-default opacity-50',
+                                            accessChoice === option.value && 'bg-surface-tile',
+                                        )}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="agent-access"
+                                            className="mt-1"
+                                            value={option.value}
+                                            checked={accessChoice === option.value}
+                                            disabled={option.disabled}
+                                            onChange={() => setAccessChoice(option.value)}
+                                        />
+                                        <span className="flex flex-col">
+                                            <span className="text-[13px]/5 font-medium text-fg-primary">{option.label}</span>
+                                            <span className="text-[12px]/4 text-fg-tertiary">{option.detail}</span>
+                                        </span>
+                                    </label>
+                                ))}
+                            </fieldset>
+                            {workflow.agentCeiling !== 'auto' ? (
+                                <p className="text-[12px]/4 text-fg-tertiary">
+                                    {trans('Agents always need approval here, because it has steps that stop or replace things: :steps.', {
+                                        steps: workflow.destructive.map((k) => trans(k)).join(', '),
+                                    })}
+                                </p>
+                            ) : null}
+                        </div>
+                        <div className="dash-card-footer gap-2">
+                            <DashButton label={trans('Cancel')} onClick={() => setEditingAccess(false)} />
+                            <DashButton type="submit" variant="primary" loading={savingAccess} label={trans('Save')} />
                         </div>
                     </form>
                 </DialogContent>

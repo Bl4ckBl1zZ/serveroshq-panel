@@ -1,15 +1,25 @@
 /** tests/Feature/Mcp/ImportToolsTest.php */
+import { randomUUID } from 'node:crypto';
 import { beforeEach, expect, test } from 'vitest';
 import { Factory, Http } from '@/server/httpClient';
+import { MoveImport as MoveImportJob } from '@/server/jobs/MoveImport';
+import { Cache } from '@/server/laravel/cache';
+import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
 import { ImportFromDokploy } from '@/server/mcp/tools/Import/ImportFromDokploy';
 import { Activity } from '@/server/models/Activity';
 import { Import } from '@/server/models/Import';
+import { ImportItem } from '@/server/models/ImportItem';
+import type { Machine } from '@/server/models/Machine';
 import { McpToken, Scopes } from '@/server/models/McpToken';
 import type { User } from '@/server/models/User';
+import type { Workspace } from '@/server/models/Workspace';
+import { Queue } from '@/server/queue';
+import { DokploySnapshot } from '@/server/support/Imports/Dokploy/DokploySnapshot';
+import { Imports } from '@/server/support/Imports/Imports';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { config, mcpCall, mcpKey, withToken } from '@tests/harness';
+import { config, matchArray, mcpCall, mcpKey, withToken } from '@tests/harness';
 
 type Bag = Record<string, unknown>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -129,6 +139,193 @@ test('the import tool says it calls outside, and an agent can’t start a second
     expect(await Import.query().count()).toBe(1);
 });
 
+/** A machine on line, sending to a faked gateway. */
+async function movingMachine(workspace: Workspace): Promise<Machine> {
+    config({ 'daemon.commands_enabled': true, 'daemon.gateway_internal_url': 'http://127.0.0.1:8090', 'daemon.gateway_secret': 'test-gateway-secret' });
+    Http.fake({ '127.0.0.1:8090/*': Http.response({ queued: true }, 202) });
+    const machine = await MachineFactory.new().for(workspace).create({ name: 'web-1' });
+    await machine.forceFill({ uid: randomUUID(), last_seen_at: now(), daemon_version: '0.1.1-pre.53', facts: { docker_version: '28.5.0' } }).save();
+
+    return machine;
+}
+
+const blogSnapshot = () =>
+    DokploySnapshot.make([
+        {
+            project: { projectId: 'p', name: 'Blog' },
+            environments: [{ environmentId: 'e', name: 'production' }],
+            services: [{ kind: 'redis', redisId: 'r1', environmentId: 'e', name: 'cache', appName: 'blog-cache-x1', databasePassword: 'redis-secret' }],
+        },
+    ]);
+
+test('an agent moves a read import, and only with a machine', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await movingMachine(workspace);
+    const record = await Import.query().forceCreate({
+        workspace_id: workspace.id,
+        platform: 'dokploy',
+        source: 'api',
+        label: 'https://dokploy.example.com',
+        status: Import.READY,
+        snapshot: blogSnapshot(),
+    });
+    const key = await mcpKey(workspace);
+
+    const none = await mcpCall(workspace, key, 'move_import', { import: record.id });
+    expect(none.error).toBe(true);
+    expect(none.text).toContain('Choose the machine');
+
+    await record.forceFill({ machine_id: machine.id }).save();
+    const moved = await mcpCall(workspace, key, 'move_import', { import: record.id });
+    expect(moved.error).toBe(false);
+    matchArray((moved.data as Data).moves['redis:r1'], { state: 'deploying', service: 'cache' });
+    expect(moved.text).not.toContain('redis-secret');
+    expect(((await mcpCall(workspace, key, 'get_import', { import: record.id })).data as Data).moves['redis:r1'].state).toBe('deploying');
+});
+
+test('an agent moves a Compose app only with a key that may run commands', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await movingMachine(workspace);
+    // Its text passes every check, and still sees every process on the machine as root.
+    const snapshot = DokploySnapshot.make([
+        {
+            project: { projectId: 'p', name: 'Edge' },
+            environments: [{ environmentId: 'e', name: 'production' }],
+            services: [
+                {
+                    kind: 'compose',
+                    composeId: 'c1',
+                    environmentId: 'e',
+                    name: 'edge',
+                    appName: 'edge-x1',
+                    sourceType: 'raw',
+                    composeType: 'docker-compose',
+                    composeFile: 'services:\n  web:\n    image: alpine\n    pid: host\n    cap_add:\n      - SYS_ADMIN\n',
+                },
+            ],
+        },
+    ]);
+    const record = await Import.query().forceCreate({
+        workspace_id: workspace.id,
+        machine_id: machine.id,
+        platform: 'dokploy',
+        source: 'api',
+        label: 'https://dokploy.example.com',
+        status: Import.READY,
+        snapshot,
+    });
+
+    const writeOnly = await mcpCall(workspace, await mcpKey(workspace, null, [Scopes.READ, Scopes.WRITE]), 'move_import', { import: record.id });
+    expect(writeOnly.error).toBe(true);
+    expect(writeOnly.text).toContain('moving it needs a connection allowed to run commands');
+    expect(await ImportItem.query().count()).toBe(0);
+
+    const commands = await mcpCall(workspace, await mcpKey(workspace, null, [Scopes.READ, Scopes.WRITE, Scopes.COMMANDS]), 'move_import', { import: record.id });
+    expect(commands.error).toBe(false);
+    expect((commands.data as Data).moves['compose:c1'].state).toBe('deploying');
+});
+
+test('an agent is told an import is already moving, rather than queuing a move that does nothing', async () => {
+    Queue.fake();
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await MachineFactory.new().for(workspace).create({ name: 'web-1' });
+    const record = await Import.query().forceCreate({
+        workspace_id: workspace.id,
+        machine_id: machine.id,
+        platform: 'dokploy',
+        source: 'api',
+        label: 'https://dokploy.example.com',
+        status: Import.READY,
+        snapshot: blogSnapshot(),
+    });
+    // A move from the page holds the import's lock.
+    await Cache.lock(`import-move:${record.id}`, 90).get();
+
+    const moved = await mcpCall(workspace, await mcpKey(workspace), 'move_import', { import: record.id });
+    expect(moved.error).toBe(true);
+    expect(moved.text).toContain('It’s already moving.');
+    expect(await Activity.query().where('action', 'import.move').count()).toBe(0);
+    Queue.assertNothingPushed();
+});
+
+test('an agent is told to read an import again once what it read is cleared', async () => {
+    Queue.fake();
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await MachineFactory.new().for(workspace).create({ name: 'web-1' });
+    const record = await Import.query().forceCreate({
+        workspace_id: workspace.id,
+        machine_id: machine.id,
+        platform: 'dokploy',
+        source: 'api',
+        label: 'https://dokploy.example.com',
+        status: Import.READY,
+        snapshot: null,
+    });
+
+    const moved = await mcpCall(workspace, await mcpKey(workspace), 'move_import', { import: record.id });
+    expect(moved.error).toBe(true);
+    expect(moved.text).toContain('What it read was cleared after 30 days');
+    expect(moved.text).toContain('import_from_dokploy');
+    expect(((await mcpCall(workspace, await mcpKey(workspace), 'get_import', { import: record.id })).data as Data).import.cleared).toBe(true);
+    Queue.assertNothingPushed();
+});
+
+test('a Compose app that turns ready after a write-only agent moved the import is left for the page', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await movingMachine(workspace);
+    Queue.fake();
+    const compose = (file: string) => ({
+        kind: 'compose',
+        composeId: 'c1',
+        environmentId: 'e',
+        name: 'edge',
+        appName: 'edge-x1',
+        sourceType: 'raw',
+        composeType: 'docker-compose',
+        composeFile: file,
+    });
+    const snapshot = (file: string) =>
+        DokploySnapshot.make([
+            {
+                project: { projectId: 'p', name: 'Edge' },
+                environments: [{ environmentId: 'e', name: 'production' }],
+                services: [compose(file), { kind: 'redis', redisId: 'r1', environmentId: 'e', name: 'cache', appName: 'edge-cache-x1', databasePassword: 'redis-secret' }],
+            },
+        ]);
+    // Its Compose app waits (it shares a folder with Dokploy's copy), so a write-only key may move the rest.
+    const record = await Import.query().forceCreate({
+        workspace_id: workspace.id,
+        user_id: workspace.owner_id,
+        machine_id: machine.id,
+        platform: 'dokploy',
+        source: 'api',
+        label: 'https://dokploy.example.com',
+        status: Import.READY,
+        snapshot: snapshot('services:\n  web:\n    image: alpine\n    pid: host\n    volumes:\n      - /srv/edge:/data\n'),
+    });
+
+    const moved = await mcpCall(workspace, await mcpKey(workspace, null, [Scopes.READ, Scopes.WRITE]), 'move_import', { import: record.id });
+    expect(moved.error).toBe(false);
+    Queue.assertPushed(MoveImportJob, (pushed: MoveImportJob) => pushed.compose === false);
+    const job = Queue.pushed(MoveImportJob)[0];
+
+    // Fixed in Dokploy and read again before the run: it's ready now, and still isn't the key's to deploy.
+    await record.forceFill({ snapshot: snapshot('services:\n  web:\n    image: alpine\n    pid: host\n') }).save();
+    await job.handle();
+
+    const moves = await Imports.moves(record);
+    expect(moves['redis:r1'].state).toBe(ImportItem.DEPLOYING);
+    matchArray(moves['compose:c1'], {
+        state: ImportItem.FAILED,
+        service: 'edge',
+        error: 'Moving a Compose app takes a connection allowed to run commands. Move it from the import page.',
+    });
+
+    // With a key that may run commands, it goes.
+    await mcpCall(workspace, await mcpKey(workspace, null, [Scopes.READ, Scopes.WRITE, Scopes.COMMANDS]), 'move_import', { import: record.id });
+    Queue.assertPushed(MoveImportJob, (pushed: MoveImportJob) => pushed.compose === true);
+});
+
 test('an agent reads an import again with a new key, from the address it was read from', async () => {
     const answers = (name: string): Bag => ({
         'dokploy.example.com/api/project.all*': Http.response([
@@ -197,4 +394,21 @@ test('an agent reads an import again only from its own address, and not while a 
     const after = (await record.fresh())!;
     expect(after.status).toBe(Import.READY);
     expect(after.credentials).toBeNull();
+});
+
+test('an agent copies an import’s data only once something has moved', async () => {
+    config({ 'imports.dokploy.copy': true });
+    const workspace = await WorkspaceFactory.new().create();
+    const record = await Import.query().forceCreate({
+        workspace_id: workspace.id,
+        platform: 'dokploy',
+        source: 'api',
+        label: 'https://dokploy.example.com',
+        status: Import.READY,
+        snapshot: DokploySnapshot.make([]),
+    });
+
+    const copy = await mcpCall(workspace, await mcpKey(workspace), 'copy_import_data', { import: record.id });
+    expect(copy.error).toBe(true);
+    expect(copy.text).toContain('Nothing has moved yet');
 });

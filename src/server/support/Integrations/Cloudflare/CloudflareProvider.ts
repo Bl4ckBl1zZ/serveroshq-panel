@@ -19,6 +19,7 @@ export interface Zone {
     name: string;
     status: string;
     account: string | null;
+    account_id: string | null;
 }
 
 const ZONES_MINUTES = 10;
@@ -39,7 +40,7 @@ export class CloudflareProvider extends Provider {
             new ConnectField({
                 key: 'token',
                 label: Provider.t('API token'),
-                help: Provider.t('In Cloudflare, open My Profile › API Tokens and create a custom token with Zone › Zone › Read, Zone › DNS › Edit and Zone › Cache Purge › Purge, for the zones ServerOS may change.'),
+                help: Provider.t('In Cloudflare, open My Profile › API Tokens and create a custom token with Zone › Zone › Read, Zone › DNS › Edit and Zone › Cache Purge › Purge, for the zones ServerOS may change. Add Account › Load Balancing: Monitors and Pools › Edit and Zone › Load Balancers › Edit to manage Cloudflare Load Balancers too.'),
                 link: 'https://dash.cloudflare.com/profile/api-tokens',
                 linkLabel: Provider.t('Open Cloudflare API tokens'),
                 placeholder: Provider.t('Paste the token'),
@@ -49,7 +50,7 @@ export class CloudflareProvider extends Provider {
     }
 
     capabilities(): Capability[] {
-        return [Capability.Dns, Capability.PurgeCache];
+        return [Capability.Dns, Capability.PurgeCache, Capability.LoadBalancers];
     }
 
     async verify(credentials: Record<string, string>): Promise<ConnectedAccount> {
@@ -107,11 +108,13 @@ export class CloudflareProvider extends Provider {
         for (const zone of await client.all('zones')) {
             if (typeof zone.id === 'string' && typeof zone.name === 'string') {
                 const account = asRecord(zone.account).name;
+                const accountId = asRecord(zone.account).id;
                 zones.push({
                     id: zone.id,
                     name: zone.name.toLowerCase(),
                     status: String(zone.status ?? 'active'),
                     account: typeof account === 'string' ? account : null,
+                    account_id: typeof accountId === 'string' ? accountId : null,
                 });
             }
         }

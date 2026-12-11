@@ -28,7 +28,7 @@ export const OpenApi = {
         const seen = new Set<string>();
         for (const route of ApiRoutes.all()) {
             const tool = await tools.find(route.tool);
-            if (tool === null) continue;
+            if (tool === null || !(await tool.enabled())) continue;
             const schema = JSON.parse(JSON.stringify(tool.inputSchema())) as Json;
             const properties = (schema.properties ?? {}) as Record<string, Json>;
             const required = (schema.required ?? []) as string[];

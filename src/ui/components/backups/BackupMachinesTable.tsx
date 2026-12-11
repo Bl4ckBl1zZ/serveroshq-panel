@@ -64,6 +64,18 @@ function serviceTitle(service: BackupService): string {
 
 const machineHref = (id: number) => workspacePath(`/machines/${id}`);
 
+const keepChoices = [3, 7, 14, 30, 60, 90];
+
+// The machine's own number is added on purpose: one set through the API or
+// MCP may not be a preset, and it still needs its check mark.
+function keepOptions(machine: BackupMachine): number[] {
+    return [...new Set([...keepChoices, machine.keep])].sort((a, b) => a - b);
+}
+
+function keepLabel(count: number): string {
+    return trans('The last :count', { count: String(count) });
+}
+
 const stop = (event: MouseEvent) => event.stopPropagation();
 
 export default function BackupMachinesTable({
@@ -72,6 +84,7 @@ export default function BackupMachinesTable({
     canManage,
     saving,
     running,
+    keepReleased,
     selected,
     onSelectedChange,
     onSave,
@@ -84,9 +97,11 @@ export default function BackupMachinesTable({
     canManage: boolean;
     saving: number | null;
     running: number[];
+    // Whether any daemon release can keep a number other than 7.
+    keepReleased: boolean;
     selected: number[];
     onSelectedChange?: (value: number[]) => void;
-    onSave?: (machine: BackupMachine, change: { destinationId?: number | null; schedule?: Schedule }) => void;
+    onSave?: (machine: BackupMachine, change: { destinationId?: number | null; schedule?: Schedule; keep?: number }) => void;
     onRun?: (machine: BackupMachine) => void;
     onRestore?: (machine: BackupMachine, service: BackupService) => void;
     onAddDestination?: () => void;
@@ -287,6 +302,37 @@ export default function BackupMachinesTable({
                                                 {machine.schedule === option.value ? <Check className="size-4" /> : null}
                                             </DropdownMenuItem>
                                         ))}
+                                        {keepReleased ? (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuLabel>{trans('Kept on the machine')}</DropdownMenuLabel>
+                                                {machine.canChooseKeep ? (
+                                                    <>
+                                                        <p className="max-w-52 px-2 pb-1 text-[12px]/4 text-fg-tertiary">
+                                                            {trans(
+                                                                'A lower number removes the oldest at the next backup or restore. A restore that works uses one too, for the snapshot taken before it.',
+                                                            )}
+                                                        </p>
+                                                        {machine.cannotKeepFewer ? <p className="max-w-52 px-2 pb-1 text-[12px]/4 text-fg-tertiary">{machine.cannotKeepFewer}</p> : null}
+                                                        {keepOptions(machine).map((count) => (
+                                                            <DropdownMenuItem
+                                                                key={count}
+                                                                disabled={count < machine.keep && machine.cannotKeepFewer !== null}
+                                                                onSelect={() => onSave?.(machine, { keep: count })}
+                                                            >
+                                                                <span className="flex-1">{keepLabel(count)}</span>
+                                                                {machine.keep === count ? <Check className="size-4" /> : null}
+                                                            </DropdownMenuItem>
+                                                        ))}
+                                                    </>
+                                                ) : (
+                                                    <DropdownMenuItem disabled>
+                                                        <span className="flex-1">{keepLabel(machine.keep)}</span>
+                                                        <span className="text-fg-faint">{trans('Update the daemon to change')}</span>
+                                                    </DropdownMenuItem>
+                                                )}
+                                            </>
+                                        ) : null}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </DashTd>

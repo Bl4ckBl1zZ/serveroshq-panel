@@ -7,8 +7,11 @@ import { report } from '@/server/log';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { LogEntry } from '@/server/models/LogEntry';
 import type { Machine } from '@/server/models/Machine';
+import type { Workspace } from '@/server/models/Workspace';
 import { gmdate, inventoryServices, isArr, mbSubstr, toStr } from '@/server/support/Ai/php';
 import { LogStore } from '@/server/support/Logs/LogStore';
+import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
+import { FixActions } from './FixActions';
 
 export interface Evidence {
     machine: Record<string, unknown>;
@@ -17,6 +20,7 @@ export interface Evidence {
     logs: string[];
     errors: string[];
     jobs: Record<string, unknown>[];
+    workflows: Record<string, unknown>[];
 }
 
 const DETAIL_KEYS = ['image', 'restart_count', 'exit_code', 'started_at', 'health', 'state', 'memory_mb', 'cpu_percent', 'unit_state', 'sub_state'];
@@ -73,6 +77,16 @@ export class FixEvidence {
                         .map((l) => mbSubstr(l, 0, 300)),
                 };
             }),
+            workflows: [...(await FixActions.workflows(await machine.related<Workspace>('workspace'))).values()].map((w) =>
+                Object.fromEntries(
+                    Object.entries({
+                        id: w.id,
+                        name: w.name,
+                        description: w.description,
+                        steps: AgentRuns.stepsOf(w.graph).map((step) => step.title),
+                    }).filter(([, v]) => v !== null && v !== undefined),
+                ),
+            ),
         };
     }
 

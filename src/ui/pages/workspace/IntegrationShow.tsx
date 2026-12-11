@@ -30,6 +30,7 @@ import type { CloudRegion, CloudServer, Operation, ProviderInfo } from '@/ui/com
 import { sizeLine } from '@/ui/components/integrations/integrations';
 import type { N8nAccount as N8nAccountProps } from '@/ui/components/integrations/n8n';
 import N8nAccount from '@/ui/components/integrations/N8nAccount';
+import OpenBaoPaths from '@/ui/components/integrations/OpenBaoPaths';
 import OpenIncidents from '@/ui/components/integrations/OpenIncidents';
 import OperationSteps from '@/ui/components/integrations/OperationSteps';
 import type { RailwayAccount } from '@/ui/components/integrations/railway';
@@ -39,6 +40,8 @@ import type { BackupStorageAccount } from '@/ui/components/integrations/storage'
 import { STORAGE_PROVIDERS } from '@/ui/components/integrations/storage';
 import type { TailscaleAccount } from '@/ui/components/integrations/tailscale';
 import TailscaleDevices from '@/ui/components/integrations/TailscaleDevices';
+import type { NetbirdAccount } from '@/ui/components/integrations/netbird';
+import NetbirdPeers from '@/ui/components/integrations/NetbirdPeers';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
@@ -86,6 +89,7 @@ type Props = {
     projects?: GitLabProject[] | null;
     regions?: { list: CloudRegion[]; error: string | null } | null;
     tailscale?: TailscaleAccount | null;
+    netbird?: NetbirdAccount | null;
     dockerHub?: DockerHubAccount | null;
     operations: Operation[];
     routing?: PagerDutyRouting | LinearRouting | null;
@@ -93,6 +97,7 @@ type Props = {
     incidents?: OpenIncident[] | null;
     linkedApps?: LinkedApp[] | null;
     account?: Record<string, unknown> | null;
+    openBaoPaths?: { paths: string[]; stale: string[]; mount: string; kv: number } | null;
 };
 
 const statusTone: Record<CloudServer['status'], string> = {
@@ -136,6 +141,7 @@ export default function IntegrationShow({
     projects,
     regions,
     tailscale,
+    netbird,
     dockerHub,
     operations,
     routing,
@@ -143,6 +149,7 @@ export default function IntegrationShow({
     incidents,
     linkedApps,
     account,
+    openBaoPaths,
 }: Props) {
     const args = { workspace: workspace.slug, integration: integration.id };
     const integrationsUrl = onWorkspace(workspaceRoutes.integrations(workspace.slug)).url;
@@ -420,6 +427,8 @@ export default function IntegrationShow({
 
                         {tailscale !== null ? <TailscaleDevices account={tailscale} integrationId={integration.id} disabled={failing} /> : null}
 
+                        {netbird !== null ? <NetbirdPeers account={netbird} /> : null}
+
                         {dockerHub !== null ? <DockerHubAccountTrays account={dockerHub} workspaceSlug={workspace.slug} integrationId={integration.id} disabled={failing} /> : null}
 
                         {STORAGE_PROVIDERS.includes(integration.provider) && account !== null ? (
@@ -530,6 +539,10 @@ export default function IntegrationShow({
                                 </span>
                             </div>
                         </section>
+
+                        {openBaoPaths ? (
+                            <OpenBaoPaths paths={openBaoPaths.paths} stale={openBaoPaths.stale} mount={openBaoPaths.mount} kv={openBaoPaths.kv} integrationId={integration.id} />
+                        ) : null}
 
                         {usage.length ? (
                             <section className="flex flex-col gap-2 border-t-[0.5px] border-edge-tabs pt-[18px]" aria-label={trans('Used for')}>

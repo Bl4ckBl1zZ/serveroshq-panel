@@ -7,14 +7,21 @@ import { DeployNewVersion } from './Deploy/DeployNewVersion';
 import { DeployTemplate } from './Deploy/DeployTemplate';
 import { DetectRepository } from './Deploy/DetectRepository';
 import { GetApp } from './Deploy/GetApp';
+import { GetAppScaling } from './Deploy/GetAppScaling';
 import { GetConnection } from './Deploy/GetConnection';
 import { GetSiteTraffic } from './Deploy/GetSiteTraffic';
 import { ListDeploys } from './Deploy/ListDeploys';
 import { ListSiteTraffic } from './Deploy/ListSiteTraffic';
 import { ListTemplates } from './Deploy/ListTemplates';
+import { ProvisionElasticWorker } from './Deploy/ProvisionElasticWorker';
 import { RedeployApp } from './Deploy/RedeployApp';
+import { RemoveElasticWorker } from './Deploy/RemoveElasticWorker';
 import { RollbackApp } from './Deploy/RollbackApp';
 import { SetAppDomain } from './Deploy/SetAppDomain';
+import { SyncAppLoadBalancer } from './Deploy/SyncAppLoadBalancer';
+import { UpdateAppElasticScaling } from './Deploy/UpdateAppElasticScaling';
+import { UpdateAppLoadBalancer } from './Deploy/UpdateAppLoadBalancer';
+import { UpdateAppScaling } from './Deploy/UpdateAppScaling';
 import { UpdateAppSettings } from './Deploy/UpdateAppSettings';
 import { UpdateSiteSettings } from './Deploy/UpdateSiteSettings';
 
@@ -37,6 +44,13 @@ export const DeployTools: ToolGroup = {
         SetAppDomain,
         UpdateAppSettings,
         UpdateSiteSettings,
+        GetAppScaling,
+        UpdateAppScaling,
+        UpdateAppLoadBalancer,
+        SyncAppLoadBalancer,
+        UpdateAppElasticScaling,
+        ProvisionElasticWorker,
+        RemoveElasticWorker,
         CheckDomain,
     ],
 };

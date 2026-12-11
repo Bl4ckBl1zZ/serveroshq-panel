@@ -1,7 +1,8 @@
 /**
  * App\Support\Workflows\AgentSpec (app/Support/Workflows/AgentSpec.php): a coding agent
  * (Claude Code, Codex or OpenCode) run in a container as a workflow step or an agent task.
- * job() builds the daemon `service_exec` job, prompt() what the agent is told, outcome() and
+ * job() builds the daemon job (`agent_run`, a fresh container of its own, or `service_exec` in the
+ * shared one on an older daemon), prompt() what the agent is told, outcome() and
  * changes() read what it printed back, and the pull request's body and commit message.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -34,6 +35,7 @@ export interface AgentOutcome {
     model: string | null;
     stat: string | null;
     changes: boolean;
+    blocked: string[];
 }
 
 export interface AgentChanges {
@@ -88,22 +90,70 @@ export class AgentSpec {
     /** A screenshot the agent took: its name, the sha256 of its base64 and how many parts follow. */
     static readonly SHOT = '::serveros-shot::';
     static readonly SHOT_PART = '::serveros-shot-part::';
+    /** The hosts an isolated run's egress proxy turned down: the daemon says this, after the run. */
+    static readonly BLOCKED = '::serveros-blocked::';
+    /** The most hosts “Also allow” takes. */
+    static readonly MAX_ALLOW = 30;
+    /**
+     * What a fresh run's container takes from the Coding agent container's own
+     * settings: where the agents are, and keys set on the service. Never its
+     * GH_TOKEN: the repository is cloned outside the container.
+     */
+    static readonly SERVICE_ENV = [
+        'PATH',
+        'NPM_CONFIG_PREFIX',
+        'NODE_PATH',
+        'PLAYWRIGHT_BROWSERS_PATH',
+        'DISABLE_AUTOUPDATER',
+        'ANTHROPIC_API_KEY',
+        'CLAUDE_CODE_OAUTH_TOKEN',
+        'OPENAI_API_KEY',
+        'OPENROUTER_API_KEY',
+        'OLLAMA_URL',
+        'OLLAMA_API_KEY',
+    ];
+    /** Package registries every run may reach, for its setup and checks. */
+    static readonly REGISTRIES = [
+        'registry.npmjs.org',
+        'registry.yarnpkg.com',
+        'pypi.org',
+        'files.pythonhosted.org',
+        'crates.io',
+        'index.crates.io',
+        'static.crates.io',
+        'proxy.golang.org',
+        'sum.golang.org',
+        'repo.packagist.org',
+        'packagist.org',
+        'rubygems.org',
+        'index.rubygems.org',
+    ];
     static readonly MAX_SHOTS = 3;
     static readonly MAX_CHANGE_CHARS = 400_000;
     static readonly MAX_CHANGED_FILES = 300;
     /** The workspace's AI key and GitHub token: sent with the job, never stored in daemon_jobs. */
     static readonly SECRET_ENV = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY', 'OLLAMA_API_KEY', 'SERVEROS_GH_TOKEN'];
 
-    /** A job from job() without its secrets, and the secrets to pass to the queue as secretEnv. */
-    static withoutSecrets<T extends { env: Record<string, string> }>(job: T): [T, Record<string, string>] {
+    /**
+     * A job from job() without its secrets, the secrets to pass to the queue as secretEnv, and
+     * as secretJob a fresh run's checkout with the token the daemon clones with: daemon_jobs
+     * keeps the checkout without it.
+     */
+    static withoutSecrets<T extends { env: Record<string, string> }>(job: T): [T, Record<string, string>, Record<string, unknown>] {
         const env: Record<string, string> = {};
         const secretEnv: Record<string, string> = {};
         for (const [name, value] of Object.entries(job.env)) {
             if (AgentSpec.SECRET_ENV.includes(name)) secretEnv[name] = value;
             else env[name] = value;
         }
+        const checkout = (job as Record<string, unknown>).checkout;
+        if (isArr(checkout) && !Array.isArray(checkout) && checkout.token !== undefined) {
+            const kept = Object.fromEntries(Object.entries(checkout).filter(([key]) => key !== 'token'));
 
-        return [{ ...job, env }, secretEnv];
+            return [{ ...job, env, checkout: kept }, secretEnv, { checkout }];
+        }
+
+        return [{ ...job, env }, secretEnv, {}];
     }
 
     static minutes(value: unknown): number {
@@ -129,6 +179,7 @@ export class AgentSpec {
         if ((rules.minutes ?? '') !== '' && (toInt(rules.minutes) < AgentSpec.MIN_MINUTES || toInt(rules.minutes) > AgentSpec.MAX_MINUTES)) {
             return 'Give it between ' + AgentSpec.MIN_MINUTES + ' and ' + AgentSpec.MAX_MINUTES + ' minutes.';
         }
+        if (AgentSpec.extraHosts(rules) === null) return 'Also allow takes host names, like registry.example.com or *.example.com, separated by commas.';
 
         return null;
     }
@@ -166,7 +217,14 @@ export class AgentSpec {
         return branch === '' ? 'main' : branch;
     }
 
-    static async job(workspace: Workspace, run: WorkflowRun, node: string, service: string, rules: Rules): Promise<Record<string, unknown> & { env: Record<string, string> }> {
+    static async job(
+        workspace: Workspace,
+        run: WorkflowRun,
+        node: string,
+        service: string,
+        rules: Rules,
+        isolated = false,
+    ): Promise<Record<string, unknown> & { env: Record<string, string> }> {
         const agent = toStr(elvis(rules.agent ?? '', 'claude'));
         if (toStr(rules.repo ?? '').trim() !== '' && (await AgentSpec.repository(run, rules)) === null) {
             throw new RuntimeException(
@@ -235,6 +293,7 @@ export class AgentSpec {
         }
 
         const repo = await AgentSpec.repository(run, rules);
+        let token: string | null = null;
         if (repo !== null) {
             const [owner, name] = repo;
             env.SERVEROS_AGENT_REPO = `${owner}/${name}`;
@@ -243,13 +302,38 @@ export class AgentSpec {
                 env.SERVEROS_AGENT_PR_BRANCH = AgentSpec.pullRequestBranch(run, node);
                 env.SERVEROS_AGENT_TITLE = await AgentSpec.title(run, rules);
             }
-            const token = await GitHubApp.make().tokenFor(workspace, owner, name);
-            if (token !== null) {
+            token = await GitHubApp.make().tokenFor(workspace, owner, name);
+            if (token !== null && !isolated) {
                 env.SERVEROS_GH_TOKEN = token;
-                if (env.SERVEROS_AGENT_PR_BRANCH !== undefined) {
-                    env.SERVEROS_AGENT_HANDOFF = '1';
-                }
             }
+            // A fresh run hands its change back for ServerOS to push: no token ever goes in.
+            if (env.SERVEROS_AGENT_PR_BRANCH !== undefined && (token !== null || isolated)) {
+                env.SERVEROS_AGENT_HANDOFF = '1';
+            }
+        }
+
+        if (isolated) {
+            const job: Record<string, unknown> & { env: Record<string, string> } = {
+                type: 'agent_run',
+                run: AgentSpec.runName(run, node),
+                service,
+                tools: ['/opt/agent'],
+                command: 'exec sh -c "$SERVEROS_AGENT_SCRIPT" serveros-agent',
+                env,
+                service_env: AgentSpec.SERVICE_ENV,
+            };
+            // Cloned by the daemon, outside the container, with the token.
+            if (repo !== null) {
+                job.checkout = {
+                    repo: `https://github.com/${repo[0]}/${repo[1]}.git`,
+                    branch: env.SERVEROS_AGENT_BRANCH,
+                    ...(token === null ? {} : { token }),
+                };
+            }
+            job.timeout_secs = minutes * 60;
+            job.allow_hosts = AgentSpec.allowHosts(agent, model, own?.base_url ?? null, rules);
+
+            return job;
         }
 
         return {
@@ -259,6 +343,62 @@ export class AgentSpec {
             timeout_secs: minutes * 60,
             env,
         };
+    }
+
+    /** A name for the run's container on the machine: lowercase letters, digits and dashes. */
+    static runName(run: WorkflowRun, node: string): string {
+        const clean = phpTrim(node.replace(/[A-Z]/g, (c) => c.toLowerCase()).replace(/[^a-z0-9]+/g, '-'), '-');
+
+        return (`wf${run.id}-` + toStr(elvis(clean, 'agent'))).slice(0, 40);
+    }
+
+    /**
+     * The hosts the person added under “Also allow”, checked; null when one
+     * isn't a host name.
+     */
+    static extraHosts(rules: Rules): string[] | null {
+        const given = phpTrim(toStr(rules.allow_hosts ?? '')).replace(/[A-Z]/g, (c) => c.toLowerCase());
+        const hosts = given.split(/[ \t\n\r\v\f,]+/).filter((host) => host !== '');
+        for (const host of hosts) {
+            if (!/^(\*\.)?(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*(:\d{1,5})?$/.test(host) || host.length > 253) {
+                return null;
+            }
+        }
+
+        return hosts.length > AgentSpec.MAX_ALLOW ? null : [...new Set(hosts)];
+    }
+
+    /**
+     * What a fresh run may reach: the agent's model API, GitHub, the common
+     * package registries, and what the person added.
+     */
+    static allowHosts(agent: string, model: string, ollamaUrl: string | null, rules: Rules): string[] {
+        let provider: string | null;
+        if (agent === 'codex') provider = 'openai';
+        else if (agent === 'opencode') provider = model.split('/').find((part) => part !== '') ?? null;
+        else provider = 'anthropic';
+        let models: string[];
+        if (provider === 'anthropic') models = ['api.anthropic.com'];
+        else if (provider === 'openai') models = ['api.openai.com'];
+        else if (provider === 'openrouter') models = ['openrouter.ai'];
+        else if (provider === 'ollama') {
+            let host = 'host.docker.internal';
+            let port = 80;
+            try {
+                const url = new URL(phpTruthy(ollamaUrl) ? toStr(ollamaUrl) : 'http://host.docker.internal:11434');
+                host = url.hostname === '' ? host : url.hostname.toLowerCase();
+                port = url.port !== '' ? Number(url.port) : url.protocol === 'https:' ? 443 : 80;
+            } catch {
+                // Not a URL: the default host, on HTTP's port.
+            }
+            models = [`${host}:${port}`];
+        } else models = [];
+        // OpenCode reads its list of models from models.dev.
+        if (agent === 'opencode') {
+            models.push('models.dev');
+        }
+
+        return [...new Set([...models, 'github.com', 'codeload.github.com', ...AgentSpec.REGISTRIES, ...(AgentSpec.extraHosts(rules) ?? [])])];
     }
 
     static async prompt(run: WorkflowRun, rules: Rules): Promise<string> {
@@ -406,10 +546,17 @@ export class AgentSpec {
         let stat: string | null = null;
         let summaryAt: number | null = null;
         let changes = false;
+        let blocked: string[] = [];
         log.forEach((raw, i) => {
             const line = phpRtrim(raw);
             let m: RegExpExecArray | null;
-            if (line.startsWith(AgentSpec.PR) && (m = /(https:\/\/github\.com\/\S+\/pull\/\d+)/.exec(line)) !== null) {
+            if (job.kind === 'agent_run' && line.startsWith(AgentSpec.BLOCKED)) {
+                // Only the daemon's own line, the last one: the agent's output can't add to it.
+                blocked = phpTrim(line.slice(AgentSpec.BLOCKED.length))
+                    .split(/[ \t\n\r\v\f]+/)
+                    .filter((host) => /^[A-Za-z0-9.*:[\]_-]{1,260}$/.test(host))
+                    .slice(0, 50);
+            } else if (line.startsWith(AgentSpec.PR) && (m = /(https:\/\/github\.com\/\S+\/pull\/\d+)/.exec(line)) !== null) {
                 pr = m[1];
             } else if (line.startsWith(AgentSpec.CHANGES)) {
                 changes = true;
@@ -427,7 +574,7 @@ export class AgentSpec {
         });
         const summary = summaryAt === null ? '' : phpTrim(log.slice((summaryAt as number) + 1).filter((l) => !l.startsWith('::serveros-')).join('\n'));
 
-        return { summary: mbSubstr(summary, 0, 6000), pr, error, note, model, stat, changes };
+        return { summary: mbSubstr(summary, 0, 6000), pr, error, note, model, stat, changes, blocked };
     }
 
     static changes(job: DaemonJob): AgentChanges {

@@ -507,6 +507,17 @@ export default function AgentTaskShow({ workspace, task, canManage, twoFactor, s
 
                                                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]/4 text-(--ds-text-faint)">
                                                     {agent.model ? <span className="font-ui-mono">{agent.model}</span> : null}
+                                                    {agent.isolation ? (
+                                                        <span
+                                                            title={
+                                                                agent.isolation === 'container'
+                                                                    ? trans('It could reach only its model’s API, GitHub, the common package registries and the hosts you allowed.')
+                                                                    : trans('Update the ServerOS daemon on the machine to give each run a fresh container.')
+                                                            }
+                                                        >
+                                                            {agent.isolation === 'container' ? trans('Fresh container') : trans('Shared container')}
+                                                        </span>
+                                                    ) : null}
                                                     {agent.cost !== null ? (
                                                         <span className="tabular-nums" title={trans('What the model’s API charged for it.')}>
                                                             ${agent.cost.toFixed(2)}
@@ -521,6 +532,11 @@ export default function AgentTaskShow({ workspace, task, canManage, twoFactor, s
                                                         {outputOpen[agent.run] ? trans('Hide the output') : trans('Raw output')}
                                                     </button>
                                                 </p>
+                                                {agent.blocked.length ? (
+                                                    <p className="text-[12px]/4 text-(--ds-amber)">
+                                                        {trans('Blocked: :hosts. To let an agent reach them, add them under Also allow when you start a task.', { hosts: agent.blocked.join(', ') })}
+                                                    </p>
+                                                ) : null}
                                                 {outputOpen[agent.run] ? (
                                                     <pre className="max-h-96 overflow-auto rounded-[10px] bg-(--ds-subtle) px-3.5 py-3 font-ui-mono text-[11.5px]/5 whitespace-pre-wrap text-(--ds-text-secondary)">
                                                         {agent.log.length ? agent.log.join('\n') : trans('Nothing yet. The machine sends its output as the agent works.')}

@@ -43,6 +43,8 @@ export class AwsClient extends ProviderClient {
 
     static readonly STS_VERSION = '2011-06-15';
 
+    static readonly ELB_VERSION = '2015-12-01';
+
     static readonly PRICING_REGION = 'us-east-1';
 
     private static readonly NO_CALL: Call = { service: 'ec2', region: 'us-east-1', url: 'https://ec2.us-east-1.amazonaws.com', body: '', type: '', accept: 'text/xml', target: null, json: false, retry: false };
@@ -83,6 +85,11 @@ export class AwsClient extends ProviderClient {
 
     async sts(region: string, action: string, params: Row = {}): Promise<Json> {
         return this.query('sts', region, action, AwsClient.STS_VERSION, params, true);
+    }
+
+    /** An Elastic Load Balancing v2 (ALB/NLB) Query API action. */
+    async elb(region: string, action: string, params: Row = {}, repeatable = false): Promise<Json> {
+        return this.query('elasticloadbalancing', region, action, AwsClient.ELB_VERSION, params, repeatable || action.startsWith('Describe'));
     }
 
     /** A Systems Manager action, like GetParameter. */
@@ -251,14 +258,14 @@ export class AwsClient extends ProviderClient {
         if (code === 'InvalidSnapshot.InUse') {
             return new IntegrationFailed(this.t('An AMI uses this snapshot, so AWS won’t delete it. Deregister the AMI first.'), IntegrationFailed.CONFLICT, status);
         }
-        if (code.endsWith('.NotFound') || ['ParameterNotFound', 'NotFoundException'].includes(code)) {
+        if (code.endsWith('.NotFound') || ['ParameterNotFound', 'NotFoundException', 'LoadBalancerNotFound', 'TargetGroupNotFound', 'ListenerNotFound'].includes(code)) {
             return new IntegrationFailed(this.t('AWS can’t find it. It may have been deleted there.'), IntegrationFailed.NOT_FOUND, status);
         }
 
         return null;
     }
 
-    protected override retryable(e: Error, _method: string | null): boolean {
+    protected override retryable(e: Error | null | undefined, _method: string | null): boolean {
         if (!(e instanceof RequestException)) return this.call.retry && e instanceof ConnectionException;
         const status = e.response.status();
         if (status === 429 || THROTTLED.includes(AwsClient.errorCode(e.response) ?? '')) return true;

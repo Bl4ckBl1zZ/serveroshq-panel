@@ -1,7 +1,9 @@
 /**
  * App\Support\Deploys\Autoscaler (app/Support/Deploys/Autoscaler.php): keeps apps with
  * auto-scaling on at as many copies as their CPU needs, within their minimum and maximum.
- * Run every minute (apps:autoscale).
+ * Run every minute (apps:autoscale). Memory, requests per second and p95 response time can
+ * be triggers too, and an app with elastic scaling on asks for a cloud worker when its
+ * machines are full.
  *
  * CPU is measured per copy, as a share of the CPU each copy may use (its limit, or one CPU
  * when it has none). Up fast (two minutes over the target), down slowly (one copy at a time,
@@ -15,11 +17,13 @@ import { config } from '@/server/laravel/config';
 import { app } from '@/server/laravel/container';
 import { blank } from '@/server/laravel/validation/support';
 import { report } from '@/server/log';
+import { AppLoadBalancer } from '@/server/models/AppLoadBalancer';
 import type { AppRemote } from '@/server/models/AppRemote';
 import { AppScalingEvent } from '@/server/models/AppScalingEvent';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { Machine } from '@/server/models/Machine';
 import { ServiceSample } from '@/server/models/ServiceSample';
+import { TrafficRollup } from '@/server/models/TrafficRollup';
 import { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
@@ -34,6 +38,14 @@ import { ScalingReason } from './ScalingReason';
 type Bag = Record<string, unknown>;
 
 export type Group = [Machine, string[]];
+
+export interface Traffic {
+    rps: number | null;
+    rpsPeak: number | null;
+    p95: number | null;
+    p95Peak: number | null;
+    minutes: number;
+}
 
 export interface Decision {
     action: string;
@@ -176,6 +188,146 @@ export class Autoscaler {
         return series.length === 0 ? null : round1(Math.max(...series));
     }
 
+    /**
+     * Each copy's memory usage as a percentage of its memory limit (or the machine's total
+     * memory when no per-copy limit is set), averaged across copies in each bucket.
+     */
+    private static async memorySeries(entry: Machine, appName: string, groups: Group[], since: number, perMinute: boolean): Promise<Map<number, number>> {
+        const limitMb = AppLimits.setting(entry, appName)?.memoryMb ?? null;
+        const byCopy = new Map<string, Map<number, number[]>>();
+        const times = new Set<number>();
+        for (const [machine, keys] of groups) {
+            if (keys.length === 0) continue;
+            const machineMb = Math.max(1, Math.floor(Math.trunc(Number((machine.facts as Bag | null)?.memory_bytes ?? 0) || 0) / 1048576));
+            const allowedMb = limitMb !== null && limitMb > 0 ? Math.min(limitMb, machineMb) : machineMb;
+            const rows = await ServiceSample.query()
+                .where('machine_id', machine.id)
+                .whereIn('service', keys)
+                .where('ts', '>=', since)
+                .whereNotNull('mem_used')
+                .select('service', 'ts', 'mem_used')
+                .get();
+            for (const row of rows) {
+                const ts = Math.trunc(Number(row.ts));
+                const at = perMinute ? Math.floor(ts / 60) * 60 : Math.floor(ts / ServiceSample.EVERY_SECONDS) * ServiceSample.EVERY_SECONDS;
+                const usedMb = Number(row.mem_used) / 1048576;
+                const key = `${machine.id}|${row.service}`;
+                let buckets = byCopy.get(key);
+                if (buckets === undefined) {
+                    buckets = new Map();
+                    byCopy.set(key, buckets);
+                }
+                buckets.set(at, [...(buckets.get(at) ?? []), (usedMb / allowedMb) * 100]);
+                times.add(at);
+            }
+        }
+        if (byCopy.size === 0) return new Map();
+        const sortedTimes = [...times].sort((a, b) => a - b);
+
+        const sums = new Map<number, number>(sortedTimes.map((at) => [at, 0]));
+        for (const buckets of byCopy.values()) {
+            const means = new Map([...buckets].sort((a, b) => a[0] - b[0]).map(([at, v]) => [at, v.reduce((x, y) => x + y, 0) / v.length]));
+            let last = means.values().next().value as number;
+            for (const at of sortedTimes) {
+                last = means.get(at) ?? last;
+                sums.set(at, (sums.get(at) ?? 0) + last);
+            }
+        }
+
+        return new Map([...sums].map(([at, sum]) => [at, sum / byCopy.size]));
+    }
+
+    /** Average memory % a copy used since `since`. Null without memory samples. */
+    static async memoryUtilization(entry: Machine, appName: string, groups: Group[], since: number): Promise<number | null> {
+        const series = [...(await Autoscaler.memorySeries(entry, appName, groups, since, false)).values()];
+
+        return series.length === 0 ? null : round1(series.reduce((a, b) => a + b, 0) / series.length);
+    }
+
+    /** Peak per-minute memory % a copy used since `since`. */
+    static async memoryPeak(entry: Machine, appName: string, groups: Group[], since: number): Promise<number | null> {
+        const series = [...(await Autoscaler.memorySeries(entry, appName, groups, since, true)).values()];
+
+        return series.length === 0 ? null : round1(Math.max(...series));
+    }
+
+    /**
+     * Traffic metrics for an app across its entry machine and any synced edge proxies, from
+     * per-minute TrafficRollup buckets: requests/sec per copy and request-weighted p95
+     * latency (ms) over the up and down windows.
+     */
+    static async traffic(entry: Machine, appName: string, copies: number, at: number, downWindow: number = Autoscaler.DOWN_WINDOW, changedAt: number | null = null): Promise<Traffic> {
+        copies = Math.max(1, copies);
+        // Every proxy the app's requests come in through: its own machine's, edge proxies',
+        // and, when a load balancer sends to each machine with copies (Cloudflare, cloud
+        // provider, external), those machines'. Each request passes one of them only, so
+        // none counts twice.
+        const machineIds: number[] = [entry.id];
+        const lb = await AppLoadBalancer.query().where('machine_id', entry.id).where('service', appName).first();
+        const lbConfig = isRecord(lb?.config) ? lb.config : {};
+        for (const edgeId of valuesOf(lbConfig.synced_edge_nodes)) {
+            if (typeof edgeId === 'number' && Number.isInteger(edgeId)) machineIds.push(edgeId);
+        }
+        const { AppLoadBalancing } = await import('./LoadBalancing/AppLoadBalancing');
+        const { LoadBalancerProviders } = await import('./LoadBalancing/LoadBalancerProviders');
+        const driver = LoadBalancerProviders.make().get(AppLoadBalancing.setting(entry, appName).driver);
+        if (driver?.needsMultiEntry() ?? false) {
+            for (const row of await AppNodes.rows(entry, appName)) machineIds.push(Math.trunc(Number(row.node_machine_id)));
+        }
+        const ids = [...new Set(machineIds)];
+        const downSince = Math.max(at - downWindow, changedAt ?? 0);
+        const upSince = Math.max(at - Autoscaler.UP_WINDOW, changedAt ?? 0);
+
+        const rows = await TrafficRollup.query()
+            .whereIn('machine_id', ids)
+            .where('site', TrafficRollup.siteOf(appName))
+            .where('seconds', TrafficRollup.MINUTE)
+            .where('bucket', '>=', Math.floor(downSince / 60) * 60)
+            .select('bucket', 'requests', 'p95_ms')
+            .get();
+
+        if (rows.length === 0) return { rps: null, rpsPeak: null, p95: null, p95Peak: null, minutes: 0 };
+
+        const byMinute = new Map<number, { requests: number; p95Sum: number; p95Weight: number }>();
+        for (const row of rows) {
+            const bucket = Math.trunc(Number(row.bucket));
+            const m = byMinute.get(bucket) ?? { requests: 0, p95Sum: 0, p95Weight: 0 };
+            m.requests += Math.trunc(Number(row.requests ?? 0)) || 0;
+            if (row.p95_ms !== null && row.p95_ms !== undefined) {
+                const w = Math.max(1, Math.trunc(Number(row.requests ?? 0)) || 0);
+                m.p95Sum += Number(row.p95_ms) * w;
+                m.p95Weight += w;
+            }
+            byMinute.set(bucket, m);
+        }
+
+        const upCutoff = Math.floor(upSince / 60) * 60;
+        const upRps: number[] = [];
+        let upP95Sum = 0;
+        let upP95Weight = 0;
+        const allRps: number[] = [];
+        const allP95: number[] = [];
+        for (const [bucket, m] of byMinute) {
+            const rps = m.requests / 60 / copies;
+            allRps.push(rps);
+            const p95 = m.p95Weight > 0 ? m.p95Sum / m.p95Weight : null;
+            if (p95 !== null) allP95.push(p95);
+            if (bucket >= upCutoff) {
+                upRps.push(rps);
+                upP95Sum += m.p95Sum;
+                upP95Weight += m.p95Weight;
+            }
+        }
+
+        return {
+            rps: upRps.length === 0 ? null : round1(upRps.reduce((a, b) => a + b, 0) / upRps.length),
+            rpsPeak: allRps.length === 0 ? null : round1(Math.max(...allRps)),
+            p95: upP95Weight > 0 ? round1(upP95Sum / upP95Weight) : null,
+            p95Peak: allP95.length === 0 ? null : round1(Math.max(...allP95)),
+            minutes: byMinute.size,
+        };
+    }
+
     /** What to do with one app now. Null when auto-scaling is off. */
     async decide(machine: Machine, appName: string, at: number | null = null): Promise<Decision | null> {
         // Deciding changes nothing: the copies elsewhere are read once.
@@ -255,31 +407,109 @@ export class Autoscaler {
         }
 
         const target = setting.cpuTarget;
+        const upCooldown = setting.upCooldownSecs;
+        const downWindow = setting.downCooldownSecs;
+        const maxStep = setting.maxStep;
+
         const cpu = await Autoscaler.utilization(machine, appName, groups, Math.max(at - Autoscaler.UP_WINDOW, changedAt ?? 0));
-        const peak = await Autoscaler.peak(machine, appName, groups, Math.max(at - Autoscaler.DOWN_WINDOW, changedAt ?? 0));
+        const peak = await Autoscaler.peak(machine, appName, groups, Math.max(at - downWindow, changedAt ?? 0));
         if (cpu === null || peak === null) return hold(ScalingReason.of('Holding steady: no usage reported yet.'));
-        const metrics: Bag = { cpu, peak, target, copies: from };
 
-        if (cpu > target * (1 + Autoscaler.TOLERANCE) && from < setting.max) {
-            if (since < Autoscaler.UP_COOLDOWN) {
-                return hold(ScalingReason.of('CPU is :cpu% a copy, over the :target% target, but the last change was under a minute ago.', { cpu, target }), metrics);
+        const memTarget = setting.memoryTarget;
+        const mem = memTarget !== null ? await Autoscaler.memoryUtilization(machine, appName, groups, Math.max(at - Autoscaler.UP_WINDOW, changedAt ?? 0)) : null;
+        const memPeak = memTarget !== null ? await Autoscaler.memoryPeak(machine, appName, groups, Math.max(at - downWindow, changedAt ?? 0)) : null;
+
+        const rpsTarget = setting.rpsTarget;
+        const p95Target = setting.p95TargetMs;
+        const traffic: Traffic = rpsTarget !== null || p95Target !== null
+            ? await Autoscaler.traffic(machine, appName, from, at, downWindow, changedAt)
+            : { rps: null, rpsPeak: null, p95: null, p95Peak: null, minutes: 0 };
+
+        const metrics: Bag = Object.fromEntries(Object.entries({
+            cpu,
+            peak,
+            target,
+            copies: from,
+            memory: mem,
+            memoryPeak: memPeak,
+            memoryTarget: memTarget,
+            rps: traffic.rps,
+            rpsPeak: traffic.rpsPeak,
+            rpsTarget,
+            p95: traffic.p95,
+            p95Peak: traffic.p95Peak,
+            p95Target,
+        }).filter(([, v]) => v !== null));
+
+        // Evaluate all enabled scale-up triggers (OR: scale up on whichever is hottest).
+        let hotWanted: number | null = null;
+        let hotReason: ScalingReason | null = null;
+        let hotCooldownReason: ScalingReason | null = null;
+        let hotMaxReason: ScalingReason | null = null;
+
+        if (cpu > target * (1 + Autoscaler.TOLERANCE)) {
+            hotWanted = Math.ceil((from * cpu) / target);
+            hotReason = ScalingReason.of('CPU averaged :cpu% a copy over 2 minutes, over the :target% target.', { cpu, target });
+            hotCooldownReason = upCooldown === Autoscaler.UP_COOLDOWN
+                ? ScalingReason.of('CPU is :cpu% a copy, over the :target% target, but the last change was under a minute ago.', { cpu, target })
+                : ScalingReason.of('CPU is :cpu% a copy, over the :target% target, but the last change was under :secs seconds ago.', { cpu, target, secs: upCooldown });
+            hotMaxReason = ScalingReason.of('CPU is :cpu% a copy, over the :target% target, but it’s at its maximum of :max.', { cpu, target, max: setting.max });
+        }
+        if (memTarget !== null && mem !== null && mem > memTarget * (1 + Autoscaler.TOLERANCE)) {
+            // Memory per copy is largely baseline, so step up by one copy rather than ratcheting proportionally.
+            const memWanted = from + 1;
+            if (hotWanted === null || memWanted > hotWanted) {
+                hotWanted = memWanted;
+                hotReason = ScalingReason.of('Memory averaged :mem% a copy over 2 minutes, over the :target% target.', { mem, target: memTarget });
+                hotCooldownReason = ScalingReason.of('Memory is :mem% a copy, over the :target% target, but the last change was too recent.', { mem, target: memTarget });
+                hotMaxReason = ScalingReason.of('Memory is :mem% a copy, over the :target% target, but it’s at its maximum of :max.', { mem, target: memTarget, max: setting.max });
             }
-            const wanted = Math.ceil((from * cpu) / target);
-            const to = Math.min(setting.max, Math.max(from + 1, Math.min(wanted, from * 2, from + 4)));
-
-            return this.up(machine, appName, from, to, keys, ScalingReason.of('CPU averaged :cpu% a copy over 2 minutes, over the :target% target.', { cpu, target }), metrics);
+        }
+        if (rpsTarget !== null && traffic.rps !== null && traffic.rps > rpsTarget * (1 + Autoscaler.TOLERANCE)) {
+            const rpsWanted = Math.ceil((from * traffic.rps) / rpsTarget);
+            if (hotWanted === null || rpsWanted > hotWanted) {
+                hotWanted = rpsWanted;
+                hotReason = ScalingReason.of('Traffic averaged :rps req/s a copy over 2 minutes, over the :target req/s target.', { rps: traffic.rps, target: rpsTarget });
+                hotCooldownReason = ScalingReason.of('Traffic is :rps req/s a copy, over the :target req/s target, but the last change was too recent.', { rps: traffic.rps, target: rpsTarget });
+                hotMaxReason = ScalingReason.of('Traffic is :rps req/s a copy, over the :target req/s target, but it’s at its maximum of :max.', { rps: traffic.rps, target: rpsTarget, max: setting.max });
+            }
+        }
+        if (p95Target !== null && traffic.p95 !== null && traffic.p95 > p95Target * (1 + Autoscaler.TOLERANCE)) {
+            const p95Wanted = Math.ceil((from * traffic.p95) / p95Target);
+            if (hotWanted === null || p95Wanted > hotWanted) {
+                hotWanted = p95Wanted;
+                hotReason = ScalingReason.of('p95 response time averaged :p95 ms over 2 minutes, over the :target ms target.', { p95: traffic.p95, target: p95Target });
+                hotCooldownReason = ScalingReason.of('p95 response time is :p95 ms, over the :target ms target, but the last change was too recent.', { p95: traffic.p95, target: p95Target });
+                hotMaxReason = ScalingReason.of('p95 response time is :p95 ms, over the :target ms target, but it’s at its maximum of :max.', { p95: traffic.p95, target: p95Target, max: setting.max });
+            }
         }
 
-        if (from > setting.min && (peak * from) / (from - 1) < target * (1 - Autoscaler.TOLERANCE)) {
-            if (since < Autoscaler.DOWN_COOLDOWN) {
-                return hold(ScalingReason.of('CPU peaked at :peak% a copy, so one fewer would do, but the last change was under :minutes minutes ago.', { peak, minutes: Math.trunc(Autoscaler.DOWN_COOLDOWN / 60) }), metrics);
+        if (hotWanted !== null && hotReason !== null && from < setting.max) {
+            if (since < upCooldown) return hold(hotCooldownReason ?? hotReason, metrics);
+            const to = Math.min(setting.max, Math.max(from + 1, Math.min(hotWanted, from * 2, from + maxStep)));
+
+            return this.up(machine, appName, from, to, keys, hotReason, metrics);
+        }
+
+        // Scale down by one only when above the floor and EVERY enabled trigger stays safely
+        // below target with one fewer copy across the entire down window.
+        const canScaleDown = from > setting.min && from > 1;
+        const cpuCool = canScaleDown && (peak * from) / (from - 1) < target * (1 - Autoscaler.TOLERANCE);
+        // Memory per copy is baseline-dominated, so compare peak directly to target without multiplying by from/(from-1).
+        const memCool = canScaleDown && (memTarget === null || (memPeak !== null && memPeak < memTarget * (1 - Autoscaler.TOLERANCE)));
+        const rpsCool = canScaleDown && (rpsTarget === null || (traffic.rpsPeak !== null && rpsTarget * (1 - Autoscaler.TOLERANCE) > (traffic.rpsPeak * from) / (from - 1)));
+        const p95Cool = canScaleDown && (p95Target === null || (traffic.p95Peak !== null && traffic.p95Peak < p95Target * (1 - Autoscaler.TOLERANCE)));
+
+        if (cpuCool && memCool && rpsCool && p95Cool) {
+            if (since < downWindow) {
+                return hold(ScalingReason.of('CPU peaked at :peak% a copy, so one fewer would do, but the last change was under :minutes minutes ago.', { peak, minutes: Math.trunc(downWindow / 60) }), metrics);
             }
-            // Every copy has to have reported in nearly every one of the ten minutes: a gap would hide a busy minute.
+            // Every copy has to have reported in nearly every one of the down-window minutes: a gap would hide a busy minute.
             const minutes: number[] = [];
             for (const [host, hostKeys] of groups) {
                 if (hostKeys.length === 0) continue;
                 const samples = await ServiceSample.query().where('machine_id', host.id).whereIn('service', hostKeys)
-                    .where('ts', '>', at - Autoscaler.DOWN_WINDOW).whereNotNull('cpu').select('service', 'ts').get();
+                    .where('ts', '>', at - downWindow).whereNotNull('cpu').select('service', 'ts').get();
                 const byService = new Map<string, Set<number>>();
                 for (const sample of samples) {
                     const set = byService.get(sample.service) ?? new Set<number>();
@@ -288,16 +518,16 @@ export class Autoscaler {
                 }
                 for (const set of byService.values()) minutes.push(set.size);
             }
-            const wanted = Math.trunc(Autoscaler.DOWN_WINDOW / 60) - 1;
+            const wanted = Math.max(1, Math.trunc(downWindow / 60) - 1);
             if (minutes.length < seen || Math.min(...minutes) < wanted) {
-                return hold(ScalingReason.of('Holding steady: usage doesn’t cover the last 10 minutes yet, so it can’t tell one fewer copy would do.'), metrics);
+                return hold(ScalingReason.of('Holding steady: usage doesn’t cover the last :minutes minutes yet, so it can’t tell one fewer copy would do.', { minutes: Math.trunc(downWindow / 60) }), metrics);
             }
 
-            return { action: 'down', from, to: from - 1, reason: ScalingReason.of('CPU peaked at :peak% a copy over 10 minutes: one fewer stays under the :target% target.', { peak, target }), metrics };
+            return { action: 'down', from, to: from - 1, reason: ScalingReason.of('CPU peaked at :peak% a copy over :minutes minutes: one fewer stays under the :target% target.', { peak, minutes: Math.trunc(downWindow / 60), target }), metrics };
         }
 
-        return hold(cpu > target * (1 + Autoscaler.TOLERANCE)
-            ? ScalingReason.of('CPU is :cpu% a copy, over the :target% target, but it’s at its maximum of :max.', { cpu, target, max: setting.max })
+        return hold(hotMaxReason !== null
+            ? hotMaxReason
             : from <= setting.min && peak < target
                 ? ScalingReason.of('CPU is :cpu% a copy, and it’s at its minimum of :min.', { cpu, min: setting.min })
                 : ScalingReason.of('CPU is :cpu% a copy, near the :target% target.', { cpu, target }), metrics);
@@ -556,16 +786,23 @@ export class Autoscaler {
         if (plan !== null && fits === 0 && plan.waiting.length > 0) {
             return { action: 'hold', from, to: from, reason: reason.andThen('Holding steady: copies on :machine failed, so it waits before starting more there.', { machine: plan.waiting[0] }), metrics };
         }
-        if (spread && fits === 0) {
-            return { action: 'hold', from, to: from, reason: reason.andThen('Holding steady: none of its machines has the memory for another copy.'), metrics };
+        const needsCloudCapacity = ((spread && fits === 0) || (fits !== null && to - from > fits))
+            && (await (await import('./ElasticNodes')).ElasticNodes.enabled(machine, appName));
+        if (fits === 0) {
+            if (needsCloudCapacity) {
+                return { action: 'hold', from, to: from, reason, metrics: { ...(metrics ?? {}), needs_cloud_capacity: true, out_of_memory: true } };
+            }
+            if (spread) {
+                return { action: 'hold', from, to: from, reason: reason.andThen('Holding steady: none of its machines has the memory for another copy.'), metrics };
+            }
+
+            return { action: 'hold', from, to: from, reason: reason.andThen('Holding steady: :machine hasn’t the memory for another copy (about :mb MB).', { machine: machine.name, mb: Math.trunc(AppScaling.perCopyMb(machine, appName, keys)) }), metrics };
         }
         let why = reason;
         if (fits !== null && to - from > fits) {
-            if (fits === 0) {
-                return { action: 'hold', from, to: from, reason: reason.andThen('Holding steady: :machine hasn’t the memory for another copy (about :mb MB).', { machine: machine.name, mb: Math.trunc(AppScaling.perCopyMb(machine, appName, keys)) }), metrics };
-            }
             why = why.andThen('Only :count more fit in :machine’s memory.', { count: fits, machine: machine.name });
             to = from + fits;
+            if (needsCloudCapacity) metrics = { ...(metrics ?? {}), needs_cloud_capacity: true };
         }
 
         return { action: 'up', from, to, reason: why, metrics };
@@ -582,6 +819,8 @@ export class Autoscaler {
         } catch (e) {
             report(e);
         }
+        // Load balancers whose removal failed and cloud workers are looked after by
+        // apps:cloud-cleanup, which doesn't wait for scaling_since.
         // Only the app settings of every machine, to find the few with a scaled app; only those are loaded whole.
         const auto = new Map<number, string[]>();
         await Machine.query().whereNotNull('app_settings').select('id', 'app_settings').orderBy('id').chunk(500, (machines) => {
@@ -635,8 +874,13 @@ export class Autoscaler {
             || scanned.lt(now().subMinutes(10)) || (await AppDeploys.busy(machine, appName)) !== null) {
             return false;
         }
+        const composeService = (await AppScaling.setting(machine, appName)).composeService;
+        const composePrefix = `serveros-${appName.replace(/[^a-z0-9_-]+/gi, '-')}-`;
         for (const service of valuesOf(machine.inventory?.services ?? [])) {
-            if (isRecord(service) && (AppReleases.parse(typeof service.name === 'string' ? service.name : null)?.app ?? null) === appName) return false;
+            if (!isRecord(service)) continue;
+            const name = typeof service.name === 'string' ? service.name : '';
+            if ((AppReleases.parse(name)?.app ?? null) === appName) return false;
+            if (composeService !== null && name !== '' && (name.startsWith(composePrefix) || (service.compose_project ?? null) === `serveros-${appName}`)) return false;
         }
         const [, changedAt] = await Autoscaler.lastChange(machine, appName);
 
@@ -651,7 +895,8 @@ export class Autoscaler {
         }
         const decision = await this.decide(machine, appName);
         if (decision === null) return;
-        if (!['up', 'down'].includes(decision.action)) {
+        const needsCloud = (decision.metrics?.needs_cloud_capacity ?? false) === true;
+        if (!['up', 'down'].includes(decision.action) && !needsCloud) {
             await AppScaling.record(machine, appName, decision.action, decision.from, decision.to, decision.reason, decision.metrics);
             counts.held++;
             return;
@@ -667,6 +912,40 @@ export class Autoscaler {
             counts.held++;
             return;
         }
+        if (needsCloud) {
+            const cloudMetrics: Bag = { ...(decision.metrics ?? {}) };
+            const outOfMemory = (cloudMetrics.out_of_memory ?? false) === true;
+            delete cloudMetrics.needs_cloud_capacity;
+            delete cloudMetrics.out_of_memory;
+            const { ElasticNodes } = await import('./ElasticNodes');
+            const elasticOutcome = await ElasticNodes.make().ensureCapacity(machine, appName, user, decision.reason.translated());
+            if (outOfMemory) {
+                let reason = decision.reason;
+                if (elasticOutcome.node !== null) {
+                    reason = reason.andThen(elasticOutcome.created
+                        ? 'Started a new cloud worker (:name) for more copies.'
+                        : 'Waiting for cloud worker :name to finish joining for more copies.', { name: elasticOutcome.node.name });
+                    cloudMetrics.elastic_node = elasticOutcome.node.name;
+                } else if (elasticOutcome.reason !== null) {
+                    reason = reason.andThen(elasticOutcome.reason);
+                } else {
+                    reason = reason.andThen('Holding steady: none of its machines has the memory for another copy.');
+                }
+                await AppScaling.record(machine, appName, 'hold', decision.from, decision.from, reason, cloudMetrics);
+                counts.held++;
+                return;
+            }
+            if (elasticOutcome.node !== null && elasticOutcome.created) {
+                decision.reason = decision.reason.andThen('Started cloud worker :name for the rest.', { name: elasticOutcome.node.name });
+                cloudMetrics.elastic_node = elasticOutcome.node.name;
+            }
+            decision.metrics = cloudMetrics;
+        }
+        const action = decision.action;
+        if (action !== 'up' && action !== 'down') {
+            counts.held++;
+            return;
+        }
         const metrics = decision.metrics ?? {};
         try {
             if (metrics.retire === true && Number.isInteger(metrics.node)) {
@@ -679,9 +958,9 @@ export class Autoscaler {
             } else if (metrics.restart === true) {
                 await this.scaling.restartHere(machine, appName, decision.from, decision.to, user, decision.reason, decision.metrics);
             } else {
-                await this.scaling.scale(machine, appName, decision.from, decision.to, user, decision.action, decision.reason, decision.metrics, true);
+                await this.scaling.scale(machine, appName, decision.from, decision.to, user, action, decision.reason, decision.metrics, true);
             }
-            counts[decision.action as 'up' | 'down']++;
+            counts[action]++;
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
             await AppScaling.record(machine, appName, 'refused', decision.from, decision.from, e.message, decision.metrics);

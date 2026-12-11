@@ -7,6 +7,7 @@
 import { config } from '@/server/laravel/config';
 import { now } from '@/server/laravel/clock';
 import { Cache } from '@/server/laravel/cache';
+import { decrypt, DecryptException, encrypt } from '@/server/laravel/encrypter';
 import { Str } from '@/server/laravel/str';
 import { report } from '@/server/log';
 import { Plan } from '@/server/enums/Plan';
@@ -33,6 +34,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { AiProviders } from '@/server/support/Ai/AiProviders';
 import { isArr, mbSubstr, plainJson, prettyJson, toInt, toStr } from '@/server/support/Ai/php';
+import { BackupDestinations } from '@/server/support/Backups/BackupDestinations';
 import { DeployFailure } from '@/server/support/Deploys/DeployFailure';
 import { type DocsSource, docsSource } from '@/server/support/Extensions/DocsSource';
 import { FixAllowance } from '@/server/support/Fixes/FixAllowance';
@@ -74,6 +76,9 @@ export class AssistantAgent {
     static readonly phpClass = 'App\\Support\\Assistant\\AssistantAgent';
 
     private static readonly TTL_HOURS = 6;
+
+    /** Marks an argument kept encrypted in the cached chat. */
+    private static readonly SEALED = '__sealed';
     static readonly IMAGES_PER_MESSAGE = 4;
     static readonly IMAGES_PER_CHAT = 8;
     static readonly IMAGE_BYTES = 4_000_000;
@@ -94,7 +99,7 @@ export class AssistantAgent {
         'create_workflow', 'update_workflow', 'run_workflow',
         'invite_member', 'change_member_role', 'update_workspace', 'publish_dashboard_theme',
         'deploy_from_git', 'deploy_template', 'deploy_new_version', 'update_app_settings', 'update_site_settings', 'set_app_domain', 'clone_service', 'connect_project_app',
-        'create_machine_policy', 'update_machine_policy', 'update_backup_settings', 'update_alert_settings', 'start_maintenance',
+        'create_machine_policy', 'update_machine_policy', 'update_backup_settings', 'add_backup_destination', 'update_alert_settings', 'start_maintenance',
         'adopt_service', 'mute_monitor', 'pause_monitor', 'post_status_incident', 'update_status_incident',
     ];
     private static readonly SHOWS_PAGE = ['get_machine', 'get_service', 'get_app', 'get_workflow', 'get_workflow_run', 'get_monitor', 'get_status_page'];
@@ -117,18 +122,18 @@ export class AssistantAgent {
     ) {}
 
     static async load(id: string | null, workspace: Workspace, user: User): Promise<Chat> {
-        const stored = id !== null ? await Cache.get(AssistantAgent.cacheKey(id)) : null;
-        if (!isArr(stored) || (stored as unknown as Chat).workspace_id !== workspace.id || (stored as unknown as Chat).user_id !== user.id) {
+        const stored = id !== null ? await AssistantAgent.stored(id) : null;
+        if (stored === null || stored.workspace_id !== workspace.id || stored.user_id !== user.id) {
             return { id: Str.uuid(), workspace_id: workspace.id, user_id: user.id, messages: [], loaded: [], pending: [], allow_changes: false };
         }
 
-        return stored as unknown as Chat;
+        return stored;
     }
 
     static async reload(chat: Chat): Promise<Chat> {
-        const stored = (await Cache.get(AssistantAgent.cacheKey(chat.id))) as Chat | null;
+        const stored = await AssistantAgent.stored(chat.id);
 
-        return isArr(stored) && stored.workspace_id === chat.workspace_id && stored.user_id === chat.user_id ? stored : chat;
+        return stored !== null && stored.workspace_id === chat.workspace_id && stored.user_id === chat.user_id ? stored : chat;
     }
 
     /** Stops the loops early when the browser went away (PHP's connection_aborted()). */
@@ -766,7 +771,68 @@ ${catalogue}${docsBlock}`;
     }
 
     private async save(): Promise<void> {
-        await Cache.put(AssistantAgent.cacheKey(this.chat.id), this.chat, now().addHours(AssistantAgent.TTL_HOURS));
+        await Cache.put(AssistantAgent.cacheKey(this.chat.id), AssistantAgent.sealed(this.chat, true), now().addHours(AssistantAgent.TTL_HOURS));
+    }
+
+    private static async stored(id: string): Promise<Chat | null> {
+        const chat = await Cache.get(AssistantAgent.cacheKey(id));
+        try {
+            return isArr(chat) ? AssistantAgent.sealed(chat as unknown as Chat, false) : null;
+        } catch (e) {
+            if (e instanceof DecryptException) return null;
+            throw e;
+        }
+    }
+
+    /**
+     * Encrypts the secret arguments of the chat's tool calls for the cache, or decrypts them
+     * again: the calls waiting for approval, and those in the history the model sees. The cache
+     * store never holds a tool argument like secret_key, a password or env values in plain
+     * text. What the person types into the chat is kept as they typed it. Returns a copy: the
+     * chat itself keeps the plain values.
+     */
+    private static sealed(chat: Chat, seal: boolean): Chat {
+        const calls = (list: unknown): ToolCall[] =>
+            (Array.isArray(list) ? list : []).map((call: ToolCall) => ({ ...call, arguments: AssistantAgent.seal(call.arguments ?? {}, seal) as Record<string, unknown> }));
+        const messages = (Array.isArray(chat.messages) ? chat.messages : []).map((m) => {
+            if (!isArr(m)) return m;
+            const out: Bag = { ...m };
+            if (m.calls !== undefined && m.calls !== null) out.calls = calls(m.calls);
+            if (Array.isArray(m.openai_output)) {
+                out.openai_output = (m.openai_output as unknown[]).map((item) =>
+                    isArr(item) && Object.prototype.hasOwnProperty.call(item, 'arguments')
+                        ? { ...item, arguments: (AssistantAgent.seal({ arguments: (item as Bag).arguments }, seal, true) as Bag).arguments }
+                        : item,
+                );
+            }
+            return out;
+        });
+
+        return { ...chat, pending: calls(chat.pending), messages };
+    }
+
+    /** Goes as deep as the arguments do. They come from the model's JSON, so they can't refer back to themselves. */
+    private static seal(args: unknown, seal: boolean, secret = false): unknown {
+        if (!isArr(args)) return args;
+        const list = Array.isArray(args);
+        const entries = list ? (args as unknown[]).map((v, i) => [String(i), v] as const) : Object.entries(args as Bag);
+        const out: [string, unknown][] = [];
+        for (const [key, value] of entries) {
+            // A PHP array key that looks like an integer is an int, not a string.
+            const stringKey = !list && !/^(0|-?[1-9]\d*)$/.test(key);
+            const keys = isArr(value) && !Array.isArray(value) ? Object.keys(value as Bag) : null;
+            if (!seal && keys !== null && keys.length === 1 && keys[0] === AssistantAgent.SEALED && typeof (value as Bag)[AssistantAgent.SEALED] === 'string') {
+                out.push([key, decrypt((value as Bag)[AssistantAgent.SEALED])]);
+            } else if (seal && value !== null && value !== undefined && typeof value !== 'boolean' && (secret || (stringKey && McpServer.isSecret(key)))) {
+                out.push([key, { [AssistantAgent.SEALED]: encrypt(value) }]);
+            } else if (isArr(value)) {
+                out.push([key, AssistantAgent.seal(value, seal)]);
+            } else {
+                out.push([key, value]);
+            }
+        }
+
+        return list ? out.map(([, v]) => v) : Object.fromEntries(out);
     }
 
     private static cacheKey(id: string): string {
@@ -804,7 +870,21 @@ ${catalogue}${docsBlock}`;
         const rows: { label: string; value: string }[] = [];
         for (const [key, value] of Object.entries(args)) {
             if (key === 'wait' || key === 'confirm') continue;
-            const text = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value === null ? 'None' : typeof value !== 'object' ? toStr(value) : prettyJson(value);
+            const scalar = value !== null && value !== undefined && typeof value !== 'object';
+            const text =
+                key === 'access_key' && typeof value === 'string'
+                    ? BackupDestinations.maskKey(value)
+                    : scalar && typeof value !== 'boolean' && McpServer.isSecret(key)
+                      ? 'Hidden'
+                      : typeof value === 'boolean'
+                        ? value
+                            ? 'Yes'
+                            : 'No'
+                        : value === null
+                          ? 'None'
+                          : typeof value !== 'object'
+                            ? toStr(value)
+                            : prettyJson(value);
             rows.push({ label: Str.ucfirst(key.replace(/_/g, ' ')), value: text });
         }
 

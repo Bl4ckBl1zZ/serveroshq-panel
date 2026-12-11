@@ -9,6 +9,7 @@
 import { __, transChoice, type Replace } from '@/server/laravel/translator';
 import { Carbon } from '@/server/laravel/carbon';
 import { boolval, intval, floatval, rtrim, strval, trim } from '@/server/laravel/php';
+import { isNumeric } from '@/server/laravel/validation/support';
 import type { Activity } from '@/server/models/Activity';
 import type { ImpersonationSession } from '@/server/models/ImpersonationSession';
 import type { Machine } from '@/server/models/Machine';
@@ -61,11 +62,57 @@ function numberFormat(n: number, decimals = 0): string {
 
 const LEADS = [
     'machine.offline', 'machine.online', 'machine.disk_full', 'monitor.down', 'monitor.up', 'backup.failed', 'backup.restore_failed', 'machine.connect',
-    'service.down', 'service.up', 'service.crash_loop', 'workflow.run', 'workflow.failed', 'workflow.skipped', 'app.push_skipped', 'app.push_replaced',
-    'app.schedule_skipped', 'fix.done', 'fix.failed', 'mcp.revoke', 'domain.active', 'machine.daemon_updated', 'daemon.update_waiting', 'panel.updated',
+    'service.down', 'service.up', 'service.crash_loop', 'workflow.run', 'workflow.failed', 'workflow.skipped', 'workflow.expire', 'app.push_skipped',
+    'app.push_replaced', 'app.schedule_skipped', 'fix.done', 'fix.failed', 'mcp.revoke', 'domain.active', 'machine.daemon_updated', 'daemon.update_waiting', 'panel.updated',
     'panel.update_failed', 'panel.certificate_expiring', 'email_domain.unverified', 'cloud.suspend', 'cloud.resume', 'cloud.end', 'cloud.throttle',
     'machine.ssh_access.failed', 'machine.ssh_access.end',
 ];
+
+/**
+ * A backup schedule's change, already translated, with how many the
+ * machine now keeps when that changed too.
+ */
+function keeping(t: (text: string, values?: Replace) => string, meta: Record<string, unknown>, change: string | null): string | null {
+    if (!isNumeric(meta.keep ?? null)) return change;
+    const kept = t('keeping the last :count', { count: String(intval(meta.keep)) });
+
+    return change === null ? kept : t(':change, :keeping', { change, keeping: kept });
+}
+
+// AppNodes.TRIGGER, DeployHooks.GENERIC and DeployOnPush.TRIGGER, as text: the activity log
+// doesn't load the deploy code for them.
+const COPY_TRIGGER = 'scale-node';
+const HOOK_TRIGGER = 'hook';
+const PUSH_TRIGGER = 'push';
+
+/**
+ * A deploy a push started, already translated, or null. A push to a GitHub or GitLab
+ * repository, or an image pushed to Docker Hub, is saved as one trigger, so it doesn't name where.
+ */
+function pushCause(trigger: unknown, t: (text: string, values?: Replace) => string): string | null {
+    if (typeof trigger !== 'string') return null;
+    if (trigger === PUSH_TRIGGER) return t('after a push to its repository');
+    if (trigger === HOOK_TRIGGER) return t('from its deploy hook');
+    if (trigger.startsWith(HOOK_TRIGGER + ':')) {
+        const key = trigger.slice(HOOK_TRIGGER.length + 1);
+        const name = ({ github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea', bitbucket: 'Bitbucket' } as Record<string, string>)[key] ?? key;
+
+        return t('from a :provider push to its deploy hook', { provider: name });
+    }
+
+    return null;
+}
+
+/** What started a deploy (a job's `trigger`), already translated. Null for a person, whose name the entry has already. */
+function deployCause(trigger: unknown, t: (text: string, values?: Replace) => string): string | null {
+    if (typeof trigger !== 'string' || trigger === '') return null;
+    const push = pushCause(trigger, t);
+    if (push !== null) return push;
+    if (trigger === COPY_TRIGGER) return t('as a copy kept in step with its app');
+    if (trigger.startsWith('import:')) return t('while moving it from another panel');
+
+    return t('after :trigger', { trigger: trigger.replace(/[._\-:]/g, ' ') });
+}
 
 function billed(meta: Record<string, unknown>): string | null {
     if (meta.interval === 'monthly') return '(billed monthly)';
@@ -98,16 +145,7 @@ export const ActivityLine = {
 
         switch (a.action) {
             case 'service.deploy': {
-                const trigger = meta.trigger ?? null;
-                let after: string | null = null;
-                if (has('upload')) after = t('from :file', { file: s('upload') });
-                else if (trigger === 'push') after = t('after a push to GitHub');
-                else if (trigger === 'hook') after = t('from its deploy hook');
-                else if (typeof trigger === 'string' && trigger.startsWith('hook:')) {
-                    const key = trigger.slice(5);
-                    const name = ({ github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea', bitbucket: 'Bitbucket' } as Record<string, string>)[key] ?? key;
-                    after = t('from a :provider push to its deploy hook', { provider: name });
-                }
+                const after = has('upload') ? t('from :file', { file: s('upload') }) : pushCause(meta.trigger ?? null, t);
                 set(b('retry') ? 'deployed again' : b('no_cache') ? 'rebuilt from scratch' : 'deployed', after);
                 break;
             }
@@ -153,15 +191,28 @@ export const ActivityLine = {
             case 'file.write': set('saved'); break;
             case 'file.delete': set('deleted', null, 'warn'); break;
             case 'machine.connect': set('connected'); break;
-            case 'machine.update':
+            case 'machine.update': {
+                const list = (key: string): string[] => {
+                    const raw = meta[key] ?? [];
+                    return (Array.isArray(raw) ? raw : raw !== null && typeof raw === 'object' ? Object.values(raw as object) : [raw]).map(strval).slice(0, 6);
+                };
                 set(
                     has('packages')
                         ? t(meta.packages === 1 ? 'installed :count update on' : 'installed :count updates on', { count: s('packages') })
                         : boolval(meta.security_only ?? false)
                           ? 'installed security updates on'
                           : 'installed updates on',
+                    has('protected') ? t('including updates that may restart :services', { services: list('protected').join(', ') }) : null,
+                    has('protected') ? 'warn' : 'neutral',
                 );
                 break;
+            }
+            case 'machine.protect_services': {
+                const raw = meta.services ?? [];
+                const list = (Array.isArray(raw) ? raw : raw !== null && typeof raw === 'object' ? Object.values(raw as object) : [raw]).map(strval).slice(0, 6);
+                set('changed the protected services on', list.length === 0 ? t('none now') : list.join(', '));
+                break;
+            }
             case 'machine.packages_add': {
                 const raw = meta.packages ?? [];
                 const list = (Array.isArray(raw) ? raw : typeof raw === 'object' ? Object.values(raw as object) : [raw]).map(strval).slice(0, 6);
@@ -341,11 +392,15 @@ export const ActivityLine = {
                 const schedule = meta.schedule ?? null;
                 set(
                     'set backups for',
-                    schedule === 'off'
-                        ? 'to manual only'
-                        : schedule === null
-                          ? null
-                          : t(has('destination') ? 'to :schedule to :destination' : 'to :schedule', { schedule: t(strval(schedule)), destination: s('destination') }),
+                    keeping(
+                        t,
+                        meta,
+                        schedule === 'off'
+                            ? t('to manual only')
+                            : schedule === null
+                              ? null
+                              : t(has('destination') ? 'to :schedule to :destination' : 'to :schedule', { schedule: t(strval(schedule)), destination: s('destination') }),
+                    ),
                 );
                 break;
             }
@@ -448,6 +503,11 @@ export const ActivityLine = {
                 break;
             case 'import.read': set(was('source', 'file') ? 'read the import again from the Dokploy export' : 'read the import again from Dokploy at'); break;
             case 'import.delete': set('discarded the import from', null, 'warn'); break;
+            case 'import.move': set('started moving the services from'); break;
+            case 'import.service': set('started moving', has('as') ? t('from Dokploy, as :name in :project', { name: s('as'), project: s('project') }) : null); break;
+            case 'import.failed': set('couldn’t move', t('from Dokploy'), 'bad'); break;
+            case 'import.copy': set('started copying the databases’ data from'); break;
+            case 'import.data': set('copied the data of', t('from Dokploy') + (typeof meta.note === 'string' ? ` (${meta.note})` : '')); break;
             case 'tag.create': set('created the tag'); break;
             case 'tag.update':
                 if (has('from')) set('renamed a tag to', t('(was :name)', { name: s('from') }));
@@ -646,6 +706,24 @@ export const ActivityLine = {
                     set('turned off scaling for', null, 'warn');
                 }
                 break;
+            case 'app.load_balancer':
+                set('updated load balancing for', has('driver') ? t('(:driver)', { driver: s('driver') }) : null);
+                break;
+            case 'app.elastic_scaling':
+                set(
+                    b('enabled') ? 'turned on cloud workers for' : 'turned off cloud workers for',
+                    b('enabled') && has('max_nodes') ? t('(up to :max servers)', { max: s('max_nodes') }) : null,
+                );
+                break;
+            case 'app.elastic_node_provisioned':
+                set('started a cloud worker for', has('name', 'provider') ? t('(:name at :provider)', { name: s('name'), provider: s('provider') }) : null);
+                break;
+            case 'app.elastic_node_draining':
+                set('started draining a cloud worker for', has('name', 'provider') ? t('(:name at :provider)', { name: s('name'), provider: s('provider') }) : null, 'warn');
+                break;
+            case 'app.elastic_node_terminated':
+                set('removed a cloud worker for', has('name', 'provider') ? t('(:name at :provider)', { name: s('name'), provider: s('provider') }) : null, 'warn');
+                break;
             case 'app.schedule_skipped':
                 set('didn’t run a scheduled command in', t(':schedule: :reason', { schedule: s('schedule'), reason: rtrim(s('reason'), '.') }), 'warn');
                 break;
@@ -685,9 +763,32 @@ export const ActivityLine = {
             case 'registry.add': set('added a login for the registry', has('username') ? t('as :username', { username: s('username') }) : null); break;
             case 'registry.update': set('changed the login for the registry', has('username') ? t('to :username', { username: s('username') }) : null); break;
             case 'registry.remove': set('removed the login for the registry', null, 'warn'); break;
+            case 'secret.token_used':
+                set(
+                    'found a one-time OpenBao token already used for',
+                    t('(:settings from OpenBao at :host). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.', {
+                        settings: (Array.isArray(meta.settings) ? meta.settings : meta.settings === undefined || meta.settings === null ? [] : [meta.settings]).map(strval).join(', '),
+                        host: s('host'),
+                    }),
+                    'bad',
+                );
+                break;
+            case 'secret.read': {
+                const list = (key: string): string => (Array.isArray(meta[key]) ? (meta[key] as unknown[]) : meta[key] === undefined || meta[key] === null ? [] : [meta[key]]).map(strval).join(', ');
+                const parts = [
+                    trim(t(':settings from :secrets', { settings: list('settings'), secrets: list('secrets') }) + (has('account') ? ' ' + t('(OpenBao at :account)', { account: s('account') }) : '')),
+                    // What started the deploy: a push runs as whoever turned it on, so the person alone doesn't say.
+                    b('retry') ? t('for a deploy sent again') : null,
+                    deployCause(meta.trigger ?? null, t),
+                    b('held') ? t('once the deploy before it finished') : null,
+                ];
+                set('sent one-time tokens for secrets to', parts.filter((part): part is string => part !== null && part !== '').join(', '));
+                break;
+            }
             case 'integration.connect': set('connected', provider(), 'good'); break;
             case 'integration.reconnect': set('connected', has('provider') ? t('again (:provider)', { provider: s('provider') }) : 'again', 'good'); break;
             case 'integration.rename': set('renamed an account to', wasName()); break;
+            case 'integration.openbao_paths': set('changed the paths settings can point at in', s('paths') !== '' ? t('to :paths', { paths: s('paths') }) : t('to any path'), s('paths') !== '' ? 'neutral' : 'warn'); break;
             case 'integration.tailscale_tags': set('changed the tags for new machines on', s('tags') !== '' ? t('to :tags', { tags: s('tags') }) : t('to none')); break;
             case 'integration.railway_import': set(t(i('count') === 1 ? 'imported :count service from' : 'imported :count services from', { count: i('count') }), provider(), 'good'); break;
             case 'integration.railway_create':
@@ -822,7 +923,15 @@ export const ActivityLine = {
                 break;
             case 'updates.rollout_cancel': set('cancelled the rollout', null, 'warn'); break;
             case 'updates.rollout_done':
-                set('finished the rollout', t(':done done, :failed failed, :skipped skipped', { done: i('done'), failed: i('failed'), skipped: i('skipped') }), was('state', 'failed') ? 'bad' : 'good');
+                set(
+                    'finished the rollout',
+                    filled([
+                        t(':done done, :failed failed, :skipped skipped', { done: i('done'), failed: i('failed'), skipped: i('skipped') }),
+                        Array.isArray(meta.restarted) && meta.restarted.length > 0 ? t('May have restarted :units', { units: (meta.restarted as unknown[]).map(strval).join(', ') }) : null,
+                        Array.isArray(meta.held) && meta.held.length > 0 ? t('Held back :packages', { packages: (meta.held as unknown[]).map(strval).join(', ') }) : null,
+                    ]).join('. '),
+                    was('state', 'failed') ? 'bad' : 'good',
+                );
                 break;
             case 'updates.hold':
                 set('held', t(i('machines') === 1 ? 'at their version on :count machine' : 'at their version on :count machines', { count: i('machines') }), 'warn');
@@ -842,6 +951,11 @@ export const ActivityLine = {
             case 'workflow.remove': set('deleted the workflow', null, 'bad'); break;
             case 'workflow.webhook': set('made a new webhook URL for'); break;
             case 'workflow.cancel': set('stopped a run of', null, 'warn'); break;
+            case 'workflow.agent_access':
+                if (was('access', 'auto')) set('let agents run the workflow', null, 'warn');
+                else if (was('access', 'ask')) set('let agents ask to run the workflow');
+                else set('stopped agents running the workflow');
+                break;
             case 'workflow.run':
                 if (!a.byPerson()) {
                     const trigger = meta.trigger ?? null;
@@ -856,9 +970,26 @@ export const ActivityLine = {
                                 : t('after :trigger', { trigger: strval(trigger).replace(/[._]/g, ' ') }),
                     );
                 } else {
-                    set('ran the workflow');
+                    set('ran the workflow', has('agent_name') ? t('through :agent', { agent: s('agent_name') }) : null);
                 }
                 break;
+            case 'workflow.ask': set('asked to run the workflow', has('agent_name') ? t('through :agent, waiting for approval', { agent: s('agent_name') }) : null, 'warn'); break;
+            case 'workflow.approve': set('approved an agent’s run of', has('agent_name') ? t('asked through :agent', { agent: s('agent_name') }) : null, 'warn'); break;
+            case 'workflow.decline': set('turned down an agent’s run of', has('why') ? s('why') : null); break;
+            case 'workflow.undo':
+                set(
+                    was('undo', 'start')
+                        ? 'started again what an agent’s run stopped in'
+                        : was('undo', 'stop')
+                          ? 'stopped again what an agent’s run started in'
+                          : was('undo', 'restore')
+                            ? 'restored the snapshot taken before an agent’s step in'
+                            : 'rolled back what an agent’s run deployed in',
+                    has('agent_name') ? t('asked through :agent', { agent: s('agent_name') }) : null,
+                    'warn',
+                );
+                break;
+            case 'workflow.expire': set('wasn’t approved in time, so the agent’s run didn’t start', null, 'warn'); break;
             case 'workflow.failed': set('failed', null, 'bad'); break;
             case 'workflow.skipped':
                 if (was('reason', 'late')) set('skipped a late push', t(':commit to :branch, a newer push already ran', { commit: s('commit'), branch: s('branch') }), 'warn');

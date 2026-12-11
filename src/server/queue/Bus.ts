@@ -20,33 +20,54 @@ import { UniqueLock, isUnique } from './UniqueLock';
 const AFTER_RESPONSE = 'queue.afterResponse';
 let kernelHookInstalled = false;
 
+/**
+ * An after-response callback. `deferred` ones come from defer() (Illuminate\Support\Defer\DeferredCallback):
+ * like Laravel's InvokeDeferredCallbacks, they are skipped when the response is an error (400 or more),
+ * unless marked `always`. Plain terminating() callbacks run whatever the response.
+ */
+type AfterResponse = { callback: () => unknown; deferred: boolean; always: boolean };
+
 /** Callbacks to run once the current HTTP response is ready (app()->terminating()). */
 export async function terminating(callback: () => unknown): Promise<void> {
+    await afterResponse({ callback, deferred: false, always: true });
+}
+
+/** defer()'s queue: once the response is ready, and only for a successful one unless `always`. */
+export async function deferred(callback: () => unknown, always = false): Promise<void> {
+    await afterResponse({ callback, deferred: true, always });
+}
+
+async function afterResponse(entry: AfterResponse): Promise<void> {
     if (scoped('request') === undefined) {
-        await callback();
+        await entry.callback();
         return;
     }
-    let list = scoped<(() => unknown)[]>(AFTER_RESPONSE);
+    let list = scoped<AfterResponse[]>(AFTER_RESPONSE);
     if (!list) {
         list = [];
         setScoped(AFTER_RESPONSE, list);
     }
-    list.push(callback);
+    list.push(entry);
     if (!kernelHookInstalled) {
         kernelHookInstalled = true;
         const { onRequestHandled } = await import('@/server/http/kernel');
-        onRequestHandled(() => runTerminatingCallbacks());
+        onRequestHandled((_req, res) => runTerminatingCallbacks(res.status));
     }
 }
 
-/** Run (and clear) the current request's after-response callbacks. Errors are reported, not thrown. */
-export async function runTerminatingCallbacks(): Promise<void> {
-    const list = scoped<(() => unknown)[]>(AFTER_RESPONSE);
+/**
+ * Run (and clear) the current request's after-response callbacks. Errors are reported, not thrown.
+ * With the response's status, deferred callbacks that aren't `always` are dropped for an error response.
+ */
+export async function runTerminatingCallbacks(status: number | null = null): Promise<void> {
+    const list = scoped<AfterResponse[]>(AFTER_RESPONSE);
     if (!list || list.length === 0) return;
-    const callbacks = list.splice(0, list.length);
-    for (const cb of callbacks) {
+    const entries = list.splice(0, list.length);
+    const failed = status !== null && status >= 400;
+    for (const entry of entries) {
+        if (failed && entry.deferred && !entry.always) continue;
         try {
-            await cb();
+            await entry.callback();
         } catch (e) {
             const { report } = await import('@/server/log');
             report(e);

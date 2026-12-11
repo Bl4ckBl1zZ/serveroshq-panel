@@ -160,7 +160,7 @@ test('connecting Cloudflare checks the token, lists its zones and keeps the toke
         p
             .where('integration.summary', '2 zones')
             .where('integration.facts.0', { label: 'Account', value: 'Acme' })
-            .has('provider.capabilities', 2),
+            .has('provider.capabilities', 3),
     );
     expect(page.getContent()).not.toContain(FakeCloudflare.TOKEN);
 });

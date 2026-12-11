@@ -5,6 +5,7 @@ import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 import InputError from '@/ui/components/InputError';
+import ConsolePasskeyUnlock from '@/ui/components/machines/ConsolePasskeyUnlock';
 import { createFileBrowserSave } from '@/ui/components/machines/file-browser-save';
 import type { Box } from '@/ui/components/machines/file-browser-save';
 import { bytes } from '@/ui/components/machines/serviceFormat';
@@ -52,6 +53,8 @@ type OpenFile = {
 
 type ConsoleLock = {
     twoFactorEnabled: boolean;
+    authenticator: boolean;
+    passkey: boolean;
     unlockedUntil: string | null;
     minutes: number;
 };
@@ -284,18 +287,22 @@ function createFileBrowser(initial: Props) {
 
                 return;
             }
-            router.reload({
-                only: ['consoleLock'],
-                onFinish: () => {
-                    retryOnProps = true;
-                    emit();
-                },
-            });
+            reloadUnlocked();
         } catch (error) {
             unlockError.value = errorMessage(error);
         } finally {
             unlocking.value = false;
         }
+    }
+
+    function reloadUnlocked(): void {
+        router.reload({
+            only: ['consoleLock'],
+            onFinish: () => {
+                retryOnProps = true;
+                emit();
+            },
+        });
     }
 
     function setProps(next: Props): void {
@@ -718,6 +725,7 @@ function createFileBrowser(initial: Props) {
         unlockError,
         unlocking,
         unlock,
+        reloadUnlocked,
         lockNow,
         dir,
         entries,
@@ -814,6 +822,7 @@ export default function FileBrowser(props: Props) {
         unlockError,
         unlocking,
         unlock,
+        reloadUnlocked,
         lockNow,
         dir,
         entries,
@@ -909,33 +918,41 @@ export default function FileBrowser(props: Props) {
                                 <h2 className="text-base font-semibold">{' ' + trans('Unlock to open and change files') + ' '}</h2>
                                 <p className="text-[13px]/5 text-(--ds-text-muted)">
                                     {' ' +
-                                        trans(
-                                            'Enter the 6-digit code from your authenticator app. Files and the console stay unlocked for :minutes minutes on this device.',
-                                            {
-                                                minutes: String(consoleLock.minutes ?? ''),
-                                            },
-                                        ) +
+                                        (consoleLock.authenticator
+                                            ? trans('Enter the 6-digit code from your authenticator app. Files and the console stay unlocked for :minutes minutes on this device.', {
+                                                  minutes: String(consoleLock.minutes ?? ''),
+                                              })
+                                            : trans('Confirm it’s you with your passkey. Files and the console stay unlocked for :minutes minutes on this device.', {
+                                                  minutes: String(consoleLock.minutes ?? ''),
+                                              })) +
                                         ' '}
                                 </p>
                             </div>
-                            <InputOTP
-                                value={unlockCode.value}
-                                onChange={(value: string) => assign(unlockCode, value)}
-                                maxLength={6}
-                                disabled={unlocking.value}
-                                autoFocus
-                                onComplete={() => void unlock()}
-                            >
-                                <InputOTPGroup>
-                                    {[1, 2, 3, 4, 5, 6].map((index) => (
-                                        <InputOTPSlot key={index} index={index - 1} />
-                                    ))}
-                                </InputOTPGroup>
-                            </InputOTP>
-                            <InputError message={unlockError.value ?? undefined} />
+                            {consoleLock.authenticator ? (
+                                <>
+                                    <InputOTP
+                                        value={unlockCode.value}
+                                        onChange={(value: string) => assign(unlockCode, value)}
+                                        maxLength={6}
+                                        disabled={unlocking.value}
+                                        autoFocus
+                                        onComplete={() => void unlock()}
+                                    >
+                                        <InputOTPGroup>
+                                            {[1, 2, 3, 4, 5, 6].map((index) => (
+                                                <InputOTPSlot key={index} index={index - 1} />
+                                            ))}
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                    <InputError message={unlockError.value ?? undefined} />
+                                </>
+                            ) : null}
+                            {consoleLock.passkey ? <ConsolePasskeyUnlock primary={!consoleLock.authenticator} onUnlocked={reloadUnlocked} /> : null}
                             <div className="flex gap-2">
                                 <AppButton onClick={() => assign(pending, null)}>{trans('Cancel')}</AppButton>
-                                <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking.value} disabled={unlockCode.value.length !== 6} />
+                                {consoleLock.authenticator ? (
+                                    <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking.value} disabled={unlockCode.value.length !== 6} />
+                                ) : null}
                             </div>
                         </form>
                     )}

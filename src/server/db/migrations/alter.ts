@@ -84,6 +84,21 @@ export async function addColumns(db: AnyDb, table: string, columns: ColumnSpec[]
     if (dialect !== 'sqlite') await run(db, compileForeignKeys({ name: table, columns: [], indexes: [], foreign }, dialect));
 }
 
+/**
+ * $table->...->after($column): MySQL puts the new column after `after`, as Laravel's
+ * `->after()` does; SQLite and PostgreSQL add it at the end, as Laravel's grammars do there.
+ */
+export async function addColumnAfter(db: AnyDb, table: string, column: ColumnSpec, after: string): Promise<void> {
+    const dialect = dialectOf(db);
+    if (dialect !== 'mysql') {
+        await addColumns(db, table, [column]);
+        return;
+    }
+    const resolved = resolveColumn(column, dialect);
+    if (resolved === null) return;
+    await sql.raw(`alter table ${wrap(table, dialect)} add ${compileColumn(resolved, dialect)} after ${wrap(after, dialect)}`).execute(db);
+}
+
 /** $table->dropColumn(...) for columns no index or foreign key uses. */
 export async function dropColumns(db: AnyDb, table: string, columns: string[]): Promise<void> {
     const dialect = dialectOf(db);

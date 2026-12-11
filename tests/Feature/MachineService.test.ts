@@ -1,5 +1,6 @@
 /** tests/Feature/MachineServiceTest.php */
 import crypto from 'node:crypto';
+import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { expect, test } from 'vitest';
 import { WorkspaceRole } from '@/server/enums/WorkspaceRole';
 import { TWO_FACTOR_PROVIDER, type TwoFactorAuthenticationProviderContract } from '@/server/fortify/TwoFactorAuthenticationProvider';
@@ -12,10 +13,14 @@ import { DaemonJob } from '@/server/models/DaemonJob';
 import { DaemonRelease } from '@/server/models/DaemonRelease';
 import { Machine } from '@/server/models/Machine';
 import { McpToolCall } from '@/server/models/McpToolCall';
+import { Passkey } from '@/server/models/Passkey';
 import { ServiceSample } from '@/server/models/ServiceSample';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
+import { WorkspaceDomain } from '@/server/models/WorkspaceDomain';
+import { credentialRecordToArray } from '@/server/passkeys/WebAuthn';
 import { ConsoleLock } from '@/server/support/ConsoleLock';
+import { CustomDomains } from '@/server/support/Domains/CustomDomains';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, config, mcpCall, mcpKey, travel, withHeaders, withoutDefer } from '@tests/harness';
 
@@ -188,6 +193,143 @@ test('the console needs two-factor on the account and a fresh code to unlock', a
     (await actingAs(owner).postJson(unlock, { code: '123456' })).assertOk();
     (await actingAs(owner).postJson(`${workspace.url()}/console/lock`)).assertOk();
     (await exec()).assertStatus(423);
+});
+
+/** A passkey stored as laravel/passkeys stores one, with the P-256 key that signs for it. */
+async function realPasskey(user: User, rawId: string): Promise<[Passkey, crypto.KeyObject]> {
+    const key = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey;
+    const jwk = crypto.createPublicKey(key).export({ format: 'jwk' });
+    const cose = isoCBOR.encode(
+        new Map<number, number | Uint8Array>([
+            [1, 2],
+            [3, -7],
+            [-1, 1],
+            [-2, new Uint8Array(Buffer.from(jwk.x!, 'base64url'))],
+            [-3, new Uint8Array(Buffer.from(jwk.y!, 'base64url'))],
+        ]),
+    );
+    const record = credentialRecordToArray({
+        publicKeyCredentialId: Buffer.from(rawId),
+        type: 'public-key',
+        transports: [],
+        attestationType: 'none',
+        trustPath: { kind: 'empty' },
+        aaguid: '00000000-0000-0000-0000-000000000000',
+        credentialPublicKey: Buffer.from(cose),
+        userHandle: Buffer.from(String(user.id)),
+        counter: 0,
+        otherUI: null,
+        backupEligible: null,
+        backupStatus: null,
+        uvInitialized: null,
+    });
+
+    const passkey = await Passkey.query().forceCreate({ user_id: user.id, name: 'Laptop', credential_id: Buffer.from(rawId).toString('base64url'), credential: record });
+
+    return [passkey, key];
+}
+
+function signedAssertion(key: crypto.KeyObject, rawId: string, challenge: string, origin: string, counter = 1): Bag {
+    const clientData = JSON.stringify({ type: 'webauthn.get', challenge, origin, crossOrigin: false });
+    const count = Buffer.alloc(4);
+    count.writeUInt32BE(counter);
+    const authData = Buffer.concat([crypto.createHash('sha256').update('serveros.test').digest(), Buffer.from([0x05]), count]);
+    const signature = crypto.sign('sha256', Buffer.concat([authData, crypto.createHash('sha256').update(clientData).digest()]), key);
+    const id = Buffer.from(rawId).toString('base64url');
+
+    return {
+        credential: {
+            id,
+            rawId: id,
+            type: 'public-key',
+            response: {
+                clientDataJSON: Buffer.from(clientData).toString('base64url'),
+                authenticatorData: authData.toString('base64url'),
+                signature: signature.toString('base64url'),
+            },
+        },
+    };
+}
+
+test('a passkey unlocks the console for someone without an authenticator app', async () => {
+    const [workspace, , url] = await serviceMachine();
+    const owner = await ownerOf(workspace);
+    const exec = () => actingAs(owner).postJson(`${url}docker:abc123def456/actions`, { action: 'exec', command: 'redis-cli ping' });
+    const unlock = `${workspace.url()}/console/unlock/passkey`;
+    const origin = `https://${workspace.host()}`;
+    const challenge = async () => (await actingAs(owner).getJson(`${origin}/passkeys/confirm/options`)).assertOk().json('options.challenge') as string;
+    const [, key] = await realPasskey(owner, 'owner-laptop');
+
+    (await exec()).assertStatus(423).assertJson({ code: 'console_locked' });
+    (await actingAs(owner).postJson(`${workspace.url()}/console/unlock`, { code: '123456' })).assertUnprocessable();
+    (await actingAs(owner).postJson(unlock, signedAssertion(key, 'owner-laptop', 'no-challenge-asked-for', origin))).assertUnprocessable();
+
+    (await actingAs(owner).postJson(unlock, signedAssertion(key, 'owner-laptop', await challenge(), 'https://evil.test')))
+        .assertUnprocessable()
+        .assertJsonValidationErrors({ credential: 'That passkey didn’t work. Try again.' });
+    (await exec()).assertStatus(423);
+
+    const good = signedAssertion(key, 'owner-laptop', await challenge(), origin);
+    (await actingAs(owner).postJson(unlock, good)).assertOk().assertJsonStructure(['unlockedUntil']);
+    (await exec()).assertAccepted();
+    expect((await Activity.query().where('action', 'console.unlock').latest('id').first())!.meta).toMatchObject({ via: 'passkey' });
+
+    (await actingAs(owner).postJson(`${workspace.url()}/console/lock`)).assertOk();
+    await challenge();
+    (await actingAs(owner).postJson(unlock, good)).assertUnprocessable().assertJsonValidationErrors('credential');
+    (await exec()).assertStatus(423);
+
+    (await actingAs(owner).postJson(unlock, signedAssertion(key, 'owner-laptop', await challenge(), origin, 2))).assertOk();
+    travel(ConsoleLock.MINUTES + 1).minutes();
+    const machine = (await Machine.query().latest('id').first())!;
+    await machine.forceFill({ last_seen_at: now() }).save();
+    (await exec()).assertStatus(423);
+});
+
+test('someone else’s passkey doesn’t unlock your console', async () => {
+    const [workspace, , url] = await serviceMachine();
+    const owner = await ownerOf(workspace);
+    const origin = `https://${workspace.host()}`;
+    await realPasskey(owner, 'owner-laptop');
+    const [, theirs] = await realPasskey(await UserFactory.new().create(), 'their-laptop');
+
+    const challenge = (await actingAs(owner).getJson(`${origin}/passkeys/confirm/options`)).json('options.challenge') as string;
+    (await actingAs(owner).postJson(`${workspace.url()}/console/unlock/passkey`, signedAssertion(theirs, 'their-laptop', challenge, origin)))
+        .assertUnprocessable()
+        .assertJsonValidationErrors('credential');
+    (await actingAs(owner).postJson(`${url}docker:abc123def456/actions`, { action: 'exec', command: 'id' })).assertStatus(423);
+});
+
+test('on a workspace’s own domain a passkey can’t unlock the console, so two-factor setup is still asked for', async () => {
+    const [workspace, machine] = await serviceMachine();
+    const owner = await ownerOf(workspace);
+    const [, key] = await realPasskey(owner, 'owner-laptop');
+    await WorkspaceDomain.query().forceCreate({ workspace_id: workspace.id, purpose: WorkspaceDomain.DASHBOARD, hostname: 'ops.acme.test', state: 'active' });
+    await CustomDomains.forget();
+    const custom = 'https://ops.acme.test';
+
+    (await actingAs(owner).get(`${custom}/machines/${machine.id}`))
+        .assertOk()
+        .assertInertia((page) => page.where('consoleLock.twoFactorEnabled', false).where('consoleLock.passkey', false));
+    (await actingAs(owner).postJson(`${custom}/machines/${machine.id}/services/docker:abc123def456/actions`, { action: 'exec', command: 'id' }))
+        .assertForbidden()
+        .assertJson({ code: 'two_factor_required' });
+
+    const challenge = (await actingAs(owner).getJson(`${custom}/passkeys/confirm/options`)).json('options.challenge');
+    (await actingAs(owner).postJson(`${custom}/console/unlock/passkey`, signedAssertion(key, 'owner-laptop', String(challenge), custom)))
+        .assertForbidden()
+        .assertJson({ code: 'passkey_unavailable' });
+});
+
+test('only people who manage machines can unlock the console with a passkey', async () => {
+    const [workspace] = await serviceMachine();
+    const viewer = await UserFactory.new().create();
+    await workspace.members().attach(viewer, { role: 'viewer' });
+    const [, key] = await realPasskey(viewer, 'viewer-laptop');
+    const origin = `https://${workspace.host()}`;
+
+    const challenge = (await actingAs(viewer).getJson(`${origin}/passkeys/confirm/options`)).json('options.challenge') as string;
+    (await actingAs(viewer).postJson(`${workspace.url()}/console/unlock/passkey`, signedAssertion(key, 'viewer-laptop', challenge, origin))).assertForbidden();
 });
 
 test('repairing queues the job for adopted containers only, and goes in the activity', async () => {

@@ -95,7 +95,7 @@ export class AppVersions {
                 .where('service', snapshot.service)
                 .where('snapshot', snapshot.snapshot)
                 .first();
-            if (row === null || !(await BackupRunner.keptOnMachine(machine.id, String(row.service), true)).includes(row.id)) return [];
+            if (row === null || !(await BackupRunner.keptOnMachine(machine, String(row.service), true)).includes(row.id)) return [];
             restore.push({ service: await BackupRunner.currentKey(row), snapshot: String(snapshot.snapshot) });
         }
 
@@ -118,7 +118,16 @@ export class AppVersions {
         // that version again, as it was deployed then.
         if (AppVersions.isCompose(version!.job)) return this.queue.deploy(machine, user, specOf(version!.job));
 
-        return this.queue.queue(machine, user, 'rollback', { type: 'rollback', service: appName, release: commit, restore: withData ? version!.restore : [] }, appName, 1800);
+        // Each restore takes a snapshot first and prunes, so it's sent the number of backups to
+        // keep, as a restore on its own is.
+        return this.queue.queue(
+            machine,
+            user,
+            'rollback',
+            { type: 'rollback', service: appName, release: commit, restore: withData ? version!.restore : [], ...(withData ? BackupRunner.keepFor(machine) : {}) },
+            appName,
+            1800,
+        );
     }
 }
 

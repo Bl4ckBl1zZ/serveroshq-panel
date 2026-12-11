@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 're
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import InputError from '@/ui/components/InputError';
+import ConsolePasskeyUnlock from '@/ui/components/machines/ConsolePasskeyUnlock';
 import type { DaemonJob } from '@/ui/components/machines/JobLogDialog';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/ui/components/ui/input-otp';
 import AppButton from '@/ui/components/workspace/AppButton';
@@ -23,6 +24,8 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
 
 type ConsoleLock = {
     twoFactorEnabled: boolean;
+    authenticator: boolean;
+    passkey: boolean;
     unlockedUntil: string | null;
     minutes: number;
 };
@@ -159,6 +162,10 @@ export default function MachineConsole({
             return;
         }
         setUnlockCode('');
+        reloadUnlocked();
+    }
+
+    function reloadUnlocked(): void {
         router.reload({
             only: ['consoleLock'],
             onFinish: () => requestAnimationFrame(focusInput),
@@ -346,30 +353,36 @@ export default function MachineConsole({
                             <div className="flex max-w-md flex-col gap-1.5">
                                 <h2 className="text-[15px]/6 font-semibold">{trans('Unlock the console')}</h2>
                                 <p className="text-[13px]/5 text-(--ds-text-muted)">
-                                    {trans(
-                                        'Enter the 6-digit code from your authenticator app. The console stays unlocked for :minutes minutes on this device.',
-                                        {
-                                            minutes: String(consoleLock.minutes),
-                                        },
-                                    )}
+                                    {consoleLock.authenticator
+                                        ? trans('Enter the 6-digit code from your authenticator app. The console stays unlocked for :minutes minutes on this device.', {
+                                              minutes: String(consoleLock.minutes),
+                                          })
+                                        : trans('Confirm it’s you with your passkey. The console stays unlocked for :minutes minutes on this device.', {
+                                              minutes: String(consoleLock.minutes),
+                                          })}
                                 </p>
                             </div>
-                            <InputOTP
-                                value={unlockCode}
-                                onChange={(value: string) => setUnlockCode(value)}
-                                maxLength={6}
-                                disabled={unlocking}
-                                autoFocus
-                                onComplete={(value: string) => void unlock(value)}
-                            >
-                                <InputOTPGroup>
-                                    {[1, 2, 3, 4, 5, 6].map((index) => (
-                                        <InputOTPSlot key={index} index={index - 1} />
-                                    ))}
-                                </InputOTPGroup>
-                            </InputOTP>
-                            <InputError message={unlockError ?? undefined} />
-                            <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking} disabled={unlockCode.length !== 6} />
+                            {consoleLock.authenticator ? (
+                                <>
+                                    <InputOTP
+                                        value={unlockCode}
+                                        onChange={(value: string) => setUnlockCode(value)}
+                                        maxLength={6}
+                                        disabled={unlocking}
+                                        autoFocus
+                                        onComplete={(value: string) => void unlock(value)}
+                                    >
+                                        <InputOTPGroup>
+                                            {[1, 2, 3, 4, 5, 6].map((index) => (
+                                                <InputOTPSlot key={index} index={index - 1} />
+                                            ))}
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                    <InputError message={unlockError ?? undefined} />
+                                    <SubmitButton label={trans('Unlock')} busyLabel={trans('Checking…')} processing={unlocking} disabled={unlockCode.length !== 6} />
+                                </>
+                            ) : null}
+                            {consoleLock.passkey ? <ConsolePasskeyUnlock primary={!consoleLock.authenticator} onUnlocked={reloadUnlocked} /> : null}
                         </form>
                     ) : (
                         <>

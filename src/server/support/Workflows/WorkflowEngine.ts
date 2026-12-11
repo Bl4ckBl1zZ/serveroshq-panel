@@ -33,6 +33,7 @@ import { CodedRuntimeException, isArr, mbSubstr, toInt, toStr, ucfirst } from '@
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { BackupRunner } from '@/server/support/Backups/BackupRunner';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { AppVersions } from '@/server/support/Deploys/AppVersions';
 import { HostControl } from '@/server/support/Deploys/HostControl';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { Edition } from '@/server/support/Edition';
@@ -46,6 +47,7 @@ import { Environments } from '@/server/support/Projects/Environments';
 import { ProjectData } from '@/server/support/Projects/ProjectData';
 import { phpJsonEncode } from '@/server/casts/WorkflowGraph';
 import { dataGet } from '@/server/httpClient/php';
+import { AgentRuns } from './AgentRuns';
 import { AgentShots } from './AgentShots';
 import { AgentSpec } from './AgentSpec';
 import { ReleaseSpec } from './ReleaseSpec';
@@ -93,6 +95,9 @@ export class WorkflowEngine {
     static readonly LOG_LIMIT = 400;
     static readonly COPY_TIMEOUT_MINUTES = 70;
     static readonly PROMOTE_TIMEOUT_MINUTES = 90;
+    /** Steps an agent's run snapshots the service's data before. */
+    static readonly SNAPSHOT_BEFORE = ['stop', 'command', 'release'];
+    static readonly SNAPSHOT_TIMEOUT_MINUTES = 120;
 
     constructor(
         private readonly queue: DaemonJobQueue = DaemonJobQueue.make(),
@@ -109,8 +114,20 @@ export class WorkflowEngine {
         return app.make<WorkflowEngine>(WorkflowEngine.KEY, () => new WorkflowEngine());
     }
 
-    /** @param paid the run is paid for some other way (an agent on a package's machine), so it needs no plan */
-    async start(workflow: Workflow, kind: string, summary: string, data: Record<string, unknown> = {}, user: User | null = null, limited = true, paid = false): Promise<WorkflowRun | null> {
+    /**
+     * @param paid the run is paid for some other way (an agent on a package's machine), so it needs no plan
+     * @param agent the AI agent that asked for it (AgentRuns); a pending approval holds the run until a person decides
+     */
+    async start(
+        workflow: Workflow,
+        kind: string,
+        summary: string,
+        data: Record<string, unknown> = {},
+        user: User | null = null,
+        limited = true,
+        paid = false,
+        agent: Record<string, unknown> | null = null,
+    ): Promise<WorkflowRun | null> {
         const workspace = await workflow.related<Workspace>('workspace');
         if (!paid && !(await workspace.hasAutomations())) {
             return null;
@@ -122,10 +139,13 @@ export class WorkflowEngine {
         }
 
         const trigger = workflow.triggerNode();
+        const approval = agent !== null && isArr(agent.approval) ? (agent.approval as Record<string, unknown>) : null;
+        const waiting = approval?.state === 'pending';
         const run = await workflow.runs().create({
             user_id: user?.id ?? null,
             impersonation_session_id: AuditContext.viewAsSession(user),
-            state: 'running',
+            state: waiting ? AgentRuns.STATE : 'running',
+            agent,
             // Started through a connection that can't run commands, it deploys nothing that controls a machine.
             host_control: workflow.host_control && HostControl.allowed(),
             trigger: { kind, summary: mbSubstr(summary, 0, 200), data },
@@ -137,8 +157,17 @@ export class WorkflowEngine {
         });
         await workflow.forceFill({ last_run_at: now() }).saveQuietly();
 
+        const who = AgentRuns.meta(AgentRuns.of(run));
+        if (waiting) {
+            this.log(run, null, 'info', `${typeof agent?.name === 'string' ? agent.name : 'An agent'} asked to run it. It waits for someone to approve it.`);
+            await run.save();
+            await Activity.record(workspace, 'workflow.ask', workflow.name, null, user, { run: run.id, ...who });
+
+            return run.refresh();
+        }
+
         this.log(run, null, 'info', `Run #${run.id} started: ${summary}`);
-        await Activity.record(workspace, 'workflow.run', workflow.name, null, user, { run: run.id, trigger: kind });
+        await Activity.record(workspace, 'workflow.run', workflow.name, null, user, { run: run.id, trigger: kind, ...who });
 
         await this.advance(run);
 
@@ -166,7 +195,7 @@ export class WorkflowEngine {
 
                 let result: StepResult;
                 try {
-                    result = await this.execute(run, node);
+                    result = (await this.snapshotFirst(run, node)) ?? (await this.execute(run, node));
                 } catch (e) {
                     report(e);
                     result = { state: 'failed', message: WorkflowEngine.failure(e) };
@@ -182,6 +211,18 @@ export class WorkflowEngine {
             await this.finishIfDone(run);
             await run.save();
         });
+
+        await this.afterFinish(run);
+    }
+
+    /** What waits on a run: a fix whose step started it. */
+    private async afterFinish(run: WorkflowRun): Promise<void> {
+        const agent = run.agent as unknown;
+        if (run.finished() && isArr(agent) && (agent as Record<string, unknown>).fix !== undefined && (agent as Record<string, unknown>).fix !== null) {
+            // Loaded here: the fix runner starts workflows through this engine.
+            const { FixRunner } = await import('@/server/support/Fixes/FixRunner');
+            await FixRunner.make().workflowFinished(run);
+        }
     }
 
     async jobFinished(job: DaemonJob): Promise<void> {
@@ -199,6 +240,19 @@ export class WorkflowEngine {
             const ids = Array.isArray(step.jobs) ? (step.jobs as string[]) : [];
             const jobs = ids.length === 0 ? [] : await DaemonJob.query().whereIn('id', ids).get();
             if (jobs.some((j) => !FINISHED_JOB.includes(j.state))) return;
+
+            if (step.phase === 'snapshot') {
+                let backup = await Backup.query().find(toInt(step.backup ?? 0));
+                const finished = backup === null ? undefined : jobs.find((j) => j.id === backup!.daemon_job_id);
+                if (backup !== null && ['queued', 'running'].includes(backup.state) && finished !== undefined) {
+                    await BackupRunner.record(finished);
+                    backup = await backup.refresh();
+                }
+                await this.snapshotTaken(run, node, backup);
+                await run.save();
+
+                return;
+            }
 
             const copyFailed = (j: DaemonJob) => ['copy_data', 'command', 'agent'].includes(node.kind) && toInt((isArr(j.result) ? j.result.exit_code : null) ?? 0) !== 0;
             const failed = jobs.find((j) => j.state !== 'succeeded' || copyFailed(j)) ?? null;
@@ -305,7 +359,8 @@ export class WorkflowEngine {
         this.log(run, null, 'warning', `Cancelled by ${by}.`);
         await run.forceFill({ state: 'cancelled', finished_at: now(), wake_at: null }).save();
         const workflow = await run.related<Workflow>('workflow');
-        await Activity.record(workflow.workspace_id, 'workflow.cancel', workflow.name, null, user, { run: run.id });
+        await Activity.record(workflow.workspace_id, 'workflow.cancel', workflow.name, null, user, { run: run.id, ...AgentRuns.meta(AgentRuns.of(run)) });
+        await this.afterFinish(run);
     }
 
     private async execute(run: WorkflowRun, node: Node): Promise<StepResult> {
@@ -355,6 +410,86 @@ export class WorkflowEngine {
                     return { state: 'failed', message: `${workflow.name} has a step this version doesn’t know.` };
             }
         }));
+    }
+
+    /**
+     * An agent's run snapshots a service's data before a step that stops or
+     * changes it, when the machine has somewhere to keep backups. The step
+     * runs once the snapshot is done, and never if it fails.
+     *
+     * @return null to run the step now
+     */
+    private async snapshotFirst(run: WorkflowRun, node: Node): Promise<StepResult | null> {
+        if (!isArr(run.agent) || !WorkflowEngine.SNAPSHOT_BEFORE.includes(node.kind) || 'snapshot' in (stepsOf(run)[node.id] ?? {})) {
+            return null;
+        }
+        const rules = rulesOf(node);
+        const [machine, user, error] = await this.machineAndUser(run, rules);
+        if (error !== null || machine === null || user === null) {
+            return null;
+        }
+        const [key, service, serviceError] = this.service(run, machine, rules);
+        if (serviceError !== null || service === null) {
+            return null;
+        }
+
+        const steps = stepsOf(run);
+        steps[node.id] = { ...(steps[node.id] ?? {}), snapshot: null };
+        run.steps = steps as WorkflowRun['steps'];
+        const label = node.title !== undefined && node.title !== '' ? String(node.title) : WorkflowText.kindLabel(node.kind);
+        if (!machine.backupableServices().some((s) => s.key === key)) {
+            return null;
+        }
+        const why = await this.backups.unavailable(machine);
+        if (why !== null) {
+            this.log(run, node.id, 'warning', `${label}: no snapshot first, as ${machine.name} can’t back up now: ${why}`);
+
+            return null;
+        }
+
+        const since = now().subSecond();
+        const name = toStr(service.name);
+        try {
+            await this.backups.run(machine, user, 'workflow', key);
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+
+            return { state: 'failed', message: `Couldn’t take a snapshot of ${name} first, so this step didn’t run: ${e.message}` };
+        }
+        const backup = await Backup.query().where('machine_id', machine.id).where('service', key).where('created_at', '>=', since).latest('id').first();
+        if (backup === null || backup.daemon_job_id === null) {
+            return { state: 'failed', message: `Couldn’t take a snapshot of ${name} first, so this step didn’t run` + (backup?.error != null ? `: ${backup.error}` : '.') };
+        }
+        await DaemonJob.query().whereKey(backup.daemon_job_id).update({ workflow_run_id: run.id, workflow_node: node.id });
+
+        return {
+            state: 'running',
+            phase: 'snapshot',
+            jobs: [backup.daemon_job_id],
+            backup: backup.id,
+            timeout: WorkflowEngine.SNAPSHOT_TIMEOUT_MINUTES,
+            message: `Taking a snapshot of ${name} on ${machine.name} first`,
+        };
+    }
+
+    private async snapshotTaken(run: WorkflowRun, node: Node, backup: Backup | null): Promise<void> {
+        if (backup === null || !['succeeded', 'skipped'].includes(backup.state)) {
+            await this.settle(run, node, { state: 'failed', message: 'The snapshot before this step failed, so it didn’t run' + (backup?.error != null ? `: ${backup.error}` : '.') });
+
+            return;
+        }
+
+        const label = node.title !== undefined && node.title !== '' ? String(node.title) : WorkflowText.kindLabel(node.kind);
+        const steps = stepsOf(run);
+        steps[node.id] = { state: 'pending', snapshot: backup.state === 'succeeded' ? backup.id : null };
+        run.steps = steps as WorkflowRun['steps'];
+        run.frontier = [...(run.frontier ?? []), node.id];
+        this.log(
+            run,
+            node.id,
+            'info',
+            label + ': ' + (backup.state === 'succeeded' ? `snapshot of ${backup.service_name} taken.` : `nothing to snapshot, ${backup.service_name} keeps no data outside its container.`),
+        );
     }
 
     private async resume(run: WorkflowRun, node: Node): Promise<void> {
@@ -482,10 +617,24 @@ export class WorkflowEngine {
                 return { state: 'failed', message: `${toStr(service)} can control Docker on ${machine!.name} (root access), so a workflow deploys a new commit of it only when it starts from a push to its repository.` };
             }
 
-            return this.sent(run, node, () => this.queue.deploy(machine!, user!, job), 'Deploying ' + pushed.slice(0, 7) + ` of ${toStr(service)} on ${machine!.name}`);
+            const deployed = await this.sent(run, node, () => this.queue.deploy(machine!, user!, job), 'Deploying ' + pushed.slice(0, 7) + ` of ${toStr(service)} on ${machine!.name}`);
+
+            return { ...deployed, ...(await this.liveBefore(run, machine!, toStr(service))) };
         }
 
-        return this.sent(run, node, () => this.queue.retry(last, user!), `Redeploying ${toStr(service)} on ${machine!.name}`);
+        const redeployed = await this.sent(run, node, () => this.queue.retry(last, user!), `Redeploying ${toStr(service)} on ${machine!.name}`);
+
+        return { ...redeployed, ...(await this.liveBefore(run, machine!, toStr(service))) };
+    }
+
+    /** The version an agent's redeploy replaced, so it can be undone. */
+    private async liveBefore(run: WorkflowRun, machine: Machine, appName: string): Promise<{ app?: string; before?: string }> {
+        if (!isArr(run.agent)) {
+            return {};
+        }
+        const live = (await AppVersions.for(machine, appName)).find((v) => v.live);
+
+        return live !== undefined ? { app: appName, before: String(live.commit) } : {};
     }
 
     static pushedCommit(spec: Rules, data: Rules): string | null {
@@ -590,24 +739,31 @@ export class WorkflowEngine {
         }
 
         const minutes = AgentSpec.minutes(rules.minutes ?? null);
+        // A daemon that can gives each run a fresh container that reaches only the hosts it's allowed.
+        const isolated = DaemonJobQueue.canRunIsolatedAgents(machine!);
         let job: Rules;
         let secretEnv: Record<string, string>;
+        let secretJob: Rules;
         try {
             const workflow = await run.related<Workflow>('workflow');
-            [job, secretEnv] = AgentSpec.withoutSecrets(await AgentSpec.job(await workflow.related<Workspace>('workspace'), run, node.id, toStr(key), rules));
+            [job, secretEnv, secretJob] = AgentSpec.withoutSecrets(await AgentSpec.job(await workflow.related<Workspace>('workspace'), run, node.id, toStr(key), rules, isolated));
         } catch (e) {
             if (e instanceof RuntimeException) return { state: 'failed', message: e.message };
             throw e;
         }
         const agent = AgentSpec.AGENTS[toStr(rules.agent ?? '') || 'claude'];
 
+        // A fresh run clones the repository first, so it gets a few minutes more.
         const result = await this.sent(
             run,
             node,
-            () => this.queue.queue(machine!, user!, 'service_exec', job, key, minutes * 60 + 60, { secretEnv }),
-            `${agent} is working in ${toStr(service!.name)} on ${machine!.name}, for up to ${minutes} min`,
+            () => this.queue.queue(machine!, user!, toStr(job.type), job, key, minutes * 60 + (isolated ? 660 : 60), { secretEnv, secretJob }),
+            isolated
+                ? `${agent} is working in a fresh container on ${machine!.name}, for up to ${minutes} min`
+                : `${agent} is working in ${toStr(service!.name)} on ${machine!.name}, for up to ${minutes} min`,
         );
-        result.timeout = minutes + 5;
+        result.timeout = minutes + (isolated ? 15 : 5);
+        result.isolation = isolated ? 'container' : 'shared';
 
         return result;
     }
@@ -618,7 +774,7 @@ export class WorkflowEngine {
         for (const line of outcome.summary.split(/\r\n|\n|\r/).slice(0, 40)) {
             if (line.trim() !== '') this.log(run, node.id, 'info', mbSubstr(line, 0, 300));
         }
-        const kept: Rules = { summary: outcome.summary, pr: outcome.pr, model: outcome.model };
+        const kept: Rules = { summary: outcome.summary, pr: outcome.pr, model: outcome.model, blocked: outcome.blocked };
         try {
             const shots = await AgentShots.keep(run, job);
             if (shots.length > 0) kept.shots = shots;
@@ -1230,7 +1386,7 @@ export class WorkflowEngine {
         return id ?? null;
     }
 
-    private log(run: WorkflowRun, node: string | null, level: string, message: string): void {
+    log(run: WorkflowRun, node: string | null, level: string, message: string): void {
         const logs = [...(Array.isArray(run.logs) ? run.logs : [])];
         logs.push({ t: Math.floor(Date.now()), node, level, message });
         run.logs = logs.slice(-WorkflowEngine.LOG_LIMIT);

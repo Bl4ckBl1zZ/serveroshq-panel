@@ -20,6 +20,7 @@ import { __ } from '@/server/laravel/translator';
 import { Validator, ValidationException } from '@/server/laravel/validation';
 import { blank, isNumeric } from '@/server/laravel/validation/support';
 import { Limit } from '@/server/enums/Limit';
+import { AppElasticNode } from '@/server/models/AppElasticNode';
 import type { AppRemote } from '@/server/models/AppRemote';
 import { AppScalingEvent } from '@/server/models/AppScalingEvent';
 import { DaemonJob } from '@/server/models/DaemonJob';
@@ -36,6 +37,8 @@ import { AppReleases } from './AppReleases';
 import { AppSchedules } from './AppSchedules';
 import { Autoscaler } from './Autoscaler';
 import { ImageDeploy } from './ImageDeploy';
+import type { ElasticNodes } from './ElasticNodes';
+import type { AppLoadBalancing } from './LoadBalancing/AppLoadBalancing';
 import { ScalingReason } from './ScalingReason';
 
 type Bag = Record<string, unknown>;
@@ -46,9 +49,22 @@ export interface ScalingSetting {
     min: number;
     max: number;
     cpuTarget: number;
+    memoryTarget: number | null;
+    rpsTarget: number | null;
+    p95TargetMs: number | null;
+    upCooldownSecs: number;
+    downCooldownSecs: number;
+    maxStep: number;
+    coordinatedRollout: boolean;
+    sharedStorage: boolean;
+    composeService: string | null;
     userId: number | null;
     nodes: number[];
 }
+
+/** PHP's (bool) cast of a decoded JSON value. */
+const phpBool = (value: unknown): boolean =>
+    !(value === undefined || value === null || value === false || value === 0 || value === '' || value === '0' || (Array.isArray(value) && value.length === 0));
 
 export interface ScalingPlan {
     here: number;
@@ -60,6 +76,9 @@ export interface ScalingPlan {
 }
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** preg_quote() for a JS RegExp. */
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
 
 /** A PHP array's values, list or map. */
 const valuesOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : isRecord(value) ? Object.values(value) : []);
@@ -90,6 +109,34 @@ export class AppScaling {
 
     static readonly MAX_TARGET = 95;
 
+    static readonly MIN_MEMORY_TARGET = 30;
+
+    static readonly MAX_MEMORY_TARGET = 95;
+
+    static readonly MIN_RPS_TARGET = 5;
+
+    static readonly MAX_RPS_TARGET = 100000;
+
+    static readonly MIN_P95_TARGET_MS = 50;
+
+    static readonly MAX_P95_TARGET_MS = 30000;
+
+    static readonly MIN_UP_COOLDOWN = 30;
+
+    static readonly MAX_UP_COOLDOWN = 600;
+
+    static readonly MIN_DOWN_COOLDOWN = 120;
+
+    static readonly MAX_DOWN_COOLDOWN = 3600;
+
+    static readonly MIN_STEP = 1;
+
+    static readonly MAX_STEP = 10;
+
+    static readonly DEFAULT_STEP = 4;
+
+    static readonly COMPOSE_SERVICE_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}$/;
+
     static readonly MODES = ['off', 'manual', 'auto'];
 
     static readonly TRIGGER = 'autoscale';
@@ -113,6 +160,20 @@ export class AppScaling {
         return app.make<AppScaling>(AppScaling.phpClass, () => new AppScaling());
     }
 
+    /** app(AppLoadBalancing::class), loaded when first used (it imports this module). */
+    static async loadBalancing(): Promise<AppLoadBalancing> {
+        const { AppLoadBalancing } = await import('./LoadBalancing/AppLoadBalancing');
+
+        return AppLoadBalancing.make();
+    }
+
+    /** app(ElasticNodes::class), loaded when first used (it imports this module). */
+    static async elasticNodes(): Promise<ElasticNodes> {
+        const { ElasticNodes } = await import('./ElasticNodes');
+
+        return ElasticNodes.make();
+    }
+
     /** The most copies an app on this machine may run as: the workspace's limit, and never over MAX. */
     static async most(machine: Machine): Promise<number> {
         const workspace = await machine.related<Workspace | null>('workspace');
@@ -132,9 +193,11 @@ export class AppScaling {
         const raw = isRecord(settings) ? settings.scaling : undefined;
         if (isRecord(raw)) s = raw;
         const int = (key: string, fallback: number): number => (isNumeric(s[key]) ? Math.trunc(Number(s[key])) : fallback);
+        const optInt = (key: string, lo: number, hi: number): number | null => (isNumeric(s[key]) ? Math.max(lo, Math.min(hi, Math.trunc(Number(s[key])))) : null);
         // A limit lowered after the app was scaled brings it down to it.
         const most = Object.keys(s).length === 0 ? AppScaling.MAX : await AppScaling.most(machine);
         const min = Math.max(1, Math.min(most, int('min', 1)));
+        const composeService = typeof s.compose_service === 'string' && AppScaling.COMPOSE_SERVICE_PATTERN.test(s.compose_service) ? s.compose_service : null;
         const nodes: number[] = [];
         for (const id of valuesOf(s.nodes)) {
             if (Number.isInteger(id) && !nodes.includes(id as number)) nodes.push(id as number);
@@ -146,6 +209,15 @@ export class AppScaling {
             min,
             max: Math.max(min, Math.min(most, int('max', 4))),
             cpuTarget: Math.max(AppScaling.MIN_TARGET, Math.min(AppScaling.MAX_TARGET, int('cpu_target', AppScaling.DEFAULT_TARGET))),
+            memoryTarget: optInt('memory_target', AppScaling.MIN_MEMORY_TARGET, AppScaling.MAX_MEMORY_TARGET),
+            rpsTarget: optInt('rps_target', AppScaling.MIN_RPS_TARGET, AppScaling.MAX_RPS_TARGET),
+            p95TargetMs: optInt('p95_target_ms', AppScaling.MIN_P95_TARGET_MS, AppScaling.MAX_P95_TARGET_MS),
+            upCooldownSecs: Math.max(AppScaling.MIN_UP_COOLDOWN, Math.min(AppScaling.MAX_UP_COOLDOWN, int('up_cooldown_secs', Autoscaler.UP_COOLDOWN))),
+            downCooldownSecs: Math.max(AppScaling.MIN_DOWN_COOLDOWN, Math.min(AppScaling.MAX_DOWN_COOLDOWN, int('down_cooldown_secs', Autoscaler.DOWN_COOLDOWN))),
+            maxStep: Math.max(AppScaling.MIN_STEP, Math.min(AppScaling.MAX_STEP, int('max_step', AppScaling.DEFAULT_STEP))),
+            coordinatedRollout: phpBool(s.coordinated_rollout),
+            sharedStorage: phpBool(s.shared_storage),
+            composeService,
             userId: Number.isInteger(s.user_id) ? (s.user_id as number) : null,
             // Other machines of its project copies may run on.
             nodes,
@@ -221,18 +293,34 @@ export class AppScaling {
     }
 
     /** Why copies of this app wouldn't be safe, or null when they would be. */
-    static async unsafeReason(machine: Machine, app: string, spec: Bag | null): Promise<ScalingReason | null> {
+    static async unsafeReason(machine: Machine, app: string, spec: Bag | null, sharedStorage: boolean | null = null, composeService: string | null = null): Promise<ScalingReason | null> {
         if (spec === null || !AppDeploys.isApp(spec)) {
             return ScalingReason.of('Only apps ServerOS builds or runs from an image can run as several copies.');
         }
+        const saved = await AppScaling.setting(machine, app);
         if (!blank(spec.compose_file ?? null)) {
-            return ScalingReason.of('This app runs from a Compose file. Set replicas there instead.');
+            if (!DaemonJobQueue.canScaleCompose(machine)) {
+                return ScalingReason.of('This app runs from a Compose file. Set replicas there instead.');
+            }
+            const targetService = composeService ?? saved.composeService;
+            if (targetService === null || targetService === '') {
+                return ScalingReason.of('This app runs from a Compose file. Pick which stateless service in the stack to scale.');
+            }
+            if (AppScaling.isDatabaseName(targetService)) {
+                return ScalingReason.of(':service looks like a database service. Only stateless web or API services in a Compose stack can be scaled.', { service: targetService });
+            }
         }
         if (await AppScaling.isDatabase(machine, app, spec)) {
             return ScalingReason.of('This app is a database. Copies of it would each keep their own data, so it runs as one.');
         }
         if (!phpEmpty(spec.volumes)) {
-            return ScalingReason.of('This app keeps data in volumes, and copies would share it. Keep the data in a database or object storage instead.');
+            // Each counts only once the daemon has it: an older one mounts a
+            // read-only volume writable and ignores shared storage.
+            const allReadOnly = AppScaling.allVolumesReadOnly(Array.isArray(spec.volumes) || isRecord(spec.volumes) ? valuesOf(spec.volumes) : [spec.volumes]) && DaemonJobQueue.canMountReadOnly(machine);
+            const shared = (sharedStorage ?? saved.sharedStorage) && DaemonJobQueue.canShareStorage(machine);
+            if (!allReadOnly && !shared) {
+                return ScalingReason.of('This app keeps data in volumes, and copies would share it. Keep the data in a database or object storage instead.');
+            }
         }
         if (AppSchedules.of(machine, app).length > 0) {
             return ScalingReason.of('This app runs scheduled commands, which have to run once. Move them to an app of their own first.');
@@ -249,23 +337,48 @@ export class AppScaling {
         return null;
     }
 
+    static allVolumesReadOnly(volumes: unknown[]): boolean {
+        return volumes.every((volume) => isRecord(volume) && volume.read_only === true);
+    }
+
+    /** Stateless services detected for a Compose app on this machine, without known database service names. */
+    static composeServices(machine: Machine, app: string): string[] {
+        const found = new Set<string>();
+        for (const service of valuesOf(isRecord(machine.inventory) ? machine.inventory.services : null)) {
+            if (!isRecord(service)) continue;
+            const svc = AppScaling.composeServiceOf(service, app);
+            if (svc !== null && !AppScaling.isDatabaseName(svc)) found.add(svc);
+        }
+
+        return [...found].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    }
+
+    static isDatabaseName(name: string): boolean {
+        const tail = `/${name}`.slice(`/${name}`.lastIndexOf('/') + 1);
+        const clean = tail.replace(/[:@][\s\S]*$/, '').toLowerCase();
+
+        return AppScaling.DATABASES.some(
+            (db) => clean === db || clean.startsWith(`${db}-`) || clean.startsWith(`${db}_`) || clean.endsWith(`-${db}`) || clean.endsWith(`_${db}`),
+        );
+    }
+
     /** Why copies of this app wouldn't be safe, in the reader's language, or null when they would be. */
     static async unsafe(machine: Machine, app: string, spec: Bag | null): Promise<string | null> {
         return (await AppScaling.unsafeReason(machine, app, spec))?.translated() ?? null;
     }
 
     /** Why the app can't be scaled at all here, in the reader's language, or null when it can. */
-    static async unavailable(machine: Machine, app: string, spec: Bag | null): Promise<string | null> {
-        return (await AppScaling.unavailableReason(machine, app, spec))?.translated() ?? null;
+    static async unavailable(machine: Machine, app: string, spec: Bag | null, sharedStorage: boolean | null = null, composeService: string | null = null): Promise<string | null> {
+        return (await AppScaling.unavailableReason(machine, app, spec, sharedStorage, composeService))?.translated() ?? null;
     }
 
     /** Why the app can't be scaled at all here, or null when it can. */
-    static async unavailableReason(machine: Machine, app: string, spec: Bag | null): Promise<ScalingReason | null> {
+    static async unavailableReason(machine: Machine, app: string, spec: Bag | null, sharedStorage: boolean | null = null, composeService: string | null = null): Promise<ScalingReason | null> {
         if (!DaemonJobQueue.canScale(machine)) {
             return ScalingReason.of(':machine’s daemon is too old to run an app as several copies. It updates itself, or run “sudo serverosd update” on the server.', { machine: machine.name });
         }
 
-        return AppScaling.unsafeReason(machine, app, spec);
+        return AppScaling.unsafeReason(machine, app, spec, sharedStorage, composeService);
     }
 
     private static async isDatabase(machine: Machine, app: string, spec: Bag): Promise<boolean> {
@@ -410,14 +523,36 @@ export class AppScaling {
     /** The app's containers on the machine now: its live release's own and its copies, by service key. */
     static async containers(machine: Machine, app: string): Promise<string[]> {
         const live = (await AppReleases.live(machine))[app] ?? null;
+        // A Compose app's copies are its scaled service's containers, named by
+        // Compose (serveros-www-web-1), not by commit like a built app's.
+        const compose = (await AppScaling.setting(machine, app)).composeService;
         const keys: string[] = [];
         for (const service of valuesOf(machine.inventory?.services ?? [])) {
-            const release = isRecord(service) ? AppReleases.parse(typeof service.name === 'string' ? service.name : null) : null;
+            if (!isRecord(service) || (service.status ?? null) !== 'running' || typeof service.key !== 'string') continue;
+            if (compose !== null && AppScaling.composeServiceOf(service, app) === compose) {
+                keys.push(service.key);
+                continue;
+            }
+            const release = AppReleases.parse(typeof service.name === 'string' ? service.name : null);
             if (release === null || release.app !== app || (live !== null && release.commit !== live)) continue;
-            if (isRecord(service) && (service.status ?? null) === 'running' && typeof service.key === 'string') keys.push(service.key);
+            keys.push(service.key);
         }
 
         return keys;
+    }
+
+    /** Which service of the app's Compose stack a container runs, from the labels the daemon reports or, without them, its Compose name. */
+    private static composeServiceOf(service: Bag, app: string): string | null {
+        const name = (typeof service.name === 'string' ? service.name : '').replace(/^\/+/, '');
+        if (typeof service.compose_service === 'string' && service.compose_service !== '') {
+            const project = service.compose_project ?? null;
+            const ours = project === app || project === `serveros-${app}` || name.startsWith(`serveros-${app}-`) || name.startsWith(`${app}-`);
+
+            return ours ? service.compose_service : null;
+        }
+        const m = new RegExp(`^(?:serveros-)?${escapeRegExp(app)}-([a-zA-Z0-9][a-zA-Z0-9._-]{0,62})-\\d+$`).exec(name);
+
+        return m !== null ? m[1] : null;
     }
 
     /**
@@ -437,8 +572,17 @@ export class AppScaling {
         }
         // Auto, or copies spread over machines: the daemon keeps as many as run here when the deploy starts.
         const spread = setting.nodes.length > 0 || (await AppNodes.rows(machine, appName)).length > 0;
+        const extra = AppScaling.extra(setting);
 
-        return setting.mode === 'manual' && !spread ? { ...rest, replicas: setting.replicas } : rest;
+        return setting.mode === 'manual' && !spread ? { ...rest, replicas: setting.replicas, ...extra } : { ...rest, ...extra };
+    }
+
+    /** What a scale or deploy job says of a Compose service and shared storage, when set. */
+    private static extra(setting: ScalingSetting): Bag {
+        return {
+            ...(setting.composeService !== null ? { compose_service: setting.composeService } : {}),
+            ...(setting.sharedStorage ? { shared_storage: true } : {}),
+        };
     }
 
     /**
@@ -454,6 +598,7 @@ export class AppScaling {
         if (user !== null && (await AppNodes.rows(machine, appName)).length > 0) {
             await AppNodes.make().forget(machine, appName, user);
         }
+        await (await AppScaling.loadBalancing()).remove(machine, appName, user);
         await AppScalingEvent.query().where('machine_id', machine.id).where('service', appName).delete();
         let scaled = false;
         // A note that it was stopped by hand goes too.
@@ -476,6 +621,7 @@ export class AppScaling {
         if (user !== null && (await AppNodes.rows(machine, appName)).length > 0) {
             await AppNodes.make().forget(machine, appName, user, false);
         }
+        await (await AppScaling.loadBalancing()).remove(machine, appName, user);
         await AppScaling.changeSettings(machine, appName, (settings) => {
             const { scaling: _scaling, stopped: _stopped, ...rest } = settings;
 
@@ -535,11 +681,13 @@ export class AppScaling {
      * runs, so the daemon replaces the ones that died.
      */
     async restartHere(machine: Machine, appName: string, from: number, to: number, user: User, reason: ScalingReason | string, metrics: Bag | null = null): Promise<DaemonJob> {
+        const setting = await AppScaling.setting(machine, appName);
         const job = await this.queue.queue(machine, user, 'scale', {
             type: 'scale',
             service: appName,
             replicas: Math.min(await AppScaling.running(machine, appName), await AppScaling.most(machine)),
             drain_secs: AppScaling.DRAIN_SECS,
+            ...AppScaling.extra(setting),
         }, appName, 600, { trigger: AppScaling.TRIGGER, audit: false });
         await AppScaling.record(machine, appName, 'up', from, to, reason, metrics, job);
 
@@ -554,13 +702,16 @@ export class AppScaling {
      * @throws RuntimeException when the job can't be sent
      */
     async scale(machine: Machine, appName: string, from: number, to: number, user: User, action: string, reason: ScalingReason | string, metrics: Bag | null = null, auto = false): Promise<DaemonJob | null> {
-        const spread = (await AppScaling.setting(machine, appName)).nodes.length > 0 || (await AppNodes.rows(machine, appName)).length > 0;
+        const setting = await AppScaling.setting(machine, appName);
+        const extra = AppScaling.extra(setting);
+        const spread = setting.nodes.length > 0 || (await AppNodes.rows(machine, appName)).length > 0;
         if (!spread) {
             const job = await this.queue.queue(machine, user, 'scale', {
                 type: 'scale',
                 service: appName,
                 replicas: to,
                 drain_secs: AppScaling.DRAIN_SECS,
+                ...extra,
             }, appName, 600, { trigger: auto ? AppScaling.TRIGGER : null, audit: false });
             await AppScaling.record(machine, appName, action, from, to, reason, metrics, job, auto ? null : user);
 
@@ -594,6 +745,7 @@ export class AppScaling {
                 service: appName,
                 replicas: plan.here,
                 drain_secs: AppScaling.DRAIN_SECS,
+                ...extra,
             }, appName, 600, { trigger: auto ? AppScaling.TRIGGER : null, audit: false });
             where.push(ScalingReason.of(':count on :machine.', { count: plan.here, machine: machine.name }));
         }
@@ -673,6 +825,15 @@ export class AppScaling {
             min: ['required_if:mode,auto', 'nullable', 'integer', `between:1,${most}`],
             max: ['required_if:mode,auto', 'nullable', 'integer', `between:1,${most}`, 'gte:min'],
             cpu_target: ['required_if:mode,auto', 'nullable', 'integer', `between:${AppScaling.MIN_TARGET},${AppScaling.MAX_TARGET}`],
+            memory_target: ['sometimes', 'nullable', 'integer', `between:${AppScaling.MIN_MEMORY_TARGET},${AppScaling.MAX_MEMORY_TARGET}`],
+            rps_target: ['sometimes', 'nullable', 'integer', `between:${AppScaling.MIN_RPS_TARGET},${AppScaling.MAX_RPS_TARGET}`],
+            p95_target_ms: ['sometimes', 'nullable', 'integer', `between:${AppScaling.MIN_P95_TARGET_MS},${AppScaling.MAX_P95_TARGET_MS}`],
+            up_cooldown_secs: ['sometimes', 'nullable', 'integer', `between:${AppScaling.MIN_UP_COOLDOWN},${AppScaling.MAX_UP_COOLDOWN}`],
+            down_cooldown_secs: ['sometimes', 'nullable', 'integer', `between:${AppScaling.MIN_DOWN_COOLDOWN},${AppScaling.MAX_DOWN_COOLDOWN}`],
+            max_step: ['sometimes', 'nullable', 'integer', `between:${AppScaling.MIN_STEP},${AppScaling.MAX_STEP}`],
+            coordinated_rollout: ['sometimes', 'boolean'],
+            shared_storage: ['sometimes', 'boolean'],
+            compose_service: ['sometimes', 'nullable', 'string', 'max:63', `regex:/${AppScaling.COMPOSE_SERVICE_PATTERN.source}/`],
             nodes: ['sometimes', 'nullable', 'array', `max:${AppScaling.MAX}`],
             'nodes.*': ['integer'],
         }, {
@@ -681,16 +842,35 @@ export class AppScaling {
             'min.between': __('Run between 1 and :max copies.', { max: most }),
             'max.between': __('Run between 1 and :max copies.', { max: most }),
             'cpu_target.between': __('Aim for between :min% and :max% CPU.', { min: AppScaling.MIN_TARGET, max: AppScaling.MAX_TARGET }),
+            'memory_target.between': __('Aim for between :min% and :max% memory.', { min: AppScaling.MIN_MEMORY_TARGET, max: AppScaling.MAX_MEMORY_TARGET }),
+            'rps_target.between': __('Aim for between :min and :max requests per second per copy.', { min: AppScaling.MIN_RPS_TARGET, max: AppScaling.MAX_RPS_TARGET }),
+            'p95_target_ms.between': __('Aim for between :min ms and :max ms p95 latency.', { min: AppScaling.MIN_P95_TARGET_MS, max: AppScaling.MAX_P95_TARGET_MS }),
+            'compose_service.regex': __('Pick a valid Compose service name.'),
         }).validate();
 
         const spec = await AppDeploys.spec(machine, appName);
         if (spec === null) fail(__(':app has no deploy to scale yet.', { app: appName }));
+        const before = await AppScaling.setting(machine, appName);
+        const has = (key: string) => Object.prototype.hasOwnProperty.call(data, key);
+        const sharedStorage = has('shared_storage') ? phpBool(data.shared_storage) : before.sharedStorage;
+        const composeService = has('compose_service')
+            ? (typeof data.compose_service === 'string' && data.compose_service.trim() !== '' ? data.compose_service.trim() : null)
+            : before.composeService;
+        const coordinated = has('coordinated_rollout') ? phpBool(data.coordinated_rollout) : before.coordinatedRollout;
+        if (sharedStorage && !before.sharedStorage) {
+            const reason = DaemonJobQueue.featureRefusal(machine, 'shared_storage');
+            if (reason !== null) fail(reason, 'shared_storage');
+        }
+        if (coordinated && !before.coordinatedRollout) {
+            const reason = DaemonJobQueue.featureRefusal(machine, 'coordinated_rollout');
+            if (reason !== null) fail(reason, 'coordinated_rollout');
+        }
         if (data.mode !== 'off') {
-            const reason = await AppScaling.unavailable(machine, appName, spec);
+            const reason = await AppScaling.unavailable(machine, appName, spec, sharedStorage, composeService);
             if (reason !== null) fail(reason);
         }
 
-        const given = data.nodes ?? (await AppScaling.setting(machine, appName)).nodes;
+        const given = data.nodes ?? before.nodes;
         const nodes: number[] = [];
         if (data.mode !== 'off') {
             for (const id of valuesOf(Array.isArray(given) || isRecord(given) ? given : [given])) {
@@ -706,9 +886,16 @@ export class AppScaling {
             if (!DaemonJobQueue.canRunElsewhere(machine)) {
                 fail(__(':machine’s daemon is too old to share :app’s requests with other machines. It updates itself, or run “sudo serverosd update” on the server.', { machine: machine.name, app: appName }), 'nodes');
             }
+            const elasticNodeIds = (await AppElasticNode.query()
+                .where('machine_id', machine.id)
+                .where('service', appName)
+                .whereIn('state', [...AppElasticNode.ACTIVE])
+                .whereNotNull('node_machine_id')
+                .pluck('node_machine_id')).map((v) => Math.trunc(Number(v)));
             for (const id of nodes) {
                 const node = usable.get(id);
                 if (node === undefined) {
+                    if (elasticNodeIds.includes(id)) continue;
                     fail(__('Pick machines of the app’s project whose private network is up.'), 'nodes');
                     return undefined as never;
                 }
@@ -717,6 +904,10 @@ export class AppScaling {
                 if (clash === 'other') fail(__(':machine runs copies of another machine’s app called :app, which these would replace.', { machine: node.name, app: appName }), 'nodes');
                 if (!DaemonJobQueue.canRunElsewhere(node)) {
                     fail(__(':machine’s daemon is too old to run copies for another machine. It updates itself, or run “sudo serverosd update” on the server.', { machine: node.name }), 'nodes');
+                }
+                if (sharedStorage) {
+                    const reason = DaemonJobQueue.featureRefusal(node, 'shared_storage');
+                    if (reason !== null) fail(reason, 'nodes');
                 }
             }
         }
@@ -728,7 +919,7 @@ export class AppScaling {
         if (await AppScaling.changing(machine, appName)) {
             fail(__(':app is already being scaled. Try again once that’s finished.', { app: appName }));
         }
-        const moved = !sameList(sorted(nodes), sorted((await AppScaling.setting(machine, appName)).nodes));
+        const moved = !sameList(sorted(nodes), sorted(before.nodes));
         if (want !== running || moved) {
             const busy = await AppDeploys.busy(machine, appName);
             if (busy !== null) {
@@ -758,59 +949,134 @@ export class AppScaling {
             }
         }
 
-        let old: unknown = undefined;
-        const before = await AppScaling.setting(machine, appName);
-        const scaling: Bag = {
-            mode: data.mode,
-            replicas: data.mode === 'manual' ? int(data.replicas) : null,
-            min: data.mode === 'auto' ? int(data.min) : before.mode === 'auto' ? before.min : null,
-            max: data.mode === 'auto' ? int(data.max) : before.mode === 'auto' ? before.max : null,
-            cpu_target: data.mode === 'auto' ? int(data.cpu_target) : before.mode === 'auto' ? before.cpuTarget : null,
-            // The autoscaler sends its jobs as whoever set it.
-            user_id: data.mode !== 'off' ? user.id : null,
-            nodes: nodes.length === 0 ? null : nodes,
-        };
-        // Only this app's scaling changes, under the row lock, so a save made meanwhile is kept.
-        await AppScaling.changeSettings(machine, appName, (current) => {
-            old = current.scaling;
-            const { scaling: _gone, ...rest } = current;
+        const current = (machine.app_settings ?? {})[appName];
+        const old: Bag | null = isRecord(current) && isRecord(current.scaling) ? (structuredClone(current.scaling) as Bag) : null;
+        const optional = (key: string, fallback: number | null): number | null => (has(key) ? (data[key] === null ? null : int(data[key])) : fallback);
+        const givenInt = (key: string, fallback: number): number => (has(key) && data[key] !== null ? int(data[key]) : fallback);
+        const memoryTarget = optional('memory_target', before.memoryTarget);
+        const rpsTarget = optional('rps_target', before.rpsTarget);
+        const p95TargetMs = optional('p95_target_ms', before.p95TargetMs);
+        const upCooldownSecs = givenInt('up_cooldown_secs', before.upCooldownSecs);
+        const downCooldownSecs = givenInt('down_cooldown_secs', before.downCooldownSecs);
+        const maxStep = givenInt('max_step', before.maxStep);
+        const coordinatedRollout = has('coordinated_rollout') ? phpBool(data.coordinated_rollout) : before.coordinatedRollout;
 
-            return data.mode === 'off' ? rest : { ...current, scaling: Object.fromEntries(Object.entries(scaling).filter(([, v]) => v !== null)) };
-        });
-        // New machines join the project's network.
-        if (moved) {
-            const project = await AppNodes.project(machine, appName);
-            if (project !== null) await (await AppNodes.network()).sync(project, user);
+        const scaling: Bag = Object.fromEntries(
+            Object.entries({
+                mode: data.mode,
+                replicas: data.mode === 'manual' ? int(data.replicas) : null,
+                min: data.mode === 'auto' ? int(data.min) : before.mode === 'auto' ? before.min : null,
+                max: data.mode === 'auto' ? int(data.max) : before.mode === 'auto' ? before.max : null,
+                cpu_target: data.mode === 'auto' ? int(data.cpu_target) : before.mode === 'auto' ? before.cpuTarget : null,
+                memory_target: data.mode === 'auto' ? memoryTarget : null,
+                rps_target: data.mode === 'auto' ? rpsTarget : null,
+                p95_target_ms: data.mode === 'auto' ? p95TargetMs : null,
+                up_cooldown_secs: upCooldownSecs !== Autoscaler.UP_COOLDOWN ? upCooldownSecs : null,
+                down_cooldown_secs: downCooldownSecs !== Autoscaler.DOWN_COOLDOWN ? downCooldownSecs : null,
+                max_step: maxStep !== AppScaling.DEFAULT_STEP ? maxStep : null,
+                coordinated_rollout: coordinatedRollout ? true : null,
+                shared_storage: sharedStorage ? true : null,
+                compose_service: composeService,
+                // The autoscaler sends its jobs as whoever set it: auto-scaling,
+                // and starting again copies that stopped.
+                user_id: data.mode !== 'off' ? user.id : null,
+                nodes: nodes.length === 0 ? null : nodes,
+            }).filter(([, v]) => v !== null),
+        );
+        // Turning scaling off clears the load balancer setting before the
+        // row is removed. The load balancer lock is held from that write to
+        // the removal, or to the rollback when the scale request is refused,
+        // so no sync can hand the row and its billed resources to the
+        // default driver in between.
+        const { AppLoadBalancing } = await import('./LoadBalancing/AppLoadBalancing');
+        const lbLock = data.mode === 'off' ? AppLoadBalancing.lock(machine, appName) : null;
+        try {
+            await lbLock?.block(20);
+        } catch (e) {
+            if (!(e instanceof LockTimeoutException)) throw e;
+            fail(__('Another load balancer update is already running. Try again in a moment.'));
         }
-
         let job: DaemonJob | null = null;
-        if (want !== running || moved) {
-            const reason = data.mode === 'off'
-                ? ScalingReason.of('Scaling was turned off, so the app runs as one copy again.')
-                : data.mode === 'manual'
-                    ? want === 1 ? ScalingReason.of('Set to 1 copy.') : ScalingReason.of('Set to :count copies.', { count: want })
-                    : want === running
-                        ? ScalingReason.of('The machines it runs on changed.')
-                        : want < running
-                            ? ScalingReason.of('Auto-scaling was set to :min to :max copies, fewer than run now.', { min: int(data.min), max: int(data.max) })
-                            : ScalingReason.of('Auto-scaling was set to :min to :max copies, more than run now.', { min: int(data.min), max: int(data.max) });
-            try {
-                job = await this.scale(machine, appName, running, want, user, 'manual', reason);
-            } catch (e) {
-                if (!(e instanceof RuntimeException)) throw e;
-                await AppScaling.changeSettings(machine, appName, (current) => {
-                    const { scaling: _gone, ...rest } = current;
+        try {
+            // Written under the machine row's lock, keeping the load balancer
+            // and cloud worker settings as they are in the database then: they
+            // have their own writers, which may have saved since this was read.
+            // `removed` is what turning scaling off took away, for the rollback.
+            let removed: Bag = {};
+            const kept = (value: unknown): boolean => isRecord(value) || Array.isArray(value);
+            await AppScaling.changeSettings(machine, appName, (settings) => {
+                const inDb = isRecord(settings.scaling) ? settings.scaling : {};
+                if (data.mode === 'off') {
+                    removed = Object.fromEntries(Object.entries({ lb: inDb.lb, elastic: inDb.elastic }).filter(([, v]) => kept(v)));
+                    const { scaling: _gone, ...rest } = settings;
 
-                    return old === undefined ? rest : { ...current, scaling: old };
-                });
-                fail(e.message);
+                    return rest;
+                }
+                settings.scaling = Object.fromEntries(
+                    Object.entries({
+                        ...scaling,
+                        lb: kept(inDb.lb) ? inDb.lb : null,
+                        elastic: kept(inDb.elastic) ? inDb.elastic : null,
+                    }).filter(([, v]) => v !== null),
+                );
+
+                return settings;
+            });
+            // New machines join the project's network.
+            if (moved) {
+                const project = await AppNodes.project(machine, appName);
+                if (project !== null) await (await AppNodes.network()).sync(project, user);
             }
-        } else if (before.mode !== data.mode || data.mode === 'auto') {
-            await AppScaling.record(machine, appName, 'manual', running, running, data.mode === 'off'
-                ? ScalingReason.of('Scaling was turned off.')
-                : data.mode === 'manual'
-                    ? want === 1 ? ScalingReason.of('Set to 1 copy.') : ScalingReason.of('Set to :count copies.', { count: want })
-                    : ScalingReason.of('Auto-scaling is on: :min to :max copies, aiming for :target% CPU a copy.', { min: int(data.min), max: int(data.max), target: int(data.cpu_target) }), null, null, user);
+
+            if (want !== running || moved) {
+                const reason = data.mode === 'off'
+                    ? ScalingReason.of('Scaling was turned off, so the app runs as one copy again.')
+                    : data.mode === 'manual'
+                        ? want === 1 ? ScalingReason.of('Set to 1 copy.') : ScalingReason.of('Set to :count copies.', { count: want })
+                        : want === running
+                            ? ScalingReason.of('The machines it runs on changed.')
+                            : want < running
+                                ? ScalingReason.of('Auto-scaling was set to :min to :max copies, fewer than run now.', { min: int(data.min), max: int(data.max) })
+                                : ScalingReason.of('Auto-scaling was set to :min to :max copies, more than run now.', { min: int(data.min), max: int(data.max) });
+                try {
+                    job = await this.scale(machine, appName, running, want, user, 'manual', reason);
+                } catch (e) {
+                    if (!(e instanceof RuntimeException)) throw e;
+                    // Back to the scaling it had. Load balancer and cloud worker
+                    // settings saved since win; those this save took away (turning
+                    // scaling off) come back as they were.
+                    await AppScaling.changeSettings(machine, appName, (settings) => {
+                        const inDb = isRecord(settings.scaling) ? settings.scaling : {};
+                        const restored: Bag = old === null ? {} : { ...old };
+                        for (const key of ['lb', 'elastic']) {
+                            delete restored[key];
+                            if (kept(inDb[key])) restored[key] = inDb[key];
+                            else if (removed[key] !== undefined) restored[key] = removed[key];
+                        }
+                        if (Object.keys(restored).length === 0) {
+                            const { scaling: _gone, ...rest } = settings;
+
+                            return rest;
+                        }
+                        settings.scaling = restored;
+
+                        return settings;
+                    });
+                    fail(e.message);
+                }
+            } else if (before.mode !== data.mode || data.mode === 'auto') {
+                await AppScaling.record(machine, appName, 'manual', running, running, data.mode === 'off'
+                    ? ScalingReason.of('Scaling was turned off.')
+                    : data.mode === 'manual'
+                        ? want === 1 ? ScalingReason.of('Set to 1 copy.') : ScalingReason.of('Set to :count copies.', { count: want })
+                        : ScalingReason.of('Auto-scaling is on: :min to :max copies, aiming for :target% CPU a copy.', { min: int(data.min), max: int(data.max), target: int(data.cpu_target) }), null, null, user);
+            }
+            // Only once the save stands: a rejected one keeps its load balancer.
+            if (data.mode === 'off') {
+                await AppLoadBalancing.make().removeHeld(machine, appName, user);
+            }
+        } finally {
+            await lbLock?.release();
         }
 
         return { setting: await AppScaling.setting(machine, appName), job };
@@ -854,19 +1120,36 @@ export class AppScaling {
             .where('machine_id', machine.id).where('service', appName)
             .latest('id').limit(50).get();
 
+        const groups = await Autoscaler.groups(machine, appName);
+        const at = now().getTimestamp();
+        const total = await AppScaling.total(machine, appName);
+        const traffic = await Autoscaler.traffic(machine, appName, total, at, setting.downCooldownSecs);
+        const volumes = spec !== null && (Array.isArray(spec.volumes) || isRecord(spec.volumes)) ? valuesOf(spec.volumes) : [];
+        const isCompose = spec !== null && !blank(spec.compose_file ?? null);
+
         return {
             setting: { ...setting, userId: null },
-            running: await AppScaling.total(machine, appName),
+            running: total,
             here: await AppScaling.running(machine, appName),
             // Copies on other machines, once a daemon release runs them.
             ...(!blank(config('daemon.multi_server_since')) ? await AppScaling.nodeProps(machine, appName, setting) : {}),
+            loadBalancer: await (await AppScaling.loadBalancing()).props(machine, appName),
+            elastic: await (await AppScaling.elasticNodes()).props(machine, appName),
             changing: await AppNodes.busy(machine, appName),
             seen: keys.length,
             unavailable: await AppScaling.unavailable(machine, appName, spec),
+            hasVolumes: volumes.length > 0,
+            readOnlyVolumes: volumes.length > 0 && AppScaling.allVolumesReadOnly(volumes),
+            isCompose,
+            canScaleCompose: DaemonJobQueue.canScaleCompose(machine),
+            composeServices: isCompose ? AppScaling.composeServices(machine, appName) : [],
             pending: pending === null ? null : { id: pending.id, replicas: (isRecord(pending.command) && isRecord(pending.command.job) ? pending.command.job.replicas : null) ?? null, state: pending.state },
             fits: AppScaling.fits(machine, appName, keys),
             perCopyMb: AppScaling.perCopyMb(machine, appName, keys),
-            cpu: await Autoscaler.utilization(machine, appName, await Autoscaler.groups(machine, appName), now().getTimestamp() - 120),
+            cpu: await Autoscaler.utilization(machine, appName, groups, at - 120),
+            memory: await Autoscaler.memoryUtilization(machine, appName, groups, at - 120),
+            rps: traffic.rps,
+            p95: traffic.p95,
             max: await AppScaling.most(machine),
             events: await Promise.all(events.map(async (e) => {
                 const eventJob = await e.related<DaemonJob | null>('job');

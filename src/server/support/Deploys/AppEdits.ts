@@ -5,6 +5,7 @@
  */
 import { ValidationException } from '@/server/laravel/validation';
 import type { Machine } from '@/server/models/Machine';
+import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { AppSettings } from '@/server/support/Projects/AppSettings';
 import { AppDeploys } from './AppDeploys';
@@ -37,6 +38,12 @@ export const AppEdits = {
             });
         }
         await next.check(machine, prefix, !image);
+        // Refused here, as a mistake in the form, rather than when the
+        // deploy it starts reaches the queue.
+        if (DaemonJobQueue.hasReadOnlyVolume(next.volumes)) {
+            const reason = DaemonJobQueue.featureRefusal(machine, 'read_only_volumes');
+            if (reason !== null) throw ValidationException.withMessages({ [`${prefix}volumes`]: reason });
+        }
         if (next.method === BuildSettings.COMPOSE && next.port === null && !sameValue(spec.domains ?? [], [])) {
             throw ValidationException.withMessages({ [prefix + 'port']: ['Give the port your Compose file publishes, so the domain has somewhere to send visitors.'] });
         }
@@ -77,6 +84,10 @@ export const AppEdits = {
                 throw ValidationException.withMessages({ set: [`${name} comes from the connection to ${managed[name]}. Disconnect it to change it yourself.`] });
             }
         }
+        // A secret reference outside the paths its OpenBao account allows is refused here, and again as it's deployed.
+        const { SecretReferences } = await import('@/server/support/Integrations/OpenBao/SecretReferences');
+        const reason = await SecretReferences.refusal(await machine.related<Workspace>('workspace'), set);
+        if (reason !== null) throw ValidationException.withMessages({ set: [reason] });
         const both = Object.keys(set).filter((name) => remove.includes(name));
         if (both.length > 0) throw ValidationException.withMessages({ remove: [`${both.join(', ')} can’t be both changed and removed.`] });
 

@@ -20,6 +20,7 @@ import { Deploys } from '@/server/mcp/tools/Deploy/Deploys';
 import { isUniqueViolation } from '@/server/support/Auth/GoogleTeamAccess';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { BuildSettings } from '@/server/support/Deploys/BuildSettings';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { filled, int, isRecord, truthy } from '@/server/support/Deploys/php';
 import { ReleaseSpec } from '@/server/support/Workflows/ReleaseSpec';
@@ -339,6 +340,8 @@ export class Previews {
 
     static secretValue(value: string): boolean {
         return (
+            // A setting that points at a secret in OpenBao: the machine would be handed a token for it.
+            value.startsWith(SecretReferences.SCHEME) ||
             /[a-z][a-z0-9+.-]*:\/\/[^/\s@]+@/i.test(value) ||
             /hooks\.slack\.com\/|discord(app)?\.com\/api\/webhooks\/|-----BEGIN [A-Z ]*PRIVATE KEY/i.test(value) ||
             /(?<![A-Za-z0-9])(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|(sk|rk)_(live|test)_[A-Za-z0-9]{16,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{36}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+)/.test(value)

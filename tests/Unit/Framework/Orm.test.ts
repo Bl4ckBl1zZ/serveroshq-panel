@@ -122,4 +122,26 @@ describe('orm', () => {
         expect(seen).toEqual(['creating', 'created', 'creating']);
         expect(await Author.count()).toBe(1);
     });
+
+    it('fires retrieved for each model a query loads, waiting for each listener', async () => {
+        class Loaded extends Author {}
+        await Loaded.create({ name: 'first' });
+        await Loaded.create({ name: 'second' });
+        const seen: string[] = [];
+        Loaded.retrieved(async (m: Loaded) => {
+            await Promise.resolve();
+            seen.push(m.name);
+        });
+        try {
+            expect((await Loaded.query().orderBy('id').get()).map((m) => m.name)).toEqual(['first', 'second']);
+            expect(seen).toEqual(['first', 'second']);
+            await Loaded.query().where('name', 'second').first();
+            expect(seen).toEqual(['first', 'second', 'second']);
+            // Another class loading the same rows has no listener, so nothing fires.
+            await Author.query().get();
+            expect(seen).toHaveLength(3);
+        } finally {
+            Loaded.flushEventListeners();
+        }
+    });
 });

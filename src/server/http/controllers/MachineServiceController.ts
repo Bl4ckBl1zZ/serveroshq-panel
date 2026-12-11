@@ -23,6 +23,7 @@ import { config } from '@/server/laravel/config';
 import { __ } from '@/server/laravel/translator';
 import { Rule, Validator } from '@/server/laravel/validation';
 import { report } from '@/server/log';
+import { LockTimeoutException } from '@/server/laravel/cache';
 import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { LogEntry } from '@/server/models/LogEntry';
@@ -220,8 +221,10 @@ export const show: Handler = async (req) => {
             maxWrite: FileJobs.MAX_WRITE_BYTES,
             maxRead: FileJobs.MAX_READ_BYTES,
         }),
-        consoleLock: () => ({
-            twoFactorEnabled: !console.requiresSetup(user),
+        consoleLock: async () => ({
+            twoFactorEnabled: !(await console.requiresSetup(user)),
+            authenticator: user.hasEnabledTwoFactorAuthentication(),
+            passkey: await console.passkeyWorks(user),
             unlockedUntil: console.unlockedUntil()?.toIso8601String() ?? null,
             minutes: ConsoleLock.MINUTES,
         }),
@@ -358,6 +361,23 @@ export const action: Handler = async (req) => {
     if ((act === 'exec' || act === 'repair') && !found.container) {
         return json({ error: 'That only works for container services.' }, 409);
     }
+    // An app that never ran has nothing on the machine to remove: the panel forgets it.
+    if (act === 'remove' && found.missing) {
+        const app = String(found.name);
+        let forgotten: boolean;
+        try {
+            forgotten = await AppDeploys.forget(machine, app);
+        } catch (e) {
+            if (e instanceof LockTimeoutException) return json({ error: 'A push deploy of it is being started. Try again in a moment.' }, 409);
+            throw e;
+        }
+        if (!forgotten) {
+            return json({ error: 'It’s deploying now. Cancel the deploy, or wait for it to finish, then remove it.' }, 409);
+        }
+        await Activity.record(workspace, 'service.remove', app, machine, null, { never_ran: true });
+
+        return json({ removed: true });
+    }
     if (act === 'remove' && !removable(machine, found)) {
         return json({ error: service.startsWith('systemd:')
             ? 'This machine’s daemon is too old to remove a systemd service. Update it with “sudo serverosd update” on the server.'
@@ -367,10 +387,10 @@ export const action: Handler = async (req) => {
     if (act === 'remove' && adopted && deleteData && !truthy(data.delete_adopted_volumes)) {
         return json({ errors: { delete_adopted_volumes: ['Tick the second box to delete the data of a service you adopted.'] } }, 422);
     }
-    if (act === 'exec' && console.requiresSetup(user)) {
+    if (act === 'exec' && (await console.requiresSetup(user))) {
         return json({ error: 'Turn on two-factor authentication to use the console.', code: 'two_factor_required' }, 403);
     }
-    if (act === 'exec' && !console.isUnlocked(user)) {
+    if (act === 'exec' && !(await console.isUnlocked(user))) {
         return json({ error: 'Unlock the console with a two-factor code first.', code: 'console_locked' }, 423);
     }
     const reason = await queue.unavailable(machine, act === 'exec' ? 'service_exec' : null);
@@ -447,8 +467,8 @@ export const database: Handler = async (req) => {
         return json({ error: `Update the ServerOS daemon on ${machine.name} to open databases installed on the machine itself. Containers work on any version.` }, 409);
     }
     if (!found.managed) return json({ error: 'Adopt this service first so ServerOS can control it.' }, 409);
-    if (console.requiresSetup(user)) return json({ error: 'Turn on two-factor authentication to open databases.', code: 'two_factor_required' }, 403);
-    if (!console.isUnlocked(user)) return json({ error: 'Unlock with a two-factor code first.', code: 'console_locked' }, 423);
+    if (await console.requiresSetup(user)) return json({ error: 'Turn on two-factor authentication to open databases.', code: 'two_factor_required' }, 403);
+    if (!(await console.isUnlocked(user))) return json({ error: 'Unlock with a two-factor code first.', code: 'console_locked' }, 423);
     const reason = await queue.unavailable(machine, 'service_exec');
     if (reason !== null) return json({ error: reason }, 409);
 
@@ -993,7 +1013,9 @@ async function history(machine: Machine, service: string, window: number): Promi
 function removable(machine: Machine, found: Bag): boolean {
     const key = String(found.key ?? '');
 
-    return found.container === true || (key.startsWith('systemd:') && DaemonJobQueue.canRemoveSystemd(machine));
+    return found.container === true
+        || found.missing === true
+        || (key.startsWith('systemd:') && DaemonJobQueue.canRemoveSystemd(machine));
 }
 
 /** (bool) of a validated boolean: true, 1, '1', 'true', 'on', 'yes'. */
