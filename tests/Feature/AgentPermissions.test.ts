@@ -4,6 +4,8 @@ import { beforeEach, expect, test } from 'vitest';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, config, mcpCall, mcpKey, travel, withHeaders, withoutDefer } from '@tests/harness';
 import { artisan } from '@/server/console/kernel';
+import { db } from '@/server/db';
+import { addAgentAccessToWorkflows } from '@/server/db/migrations/2027_01_06_003000_add_agent_access_to_workflows';
 import { Plan } from '@/server/enums/Plan';
 import { Http } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
@@ -532,4 +534,41 @@ test('a step with a snapshot can put it back, only when confirmed; a person’s 
 
     (await actingAs(owner).post(workspace.url() + `/workflows/${stop.id}/run`)).assertRedirect();
     expect(await AgentUndo.options((await stop.runs().latest('id').first()) as WorkflowRun)).toEqual([]);
+});
+
+test('the activity log can be narrowed to what agents did, by kind of agent', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    const restart = await apRestart(workspace, machine, 'auto');
+    config({ 'mcp.groups': [WORKFLOW_TOOLS] });
+    await mcpCall(workspace, await mcpKey(workspace), 'run_workflow', { workflow: restart.id });
+    (await actingAs(owner).post(workspace.url() + `/workflows/${restart.id}/run`)).assertRedirect();
+    const fix = await AgentFix.query().create({ workspace_id: workspace.id, machine_id: machine.id, state: 'needs_approval', title: 'x', actions: [] });
+    (await actingAs(owner).post(workspace.url() + `/fixes/${fix.id}/decline`)).assertRedirect();
+
+    const actions = async (agent: string) => {
+        const response = await actingAs(owner).get(workspace.url() + `/activity?agent=${agent}`);
+        response.assertOk();
+
+        return (response.inertiaProps('entries') as Row[]).map((entry) => entry.action);
+    };
+
+    expect(await actions('mcp')).toEqual(['workflow.run']);
+    expect(await actions('fixes')).toEqual(['fix.decline']);
+    expect(await actions('any')).toEqual(['fix.decline', 'workflow.run']);
+    expect(await actions('assistant')).toEqual([]);
+    (await actingAs(owner).get(workspace.url() + '/activity?agent=robots')).assertSessionHasErrors('agent');
+});
+
+test('workflows made before agent access existed ask first, and new ones start off', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const existing = await apRestart(workspace, machine);
+
+    await addAgentAccessToWorkflows.down!(db());
+    await addAgentAccessToWorkflows.up(db());
+
+    const created = (await workspace.workflows().create({ name: 'New', graph: existing.graph, enabled: false, run_as: workspace.owner_id, trigger: 'manual' })) as Workflow;
+
+    expect((await existing.refresh()).agent_access).toBe('ask');
+    expect((await created.refresh()).agent_access).toBe('off');
 });

@@ -55,7 +55,7 @@ export class FixRunner {
             throw new CodedRuntimeException('This fix isn’t waiting for approval any more.');
         }
         await fix.refresh();
-        await Activity.record(fix.workspace_id, 'fix.approve', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, user, { fix: fix.id, steps: (fix.actions ?? []).length });
+        await Activity.record(fix.workspace_id, 'fix.approve', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, user, { fix: fix.id, steps: (fix.actions ?? []).length, agent: 'fixes', agent_name: 'Fixes agent' });
         try {
             await this.next(fix.id, user);
         } catch (e) {
@@ -76,7 +76,7 @@ export class FixRunner {
             throw new CodedRuntimeException('This fix isn’t waiting for approval any more.');
         }
         await fix.refresh();
-        await Activity.record(fix.workspace_id, 'fix.decline', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, user, { fix: fix.id });
+        await Activity.record(fix.workspace_id, 'fix.decline', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, user, { fix: fix.id, agent: 'fixes', agent_name: 'Fixes agent' });
     }
 
     async jobFinished(job: DaemonJob): Promise<void> {
@@ -109,7 +109,7 @@ export class FixRunner {
             const machine = (await fix.related<Machine>('machine')) as Machine;
             if (!ok) {
                 await fix.forceFill({ state: 'failed', finished_at: now() }).save();
-                await Activity.system(fix.workspace_id, 'fix.failed', fix.title ?? 'A fix', machine, { fix: fix.id });
+                await Activity.system(fix.workspace_id, 'fix.failed', fix.title ?? 'A fix', machine, { fix: fix.id, agent: 'fixes', agent_name: 'Fixes agent' });
 
                 return null;
             }
@@ -149,7 +149,7 @@ export class FixRunner {
 
             if (!ok) {
                 await fix.forceFill({ state: 'failed', finished_at: now() }).save();
-                await Activity.system(fix.workspace_id, 'fix.failed', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, { fix: fix.id });
+                await Activity.system(fix.workspace_id, 'fix.failed', fix.title ?? 'A fix', (await fix.related<Machine>('machine')) as Machine, { fix: fix.id, agent: 'fixes', agent_name: 'Fixes agent' });
 
                 return null;
             }
@@ -212,7 +212,7 @@ export class FixRunner {
                 const machine = (await fix.related<Machine>('machine')) as Machine;
                 if (i >= steps.length) {
                     await fix.forceFill({ state: 'fixed', finished_at: now() }).save();
-                    await Activity.system(fix.workspace_id, 'fix.done', fix.title ?? 'A fix', machine, { fix: fix.id });
+                    await Activity.system(fix.workspace_id, 'fix.done', fix.title ?? 'A fix', machine, { fix: fix.id, agent: 'fixes', agent_name: 'Fixes agent' });
 
                     return;
                 }
