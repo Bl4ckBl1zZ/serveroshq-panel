@@ -739,24 +739,31 @@ export class WorkflowEngine {
         }
 
         const minutes = AgentSpec.minutes(rules.minutes ?? null);
+        // A daemon that can gives each run a fresh container that reaches only the hosts it's allowed.
+        const isolated = DaemonJobQueue.canRunIsolatedAgents(machine!);
         let job: Rules;
         let secretEnv: Record<string, string>;
+        let secretJob: Rules;
         try {
             const workflow = await run.related<Workflow>('workflow');
-            [job, secretEnv] = AgentSpec.withoutSecrets(await AgentSpec.job(await workflow.related<Workspace>('workspace'), run, node.id, toStr(key), rules));
+            [job, secretEnv, secretJob] = AgentSpec.withoutSecrets(await AgentSpec.job(await workflow.related<Workspace>('workspace'), run, node.id, toStr(key), rules, isolated));
         } catch (e) {
             if (e instanceof RuntimeException) return { state: 'failed', message: e.message };
             throw e;
         }
         const agent = AgentSpec.AGENTS[toStr(rules.agent ?? '') || 'claude'];
 
+        // A fresh run clones the repository first, so it gets a few minutes more.
         const result = await this.sent(
             run,
             node,
-            () => this.queue.queue(machine!, user!, 'service_exec', job, key, minutes * 60 + 60, { secretEnv }),
-            `${agent} is working in ${toStr(service!.name)} on ${machine!.name}, for up to ${minutes} min`,
+            () => this.queue.queue(machine!, user!, toStr(job.type), job, key, minutes * 60 + (isolated ? 660 : 60), { secretEnv, secretJob }),
+            isolated
+                ? `${agent} is working in a fresh container on ${machine!.name}, for up to ${minutes} min`
+                : `${agent} is working in ${toStr(service!.name)} on ${machine!.name}, for up to ${minutes} min`,
         );
-        result.timeout = minutes + 5;
+        result.timeout = minutes + (isolated ? 15 : 5);
+        result.isolation = isolated ? 'container' : 'shared';
 
         return result;
     }
@@ -767,7 +774,7 @@ export class WorkflowEngine {
         for (const line of outcome.summary.split(/\r\n|\n|\r/).slice(0, 40)) {
             if (line.trim() !== '') this.log(run, node.id, 'info', mbSubstr(line, 0, 300));
         }
-        const kept: Rules = { summary: outcome.summary, pr: outcome.pr, model: outcome.model };
+        const kept: Rules = { summary: outcome.summary, pr: outcome.pr, model: outcome.model, blocked: outcome.blocked };
         try {
             const shots = await AgentShots.keep(run, job);
             if (shots.length > 0) kept.shots = shots;

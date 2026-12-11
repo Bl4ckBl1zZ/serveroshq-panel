@@ -538,6 +538,7 @@ async function options(workspace: Workspace): Promise<Bag> {
 
         return {
             ...m,
+            isolates: machine !== null && DaemonJobQueue.canRunIsolatedAgents(machine),
             services: m.services.map((s) => {
                 const found = inventory[s.key] ?? null;
                 const image = found?.image ?? (isArr(found?.details) ? (found.details as Bag).image : undefined) ?? null;

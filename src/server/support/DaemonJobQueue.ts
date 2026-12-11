@@ -60,6 +60,11 @@ export interface QueueOptions {
     audit?: boolean;
     /** Settings added to the job's env as it's sent, never stored (a one-off key). */
     secretEnv?: Record<string, string>;
+    /**
+     * Fields set on the job as it's sent, never stored: an agent run's checkout
+     * with the token the daemon clones with.
+     */
+    secretJob?: Bag;
 }
 
 export interface DeployOptions {
@@ -79,7 +84,7 @@ export class DaemonJobQueue {
 
     static readonly DEPLOY_TIMEOUT_SECS = 1800;
 
-    static readonly NEEDS_PLAN = ['deploy', 'release', 'rollback', 'scale', 'service_exec', 'service_clone', 'database_query'];
+    static readonly NEEDS_PLAN = ['deploy', 'release', 'rollback', 'scale', 'service_exec', 'agent_run', 'service_clone', 'database_query'];
 
     private static readonly READS = ['database_query', 'service_logs', 'service_inspect', 'discover', 'file_list', 'file_read', 'package_updates', 'disk_usage', 'docker_resources', 'image_packages', 'repo_inspect'];
 
@@ -152,6 +157,7 @@ export class DaemonJobQueue {
 
         switch (kind) {
             case 'service_exec':
+            case 'agent_run':
                 return 'The console needs a plan. Choose one in Billing to run commands again.';
             case 'database_query':
                 return 'The Database tab needs a plan. Choose one in Billing to run queries again.';
@@ -222,7 +228,7 @@ export class DaemonJobQueue {
 
     /** @throws RuntimeException */
     async queue(machine: Machine, user: User, kind: string, job: Bag, service: string | null, timeoutSecs = 300, options: QueueOptions = {}): Promise<DaemonJob> {
-        const { then = null, meta = {}, hold = false, trigger = null, audit = true, secretEnv = {} } = options;
+        const { then = null, meta = {}, hold = false, trigger = null, audit = true, secretEnv = {}, secretJob = {} } = options;
         let reason = await DaemonJobQueue.needsPlan(machine, kind, job);
         if (reason !== null) throw new RuntimeException(reason);
         // Copies of another machine's app change only with that app.
@@ -231,7 +237,7 @@ export class DaemonJobQueue {
             reason = (await AppNodes.copyRefusal(machine, kind, job, service)) ?? (then !== null ? await AppNodes.copyRefusal(machine, then.kind, then.job, then.service) : null);
             if (reason !== null) throw new RuntimeException(reason);
         }
-        if (hold && Object.keys(secretEnv).length > 0) {
+        if (hold && (Object.keys(secretEnv).length > 0 || Object.keys(secretJob).length > 0)) {
             throw new RuntimeException('A job with secrets is sent straight away, never held.');
         }
         // Every deploy is checked here, whatever queued it: a tool, a workflow step, a retry.
@@ -271,7 +277,7 @@ export class DaemonJobQueue {
         await record.save();
 
         if (!hold) {
-            await this.send(machine, record, command, secretEnv);
+            await this.send(machine, record, command, secretEnv, secretJob);
         }
         // A scheduled command is recorded once, when it's saved, not every run.
         if (audit) {
@@ -316,6 +322,7 @@ export class DaemonJobQueue {
                 action = typeof job.action === 'string' && ['start', 'stop', 'restart', 'reload'].includes(job.action) ? `service.${job.action}` : null;
                 break;
             case 'service_exec':
+            case 'agent_run':
                 action = 'console.command';
                 break;
             // A query is audited by what it asked; a listing of tables isn't.
@@ -401,8 +408,12 @@ export class DaemonJobQueue {
         if (kind === 'image_update' && typeof details?.image === 'string') {
             meta.image = details.image;
         }
-        if (kind === 'service_exec') {
+        if (kind === 'service_exec' || kind === 'agent_run') {
             meta.command = mbCut(strval(job.command ?? ''), 500);
+        }
+        if (kind === 'agent_run') {
+            meta.isolated = true;
+            meta.allowed = values(job.allow_hosts).filter((host): host is string => typeof host === 'string');
         }
         if (kind === 'service_remove' && job.delete_data) {
             meta.deleted_data = true;
@@ -650,6 +661,11 @@ export class DaemonJobQueue {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.project_data_since')));
     }
 
+    /** Whether the daemon runs each coding agent run in a fresh container of its own (agent_run). */
+    static canRunIsolatedAgents(machine: Machine): boolean {
+        return DaemonJobQueue.atLeast(machine, strval(config('daemon.agent_run_since')));
+    }
+
     static canExecEnv(machine: Machine): boolean {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.exec_env_since')));
     }
@@ -752,15 +768,18 @@ export class DaemonJobQueue {
         return /^\d+\.\d+\.\d+/.test(version) && DaemonRelease.compare(version, since) >= 0;
     }
 
-    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}): Promise<void> {
+    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}, secretJob: Bag = {}): Promise<void> {
         const sends = deferred.getStore();
         if (sends !== undefined) {
             // Recorded now, sent once the transaction commits (afterCommit()).
-            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv)));
+            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv, secretJob)));
             return;
         }
         if (Object.keys(secretEnv).length > 0 && isRecord(command.job)) {
             command = { ...command, job: { ...command.job, env: { ...(asArray(command.job.env) as Bag), ...secretEnv } } };
+        }
+        if (Object.keys(secretJob).length > 0 && isRecord(command.job)) {
+            command = { ...command, job: { ...command.job, ...secretJob } };
         }
 
         if (isRecord(command.job)) {

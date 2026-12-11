@@ -194,6 +194,18 @@ export default function NodePanel({
                                 {runStep?.message ? <span className="text-[12.5px]/5 text-(--wf-muted)">{runStep.message}</span> : null}
                             </div>
                         </div>
+                        {node.kind === 'agent' && runStep?.isolation ? (
+                            <div className="flex flex-col gap-1 text-[12.5px]/5 text-(--wf-muted)">
+                                <span>
+                                    {runStep.isolation === 'container'
+                                        ? trans('Ran in a fresh container that could reach only the hosts it was allowed.')
+                                        : trans('Ran in the shared Coding agent container. Update the ServerOS daemon on the machine to give each run a fresh container.')}
+                                </span>
+                                {runStep.blocked?.length ? (
+                                    <span className="text-(--ds-amber)">{trans('Blocked: :hosts. Add them under Also allow to let the next run reach them.', { hosts: runStep.blocked.join(', ') })}</span>
+                                ) : null}
+                            </div>
+                        ) : null}
                         {node.kind === 'release' && runStep?.rollbackTo && page.props.canManage ? (
                             <div className="flex flex-col gap-1.5">
                                 <button type="button" className="wf-button self-start" disabled={rollingBack || runStep.rolledBack} onClick={rollBack}>

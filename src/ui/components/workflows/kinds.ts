@@ -435,6 +435,8 @@ export const ALL_MACHINES = '@all';
 export type MachineOption = {
     id: number;
     name: string;
+    /** Its daemon gives each agent run a fresh container. */
+    isolates?: boolean;
     services: {
         key: string;
         name: string;
@@ -478,6 +480,10 @@ export type RunStep = {
     rolledBack?: boolean;
     summary?: string;
     pr?: string | null;
+    /** An agent's: a fresh container of its own, or the shared one. */
+    isolation?: 'container' | 'shared';
+    /** Hosts a fresh container's proxy turned down. */
+    blocked?: string[];
     response?: unknown;
     phase?: string | null;
 };

@@ -170,6 +170,7 @@ export const store: Handler = async (req) => {
             agents: ['required', 'integer', 'min:1', 'max:' + AgentTask.MAX_AGENTS],
             setup: ['nullable', 'string', 'max:500'],
             check: ['nullable', 'string', 'max:500'],
+            allow_hosts: ['nullable', 'string', 'max:1000'],
             minutes: ['nullable', 'integer', 'min:' + AgentSpec.MIN_MINUTES, 'max:' + AgentSpec.MAX_MINUTES],
             context: ['nullable', 'string', 'max:200'],
             when: ['nullable', Rule.in(['now', 'tonight'])],

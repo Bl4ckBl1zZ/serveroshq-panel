@@ -74,6 +74,8 @@ export class DaemonJob extends Model {
     static readonly STALE_AFTER_MINUTES = 10;
     /** Kinds that build or switch an app: quiet for a long while is normal there, so they're only stale once their own time is up. */
     static readonly LONG_KINDS = ['deploy', 'rollback'] as const;
+    /** Jobs whose output is a console's: shown only to people who see the console. */
+    static readonly CONSOLE_KINDS = ['service_exec', 'agent_run'] as const;
     static readonly STOPPED_WAITING = 'Stopped waiting: the daemon never reported back on this job.';
     static readonly STOPPED = 'Stopped: ServerOS asked the machine to cancel it.';
 
@@ -127,7 +129,7 @@ export class DaemonJob extends Model {
      * (Async: DeployFailure::explain reads the machine relation.)
      */
     async toPageProps(seesConsole: boolean, withLog: boolean): Promise<Record<string, unknown>> {
-        const hidden = this.kind === 'service_exec' && !seesConsole;
+        const hidden = (DaemonJob.CONSOLE_KINDS as readonly string[]).includes(this.kind) && !seesConsole;
         const error = this.error;
         let shownError: unknown = error ?? null;
         if (hidden && error !== null && typeof error === 'object') {

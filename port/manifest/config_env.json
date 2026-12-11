@@ -342,6 +342,12 @@
         "file": "config/daemon.php:18"
     },
     {
+        "env": "DAEMON_AGENT_RUN_SINCE",
+        "default": "'0.1.1-pre.60'",
+        "config": "daemon.agent_run_since",
+        "file": "config/daemon.php:22"
+    },
+    {
         "env": "DAEMON_LOG_SKIP_SINCE",
         "default": "'0.1.1-pre.22'",
         "config": "daemon.log_skip_since",

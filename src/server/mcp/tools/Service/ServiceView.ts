@@ -6,7 +6,7 @@ import { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { AppVersionController } from '@/server/http/controllers/AppVersionController';
 import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
-import type { DaemonJob } from '@/server/models/DaemonJob';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import { DeploySource } from '@/server/models/DeploySource';
 import type { Machine } from '@/server/models/Machine';
 import type { ServiceGroup } from '@/server/models/ServiceGroup';
@@ -132,7 +132,7 @@ export class ServiceView {
     static async job(context: McpContext, job: DaemonJob, logLines = 40): Promise<Bag> {
         const out = await Present.job(job, logLines);
         const spec = specOf(job);
-        const isPrivate = job.kind === 'service_exec' && !(await context.can(WorkspacePermission.ManageMachines));
+        const isPrivate = (DaemonJob.CONSOLE_KINDS as readonly string[]).includes(job.kind) && !(await context.can(WorkspacePermission.ManageMachines));
 
         if (isPrivate) {
             out.log = [];

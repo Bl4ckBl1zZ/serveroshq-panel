@@ -390,6 +390,10 @@ export class WorkflowReference {
                         'A shell command that must pass after the agent’s change, like npm test. The agent is asked to make it pass; ServerOS runs it again and opens no pull request if it fails. Needs repo.',
                     ),
                     minutes: rule('integer', 'How long the agent may work before it’s stopped.', false, null, AgentSpec.DEFAULT_MINUTES, AgentSpec.MIN_MINUTES, AgentSpec.MAX_MINUTES),
+                    allow_hosts: rule(
+                        'string',
+                        'More hosts the agent may reach, separated by commas, like api.example.com or *.example.com. On an up-to-date daemon each run gets a fresh container that reaches only its model’s API, GitHub, the common package registries and these.',
+                    ),
                 };
             case 'backup':
                 return {

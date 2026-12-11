@@ -392,6 +392,7 @@
             "log_ip_masking_since": "0.1.1-pre.21",
             "project_data_since": "0.1.1-pre.35",
             "exec_env_since": "0.1.1-pre.34",
+            "agent_run_since": "0.1.1-pre.60",
             "log_skip_since": "0.1.1-pre.22",
             "disk_usage_since": "0.1.1-pre.19",
             "images_since": "0.1.1-pre.49",

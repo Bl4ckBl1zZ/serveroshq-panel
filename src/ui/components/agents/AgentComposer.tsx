@@ -91,6 +91,7 @@ export default function AgentComposer({
         hosted: start.hosted,
         setup: '',
         check: '',
+        allow_hosts: '',
         minutes: 20,
         context: context?.ref ?? '',
         when: 'now' as 'now' | 'tonight',
@@ -397,6 +398,16 @@ export default function AgentComposer({
                         <label className="flex h-10 items-center gap-3">
                             <span className="w-24 shrink-0 text-(--ds-text-muted)">{trans('Check')}</span>
                             <input value={data.check} onChange={(e) => form.setData('check', e.target.value)} className={field} placeholder={trans('npm test, must pass before it hands back')} spellCheck={false} />
+                        </label>
+                        <label className="flex h-10 items-center gap-3">
+                            <span className="w-24 shrink-0 text-(--ds-text-muted)">{trans('Also allow')}</span>
+                            <input
+                                value={data.allow_hosts}
+                                onChange={(e) => form.setData('allow_hosts', e.target.value)}
+                                className={field}
+                                placeholder={trans('More hosts it may reach, like api.example.com')}
+                                spellCheck={false}
+                            />
                         </label>
                         <div className="flex h-10 items-center gap-3">
                             <span className="w-24 shrink-0 text-(--ds-text-muted)">{trans('Time limit')}</span>
