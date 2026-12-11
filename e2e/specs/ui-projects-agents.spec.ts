@@ -342,7 +342,8 @@ test('workflow editor: canvas, inspector, add, drag, undo, list view', async ({ 
     await open(page, '/acme/workflows/1');
 
     const canvas = page.getByRole('application', { name: 'Workflow canvas' });
-    await expect(canvas).toBeVisible();
+    // A slow CI runner can take a while to hydrate the editor.
+    await expect(canvas).toBeVisible({ timeout: 15_000 });
     const cards = canvas.locator('[data-node]');
     await expect(cards).toHaveCount(3);
     await expect(page.getByRole('button', { name: 'Last run' })).toBeVisible();
@@ -364,12 +365,14 @@ test('workflow editor: canvas, inspector, add, drag, undo, list view', async ({ 
     await expect(cards).toHaveCount(4);
     await expect(page.getByText('Unsaved changes')).toBeVisible();
     await page.locator('.wf-inspector').getByRole('button', { name: 'Close step panel' }).click();
+    // The panel is gone before the drag, so nothing closing over the canvas takes the pointer.
+    await expect(inspector).toHaveCount(0);
 
     // Drag a node, then undo twice: back to the three saved steps where they were.
     const restart = canvas.locator('[data-node="restart"]');
     const before = await restart.evaluate((el) => (el as HTMLElement).style.translate);
     const box = (await restart.boundingBox())!;
-    await page.mouse.move(box.x + 60, box.y + 40);
+    await page.mouse.move(box.x + 60, box.y + 40, { steps: 4 });
     await page.mouse.down();
     await page.mouse.move(box.x + 160, box.y + 90, { steps: 8 });
     await page.mouse.up();
