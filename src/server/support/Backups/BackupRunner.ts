@@ -209,10 +209,10 @@ export class BackupRunner {
     }
 
     /**
-     * The number to keep, for the daemon's job: nothing for a daemon that
-     * always keeps 7 (it would ignore it anyway).
+     * The number to keep, for the daemon's backup, restore and rollback jobs: nothing for a
+     * daemon that always keeps 7 (it would ignore it anyway).
      */
-    private static keepFor(machine: Machine): { keep?: number } {
+    static keepFor(machine: Machine): { keep?: number } {
         return DaemonJobQueue.canChooseBackupKeep(machine) ? { keep: BackupRunner.keeps(machine) } : {};
     }
 
@@ -458,6 +458,17 @@ export class BackupRunner {
     }
 
     static async recordRollback(job: DaemonJob): Promise<void> {
+        // Each restore in it prunes to the number the job carried. A failed rollback may have made
+        // some of them, so it's counted as if it made them all: the panel never offers a backup
+        // the machine removed.
+        if (job.state !== 'queued' && job.state !== 'running') {
+            const command = isRow(job.command) ? job.command : {};
+            for (const restore of list(isRow(command.job) ? command.job.restore : null)) {
+                if (isRow(restore) && typeof restore.service === 'string') {
+                    await BackupRunner.prunedBy(job, await job.related<Machine>('machine'), restore.service);
+                }
+            }
+        }
         if (job.state !== 'succeeded') return;
 
         for (const restored of list(isRow(job.result) ? job.result.restored : null)) {
