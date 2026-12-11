@@ -1938,7 +1938,7 @@
     },
     {
         "class": "App\\Models\\ImportItem",
-        "file": "app/Models/ImportItem.php:33",
+        "file": "app/Models/ImportItem.php:38",
         "table": "import_items",
         "primaryKey": "id",
         "keyType": "int",
@@ -1953,10 +1953,13 @@
         "appends": [],
         "with": [],
         "casts": {
-            "id": "int"
+            "id": "int",
+            "data_at": "datetime"
         },
         "sensitive_casts": [],
-        "custom_casts": [],
+        "custom_casts": {
+            "data_at": "datetime"
+        },
         "lifecycle_hooks": [],
         "traits": [
             "HasAttributes",
@@ -1978,7 +1981,7 @@
             {
                 "name": "import",
                 "type": "BelongsTo",
-                "declared_in": "app/Models/ImportItem.php:44",
+                "declared_in": "app/Models/ImportItem.php:54",
                 "related": "App\\Models\\Import",
                 "foreignKeyName": "import_id",
                 "ownerKeyName": "id"
@@ -1986,7 +1989,7 @@
             {
                 "name": "job",
                 "type": "BelongsTo",
-                "declared_in": "app/Models/ImportItem.php:50",
+                "declared_in": "app/Models/ImportItem.php:60",
                 "related": "App\\Models\\DaemonJob",
                 "foreignKeyName": "daemon_job_id",
                 "ownerKeyName": "id"
@@ -1994,7 +1997,7 @@
             {
                 "name": "node",
                 "type": "BelongsTo",
-                "declared_in": "app/Models/ImportItem.php:56",
+                "declared_in": "app/Models/ImportItem.php:66",
                 "related": "App\\Models\\ProjectNode",
                 "foreignKeyName": "project_node_id",
                 "ownerKeyName": "id"
@@ -2002,7 +2005,7 @@
             {
                 "name": "project",
                 "type": "BelongsTo",
-                "declared_in": "app/Models/ImportItem.php:62",
+                "declared_in": "app/Models/ImportItem.php:72",
                 "related": "App\\Models\\Project",
                 "foreignKeyName": "project_id",
                 "ownerKeyName": "id"

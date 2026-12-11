@@ -40,6 +40,7 @@ import { addKeepToBackups } from './2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from './2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from './2027_01_07_001100_add_update_restarts_and_protected_services';
 import { createImportItemsTable } from './2027_01_07_004950_create_import_items_table';
+import { addDataToImportItems } from './2027_01_07_005100_add_data_to_import_items';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -73,4 +74,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_07_000300_add_failed_after_snapshot_to_backups': addFailedAfterSnapshotToBackups,
     '2027_01_07_001100_add_update_restarts_and_protected_services': addUpdateRestartsAndProtectedServices,
     '2027_01_07_004950_create_import_items_table': createImportItemsTable,
+    '2027_01_07_005100_add_data_to_import_items': addDataToImportItems,
 };

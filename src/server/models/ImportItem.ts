@@ -27,6 +27,16 @@ export interface ImportItemAttributes {
     /** deploying, done or failed */
     state: string;
     error: string | null;
+    /** for a database: adopting, copying, copied, failed or skipped */
+    data_state: string | null;
+    /** the job copying its data (adopting Dokploy's container first) */
+    data_job_id: string | null;
+    /** what the copy said: its row check, or why it failed */
+    data_note: string | null;
+    /** when its data last copied */
+    data_at: Carbon | null;
+    /** the Dokploy container ServerOS adopted to copy from, until the machine says it let go of it */
+    data_adopted: string | null;
     created_at: Carbon | null;
     updated_at: Carbon | null;
 }
@@ -38,6 +48,7 @@ export class ImportItem extends Model {
     static override table = 'import_items';
     static override phpClass = 'App\\Models\\ImportItem';
     static override guarded = ['id'];
+    static override casts = { data_at: 'datetime' } as const;
 
     static readonly DEPLOYING = 'deploying';
     static readonly DONE = 'done';

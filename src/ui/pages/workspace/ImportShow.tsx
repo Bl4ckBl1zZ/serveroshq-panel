@@ -9,7 +9,7 @@ import DashTr from '@/ui/components/dash/DashTr';
 import FilterPills from '@/ui/components/dash/FilterPills';
 import SearchWell from '@/ui/components/dash/SearchWell';
 import DokployReadAgainDialog from '@/ui/components/imports/DokployReadAgainDialog';
-import type { ImportMove, ImportNote, ImportPreview, ImportRow, ImportSummary } from '@/ui/components/imports/types';
+import type { ImportData, ImportMove, ImportNote, ImportPreview, ImportRow, ImportSummary } from '@/ui/components/imports/types';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { SelectMenu } from '@/ui/components/ui/select';
 import { trans } from '@/ui/lib/i18n';
@@ -42,11 +42,24 @@ const moveLook: Record<ImportMove['state'], { label: string; dot: string }> = {
     failed: { label: 'Couldn’t move', dot: 'bg-status-down' },
 };
 
+const dataLook: Record<ImportData['state'], { label: string; tone: string }> = {
+    adopting: { label: 'Copying data', tone: 'text-fg-muted' },
+    copying: { label: 'Copying data', tone: 'text-fg-muted' },
+    copied: { label: 'Data copied', tone: 'text-status-live' },
+    failed: { label: 'Data didn’t copy', tone: 'text-status-down' },
+    skipped: { label: 'Not copied', tone: 'text-fg-muted' },
+};
+
+// Databases that have moved, whose data Copy data copies.
+const DATABASE_KINDS = ['postgres', 'mysql', 'mariadb', 'mongo', 'redis'];
+
 const plural = (count: number, one: string, many: string): string => (count === 1 ? trans(one) : trans(many, { count: String(count) }));
 
-/** Rows that need something (a move that failed or has something to say included), which open as they come to need it. */
+/** Rows that need something (a move that failed or has something to say, or data that didn't copy, included), which open as they come to need it. */
 function needyRows(preview: ImportPreview | null, moves: Record<string, ImportMove>): string[] {
-    return (preview?.rows ?? []).filter((row) => (row.state !== 'ready' && row.notes.length) || Boolean(moves[row.key]?.error)).map((row) => row.key);
+    return (preview?.rows ?? [])
+        .filter((row) => (row.state !== 'ready' && row.notes.length) || Boolean(moves[row.key]?.error) || moves[row.key]?.data?.state === 'failed')
+        .map((row) => row.key);
 }
 
 export default function ImportShow({
@@ -55,12 +68,15 @@ export default function ImportShow({
     preview,
     moves: givenMoves,
     machines,
+    canCopyData = false,
 }: {
     workspace: Workspace;
     summary: ImportSummary;
     preview: ImportPreview | null;
     moves?: Record<string, ImportMove>;
     machines: { id: number; name: string }[];
+    // Copy data is switched on here.
+    canCopyData?: boolean;
 }) {
     const projectsUrl = onWorkspace(projectRoutes.index(workspace.slug)).url;
     const retryUrl = onWorkspace(
@@ -72,8 +88,9 @@ export default function ImportShow({
 
     const moves = givenMoves ?? {};
     // A move queued or running (before any service is deploying, or between
-    // runs), or a service still deploying.
-    const moving = summary.moving || Object.values(moves).some((move) => move.state === 'deploying');
+    // runs), a service still deploying, or a database's data being copied.
+    const moving = summary.moving || Object.values(moves).some((move) => move.state === 'deploying' || ['adopting', 'copying'].includes(move.data?.state ?? ''));
+    const movedDatabases = (preview?.rows ?? []).filter((row) => DATABASE_KINDS.includes(row.kind) && moves[row.key]?.state === 'done').length;
     // What Move would start: ready services not moving or moved already.
     const movable = (preview?.rows ?? []).filter((row) => row.state === 'ready' && !['deploying', 'done'].includes(moves[row.key]?.state ?? '')).length;
     const moved = Object.keys(moves).length > 0;
@@ -132,7 +149,7 @@ export default function ImportShow({
             setOpen(new Set([...open, ...fresh]));
         }
     }
-    const hasNotes = (row: ImportRow): boolean => row.notes.length > 0 || Boolean(moves[row.key]?.error);
+    const hasNotes = (row: ImportRow): boolean => row.notes.length > 0 || Boolean(moves[row.key]?.error) || Boolean(moves[row.key]?.data?.note);
 
     function toggle(row: ImportRow): void {
         if (!hasNotes(row)) return;
@@ -151,6 +168,27 @@ export default function ImportShow({
             {
                 preserveScroll: true,
                 onError: (errors) => toast.error(Object.values(errors)[0] ?? trans('Couldn’t change it.')),
+            },
+        );
+    }
+
+    const [confirmingCopy, setConfirmingCopy] = useState(false);
+    const [copyBusy, setCopyBusy] = useState(false);
+
+    function copyData(): void {
+        router.post(
+            onWorkspace(importRoutes.data(importArgs)).url,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setCopyBusy(true),
+                onSuccess: () => {
+                    setConfirmingCopy(false);
+                    toast.success(trans('Copying started.'));
+                    setTimeout(() => router.reload({ only: ['moves'], onFinish: () => setPolls((n) => n + 1) }), 1500);
+                },
+                onError: (errors) => toast.error(Object.values(errors)[0] ?? trans('Couldn’t start copying.')),
+                onFinish: () => setCopyBusy(false),
             },
         );
     }
@@ -184,6 +222,11 @@ export default function ImportShow({
     function discard(): void {
         router.delete(onWorkspace(importRoutes.destroy(importArgs)).url, {
             onStart: () => setDiscardBusy(true),
+            // Refused while a copy holds one of Dokploy's containers: it says so.
+            onError: (errors) => {
+                setDiscarding(false);
+                toast.error(Object.values(errors)[0] ?? trans('Couldn’t discard it.'));
+            },
             onFinish: () => setDiscardBusy(false),
         });
     }
@@ -268,9 +311,13 @@ export default function ImportShow({
                     <>
                         <div className="flex flex-col gap-3 border-b-[0.5px] border-edge-tabs px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                             <p className="max-w-prose text-[13px]/5 text-fg-secondary">
-                                {trans(
-                                    'Move puts each ready service on the machine next to Dokploy, without its domains, so Dokploy keeps serving. Databases start empty: their data moves in a later step.',
-                                )}
+                                {canCopyData
+                                    ? trans(
+                                          'Move puts each ready service on the machine next to Dokploy, without its domains, so Dokploy keeps serving. Databases start empty: Copy data brings their data over.',
+                                      )
+                                    : trans(
+                                          'Move puts each ready service on the machine next to Dokploy, without its domains, so Dokploy keeps serving. Databases start empty: their data moves in a later step.',
+                                      )}
                             </p>
                             <div className="flex shrink-0 flex-wrap items-center gap-2">
                                 <label className="flex shrink-0 items-center gap-2">
@@ -293,6 +340,9 @@ export default function ImportShow({
                                         data-test="move-import"
                                         onClick={() => setConfirmingMove(true)}
                                     />
+                                ) : null}
+                                {canCopyData && movedDatabases > 0 ? (
+                                    <DashButton icon="database-fill" label={trans('Copy data')} disabled={moving} data-test="copy-data" onClick={() => setConfirmingCopy(true)} />
                                 ) : null}
                             </div>
                         </div>
@@ -379,6 +429,11 @@ export default function ImportShow({
                                                 />
                                                 {trans(moves[row.key] ? moveLook[moves[row.key].state].label : stateLook[row.state].label)}
                                                 {row.notes.length ? <span className="font-normal text-fg-muted">· {plural(row.notes.length, '1 note', ':count notes')}</span> : null}
+                                                {moves[row.key]?.data ? (
+                                                    <span className={cn('font-normal', dataLook[moves[row.key].data!.state].tone)} data-test="data-state">
+                                                        · {trans(dataLook[moves[row.key].data!.state].label)}
+                                                    </span>
+                                                ) : null}
                                             </span>
                                         </DashTd>
                                     </DashTr>
@@ -392,6 +447,11 @@ export default function ImportShow({
                                                             data-test="move-error"
                                                         >
                                                             {moves[row.key].error}
+                                                        </li>
+                                                    ) : null}
+                                                    {moves[row.key]?.data?.note ? (
+                                                        <li className={cn('text-[12.5px]/5 text-pretty whitespace-pre-line', dataLook[moves[row.key].data!.state].tone)}>
+                                                            {moves[row.key].data!.note}
                                                         </li>
                                                     ) : null}
                                                     {row.notes.map((note, i) => (
@@ -430,15 +490,40 @@ export default function ImportShow({
                 ) : null}
             </div>
 
+            {canCopyData ? (
+                <Dialog open={confirmingCopy} onOpenChange={setConfirmingCopy}>
+                    <DialogContent className="workspace-panel ds-modal gap-0 p-0 font-ui text-foreground sm:max-w-md">
+                        <div className="flex flex-col gap-4 p-5">
+                            <div className="flex flex-col gap-1">
+                                <DialogTitle className="text-base/6 font-semibold">{trans('Copy the databases’ data?')}</DialogTitle>
+                                <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
+                                    {trans(
+                                        'Each moved database’s copy on ServerOS is emptied and filled with Dokploy’s data. Anything written to those copies on ServerOS is lost. A database whose apps have a domain on ServerOS is skipped. The rows are then checked against the dump, as it was when it was taken, not against Dokploy’s live database: Dokploy keeps taking writes, so copy again right before switching domains.',
+                                    )}
+                                </DialogDescription>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                                <DashButton label={trans('Cancel')} onClick={() => setConfirmingCopy(false)} />
+                                <DashButton variant="danger" label={trans('Replace their data')} disabled={copyBusy} data-test="confirm-copy" onClick={copyData} />
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            ) : null}
+
             <Dialog open={confirmingMove} onOpenChange={setConfirmingMove}>
                 <DialogContent className="workspace-panel ds-modal gap-0 p-0 font-ui text-foreground sm:max-w-md">
                     <div className="flex flex-col gap-4 p-5">
                         <div className="flex flex-col gap-1">
                             <DialogTitle className="text-base/6 font-semibold">{trans('Move to :machine?', { machine: machineName })}</DialogTitle>
                             <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
-                                {trans(
-                                    'ServerOS makes the projects and deploys each ready service next to Dokploy, with its env but not its domains. Dokploy keeps serving, and nothing in Dokploy changes. Databases start empty: their data moves in a later step.',
-                                )}
+                                {canCopyData
+                                    ? trans(
+                                          'ServerOS makes the projects and deploys each ready service next to Dokploy, with its env but not its domains. Dokploy keeps serving, and nothing in Dokploy changes. Databases start empty: copy their data once they’ve moved.',
+                                      )
+                                    : trans(
+                                          'ServerOS makes the projects and deploys each ready service next to Dokploy, with its env but not its domains. Dokploy keeps serving, and nothing in Dokploy changes. Databases start empty: their data moves in a later step.',
+                                      )}
                             </DialogDescription>
                         </div>
                         <div className="flex justify-end gap-2">

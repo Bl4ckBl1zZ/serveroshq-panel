@@ -5,6 +5,7 @@ import { Import } from '@/server/models/Import';
 import { ImportItem } from '@/server/models/ImportItem';
 import type { Machine } from '@/server/models/Machine';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { DokployData } from '@/server/support/Imports/Dokploy/DokployData';
 import { DokployMove } from '@/server/support/Imports/Dokploy/DokployMove';
 import { DokployPreview } from '@/server/support/Imports/Dokploy/DokployPreview';
 import { Imports } from '@/server/support/Imports/Imports';
@@ -26,7 +27,11 @@ export class MoveImport extends Tool {
     }
 
     description(): string {
-        return 'Moves an import from Dokploy onto its machine, as Move on the import page does: makes its projects, environments and tags, and deploys every service get_import calls ready as a ServerOS app next to Dokploy, with its env but without its domains, so Dokploy keeps serving. Databases are made empty, with Dokploy’s credentials, and apps are pointed at them; their data moves in a later step. Services that need something or can’t be imported are left, and so are Compose apps unless this connection may run commands, on this run and every run it queues. It runs in the background: follow each service’s state (deploying, done, failed and why) in get_import’s moves. Running it again tries only what failed or wasn’t ready. The import must be read and have a machine.';
+        return (
+            'Moves an import from Dokploy onto its machine, as Move on the import page does: makes its projects, environments and tags, and deploys every service get_import calls ready as a ServerOS app next to Dokploy, with its env but without its domains, so Dokploy keeps serving. Databases are made empty, with Dokploy’s credentials, and apps are pointed at them; ' +
+            (DokployData.enabled() ? 'copy_import_data copies their data once they’ve moved.' : 'their data moves in a later step.') +
+            ' Services that need something or can’t be imported are left, and so are Compose apps unless this connection may run commands, on this run and every run it queues. It runs in the background: follow each service’s state (deploying, done, failed and why) in get_import’s moves. Running it again tries only what failed or wasn’t ready. The import must be read and have a machine.'
+        );
     }
 
     override inputSchema(): JsonSchema {

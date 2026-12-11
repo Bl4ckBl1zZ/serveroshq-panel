@@ -199,6 +199,17 @@ export class Model {
     static deleting<M extends Model>(this: ModelClass<M>, fn: ModelListener<M>) { this.on('deleting', fn); }
     static deleted<M extends Model>(this: ModelClass<M>, fn: ModelListener<M>) { this.on('deleted', fn); }
 
+    /** Fire `retrieved` for models just read from the database (Laravel fires it in newFromBuilder). */
+    static async fireRetrieved(models: Model[]): Promise<void> {
+        if (models.length === 0 || registry.eventsDisabled > 0) return;
+        let listened = false;
+        for (let cls: unknown = models[0].constructor; cls && cls !== Model; cls = Object.getPrototypeOf(cls)) {
+            if (registry.listeners.get(cls)?.get('retrieved')?.length) listened = true;
+        }
+        if (!listened) return;
+        for (const model of models) await model.fireModelEvent('retrieved');
+    }
+
     /** Remove all listeners registered for this class (tests). Booting runs again on next use. */
     static flushEventListeners(): void {
         registry.listeners.delete(this);
@@ -337,20 +348,6 @@ export class Model {
             model.exists = true;
             return model;
         });
-    }
-
-    /**
-     * Eloquent's newFromBuilder fires `retrieved` for each model a query loads. Nothing is
-     * walked when no class in the chain listens for it.
-     */
-    static async fireRetrieved(models: Model[]): Promise<void> {
-        if (models.length === 0 || registry.eventsDisabled > 0) return;
-        let listens = false;
-        for (let cls: unknown = models[0].constructor; cls && cls !== Model; cls = Object.getPrototypeOf(cls)) {
-            if ((registry.listeners.get(cls)?.get('retrieved') ?? []).length > 0) listens = true;
-        }
-        if (!listens) return;
-        for (const model of models) await model.fireModelEvent('retrieved');
     }
 
     static async eagerLoadRelations(models: Model[], tree: EagerTree): Promise<void> {

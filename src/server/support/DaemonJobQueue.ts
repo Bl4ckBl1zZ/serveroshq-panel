@@ -879,6 +879,13 @@ export class DaemonJobQueue {
 
         let read: Bag | null;
         try {
+            // Asked of every deploy however it's sent (queued, retried, or released after waiting), so none gives a domain to an app whose database is copying.
+            // Imported here: DokployData imports this file.
+            const { DokployData } = await import('@/server/support/Imports/Dokploy/DokployData');
+            const refused = await DokployData.refusal(machine, record.kind, isRecord(command.job) ? command.job : {});
+            if (refused !== null) {
+                throw new RuntimeException(refused);
+            }
             command = await this.withRegistryLogins(machine, await this.withRepoToken(machine, DaemonJobQueue.withMaps(command)));
             // OpenBao's one-time tokens last, right before the job goes: one minted for a deploy refused above would never be used.
             [command, read] = await this.withSecrets(machine, command);

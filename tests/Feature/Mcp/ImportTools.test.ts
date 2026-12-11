@@ -395,3 +395,20 @@ test('an agent reads an import again only from its own address, and not while a 
     expect(after.status).toBe(Import.READY);
     expect(after.credentials).toBeNull();
 });
+
+test('an agent copies an import’s data only once something has moved', async () => {
+    config({ 'imports.dokploy.copy': true });
+    const workspace = await WorkspaceFactory.new().create();
+    const record = await Import.query().forceCreate({
+        workspace_id: workspace.id,
+        platform: 'dokploy',
+        source: 'api',
+        label: 'https://dokploy.example.com',
+        status: Import.READY,
+        snapshot: DokploySnapshot.make([]),
+    });
+
+    const copy = await mcpCall(workspace, await mcpKey(workspace), 'copy_import_data', { import: record.id });
+    expect(copy.error).toBe(true);
+    expect(copy.text).toContain('Nothing has moved yet');
+});

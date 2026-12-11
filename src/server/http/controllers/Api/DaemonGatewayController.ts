@@ -42,6 +42,7 @@ import { FileJobs } from '@/server/support/Files/FileJobs';
 import { FixRunner } from '@/server/support/Fixes/FixRunner';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
 import { ImageUpdates } from '@/server/support/Images/ImageUpdates';
+import { DokployData } from '@/server/support/Imports/Dokploy/DokployData';
 import { Imports } from '@/server/support/Imports/Imports';
 import { GitLabHooks } from '@/server/support/Integrations/GitLab/GitLabHooks';
 import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
@@ -80,7 +81,7 @@ const OTHER_PROCESS_MEMORY = 64 * 1024 * 1024;
 
 const FINISHED_JOB_STATES = ['succeeded', 'failed', 'cancelled', 'timed_out', 'refused'];
 
-const RESCAN_AFTER = ['deploy', 'rollback', 'service_remove', 'service_repair', 'service_action', 'service_clone', 'adopt', 'image_update', 'docker_prune', 'docker_install'];
+const RESCAN_AFTER = ['deploy', 'rollback', 'service_remove', 'service_repair', 'service_action', 'service_clone', 'adopt', 'unadopt', 'image_update', 'docker_prune', 'docker_install'];
 
 /** is_array() of a decoded JSON value (a list or an object). */
 const isRecord = (v: unknown): v is Bag => typeof v === 'object' && v !== null;
@@ -424,6 +425,9 @@ async function afterJob(job: DaemonJob): Promise<void> {
         }
         if (job.kind === 'service_exec') {
             await make('App\\Support\\Projects\\ProjectData', () => new ProjectData()).jobFinished(job);
+        }
+        if (['service_exec', 'adopt', 'unadopt'].includes(job.kind)) {
+            await DokployData.make().jobFinished(job);
         }
         await PointCloudflareDomains.afterJob(job);
         await make('App\\Support\\Integrations\\Sentry\\SentryReleases', () => new SentryReleases()).jobFinished(job);

@@ -5926,6 +5926,40 @@
         }
     },
     {
+        "name": "copy_import_data",
+        "class": "App\\Mcp\\Tools\\Import\\CopyImportData",
+        "group": "App\\Mcp\\Tools\\ImportTools",
+        "file": "app/Mcp/Tools/Import/CopyImportData.php:16",
+        "title": "Copy an import’s database data",
+        "description": "Copies the data of every database move_import moved (PostgreSQL, MySQL, MariaDB and MongoDB) from Dokploy’s copy into ServerOS’s, as Copy data on the import page does. It replaces everything the ServerOS copy holds: anything written to it since is lost. A database is skipped when an app that uses it (one in its project, or one in another project whose env names it, which move_import pointed at it) has a domain on ServerOS, since its ServerOS copy may be live. ServerOS adopts Dokploy’s database container for the copy, which changes nothing about it, and lets go of it after. The dump streams into the ServerOS container, which has to answer as that container before anything in it is emptied, and every table’s rows in the dump are checked against the ServerOS copy: the counts are the dump’s, from when it was taken, never Dokploy’s live database, which keeps taking writes. MySQL and MariaDB dump only InnoDB tables at a single moment, and MongoDB dumps each collection at its own. A failed PostgreSQL copy rolls back and changes nothing; a failed MySQL, MariaDB or MongoDB copy may leave the ServerOS copy empty or partial. Only the database Dokploy names is copied; the note names any other databases on the same server. Dokploy keeps serving and taking writes, so copy again right before switching domains. Redis is a cache and starts empty. Can’t be undone: ask the person first, then pass confirm set to the name of the machine the import moved to, exactly. It runs in the background: each database’s data state (adopting, copying, copied with its row check, failed or skipped and why) is in get_import’s moves.",
+        "scope": "workspace:commands",
+        "permission": "manage-settings",
+        "enabled": false,
+        "destructive": true,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "import": {
+                    "type": "integer",
+                    "description": "The import’s id, as import_from_dokploy returned it.",
+                    "minimum": 1
+                },
+                "confirm": {
+                    "type": "string",
+                    "description": "Type the name of the machine the import moved to exactly, to confirm. Ask the person first: this can’t be undone.",
+                    "maxLength": 200
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "import",
+                "confirm"
+            ]
+        }
+    },
+    {
         "name": "list_monitors",
         "class": "App\\Mcp\\Tools\\Monitor\\ListMonitors",
         "group": "App\\Mcp\\Tools\\MonitorTools",

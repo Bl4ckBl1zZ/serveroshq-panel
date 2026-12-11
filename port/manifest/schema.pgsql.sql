@@ -1311,7 +1311,12 @@ CREATE TABLE public.import_items (
     state character varying(16) NOT NULL,
     error text,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    data_state character varying(16),
+    data_job_id character varying(36),
+    data_note text,
+    data_at timestamp(0) without time zone,
+    data_adopted character varying(191)
 );
 
 
@@ -7802,6 +7807,13 @@ CREATE INDEX impersonation_views_impersonation_session_id_index ON public.impers
 --
 
 CREATE INDEX import_items_daemon_job_id_index ON public.import_items USING btree (daemon_job_id);
+
+
+--
+-- Name: import_items_data_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX import_items_data_job_id_index ON public.import_items USING btree (data_job_id);
 
 
 --

@@ -17,6 +17,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { DokployApi } from '@/server/support/Imports/Dokploy/DokployApi';
 import { DokployBundle } from '@/server/support/Imports/Dokploy/DokployBundle';
+import { DokployData } from '@/server/support/Imports/Dokploy/DokployData';
 import { DokployMove } from '@/server/support/Imports/Dokploy/DokployMove';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { Imports, type ImportCredentials } from '@/server/support/Imports/Imports';
@@ -31,6 +32,7 @@ export const audit: ControllerAudit = {
     update: Audited,
     read: Audited,
     move: Audited,
+    copyData: Audited,
     destroy: Audited,
 };
 
@@ -107,6 +109,7 @@ export const show: Handler = async (req) => {
         summary: await Imports.present(record),
         preview: () => Imports.preview(record),
         moves: () => Imports.moves(record),
+        canCopyData: DokployData.enabled(),
         machines: machines.map((machine) => ({ id: machine.id, name: machine.name })),
     });
 };
@@ -202,9 +205,48 @@ export const move: Handler = async (req) => {
     return back();
 };
 
+export const copyData: Handler = async (req) => {
+    abortUnless(DokployData.enabled(), 404);
+    const { workspace, record } = scope(req);
+    const gate = Gate.forUser(req.user<User>());
+    await gate.authorize('manageSettings', workspace);
+    // It runs in containers on the machine, which takes what managing machines does.
+    await gate.authorize('manageMachines', workspace);
+    if (!(await record.items().where('state', 'done').whereNotNull('service').exists())) {
+        throw ValidationException.withMessages({ import: __('Move the services first, then copy their data.') });
+    }
+
+    let started: number;
+    try {
+        started = await DokployData.make().start(record, req.user<User>() as User);
+    } catch (e) {
+        if (e instanceof RuntimeException) throw ValidationException.withMessages({ import: e.message });
+        throw e;
+    }
+    if (started === 0) {
+        // Each database's row says why: skipped, already copying, or what's missing.
+        throw ValidationException.withMessages({ import: __('No copy started. Each database’s row says why.') });
+    }
+    await Activity.record(workspace, 'import.copy', record.label, await record.related<Machine | null>('machine'), null, { databases: started });
+
+    return back();
+};
+
 export const destroy: Handler = async (req) => {
     const { workspace, record } = scope(req);
     await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+    // Its items are what lets go of a Dokploy container a copy adopted: deleted, it would stay ServerOS's.
+    // Without its machine, there's nothing left to let go of.
+    const holding = await record
+        .items()
+        .where((q) => {
+            q.whereIn('data_state', DokployData.BUSY);
+            if (record.machine_id !== null) q.orWhereNotNull('data_adopted');
+        })
+        .exists();
+    if (holding) {
+        throw ValidationException.withMessages({ import: __('Wait until its data has copied and ServerOS has let go of Dokploy’s database containers, then discard it.') });
+    }
 
     await record.delete();
     await Activity.record(workspace, 'import.delete', record.label);

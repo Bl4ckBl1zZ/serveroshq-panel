@@ -1050,6 +1050,18 @@
         "file": "config/fortify.php:36"
     },
     {
+        "env": "IMPORTS_DOKPLOY_COPY",
+        "default": "false",
+        "config": "imports.dokploy.copy",
+        "file": "config/imports.php:8"
+    },
+    {
+        "env": "IMPORTS_DOKPLOY_COPY_TIMEOUT",
+        "default": "3600",
+        "config": "imports.dokploy.copy_timeout",
+        "file": "config/imports.php:13"
+    },
+    {
         "env": "INERTIA_SSR_ENABLED",
         "default": "true",
         "config": "inertia.ssr.enabled",

@@ -43,6 +43,8 @@ export interface ImportMove {
     service: string | null;
     error: string | null;
     project: string | null;
+    /** For a database: where copying its data from Dokploy stands. */
+    data: { state: string; note: string | null; at: string | null } | null;
 }
 
 export const Imports = {
@@ -199,6 +201,14 @@ export const Imports = {
                 service: item.service,
                 error: item.error,
                 project: (project?.uid as string | undefined) ?? null,
+                data:
+                    item.data_state === null
+                        ? null
+                        : {
+                              state: item.data_state,
+                              note: item.data_note,
+                              at: item.data_at?.toIso8601String() ?? null,
+                          },
             };
         }
 

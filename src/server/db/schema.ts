@@ -1871,6 +1871,11 @@ export interface ImportItemsTable {
     error: string | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    data_state: string | null;
+    data_job_id: string | null;
+    data_note: string | null;
+    data_at: Timestamp | null;
+    data_adopted: string | null;
 }
 
 export interface AppScalingEventsTable {

@@ -506,6 +506,8 @@ export const ActivityLine = {
             case 'import.move': set('started moving the services from'); break;
             case 'import.service': set('started moving', has('as') ? t('from Dokploy, as :name in :project', { name: s('as'), project: s('project') }) : null); break;
             case 'import.failed': set('couldn’t move', t('from Dokploy'), 'bad'); break;
+            case 'import.copy': set('started copying the databases’ data from'); break;
+            case 'import.data': set('copied the data of', t('from Dokploy') + (typeof meta.note === 'string' ? ` (${meta.note})` : '')); break;
             case 'tag.create': set('created the tag'); break;
             case 'tag.update':
                 if (has('from')) set('renamed a tag to', t('(was :name)', { name: s('from') }));

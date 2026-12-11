@@ -713,7 +713,7 @@ export class DokployMove {
                         DokployMove.isDatabase(service.kind) ||
                         item === null ||
                         ![ImportItem.DEPLOYING, ImportItem.DONE].includes(item.state) ||
-                        !DokployMove.names(Object.values(DokployMove.resolved(project, environment, service)).join('\n'), database.appName)
+                        !DokployMove.uses(project, environment, service, database.appName)
                     ) {
                         continue;
                     }
@@ -739,6 +739,18 @@ export class DokployMove {
                 }
             }
         }
+    }
+
+    /**
+     * Whether a service uses a database, by the rule that points it there: its env names the
+     * database's Dokploy hostname as a host, whichever project either is in. Moving points every
+     * such app at the database's ServerOS copy.
+     *
+     * @param project the service's Dokploy project
+     * @param environment the service's Dokploy environment
+     */
+    static uses(project: SnapshotProject, environment: SnapshotEnvironment, service: SnapshotService, appName: string): boolean {
+        return DokployMove.names(Object.values(DokployMove.resolved(project, environment, service)).join('\n'), appName);
     }
 
     /** Whether `text` names a database's Dokploy hostname as a host. */

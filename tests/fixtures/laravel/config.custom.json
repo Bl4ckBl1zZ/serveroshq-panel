@@ -713,6 +713,12 @@
         "images": {
             "default": "gd"
         },
+        "imports": {
+            "dokploy": {
+                "copy": false,
+                "copy_timeout": 3600
+            }
+        },
         "inertia": {
             "ssr": {
                 "enabled": false,

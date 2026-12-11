@@ -13,7 +13,7 @@ import { toolRegistry } from '@/server/mcp/ToolRegistry';
 import { NotPortedError } from '@/server/models/hooks/notPorted';
 import { DocsUrl } from '@/server/support/Docs/DocsUrl';
 import type { Request } from '@/server/http/Request';
-import { json, JsonResponse } from '@/server/http/responses';
+import { abortUnless, json, JsonResponse } from '@/server/http/responses';
 import { url } from '@/server/http/router';
 import type { Handler } from '@/server/http/types';
 
@@ -85,6 +85,8 @@ export async function route(req: Request): Promise<JsonResponse> {
     const tool = await registry.find(name);
     // In PHP every routed tool exists (ApiTest checks it); here a missing one is a group not ported yet.
     if (tool === null) throw new NotPortedError(`MCP tool ${name} (its group isn't ported yet)`);
+    // A tool switched off here has no endpoint.
+    abortUnless(await tool.enabled(), 404);
 
     const parsed = body(req);
     if (parsed instanceof JsonResponse) return parsed;
@@ -108,6 +110,7 @@ export const tools: Handler = async (req) => {
 
     const data: Record<string, unknown>[] = [];
     for (const tool of (await registry.all()).values()) {
+        if (!(await tool.enabled())) continue;
         data.push({
             name: tool.name(),
             title: tool.title(),
@@ -127,7 +130,8 @@ export const tool: Handler = async (req) => {
     const name = String(req.routeParameter<string>('name') ?? '');
     const registry = toolRegistry();
     const found = await registry.find(name);
-    if (found === null) return answer(ApiRunner.error(404, 'not_found', `There’s no tool called ${name}. GET /v1/tools lists them.`));
+    // One switched off here isn't there.
+    if (found === null || !(await found.enabled())) return answer(ApiRunner.error(404, 'not_found', `There’s no tool called ${name}. GET /v1/tools lists them.`));
     const parsed = body(req);
     if (parsed instanceof JsonResponse) return parsed;
     // The query isn't read here, but a secret in it still lands in access logs.

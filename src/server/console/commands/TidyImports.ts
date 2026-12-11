@@ -8,6 +8,7 @@ import { Import } from '@/server/models/Import';
 import { ImportItem } from '@/server/models/ImportItem';
 import type { ProjectNode } from '@/server/models/ProjectNode';
 import type { Builder } from '@/server/orm/Builder';
+import { DokployData } from '@/server/support/Imports/Dokploy/DokployData';
 import { Imports } from '@/server/support/Imports/Imports';
 
 export const signature = 'imports:tidy';
@@ -23,7 +24,7 @@ export async function handle(cmd: CommandContext): Promise<number> {
         await ReadImport.stop(record, error);
         stopped++;
     }
-    const settled = await settleStuck();
+    const settled = (await settleStuck()) + (await DokployData.make().settleStuck());
     // What an import read includes every app's secrets: it isn't kept longer than it takes to move. One a service has
     // moved from, or is still moving from, stays, as what ties the moved apps to where they came from, but what it read
     // goes after a month.

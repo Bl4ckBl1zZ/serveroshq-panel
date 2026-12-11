@@ -72,9 +72,19 @@ export const PACKAGE_ROLLOUT_MACHINES_RESTARTS: ColumnSpec = { name: 'restarts',
 /** imports.moved_at (2027_01_07_004950_create_import_items_table). */
 export const IMPORTS_MOVED_AT: ColumnSpec = { name: 'moved_at', type: 'timestamp', nullable: true };
 
+/** import_items.data_state, data_job_id, data_note, data_at and data_adopted (2027_01_07_005100_add_data_to_import_items). */
+export const IMPORT_ITEMS_DATA: readonly ColumnSpec[] = [
+    { name: 'data_state', type: 'string', length: 16, nullable: true },
+    { name: 'data_job_id', type: 'string', length: 36, nullable: true },
+    { name: 'data_note', type: 'text', nullable: true },
+    { name: 'data_at', type: 'timestamp', nullable: true },
+    { name: 'data_adopted', type: 'string', length: 191, nullable: true },
+];
+
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     backups: [BACKUPS_KEEP, BACKUPS_FAILED_AFTER_SNAPSHOT],
     imports: [IMPORTS_MOVED_AT],
+    import_items: IMPORT_ITEMS_DATA,
     machine_package_updates: [MACHINE_PACKAGE_UPDATES_SERVICES],
     machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES],
     machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_BACKUP_KEEP, MACHINES_BACKUP_KEPT_FROM, MACHINES_DEPLOY_SECRETS, MACHINES_DEPLOY_SECRETS_PATH, MACHINES_PROTECTED_SERVICES],

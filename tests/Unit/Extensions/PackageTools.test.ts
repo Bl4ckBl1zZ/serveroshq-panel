@@ -126,6 +126,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_07_000300_add_failed_after_snapshot_to_backups',
                 'Migrated  2027_01_07_001100_add_update_restarts_and_protected_services',
                 'Migrated  2027_01_07_004950_create_import_items_table',
+                'Migrated  2027_01_07_005100_add_data_to_import_items',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

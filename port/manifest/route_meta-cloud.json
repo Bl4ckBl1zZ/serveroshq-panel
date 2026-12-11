@@ -1,6 +1,6 @@
 {
     "edition": "cloud",
-    "count": 732,
+    "count": 734,
     "routes": [
         {
             "order": 0,
@@ -2331,6 +2331,29 @@
             "domain": "cloud.localhost",
             "name": "workspace.imports.update",
             "action": "App\\Http\\Controllers\\ImportController@update",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "import": "App\\Models\\Import"
+            }
+        },
+        {
+            "order": 72.25,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/imports/{import}/data",
+            "domain": "cloud.localhost",
+            "name": "workspace.imports.data",
+            "action": "App\\Http\\Controllers\\ImportController@copyData",
             "wheres": {
                 "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
             },
@@ -12597,6 +12620,24 @@
             "binding_fields": {},
             "defaults": {
                 "tool": "move_import"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 515.75,
+            "methods": [
+                "POST"
+            ],
+            "uri": "api/v1/imports/{import}/data",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "copy_import_data"
             },
             "without_middleware": [],
             "scope_bindings": false,
