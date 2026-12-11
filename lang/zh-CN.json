@@ -5321,6 +5321,7 @@
     "See all": "查看全部",
     "See how": "查看方法",
     "See images and volumes": "查看镜像和卷",
+    "See its run": "查看其运行",
     "See plans": "查看方案",
     "See the images and volumes Docker keeps, what each takes, and remove the ones no container uses.": "查看 Docker 保留的镜像和卷及其占用空间，并移除未被任何容器使用的项。",
     "See them on GitHub": "在 GitHub 上查看",

@@ -5321,6 +5321,7 @@
     "See all": "सभी देखें",
     "See how": "देखें कैसे",
     "See images and volumes": "इमेज और वॉल्यूम देखें",
+    "See its run": "इसका रन देखें",
     "See plans": "प्लान देखें",
     "See the images and volumes Docker keeps, what each takes, and remove the ones no container uses.": "देखें Docker कौन सी इमेज और वॉल्यूम रखता है, हर एक कितनी जगह लेता है, और उन्हें हटाएँ जिन्हें कोई कंटेनर इस्तेमाल नहीं करता।",
     "See them on GitHub": "इन्हें GitHub पर देखें",

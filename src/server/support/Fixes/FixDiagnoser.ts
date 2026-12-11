@@ -26,7 +26,7 @@ export class FixDiagnoser {
 
         const [answer, model] = await this.ai.json(ai, FixDiagnoser.instructions(), FixDiagnoser.question(fix, machine, evidence));
         fix.forceFill({ model: mbSubstr(model, 0, 80) });
-        const steps = FixActions.clean(answer.steps ?? [], machine);
+        const steps = await FixActions.clean(answer.steps ?? [], machine);
         const confidence = FixDiagnoser.CONFIDENCE.includes(answer.confidence as string) ? (answer.confidence as string) : 'low';
         await fix
             .forceFill({
@@ -53,6 +53,7 @@ Be careful and honest. Log lines carry their time; mind how old they are compare
 
 You may only propose these steps, on services from the evidence whose managed is true (commands only in containers):
 ${types}
+A workflow step runs one of the evidence's workflows: people wrote those and allowed agents to run them. Give its id as "workflow" and no service. Prefer one when it does what's needed.
 
 Answer with one JSON object and nothing else:
 {
@@ -60,7 +61,7 @@ Answer with one JSON object and nothing else:
   "cause": "one or two sentences: the most likely cause",
   "explanation": "plain words for the person deciding, in markdown: what you saw (quote log lines in backticks), why you think it's the cause, what the steps do and what to watch afterwards. Under 180 words.",
   "confidence": "low" | "medium" | "high",
-  "steps": [ { "type": "restart", "service": "<exact service key>", "command": "only for type command", "why": "one sentence" } ]
+  "steps": [ { "type": "restart", "service": "<exact service key>", "command": "only for type command", "workflow": "only for type workflow: its id", "why": "one sentence" } ]
 }
 At most ${max} steps. An empty list when nothing should be done, or when it needs a person (a code change, a missing secret, more disk than can be freed safely).
 Write like ServerOS: plain, short sentences, no hype, no em dashes.`;

@@ -13,7 +13,7 @@ import { trans } from '@/ui/lib/i18n';
 import { Head, router, useForm, usePage } from '@/ui/lib/inertia';
 import { renderMarkdown } from '@/ui/lib/markdown';
 import { cn } from '@/ui/lib/utils';
-import { onWorkspace } from '@/ui/lib/workspaceRoute';
+import { onWorkspace, workspacePath } from '@/ui/lib/workspaceRoute';
 import fixesRoutes from '@/ui/routes/workspace/fixes';
 import settingsRoutes from '@/ui/routes/workspace/settings';
 
@@ -33,9 +33,10 @@ type Step = {
     service: string;
     service_name: string;
     command?: string;
+    workflow?: number;
     why: string;
     label: string;
-    result: { state: string; message?: string; log?: string[] } | null;
+    result: { state: string; message?: string; log?: string[]; run?: number } | null;
 };
 
 type Detail = {
@@ -606,6 +607,11 @@ export default function Fixes({ fixes, selected, machines, can, twoFactor, planA
                                                             <span className="min-w-0 flex-1 text-[14px]/5">
                                                                 <span className="font-medium">{s.label}</span>
                                                                 <span className="text-(--ds-text-muted)"> · {s.service_name}</span>
+                                                                {s.workflow && s.result?.run ? (
+                                                                    <a href={workspacePath(`/workflows/${s.workflow}?run=${s.result.run}`)} className="ml-2 text-[13px]/5 text-dash-blue hover:underline">
+                                                                        {trans('See its run')}
+                                                                    </a>
+                                                                ) : null}
                                                             </span>
                                                         </div>
                                                         {s.command ? (

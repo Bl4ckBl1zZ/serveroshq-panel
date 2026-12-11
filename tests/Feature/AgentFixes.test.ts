@@ -170,7 +170,7 @@ test('approving runs the steps one at a time as the approver, and stops at a fai
         machine_id: machine.id,
         state: 'needs_approval',
         title: 'shop is down',
-        actions: FixActions.clean(
+        actions: await FixActions.clean(
             [
                 { type: 'start', service: 'docker:shop', why: 'a' },
                 { type: 'command', service: 'docker:shop', command: 'php artisan migrate --force', why: 'b' },
@@ -207,7 +207,7 @@ test('when every step works the fix is done', async () => {
         machine_id: machine.id,
         state: 'needs_approval',
         title: 'nginx is stale',
-        actions: FixActions.clean([{ type: 'reload', service: 'systemd:nginx.service', why: 'x' }], machine),
+        actions: await FixActions.clean([{ type: 'reload', service: 'systemd:nginx.service', why: 'x' }], machine),
     });
 
     (await actingAs(await ownerOf(workspace)).post(fixUrl(workspace, `/${fix.id}/approve`))).assertRedirect();
@@ -229,7 +229,7 @@ test('the rest of a fix stops when the approver can no longer manage machines', 
         machine_id: machine.id,
         state: 'needs_approval',
         title: 'x',
-        actions: FixActions.clean(
+        actions: await FixActions.clean(
             [
                 { type: 'restart', service: 'docker:shop', why: 'a' },
                 { type: 'command', service: 'docker:shop', command: 'php artisan migrate --force', why: 'b' },
@@ -256,7 +256,7 @@ test('approving the same fix twice queues its first step once', async () => {
         machine_id: machine.id,
         state: 'needs_approval',
         title: 'x',
-        actions: FixActions.clean([{ type: 'restart', service: 'docker:shop', why: 'x' }], machine),
+        actions: await FixActions.clean([{ type: 'restart', service: 'docker:shop', why: 'x' }], machine),
     });
     const stale = await AgentFix.query().findOrFail(fix.id);
 
@@ -274,7 +274,7 @@ test('approving needs machine rights and two-factor; declining runs nothing; oth
         machine_id: machine.id,
         state: 'needs_approval',
         title: 'x',
-        actions: FixActions.clean([{ type: 'restart', service: 'docker:shop', why: 'x' }], machine),
+        actions: await FixActions.clean([{ type: 'restart', service: 'docker:shop', why: 'x' }], machine),
     });
 
     const viewer = await UserFactory.new().create();
@@ -305,7 +305,7 @@ test('the page lists what needs you and shows the selected fix', async () => {
         state: 'needs_approval',
         title: 'shop is down',
         confidence: 'high',
-        actions: FixActions.clean([{ type: 'start', service: 'docker:shop', why: 'Bring it back.' }], machine),
+        actions: await FixActions.clean([{ type: 'start', service: 'docker:shop', why: 'Bring it back.' }], machine),
     });
 
     (await actingAs(await ownerOf(workspace)).get(fixUrl(workspace, `?fix=${waiting.id}`))).assertInertia((page: AssertableInertia) =>

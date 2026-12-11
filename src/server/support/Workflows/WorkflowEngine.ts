@@ -207,6 +207,18 @@ export class WorkflowEngine {
             await this.finishIfDone(run);
             await run.save();
         });
+
+        await this.afterFinish(run);
+    }
+
+    /** What waits on a run: a fix whose step started it. */
+    private async afterFinish(run: WorkflowRun): Promise<void> {
+        const agent = run.agent as unknown;
+        if (run.finished() && isArr(agent) && (agent as Record<string, unknown>).fix !== undefined && (agent as Record<string, unknown>).fix !== null) {
+            // Loaded here: the fix runner starts workflows through this engine.
+            const { FixRunner } = await import('@/server/support/Fixes/FixRunner');
+            await FixRunner.make().workflowFinished(run);
+        }
     }
 
     async jobFinished(job: DaemonJob): Promise<void> {
@@ -330,7 +342,8 @@ export class WorkflowEngine {
         this.log(run, null, 'warning', `Cancelled by ${by}.`);
         await run.forceFill({ state: 'cancelled', finished_at: now(), wake_at: null }).save();
         const workflow = await run.related<Workflow>('workflow');
-        await Activity.record(workflow.workspace_id, 'workflow.cancel', workflow.name, null, user, { run: run.id });
+        await Activity.record(workflow.workspace_id, 'workflow.cancel', workflow.name, null, user, { run: run.id, ...AgentRuns.meta(AgentRuns.of(run)) });
+        await this.afterFinish(run);
     }
 
     private async execute(run: WorkflowRun, node: Node): Promise<StepResult> {

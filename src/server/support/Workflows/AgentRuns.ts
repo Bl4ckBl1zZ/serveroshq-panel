@@ -131,7 +131,12 @@ export class AgentRuns {
 
     /** The steps a run may take, in order from its trigger, as a person reads them. */
     static plannedSteps(run: WorkflowRun): PlannedStep[] {
-        const graph = (run.graph ?? {}) as Record<string, unknown>;
+        return AgentRuns.stepsOf(run.graph);
+    }
+
+    /** A graph's steps, in order from its trigger, as a person reads them. */
+    static stepsOf(value: unknown): PlannedStep[] {
+        const graph = (isArr(value) ? value : {}) as Record<string, unknown>;
         const rawNodes = graph.nodes;
         const nodeList = (Array.isArray(rawNodes) ? rawNodes : isArr(rawNodes) ? Object.values(rawNodes as object) : []) as Record<string, unknown>[];
         const edges = (Array.isArray(graph.edges) ? graph.edges : isArr(graph.edges) ? Object.values(graph.edges as object) : []) as Record<string, unknown>[];

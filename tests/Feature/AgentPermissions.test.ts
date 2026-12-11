@@ -2,13 +2,14 @@
 import crypto from 'node:crypto';
 import { beforeEach, expect, test } from 'vitest';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, config, mcpCall, mcpKey, travel, withoutDefer } from '@tests/harness';
+import { actingAs, config, mcpCall, mcpKey, travel, withHeaders, withoutDefer } from '@tests/harness';
 import { artisan } from '@/server/console/kernel';
 import { Plan } from '@/server/enums/Plan';
 import { Http } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
 import { encrypt } from '@/server/laravel/encrypter';
 import { Activity } from '@/server/models/Activity';
+import { AgentFix } from '@/server/models/AgentFix';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
@@ -16,6 +17,8 @@ import type { Workflow } from '@/server/models/Workflow';
 import type { WorkflowRun } from '@/server/models/WorkflowRun';
 import type { Workspace } from '@/server/models/Workspace';
 import { Notification } from '@/server/notifications';
+import { FixActions } from '@/server/support/Fixes/FixActions';
+import { FixEvidence } from '@/server/support/Fixes/FixEvidence';
 import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
 import { WorkflowSteps } from '@/server/support/Workflows/WorkflowSteps';
 
@@ -54,6 +57,14 @@ async function apWorkspace(): Promise<[Workspace, Machine]> {
 }
 
 type Step = [string, string, Row, string?, string?];
+
+async function apFinish(machine: Machine, job: DaemonJob, state = 'succeeded', extra: Row = {}): Promise<void> {
+    (
+        await withHeaders({ 'X-Gateway-Secret': 'test-gateway-secret' }).postJson(`/api/gateway/machines/${machine.uid}/ingest`, {
+            envelopes: [{ v: 1, kind: 'job_update', payload: { job_id: job.id, state, log: ['ok'], ...extra } }],
+        })
+    ).assertOk();
+}
 
 async function apFlow(workspace: Workspace, steps: Step[], access = 'off', name = 'Fix shop'): Promise<Workflow> {
     const nodes: Row[] = [];
@@ -320,4 +331,83 @@ test('a request nobody answers expires after a day', async () => {
     expect((run.agent!.approval as Row).state).toBe('expired');
     expect(await DaemonJob.query().count()).toBe(0);
     expect((await Activity.query().where('action', 'workflow.expire').sole()).meta).toMatchObject({ run: run.id, agent: 'mcp' });
+});
+
+test('the Fixes agent sees and may propose only workflows open to agents', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const open = await apRestart(workspace, machine, 'auto');
+    const closed = await apFlow(
+        workspace,
+        [
+            ['t', 'trigger', { event: 'manual' }],
+            ['r', 'restart', { machine_id: machine.id, service: 'docker:aaa' }, 't'],
+        ],
+        'off',
+        'Closed',
+    );
+
+    const evidence = await FixEvidence.gather(machine, 'docker:aaa');
+    expect(evidence.workflows).toEqual([{ id: open.id, name: 'Restart shop', steps: ['Restart service'] }]);
+
+    const steps = await FixActions.clean(
+        [
+            { type: 'workflow', workflow: open.id, why: 'Restarting fixes it' },
+            { type: 'workflow', workflow: closed.id, why: 'no' },
+            { type: 'workflow', workflow: 999999, why: 'no' },
+        ],
+        machine,
+    );
+    expect(steps).toEqual([{ type: 'workflow', service: '', service_name: 'Restart shop', workflow: open.id, why: 'Restarting fixes it' }]);
+});
+
+test('approving a fix that runs a workflow starts it as the Fixes agent, and the fix waits for the run', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    const stop = await apStop(workspace, machine, 'ask');
+    const fix = await AgentFix.query().create({
+        workspace_id: workspace.id,
+        machine_id: machine.id,
+        service_key: 'docker:aaa',
+        service_name: 'shop',
+        state: 'needs_approval',
+        title: 'shop leaks memory',
+        actions: await FixActions.clean([{ type: 'workflow', workflow: stop.id, why: 'Stop it until the leak is fixed' }], machine),
+    });
+
+    (await actingAs(owner).post(workspace.url() + `/fixes/${fix.id}/approve`)).assertRedirect();
+    const run = (await stop.runs().sole()) as WorkflowRun;
+    expect(run.state).toBe('running');
+    expect(run.agent).toMatchObject({ kind: 'fixes', name: 'Fixes agent', fix: fix.id, reason: 'Stop it until the leak is fixed' });
+    expect(run.agent!.approval).toMatchObject({ state: 'approved', by: workspace.owner_id });
+    expect(run.trigger.data).toMatchObject({ machine_id: machine.id, service_key: 'docker:aaa' });
+    await fix.refresh();
+    expect(fix.state).toBe('running');
+    expect((fix.results as Row[])[0]).toMatchObject({ state: 'running', run: run.id });
+    expect((await Activity.query().where('action', 'workflow.run').sole()).meta).toMatchObject({ agent: 'fixes', fix: fix.id, approved_by: owner.name });
+
+    await apFinish(machine, await DaemonJob.query().sole());
+    await run.refresh();
+    await fix.refresh();
+    expect(run.state).toBe('succeeded');
+    expect(fix.state).toBe('fixed');
+    expect((fix.results as Row[])[0].state).toBe('succeeded');
+});
+
+test('a fix whose workflow was closed to agents meanwhile stops there', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const restart = await apRestart(workspace, machine, 'auto');
+    const fix = await AgentFix.query().create({
+        workspace_id: workspace.id,
+        machine_id: machine.id,
+        state: 'needs_approval',
+        title: 'shop is slow',
+        actions: await FixActions.clean([{ type: 'workflow', workflow: restart.id, why: 'x' }], machine),
+    });
+    await restart.forceFill({ agent_access: 'off' }).save();
+
+    (await actingAs(await ownerOf(workspace)).post(workspace.url() + `/fixes/${fix.id}/approve`)).assertRedirect();
+    await fix.refresh();
+    expect(fix.state).toBe('failed');
+    expect((fix.results as Row[])[0].message).toBe('Agents may no longer run that workflow, or it has problems to fix first.');
+    expect(await restart.runs().count()).toBe(0);
 });
