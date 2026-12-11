@@ -79,6 +79,41 @@ function keeping(t: (text: string, values?: Replace) => string, meta: Record<str
     return change === null ? kept : t(':change, :keeping', { change, keeping: kept });
 }
 
+// AppNodes.TRIGGER, DeployHooks.GENERIC and DeployOnPush.TRIGGER, as text: the activity log
+// doesn't load the deploy code for them.
+const COPY_TRIGGER = 'scale-node';
+const HOOK_TRIGGER = 'hook';
+const PUSH_TRIGGER = 'push';
+
+/**
+ * A deploy a push started, already translated, or null. A push to a GitHub or GitLab
+ * repository, or an image pushed to Docker Hub, is saved as one trigger, so it doesn't name where.
+ */
+function pushCause(trigger: unknown, t: (text: string, values?: Replace) => string): string | null {
+    if (typeof trigger !== 'string') return null;
+    if (trigger === PUSH_TRIGGER) return t('after a push to its repository');
+    if (trigger === HOOK_TRIGGER) return t('from its deploy hook');
+    if (trigger.startsWith(HOOK_TRIGGER + ':')) {
+        const key = trigger.slice(HOOK_TRIGGER.length + 1);
+        const name = ({ github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea', bitbucket: 'Bitbucket' } as Record<string, string>)[key] ?? key;
+
+        return t('from a :provider push to its deploy hook', { provider: name });
+    }
+
+    return null;
+}
+
+/** What started a deploy (a job's `trigger`), already translated. Null for a person, whose name the entry has already. */
+function deployCause(trigger: unknown, t: (text: string, values?: Replace) => string): string | null {
+    if (typeof trigger !== 'string' || trigger === '') return null;
+    const push = pushCause(trigger, t);
+    if (push !== null) return push;
+    if (trigger === COPY_TRIGGER) return t('as a copy kept in step with its app');
+    if (trigger.startsWith('import:')) return t('while moving it from another panel');
+
+    return t('after :trigger', { trigger: trigger.replace(/[._\-:]/g, ' ') });
+}
+
 function billed(meta: Record<string, unknown>): string | null {
     if (meta.interval === 'monthly') return '(billed monthly)';
     if (meta.interval === 'annual') return '(billed yearly)';
@@ -110,16 +145,7 @@ export const ActivityLine = {
 
         switch (a.action) {
             case 'service.deploy': {
-                const trigger = meta.trigger ?? null;
-                let after: string | null = null;
-                if (has('upload')) after = t('from :file', { file: s('upload') });
-                else if (trigger === 'push') after = t('after a push to GitHub');
-                else if (trigger === 'hook') after = t('from its deploy hook');
-                else if (typeof trigger === 'string' && trigger.startsWith('hook:')) {
-                    const key = trigger.slice(5);
-                    const name = ({ github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea', bitbucket: 'Bitbucket' } as Record<string, string>)[key] ?? key;
-                    after = t('from a :provider push to its deploy hook', { provider: name });
-                }
+                const after = has('upload') ? t('from :file', { file: s('upload') }) : pushCause(meta.trigger ?? null, t);
                 set(b('retry') ? 'deployed again' : b('no_cache') ? 'rebuilt from scratch' : 'deployed', after);
                 break;
             }
@@ -724,6 +750,18 @@ export const ActivityLine = {
                     'bad',
                 );
                 break;
+            case 'secret.read': {
+                const list = (key: string): string => (Array.isArray(meta[key]) ? (meta[key] as unknown[]) : meta[key] === undefined || meta[key] === null ? [] : [meta[key]]).map(strval).join(', ');
+                const parts = [
+                    trim(t(':settings from :secrets', { settings: list('settings'), secrets: list('secrets') }) + (has('account') ? ' ' + t('(OpenBao at :account)', { account: s('account') }) : '')),
+                    // What started the deploy: a push runs as whoever turned it on, so the person alone doesn't say.
+                    b('retry') ? t('for a deploy sent again') : null,
+                    deployCause(meta.trigger ?? null, t),
+                    b('held') ? t('once the deploy before it finished') : null,
+                ];
+                set('sent one-time tokens for secrets to', parts.filter((part): part is string => part !== null && part !== '').join(', '));
+                break;
+            }
             case 'integration.connect': set('connected', provider(), 'good'); break;
             case 'integration.reconnect': set('connected', has('provider') ? t('again (:provider)', { provider: s('provider') }) : 'again', 'good'); break;
             case 'integration.rename': set('renamed an account to', wasName()); break;

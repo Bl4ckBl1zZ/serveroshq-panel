@@ -23,6 +23,8 @@ import { OpenBaoProvider } from './OpenBaoProvider';
 type Bag = Record<string, unknown>;
 export type SecretReference = { path: string; key: string };
 export type DeploySecrets = { address: string; namespace?: string; kv: number; wraps: Bag[] };
+/** What a deploy asked OpenBao for, for the activity log: never a value or a token. */
+export type SecretRead = { integration: number; account: string; secrets: string[]; settings: string[] };
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -181,11 +183,14 @@ export class SecretReferences {
      * `env` without its references, and what the daemon needs to fetch them: the deploy
      * job's `secrets`, or null when there are none.
      *
+     * `read` says what was asked for, for the activity log: the account, the secrets' paths and
+     * the settings' names, never a value or a token.
+     *
      * @throws RuntimeException in words for the person deploying
      */
-    async forDeploy(workspace: Workspace, env: Bag): Promise<{ env: Bag; secrets: DeploySecrets | null }> {
+    async forDeploy(workspace: Workspace, env: Bag): Promise<{ env: Bag; secrets: DeploySecrets | null; read: SecretRead | null }> {
         const references = SecretReferences.in(env);
-        if (Object.keys(references).length === 0) return { env, secrets: null };
+        if (Object.keys(references).length === 0) return { env, secrets: null, read: null };
         const integration = await this.account(workspace, references);
         // Before anything is asked of OpenBao: a setting saved before the list was narrowed is caught here.
         for (const [name, reference] of Object.entries(references)) {
@@ -237,7 +242,14 @@ export class SecretReferences {
         const rest = Object.fromEntries(Object.entries(env).filter(([name]) => !(name in references)));
         const secrets: DeploySecrets = { address, ...(namespace !== null ? { namespace } : {}), kv, wraps };
 
-        return { env: rest, secrets };
+        const read: SecretRead = {
+            integration: integration.id,
+            account: integration.label,
+            secrets: [...new Set(Object.values(references).map((reference) => reference.path))],
+            settings: Object.keys(references),
+        };
+
+        return { env: rest, secrets, read };
     }
 
     /** The one connected OpenBao whose mount every reference is in. @throws RuntimeException */

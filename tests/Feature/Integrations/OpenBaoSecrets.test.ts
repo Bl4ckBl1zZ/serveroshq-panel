@@ -8,6 +8,7 @@ import { app } from '@/server/laravel/container';
 import { Sleep } from '@/server/laravel/sleep';
 import { Log, type LogSpy } from '@/server/log';
 import { Activity } from '@/server/models/Activity';
+import { AppRemote } from '@/server/models/AppRemote';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { Integration } from '@/server/models/Integration';
 import type { Machine } from '@/server/models/Machine';
@@ -15,7 +16,10 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { AppNodes } from '@/server/support/Deploys/AppNodes';
 import { BuildSettings } from '@/server/support/Deploys/BuildSettings';
+import { DeployHooks } from '@/server/support/Deploys/DeployHooks';
+import { DeployOnPush } from '@/server/support/Deploys/DeployOnPush';
 import { IntegrationFailed } from '@/server/support/Integrations/IntegrationFailed';
 import { OpenBaoClient } from '@/server/support/Integrations/OpenBao/OpenBaoClient';
 import { OpenBaoProvider } from '@/server/support/Integrations/OpenBao/OpenBaoProvider';
@@ -161,6 +165,145 @@ test('a setting that points at a secret is sent as a one-time token, and neither
     expect(kept).not.toContain('value-the-panel-never-sees');
     // And no answer from OpenBao carried a value: every read was asked for wrapped.
     expect(bao.calls.filter((call) => call.method === 'GET').some((call) => call.wrap === null)).toBe(false);
+});
+
+test('every hand-off is in the activity log by app, machine and secret, and on the account’s page', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const provider = new OpenBaoProvider();
+
+    expect(await provider.usage(account)).toEqual(['No app reads its settings from it yet. Point one at a secret, like bao://secret/shop#DB_PASSWORD.']);
+
+    const job = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD', STRIPE_KEY: 'bao://secret/shop#stripe' });
+
+    const read = await Activity.query().where('action', 'secret.read').sole();
+    expect(read.subject).toBe('shop');
+    expect(read.machine_id).toBe(machine.id);
+    expect(read.user_id).toBe((await ownerOf(workspace)).id);
+    expect(read.meta).toMatchObject({ integration: account.id, account: 'bao.example.com', secrets: ['secret/shop'], settings: ['DB_PASSWORD', 'STRIPE_KEY'], job: job.id });
+    expect(ActivityLine.describe(read, true)).toMatchObject({
+        verb: 'sent one-time tokens for secrets to',
+        subject: 'shop',
+        after: 'DB_PASSWORD, STRIPE_KEY from secret/shop (OpenBao at bao.example.com)',
+    });
+    const usage = await provider.usage(account);
+    expect(usage[0]).toBe('1 app read its settings from it in the last 30 days.');
+    expect(usage[1].startsWith('Last: shop on web-1, ')).toBe(true);
+});
+
+test('the account’s page counts apps by machine and name, with an app’s copies on other machines as that app', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const env = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' };
+    const web = await secretsMachine(workspace);
+    const other = await secretsMachine(workspace);
+    await other.forceFill({ name: 'web-2' }).save();
+
+    // Two apps that are both called shop, on two machines.
+    await secretsDeploy(web, env);
+    await secretsDeploy(other, env);
+    expect((await new OpenBaoProvider().usage(account))[0]).toBe('2 apps read their settings from it in the last 30 days.');
+
+    // The first one's copies on a third machine are still that app.
+    const node = await secretsMachine(workspace);
+    await node.forceFill({ name: 'web-3' }).save();
+    await AppRemote.query().create({ machine_id: web.id, service: 'shop', node_machine_id: node.id });
+    await DaemonJobQueue.make().deploy(
+        node,
+        await ownerOf(workspace),
+        { type: 'deploy', service: 'shop', repo: 'https://example.com/acme/shop.git', commit: 'a'.repeat(40), env },
+        { trigger: AppNodes.TRIGGER },
+    );
+
+    expect(await Activity.query().where('action', 'secret.read').count()).toBe(3);
+    const usage = await new OpenBaoProvider().usage(account);
+    expect(usage).toHaveLength(2);
+    expect(usage[0]).toBe('2 apps read their settings from it in the last 30 days.');
+    expect(usage[1].startsWith('Last: shop on web-3, ')).toBe(true);
+});
+
+test('a read says what started the deploy: a push held until the one before it finished, a deploy hook, or a retry', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const queue = DaemonJobQueue.make();
+    const env = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' };
+    const owner = await ownerOf(workspace);
+
+    // A push deploy runs as whoever turned deploying on push on, so the person alone doesn't say why.
+    const first = await secretsDeploy(machine, env, { commit: 'b'.repeat(40) });
+    await machine.forceFill({ app_settings: { shop: { deploy_on_push: true } } }).save();
+    // As GitLab's webhook asks, with its own test for the repository: the deploy before it is still running, so it waits.
+    expect(await DeployOnPush.handle([workspace.id], 'acme/shop', 'main', 'c'.repeat(40), (url: string | null) => url === 'https://example.com/acme/shop.git')).toEqual({ started: 1, skipped: 0 });
+    const held = await DaemonJob.query().where('held', true).sole();
+    expect(await Activity.query().where('action', 'secret.read').count()).toBe(1);
+    await first.forceFill({ state: 'succeeded', finished_at: now() }).save();
+    await queue.release(await held.refresh());
+    await (await held.refresh()).forceFill({ state: 'succeeded', finished_at: now() }).save();
+    // What DeployHooks asks for a push GitLab sent to the app's deploy hook.
+    expect((await DeployOnPush.deployCommit((await machine.fresh())!, 'shop', 'd'.repeat(40), 'main', DeployHooks.GENERIC + ':gitlab')).started).toBe(true);
+    await queue.retry(await held.refresh(), owner);
+
+    const reads = await Activity.query().where('action', 'secret.read').orderBy('id').get();
+    expect(reads).toHaveLength(4);
+    expect(reads.every((read) => read.user_id === owner.id)).toBe(true);
+    const pick = (meta: Bag): Bag => Object.fromEntries(Object.entries(meta).filter(([key]) => ['trigger', 'held', 'retry'].includes(key)));
+    expect(reads.map((read) => pick(read.meta as Bag))).toEqual([{}, { held: true, trigger: 'push' }, { trigger: 'hook:gitlab' }, { retry: true }]);
+    expect(reads.map((read) => ActivityLine.describe(read, true).after)).toEqual([
+        'DB_PASSWORD from secret/shop (OpenBao at bao.example.com)',
+        'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), after a push to its repository, once the deploy before it finished',
+        'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), from a GitLab push to its deploy hook',
+        'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), for a deploy sent again',
+    ]);
+    // The deploy's own line says the same, from the same words.
+    const deploys = await Activity.query().where('action', 'service.deploy').orderBy('id').get();
+    expect(deploys.map((deploy) => ActivityLine.describe(deploy, true).after)).toEqual([null, 'after a push to its repository', 'from a GitLab push to its deploy hook', null]);
+});
+
+pestTest(
+    'a read for a copy on another machine, an import or another trigger says so',
+    {
+        'a copy': [AppNodes.TRIGGER, 'as a copy kept in step with its app'],
+        'an import': ['import:12', 'while moving it from another panel'],
+        'a push': [DeployOnPush.TRIGGER, 'after a push to its repository'],
+        'a deploy hook': [DeployHooks.GENERIC, 'from its deploy hook'],
+        'anything else': ['something_new', 'after something new'],
+    } as Record<string, [string, string]>,
+    (trigger, cause) => {
+        const read = new Activity().forceFill({
+            action: 'secret.read',
+            subject: 'shop',
+            meta: { account: 'bao.example.com', secrets: ['secret/shop'], settings: ['DB_PASSWORD'], trigger },
+        });
+
+        expect(ActivityLine.describe(read, true).after).toBe('DB_PASSWORD from secret/shop (OpenBao at bao.example.com), ' + cause);
+    },
+);
+
+test('a deploy that is refused leaves no read in the activity log', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+
+    await expect(secretsDeploy(await secretsMachine(workspace), { API_KEY: 'bao://secret/missing#key' })).rejects.toThrow();
+
+    expect(await Activity.query().where('action', 'secret.read').exists()).toBe(false);
+});
+
+test('a deploy the gateway turns down leaves no read in the activity log', async () => {
+    FakeOpenBao.install().secrets = { 'secret/data/shop': { DB_PASSWORD: 'value-the-panel-never-sees' } };
+    Http.fake({ '127.0.0.1:8090/*/control': Http.response({ ok: true }), '127.0.0.1:8090/*/commands': Http.response({ error: 'busy' }, 500) });
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+
+    await expect(secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow('The gateway could not queue the deploy job.');
+
+    expect((await DaemonJob.query().sole()).state).toBe('refused');
+    expect(await Activity.query().where('action', 'secret.read').exists()).toBe(false);
 });
 
 test('an AppRole account signs in for the wrapped reads in its namespace, then gives its token back', async () => {

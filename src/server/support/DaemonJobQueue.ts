@@ -39,6 +39,8 @@ import { SettingNames } from '@/server/support/Deploys/SettingNames';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 type Bag = Record<string, unknown>;
+/** How a job was sent, for the activity log: sent again, or once the deploy before it finished. */
+type SendHow = { retry?: true; held?: true };
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -219,7 +221,7 @@ export class DaemonJobQueue {
         }
 
         try {
-            await this.send(machine, record, command);
+            await this.send(machine, record, command, {}, {}, { held: true });
         } catch (e) {
             // send() has marked it refused, with why.
             if (!(e instanceof RuntimeException)) throw e;
@@ -518,7 +520,7 @@ export class DaemonJobQueue {
             mcp_call_id: DaemonJobQueue.callId(),
         });
 
-        await this.send(machine, record, command);
+        await this.send(machine, record, command, {}, {}, { retry: true });
         await this.recordActivity(machine, user, job.kind, isRecord(command.job) ? command.job : {}, job.service, { retry: true });
 
         return record;
@@ -598,25 +600,45 @@ export class DaemonJobQueue {
      * `secrets`: one single-use token per secret, asked for as the job is sent and never
      * stored. The machine unwraps them, so the values never pass through here.
      *
+     * Also says what was asked for, for the activity log once the job is on its way (null
+     * when nothing was).
+     *
      * @throws RuntimeException
      */
-    private async withSecrets(machine: Machine, command: Bag): Promise<Bag> {
+    private async withSecrets(machine: Machine, command: Bag): Promise<[Bag, Bag | null]> {
         const job = isRecord(command.job) ? command.job : {};
-        if (job.type !== 'deploy') return command;
+        if (job.type !== 'deploy') return [command, null];
         const workspace = await machine.related<Workspace>('workspace');
         // With no OpenBao connected, bao:// is only text: nothing to fetch, so a plain value that starts with it isn't refused.
         const { SecretReferences } = await import('@/server/support/Integrations/OpenBao/SecretReferences');
-        if (!(await SecretReferences.usedBy(workspace))) return command;
+        if (!(await SecretReferences.usedBy(workspace))) return [command, null];
         const out = SecretReferences.outOfBuild(job);
         command = { ...command, job: out };
         const env = asArray(out.env) as Bag;
-        if (Object.keys(SecretReferences.in(Array.isArray(env) ? Object.assign({}, env) : env)).length === 0) return command;
+        if (Object.keys(SecretReferences.in(Array.isArray(env) ? Object.assign({}, env) : env)).length === 0) return [command, null];
         if (!DaemonJobQueue.canFetchSecrets(machine)) {
             throw new RuntimeException('This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.');
         }
         const fetched = await new SecretReferences().forDeploy(workspace, Array.isArray(env) ? Object.assign({}, env) : env);
 
-        return { ...command, job: { ...out, env: fetched.env, secrets: fetched.secrets } };
+        return [{ ...command, job: { ...out, env: fetched.env, secrets: fetched.secrets } }, fetched.read];
+    }
+
+    /**
+     * Who was handed which secret, and when, once the gateway took the job: OpenBao's own
+     * audit log has the other half, the machine unwrapping it.
+     *
+     * What started the deploy goes with it, since a push or a deploy hook runs as the person
+     * who turned it on (or the workspace's owner).
+     */
+    private static async recordSecretRead(machine: Machine, record: DaemonJob, read: Bag, how: SendHow): Promise<void> {
+        const meta = Object.fromEntries(Object.entries({ ...read, ...how, trigger: record.trigger, job: record.id }).filter(([, value]) => value !== null && value !== undefined && value !== ''));
+        const user = record.user_id === null ? null : await record.related<User>('user');
+        if (user === null) {
+            await Activity.system(machine.workspace_id, 'secret.read', record.service, machine, meta);
+        } else {
+            await Activity.record(machine.workspace_id, 'secret.read', record.service, machine, user, meta);
+        }
     }
 
     /**
@@ -802,11 +824,12 @@ export class DaemonJobQueue {
         return /^\d+\.\d+\.\d+/.test(version) && DaemonRelease.compare(version, since) >= 0;
     }
 
-    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}, secretJob: Bag = {}): Promise<void> {
+    /** `secretJob`: job fields sent but never stored. `how`: sent again, or after waiting for the deploy before it, for the activity log. */
+    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}, secretJob: Bag = {}, how: SendHow = {}): Promise<void> {
         const sends = deferred.getStore();
         if (sends !== undefined) {
             // Recorded now, sent once the transaction commits (afterCommit()).
-            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv, secretJob)));
+            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv, secretJob, how)));
             return;
         }
         if (Object.keys(secretEnv).length > 0 && isRecord(command.job)) {
@@ -820,17 +843,22 @@ export class DaemonJobQueue {
             command = { ...command, job: SettingNames.strip(command.job) };
         }
 
+        let read: Bag | null;
         try {
             command = await this.withRegistryLogins(machine, await this.withRepoToken(machine, DaemonJobQueue.withMaps(command)));
             // OpenBao's one-time tokens last, right before the job goes: one minted for a deploy refused above would never be used.
+            [command, read] = await this.withSecrets(machine, command);
             // withMaps again, so settings that were all references still go as an empty map.
-            command = DaemonJobQueue.withMaps(await this.withSecrets(machine, command));
-            await this.gateway.dispatch(machine, record.id, command);
+            await this.gateway.dispatch(machine, record.id, DaemonJobQueue.withMaps(command));
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
             await record.forceFill({ state: 'refused', error: { phase: 'queue', message: e.message }, finished_at: now() }).save();
 
             throw e;
+        }
+        // Only a job the gateway took was handed its tokens.
+        if (read !== null) {
+            await DaemonJobQueue.recordSecretRead(machine, record, read, how);
         }
     }
 }

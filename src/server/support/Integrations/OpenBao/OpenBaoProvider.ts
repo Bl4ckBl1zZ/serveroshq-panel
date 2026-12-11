@@ -5,7 +5,11 @@
  * secret from it yet.
  */
 import { Carbon } from '@/server/laravel/carbon';
+import { now } from '@/server/laravel/clock';
+import { Activity } from '@/server/models/Activity';
+import { AppRemote } from '@/server/models/AppRemote';
 import type { Integration } from '@/server/models/Integration';
+import type { Machine } from '@/server/models/Machine';
 import { Capability } from '../Capability';
 import { ConnectedAccount } from '../ConnectedAccount';
 import { ConnectField } from '../ConnectField';
@@ -171,6 +175,40 @@ export class OpenBaoProvider extends Provider {
             mount: String(integration.meta?.mount ?? OpenBaoProvider.DEFAULT_MOUNT),
             host: PinnedAddress.host(String(integration.meta?.address ?? integration.credential('url'))),
         });
+    }
+
+    override async usage(integration: Integration): Promise<string[]> {
+        // where('meta->integration', id): read here, the same entries in the same order on every database.
+        const reads = (await Activity.query().where('workspace_id', integration.workspace_id).where('action', 'secret.read').orderByDesc('id').get()).filter(
+            (read) => (read.meta as Record<string, unknown> | null)?.integration === integration.id,
+        );
+        const last = reads[0] ?? null;
+        if (last === null) {
+            return [Provider.t('No app reads its settings from it yet. Point one at a secret, like bao://:mount/shop#DB_PASSWORD.', { mount: String(integration.meta?.mount ?? OpenBaoProvider.DEFAULT_MOUNT) })];
+        }
+        // An app is its name on its machine: two apps called shop on two machines are two. Its copies on
+        // other machines (AppNodes) read for it there, so they count as the app on its own machine.
+        const since = now().subDays(30);
+        const recent = reads.filter((read) => read.created_at !== null && read.created_at.gte(since));
+        const machines = [...new Set(recent.map((read) => read.machine_id).filter((id): id is number => id !== null))];
+        const services = [...new Set(recent.map((read) => read.subject).filter((subject): subject is string => subject !== null && subject !== ''))];
+        const copies = new Map<string, number>();
+        if (machines.length > 0 && services.length > 0) {
+            for (const copy of await AppRemote.query().whereIn('node_machine_id', machines).whereIn('service', services).get()) {
+                copies.set(copy.node_machine_id + '|' + copy.service, copy.machine_id);
+            }
+        }
+        const apps = new Set(recent.map((read) => (copies.get(read.machine_id + '|' + read.subject) ?? read.machine_id) + '|' + read.subject)).size;
+        const machine = await last.related<Machine | null>('machine');
+
+        return [
+            apps === 1 ? Provider.t('1 app read its settings from it in the last 30 days.') : Provider.t(':count apps read their settings from it in the last 30 days.', { count: apps }),
+            Provider.t('Last: :app on :machine, :when. The activity log has every read, and OpenBao’s own audit log shows the machine unwrapping it.', {
+                app: String(last.subject ?? ''),
+                machine: machine?.name ?? Provider.t('a machine'),
+                when: last.created_at?.diffForHumans() ?? '',
+            }),
+        ];
     }
 
     override async facts(integration: Integration): Promise<{ label: string; value: string }[]> {
