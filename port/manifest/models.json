@@ -5667,6 +5667,7 @@
         "casts": {
             "id": "int",
             "trigger": "array",
+            "agent": "array",
             "host_control": "boolean",
             "graph": "App\\Casts\\WorkflowGraph",
             "steps": "array",

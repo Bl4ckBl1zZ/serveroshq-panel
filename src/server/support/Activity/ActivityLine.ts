@@ -62,8 +62,8 @@ function numberFormat(n: number, decimals = 0): string {
 
 const LEADS = [
     'machine.offline', 'machine.online', 'machine.disk_full', 'monitor.down', 'monitor.up', 'backup.failed', 'backup.restore_failed', 'machine.connect',
-    'service.down', 'service.up', 'service.crash_loop', 'workflow.run', 'workflow.failed', 'workflow.skipped', 'app.push_skipped', 'app.push_replaced',
-    'app.schedule_skipped', 'fix.done', 'fix.failed', 'mcp.revoke', 'domain.active', 'machine.daemon_updated', 'daemon.update_waiting', 'panel.updated',
+    'service.down', 'service.up', 'service.crash_loop', 'workflow.run', 'workflow.failed', 'workflow.skipped', 'workflow.expire', 'app.push_skipped',
+    'app.push_replaced', 'app.schedule_skipped', 'fix.done', 'fix.failed', 'mcp.revoke', 'domain.active', 'machine.daemon_updated', 'daemon.update_waiting', 'panel.updated',
     'panel.update_failed', 'panel.certificate_expiring', 'email_domain.unverified', 'cloud.suspend', 'cloud.resume', 'cloud.end', 'cloud.throttle',
     'machine.ssh_access.failed', 'machine.ssh_access.end',
 ];
@@ -898,9 +898,13 @@ export const ActivityLine = {
                                 : t('after :trigger', { trigger: strval(trigger).replace(/[._]/g, ' ') }),
                     );
                 } else {
-                    set('ran the workflow');
+                    set('ran the workflow', has('agent_name') ? t('through :agent', { agent: s('agent_name') }) : null);
                 }
                 break;
+            case 'workflow.ask': set('asked to run the workflow', has('agent_name') ? t('through :agent, waiting for approval', { agent: s('agent_name') }) : null, 'warn'); break;
+            case 'workflow.approve': set('approved an agent’s run of', has('agent_name') ? t('asked through :agent', { agent: s('agent_name') }) : null, 'warn'); break;
+            case 'workflow.decline': set('turned down an agent’s run of', has('why') ? s('why') : null); break;
+            case 'workflow.expire': set('wasn’t approved in time, so the agent’s run didn’t start', null, 'warn'); break;
             case 'workflow.failed': set('failed', null, 'bad'); break;
             case 'workflow.skipped':
                 if (was('reason', 'late')) set('skipped a late push', t(':commit to :branch, a newer push already ran', { commit: s('commit'), branch: s('branch') }), 'warn');

@@ -11,6 +11,7 @@ import type { User } from '@/server/models/User';
 import type { Workflow } from '@/server/models/Workflow';
 import type { WorkflowRun } from '@/server/models/WorkflowRun';
 import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
+import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
 import { WorkflowSteps, type Graph, type GraphNode } from '@/server/support/Workflows/WorkflowSteps';
 import { WorkflowText } from '@/server/support/Workflows/WorkflowText';
 import type { McpContext } from '../../McpContext';
@@ -258,6 +259,7 @@ export const WorkflowView = {
             finishedAt: run.finished_at?.toIso8601String() ?? null,
             seconds: Math.trunc(run.started_at.diffInSeconds(run.finished_at ?? now())),
             failedBecause: failed?.message ?? null,
+            agent: AgentRuns.props(run),
             url: context.url(`/workflows/${run.workflow_id}?run=${run.id}`),
         };
         if (!full) {

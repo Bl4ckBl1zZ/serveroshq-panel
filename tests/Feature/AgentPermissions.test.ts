@@ -8,9 +8,11 @@ import { Http } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
 import { encrypt } from '@/server/laravel/encrypter';
 import { Activity } from '@/server/models/Activity';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Workflow } from '@/server/models/Workflow';
+import type { WorkflowRun } from '@/server/models/WorkflowRun';
 import type { Workspace } from '@/server/models/Workspace';
 import { Notification } from '@/server/notifications';
 import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
@@ -155,4 +157,62 @@ test('changing a workflow’s steps over MCP turns agent access off', async () =
     expect(saved.error).toBe(false);
     expect((await restart.fresh())!.agent_access).toBe('off');
     expect(data(saved).note).toContain('agents may no longer run it');
+});
+
+test('run_workflow over MCP refuses a workflow agents may not run', async () => {
+    config({ 'mcp.groups': [WORKFLOW_TOOLS] });
+    const [workspace, machine] = await apWorkspace();
+    const restart = await apRestart(workspace, machine);
+
+    const result = await mcpCall(workspace, await mcpKey(workspace), 'run_workflow', { workflow: restart.id });
+    expect(result.error).toBe(true);
+    expect(data(result).error).toContain('its agent access is off');
+    expect(await restart.runs().count()).toBe(0);
+    expect(await DaemonJob.query().count()).toBe(0);
+});
+
+test('an auto workflow runs at once, and the run and activity say which agent started it', async () => {
+    config({ 'mcp.groups': [WORKFLOW_TOOLS] });
+    const [workspace, machine] = await apWorkspace();
+    const restart = await apRestart(workspace, machine, 'auto');
+
+    const result = await mcpCall(workspace, await mcpKey(workspace), 'run_workflow', { workflow: restart.id, reason: 'shop keeps timing out' });
+    const run = (await restart.runs().sole()) as WorkflowRun;
+    expect(result.error).toBe(false);
+    expect(run.state).toBe('running');
+    expect(run.agent).toMatchObject({ kind: 'mcp', name: 'Test key', reason: 'shop keeps timing out' });
+    expect((await DaemonJob.query().sole()).kind).toBe('service_action');
+    expect(data(result).run.agent).toMatchObject({ kind: 'mcp', name: 'Test key', approval: null });
+
+    expect((await Activity.query().where('action', 'workflow.run').sole()).meta).toMatchObject({ run: run.id, agent: 'mcp', agent_name: 'Test key', via: 'mcp' });
+});
+
+test('an ask workflow waits for a person instead of running', async () => {
+    config({ 'mcp.groups': [WORKFLOW_TOOLS] });
+    const [workspace, machine] = await apWorkspace();
+    const stop = await apStop(workspace, machine);
+
+    const result = await mcpCall(workspace, await mcpKey(workspace), 'run_workflow', { workflow: 'Stop shop', reason: 'It is using all the memory', wait: 2 });
+    const run = (await stop.runs().sole()) as WorkflowRun;
+    expect(result.error).toBe(false);
+    expect(data(result).waitingForApproval).toBe(true);
+    expect(data(result).note).toContain('waiting for a person to approve it');
+    expect(data(result).run.state).toBe('approval');
+    expect(data(result).run.agent.steps).toEqual([{ id: 's', kind: 'stop', title: 'Stop service', destructive: true }]);
+    expect(run.state).toBe('approval');
+    expect(run.agent!.approval).toEqual({ state: 'pending' });
+    expect(await DaemonJob.query().count()).toBe(0);
+
+    expect((await Activity.query().where('action', 'workflow.ask').sole()).meta).toMatchObject({ run: run.id, agent: 'mcp', agent_name: 'Test key' });
+});
+
+test('people, schedules and events are not agents', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const restart = await apRestart(workspace, machine);
+
+    (await actingAs(await ownerOf(workspace)).post(workspace.url() + `/workflows/${restart.id}/run`)).assertRedirect();
+    const run = (await restart.runs().sole()) as WorkflowRun;
+    expect(run.state).toBe('running');
+    expect(run.agent).toBeNull();
+    expect((await Activity.query().where('action', 'workflow.run').sole()).meta).not.toHaveProperty('agent');
 });

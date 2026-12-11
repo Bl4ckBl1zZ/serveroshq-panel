@@ -6,7 +6,7 @@ import { Tool } from '../../Tool';
 import { WorkflowView } from './WorkflowView';
 import { Workflows } from './Workflows';
 
-const STATES = ['running', 'succeeded', 'failed', 'cancelled'];
+const STATES = ['approval', 'running', 'succeeded', 'failed', 'cancelled'];
 
 export class ListWorkflowRuns extends Tool {
     static override phpClass = 'App\\Mcp\\Tools\\Workflow\\ListWorkflowRuns';
@@ -21,7 +21,7 @@ export class ListWorkflowRuns extends Tool {
 
     description(): string {
         return (
-            'Lists runs newest first: of one workflow (its Runs view), or of every workflow in the workspace when workflow is left out. Each has its id (for get_workflow_run), the workflow, state (running, succeeded, failed or cancelled), what started it (kind: manual, schedule, webhook or the event; and a summary), who ran it by hand, start and finish times, seconds, and for failed runs the step message that failed it. ' +
+            'Lists runs newest first: of one workflow (its Runs view), or of every workflow in the workspace when workflow is left out. Each has its id (for get_workflow_run), the workflow, state (approval: an agent’s run waiting for a person to approve it; running, succeeded, failed or cancelled), what started it (kind: manual, schedule, webhook or the event; and a summary), who ran it by hand, start and finish times, seconds, and for failed runs the step message that failed it. ' +
             'Filter by state; page with before (a run id: only older runs). Runs are kept ' +
             WorkflowRun.KEEP_DAYS +
             ' days.'

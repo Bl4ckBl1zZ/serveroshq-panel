@@ -46,6 +46,7 @@ import { Environments } from '@/server/support/Projects/Environments';
 import { ProjectData } from '@/server/support/Projects/ProjectData';
 import { phpJsonEncode } from '@/server/casts/WorkflowGraph';
 import { dataGet } from '@/server/httpClient/php';
+import { AgentRuns } from './AgentRuns';
 import { AgentShots } from './AgentShots';
 import { AgentSpec } from './AgentSpec';
 import { ReleaseSpec } from './ReleaseSpec';
@@ -109,8 +110,20 @@ export class WorkflowEngine {
         return app.make<WorkflowEngine>(WorkflowEngine.KEY, () => new WorkflowEngine());
     }
 
-    /** @param paid the run is paid for some other way (an agent on a package's machine), so it needs no plan */
-    async start(workflow: Workflow, kind: string, summary: string, data: Record<string, unknown> = {}, user: User | null = null, limited = true, paid = false): Promise<WorkflowRun | null> {
+    /**
+     * @param paid the run is paid for some other way (an agent on a package's machine), so it needs no plan
+     * @param agent the AI agent that asked for it (AgentRuns); a pending approval holds the run until a person decides
+     */
+    async start(
+        workflow: Workflow,
+        kind: string,
+        summary: string,
+        data: Record<string, unknown> = {},
+        user: User | null = null,
+        limited = true,
+        paid = false,
+        agent: Record<string, unknown> | null = null,
+    ): Promise<WorkflowRun | null> {
         const workspace = await workflow.related<Workspace>('workspace');
         if (!paid && !(await workspace.hasAutomations())) {
             return null;
@@ -122,10 +135,13 @@ export class WorkflowEngine {
         }
 
         const trigger = workflow.triggerNode();
+        const approval = agent !== null && isArr(agent.approval) ? (agent.approval as Record<string, unknown>) : null;
+        const waiting = approval?.state === 'pending';
         const run = await workflow.runs().create({
             user_id: user?.id ?? null,
             impersonation_session_id: AuditContext.viewAsSession(user),
-            state: 'running',
+            state: waiting ? AgentRuns.STATE : 'running',
+            agent,
             // Started through a connection that can't run commands, it deploys nothing that controls a machine.
             host_control: workflow.host_control && HostControl.allowed(),
             trigger: { kind, summary: mbSubstr(summary, 0, 200), data },
@@ -137,8 +153,17 @@ export class WorkflowEngine {
         });
         await workflow.forceFill({ last_run_at: now() }).saveQuietly();
 
+        const who = AgentRuns.meta(AgentRuns.of(run));
+        if (waiting) {
+            this.log(run, null, 'info', `${typeof agent?.name === 'string' ? agent.name : 'An agent'} asked to run it. It waits for someone to approve it.`);
+            await run.save();
+            await Activity.record(workspace, 'workflow.ask', workflow.name, null, user, { run: run.id, ...who });
+
+            return run.refresh();
+        }
+
         this.log(run, null, 'info', `Run #${run.id} started: ${summary}`);
-        await Activity.record(workspace, 'workflow.run', workflow.name, null, user, { run: run.id, trigger: kind });
+        await Activity.record(workspace, 'workflow.run', workflow.name, null, user, { run: run.id, trigger: kind, ...who });
 
         await this.advance(run);
 
@@ -1230,7 +1255,7 @@ export class WorkflowEngine {
         return id ?? null;
     }
 
-    private log(run: WorkflowRun, node: string | null, level: string, message: string): void {
+    log(run: WorkflowRun, node: string | null, level: string, message: string): void {
         const logs = [...(Array.isArray(run.logs) ? run.logs : [])];
         logs.push({ t: Math.floor(Date.now()), node, level, message });
         run.logs = logs.slice(-WorkflowEngine.LOG_LIMIT);

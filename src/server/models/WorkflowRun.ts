@@ -25,6 +25,8 @@ export interface WorkflowRunAttributes {
     state: string;
     host_control: boolean;
     trigger: { kind: string; summary: string; data?: Record<string, unknown> };
+    /** The AI agent that asked for the run (AgentRuns), or null. */
+    agent: Record<string, unknown> | null;
     graph: WorkflowGraphValue | null;
     steps: Record<string, Record<string, unknown>>;
     frontier: string[];
@@ -45,6 +47,7 @@ export class WorkflowRun extends Model {
     static override guarded = ['id'];
     static override casts = {
         trigger: 'array',
+        agent: 'array',
         host_control: 'boolean',
         graph: WorkflowGraph,
         steps: 'array',
@@ -82,10 +85,13 @@ export class WorkflowRun extends Model {
     /** `t` is the translator for startedByName(). */
     async toPageProps(commandOutput = true, t?: (text: string) => string): Promise<Record<string, unknown>> {
         const shown = this.shown(commandOutput);
+        // Loaded here, not at the top: AgentRuns loads the engine, which loads this model.
+        const { AgentRuns } = await import('@/server/support/Workflows/AgentRuns');
         return {
             id: this.id,
             state: this.state,
             trigger: this.trigger,
+            agent: AgentRuns.props(this),
             user: await this.startedByName(t),
             // (object) cast in PHP: always a JSON object, even when empty.
             steps: { ...shown.steps },
