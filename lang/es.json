@@ -3110,6 +3110,7 @@
     "It needs CREATE on the public schema.": "Necesita CREATE en el esquema public.",
     "It needs git and Claude Code or Codex installed.": "Necesita git y Claude Code o Codex instalados.",
     "It never goes outside these.": "Nunca se sale de estos límites.",
+    "It never ran on the machine, so this removes it from ServerOS: its settings and this page go.": "Nunca llegó a ejecutarse en la máquina, así que esto lo quita de ServerOS: se borran sus ajustes y esta página.",
     "It only listens on the machine itself. Give it an address any time from its page.": "Solo escucha en la propia máquina. Dale una dirección cuando quieras desde su página.",
     "It points to :value, not this machine. Change the record to:": "Apunta a :value, no a esta máquina. Cambia el registro a:",
     "It reaches :what.": "Se conecta a :what.",

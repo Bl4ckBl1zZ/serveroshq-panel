@@ -54,6 +54,11 @@ export const DeployOnPush = {
 
     REPLACED: 'A newer push replaced this deploy.',
 
+    /** Runs `callback` holding the lock push deploys of the app are held and released under (LockTimeoutException). */
+    lock<T>(machine: Machine, app: string, callback: () => Promise<T>): Promise<T> {
+        return locked(machine, app, callback);
+    },
+
     /** self::TRIGGER and DeployHooks::TRIGGERS. */
     PUSH_TRIGGERS: ['push', 'hook', 'hook:github', 'hook:gitlab', 'hook:gitea', 'hook:bitbucket'] as readonly string[],
 

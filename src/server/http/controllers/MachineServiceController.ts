@@ -23,6 +23,7 @@ import { config } from '@/server/laravel/config';
 import { __ } from '@/server/laravel/translator';
 import { Rule, Validator } from '@/server/laravel/validation';
 import { report } from '@/server/log';
+import { LockTimeoutException } from '@/server/laravel/cache';
 import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { LogEntry } from '@/server/models/LogEntry';
@@ -359,6 +360,23 @@ export const action: Handler = async (req) => {
     }
     if ((act === 'exec' || act === 'repair') && !found.container) {
         return json({ error: 'That only works for container services.' }, 409);
+    }
+    // An app that never ran has nothing on the machine to remove: the panel forgets it.
+    if (act === 'remove' && found.missing) {
+        const app = String(found.name);
+        let forgotten: boolean;
+        try {
+            forgotten = await AppDeploys.forget(machine, app);
+        } catch (e) {
+            if (e instanceof LockTimeoutException) return json({ error: 'A push deploy of it is being started. Try again in a moment.' }, 409);
+            throw e;
+        }
+        if (!forgotten) {
+            return json({ error: 'It’s deploying now. Cancel the deploy, or wait for it to finish, then remove it.' }, 409);
+        }
+        await Activity.record(workspace, 'service.remove', app, machine, null, { never_ran: true });
+
+        return json({ removed: true });
     }
     if (act === 'remove' && !removable(machine, found)) {
         return json({ error: service.startsWith('systemd:')
@@ -995,7 +1013,9 @@ async function history(machine: Machine, service: string, window: number): Promi
 function removable(machine: Machine, found: Bag): boolean {
     const key = String(found.key ?? '');
 
-    return found.container === true || (key.startsWith('systemd:') && DaemonJobQueue.canRemoveSystemd(machine));
+    return found.container === true
+        || found.missing === true
+        || (key.startsWith('systemd:') && DaemonJobQueue.canRemoveSystemd(machine));
 }
 
 /** (bool) of a validated boolean: true, 1, '1', 'true', 'on', 'yes'. */

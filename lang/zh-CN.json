@@ -3110,6 +3110,7 @@
     "It needs CREATE on the public schema.": "它需要在 public 模式上拥有 CREATE 权限。",
     "It needs git and Claude Code or Codex installed.": "需要安装 git，以及 Claude Code 或 Codex。",
     "It never goes outside these.": "永远不会超出这个范围。",
+    "It never ran on the machine, so this removes it from ServerOS: its settings and this page go.": "它从未在机器上运行过，因此这只会将它从 ServerOS 中移除：它的设置和此页面都会删除。",
     "It only listens on the machine itself. Give it an address any time from its page.": "它仅在机器本机监听。你可以随时在其页面上分配地址。",
     "It points to :value, not this machine. Change the record to:": "它指向 :value，而不是此机器。请将记录更改为：",
     "It reaches :what.": "它连接到 :what。",

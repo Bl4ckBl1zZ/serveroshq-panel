@@ -3110,6 +3110,7 @@
     "It needs CREATE on the public schema.": "इसे public स्कीमा पर CREATE की अनुमति चाहिए।",
     "It needs git and Claude Code or Codex installed.": "इसमें git और Claude Code या Codex इंस्टॉल होना चाहिए।",
     "It never goes outside these.": "यह कभी इनसे बाहर नहीं जाता।",
+    "It never ran on the machine, so this removes it from ServerOS: its settings and this page go.": "यह मशीन पर कभी चला ही नहीं, इसलिए यह इसे ServerOS से हटा देता है: इसकी सेटिंग्स और यह पेज हट जाएँगे।",
     "It only listens on the machine itself. Give it an address any time from its page.": "यह सिर्फ़ मशीन पर ही सुनता है। इसके पेज से कभी भी इसे पता दें।",
     "It points to :value, not this machine. Change the record to:": "यह :value पर पॉइंट करता है, इस मशीन पर नहीं। रिकॉर्ड बदलकर यह करें:",
     "It reaches :what.": "यह :what से जुड़ती है।",

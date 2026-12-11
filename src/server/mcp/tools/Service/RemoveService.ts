@@ -1,5 +1,7 @@
 /** App\Mcp\Tools\Service\RemoveService (remove_service). */
+import { LockTimeoutException } from '@/server/laravel/cache';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { AppDeploys } from '@/server/support/Deploys/AppDeploys';
 import { AppNodes } from '@/server/support/Deploys/AppNodes';
 import type { McpContext } from '../../McpContext';
 import { ToolError } from '../../ToolError';
@@ -24,6 +26,28 @@ export class RemoveService extends ServiceTool {
             delete_adopted_volumes: ['sometimes', 'boolean'],
             wait: ServiceWork.waitRules(),
         } as never);
+        const target = await context.machine(data.machine);
+        const app = String(data.service ?? '').trim().replace(/^app:/, '');
+        if (app !== '' && (await AppDeploys.neverRan(target, app))) {
+            ServiceWork.confirm(data, [app], 'app');
+            let forgotten: boolean;
+            try {
+                forgotten = await AppDeploys.forget(target, app);
+            } catch (e) {
+                if (e instanceof LockTimeoutException) throw new ToolError(`A push deploy of ${app} is being started. Try again in a moment.`);
+                throw e;
+            }
+            if (!forgotten) {
+                throw new ToolError(`${app} is deploying now. Cancel the deploy with cancel_job, or wait for it to finish, then remove it.`);
+            }
+            await context.record('service.remove', app, target, { never_ran: true });
+
+            return {
+                service: { key: `app:${app}`, name: app, machine: { id: target.id, name: target.name } },
+                removed: true,
+                note: `${app} never ran on ${target.name}, so it was removed from ServerOS: its settings and page are gone. Deploying the same name again starts fresh.`,
+            };
+        }
         const [machine, service] = await ServiceWork.find(context, data);
         ServiceWork.confirm(data, [String(service.name ?? service.key)], 'service');
 
