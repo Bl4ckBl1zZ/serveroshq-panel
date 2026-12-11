@@ -82,6 +82,14 @@ test('without a domain the installer uses a name made from the server’s addres
     expect(script).toContain('serveros-panel domain panel.example.com');
 });
 
+test('the docs only run commands in containers the compose file defines', () => {
+    const compose = yaml.load(selfHostedFile('docker/self-hosted/compose.yaml')) as Compose;
+    const named = [...selfHostedFile('docs/self-hosting.md').matchAll(/docker compose exec ([a-z0-9-]+)/g)].map((m) => m[1]);
+
+    expect(named).not.toHaveLength(0);
+    expect([...new Set(named.filter((service) => !(service in compose.services)))]).toEqual([]);
+});
+
 test('the panel command moves an install to another domain', () => {
     const panel = selfHostedFile('docker/self-hosted/serveros-panel');
 
