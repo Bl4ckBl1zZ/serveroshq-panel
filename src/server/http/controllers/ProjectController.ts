@@ -26,6 +26,7 @@ import { filled, truthy } from '@/server/support/Deploys/php';
 import { GitHubApp } from '@/server/support/GitHub/GitHubApp';
 import { DokployInstalls } from '@/server/support/Imports/Dokploy/DokployInstalls';
 import { Imports, type ImportPresent } from '@/server/support/Imports/Imports';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { AppSettings } from '@/server/support/Projects/AppSettings';
 import { Connections } from '@/server/support/Projects/Connections';
 import { Environments } from '@/server/support/Projects/Environments';
@@ -173,12 +174,13 @@ export const show: Handler = async (req) => {
     const actions = ProjectActions.make();
 
     await project.production();
-    await project.load('nodes.machine', 'links', 'members.machine', 'environments', 'tags');
+    await project.load('nodes.machine', 'links.app.machine', 'links.resource.machine', 'members.machine', 'environments', 'tags');
     const machines = (await workspace.machines().orderBy('name').get()) as Machine[];
     const nodes = project.getRelation<ProjectNode[]>('nodes');
     const projectEnvironments = project.getRelation<ProjectEnvironment[]>('environments');
     const onCanvas = nodes.map((node) => `${node.machine_id}/${node.name}`);
     const known = await facts.nodes(nodes);
+    const openBao = await SecretReferences.usedBy(workspace);
 
     const nodeRows: Bag[] = [];
     for (const node of nodes) {
@@ -229,6 +231,19 @@ export const show: Handler = async (req) => {
         });
     }
 
+    const linkRows: Bag[] = [];
+    for (const link of project.getRelation<ProjectLink[]>('links')) {
+        linkRows.push({
+            id: link.id,
+            app: link.app_node_id,
+            resource: link.resource_node_id,
+            state: link.state,
+            error: link.error,
+            note: await links.note(link, openBao),
+            env: link.env ?? [],
+        });
+    }
+
     const previewSettings = Previews.settings(project);
     const notes = req.session().get<unknown>('project_notes', []);
 
@@ -253,14 +268,7 @@ export const show: Handler = async (req) => {
         })),
         nodes: nodeRows,
         overview: Object.keys(overview).length === 0 ? [] : overview,
-        links: project.getRelation<ProjectLink[]>('links').map((link) => ({
-            id: link.id,
-            app: link.app_node_id,
-            resource: link.resource_node_id,
-            state: link.state,
-            error: link.error,
-            env: link.env ?? [],
-        })),
+        links: linkRows,
         members,
         candidates: Inertia.optional(async () => {
             const candidates: Bag[] = [];

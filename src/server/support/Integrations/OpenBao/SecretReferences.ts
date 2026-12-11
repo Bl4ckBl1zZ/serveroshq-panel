@@ -66,6 +66,9 @@ export class SecretReferences {
     /** How long, in seconds, the same app on the same machine gets no second entry for that event. */
     static readonly TOKEN_USED_QUIET = 300;
 
+    /** How many apps the panel can't name (no deploy of theirs there lately) get an entry per machine in that time. */
+    static readonly TOKEN_USED_UNNAMED = 5;
+
     // $ without the m flag only matches at the very end, as PHP's \z: a newline there is refused, as the daemon would.
     private static readonly PATH = /^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.-]*)+$/;
 
@@ -459,10 +462,16 @@ export class SecretReferences {
         const named = typeof event.service === 'string' ? mbSubstr(event.service, 0, 100) : null;
         const app = await SecretReferences.deployedApp(machine, named);
         // Once per app and machine every few minutes: a daemon that sends the event again adds nothing.
-        // Keyed on an app the panel deployed there, not on the name the daemon sends, so a machine
-        // can't fill the activity log by changing it: every name the panel doesn't know shares one key.
-        const key = 'openbao:token-used:' + machine.id + ':' + (app === null ? 'other' : createHash('sha256').update(app).digest('hex'));
+        // An app the panel deployed there is keyed on its own name. A name it doesn't know is keyed on
+        // that name too, but only a few such names get an entry per machine, so a machine can't fill
+        // the activity log by changing the name it sends.
+        const key = 'openbao:token-used:' + machine.id + ':' + createHash('sha256').update(app ?? named ?? '').digest('hex');
         if (!(await Cache.add(key, true, SecretReferences.TOKEN_USED_QUIET))) return;
+        if (app === null) {
+            const unnamed = 'openbao:token-used:' + machine.id + ':unnamed';
+            await Cache.add(unnamed, 0, SecretReferences.TOKEN_USED_QUIET);
+            if (Number(await Cache.increment(unnamed)) > SecretReferences.TOKEN_USED_UNNAMED) return;
+        }
         const data = isRecord(event.data) ? event.data : {};
         const settings = (typeof data.settings === 'string' ? data.settings : '')
             .split(',')

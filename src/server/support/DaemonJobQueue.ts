@@ -844,10 +844,11 @@ export class DaemonJobQueue {
         return latest !== null && DaemonRelease.compare(latest, strval(config('daemon.inspect_since'))) >= 0;
     }
 
+    // A release's number says what it can do; a build made on the machine (-local) doesn't say how old its code is.
     private static versionKnown(machine: Machine): boolean {
         const version = ltrim(strval(machine.daemon_version), 'v');
 
-        return version.endsWith('-local') || /^\d+\.\d+\.\d+/.test(version);
+        return !version.endsWith('-local') && /^\d+\.\d+\.\d+/.test(version);
     }
 
     private static atLeast(machine: Machine, since: string): boolean {

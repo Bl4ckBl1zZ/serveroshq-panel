@@ -371,6 +371,7 @@
                 "resource": 2,
                 "state": "applied",
                 "error": null,
+                "note": null,
                 "env": [
                     "DATABASE_URL",
                     "DB_CONNECTION",
@@ -387,6 +388,7 @@
                 "resource": 3,
                 "state": "pending",
                 "error": null,
+                "note": null,
                 "env": []
             }
         ],

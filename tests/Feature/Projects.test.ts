@@ -179,7 +179,66 @@ test('linking a database whose password is in OpenBao gives the app the referenc
     const kept = ((await DaemonJob.query().where('service', 'shop').latest().first())!.command as { job: Job }).job.env;
     expect(kept).not.toHaveProperty('DATABASE_URL');
     expect(kept).toMatchObject({ DB_PASSWORD: 'bao://secret/shop-db#password' });
+
+    // The project page says why the app has no URL, rather than showing the link as applied and nothing else.
+    (await actingAs(owner).get(`${base}/projects/${project.uid}`)).assertInertia((page) =>
+        page
+            .where('links.0.state', 'applied')
+            .where(
+                'links.0.note',
+                'DATABASE_URL for shop can’t be built, because the database’s login is kept in OpenBao, which ServerOS never reads. Give shop the whole value as a reference to a secret (bao://…), or give the database a plain login.',
+            ),
+    );
+
+    // Taking the link off takes away what it set, the reference to the database's password included: the app no longer fetches it.
+    const before = projectCommands().length;
+    (await actingAs(owner).delete(`${base}/projects/${project.uid}/links/${(await ProjectLink.query().sole()).id}`)).assertRedirect();
+
+    const unlink = projectCommands()
+        .slice(before)
+        .filter((c) => c.job.type === 'deploy')
+        .at(-1)!.job;
+    expect(unlink.env).toEqual({ APP_ENV: 'production' });
+    expect(unlink).not.toHaveProperty('secrets');
 });
+
+pestTest(
+    'taking a link off removes the reference it set, even when the database’s password has moved or its deploy is gone',
+    { 'the database’s password moved to another reference': ['moved'], 'the database’s deploy is gone': ['gone'] } as Record<string, [string]>,
+    async (then) => {
+        const [workspace, web, , base] = await projectSetup(true);
+        const owner = await ownerOf(workspace);
+        const bao = FakeOpenBao.install();
+        bao.secrets = { 'secret/data/shop-db': { password: 'value-the-panel-never-sees' }, 'secret/data/shop-db-v2': { password: 'value-the-panel-never-sees' } };
+        projectResolvesPublicly();
+        await web.forceFill({ daemon_version: '0.2.0', deploy_secrets: true }).save();
+        await projectDeployedEnv('shop', () => ({ APP_ENV: 'production' }));
+        await projectDeployedEnv('shop-db', (env) => ({ ...env, POSTGRES_PASSWORD: 'bao://secret/shop-db#password' }));
+        await projectOpenBao(workspace);
+        const project = (await workspace.projects().create({ name: 'Shop' })) as Project;
+        for (const name of ['shop', 'shop-db']) {
+            (await actingAs(owner).post(`${base}/projects/${project.uid}/nodes`, { machine: web.id, name })).assertRedirect();
+        }
+        const nodes = await keyedNodes(project);
+        (await actingAs(owner).post(`${base}/projects/${project.uid}/links`, { app: nodes.shop.id, resource: nodes['shop-db'].id })).assertRedirect();
+        expect(((await Placement.latestDeploy((await web.fresh())!, 'shop'))!.command as { job: Job }).job.env).toMatchObject({ DB_PASSWORD: 'bao://secret/shop-db#password' });
+
+        if (then === 'moved') {
+            await projectDeployedEnv('shop-db', (env) => ({ ...env, POSTGRES_PASSWORD: 'bao://secret/shop-db-v2#password' }));
+        } else {
+            await DaemonJob.query().where('service', 'shop-db').delete();
+        }
+        const before = projectCommands().length;
+        (await actingAs(owner).delete(`${base}/projects/${project.uid}/links/${(await ProjectLink.query().sole()).id}`)).assertRedirect();
+
+        const unlink = projectCommands()
+            .slice(before)
+            .filter((c) => c.job.type === 'deploy')
+            .at(-1)!.job;
+        expect(unlink.env).toEqual({ APP_ENV: 'production' });
+        expect(unlink).not.toHaveProperty('secrets');
+    },
+);
 
 test('linking a database whose password is in OpenBao keeps a URL the app holds as a reference of its own', async () => {
     const [workspace, web, , base] = await projectSetup(true);
@@ -210,6 +269,9 @@ test('linking a database whose password is in OpenBao keeps a URL the app holds 
         DATABASE_URL: 'bao://secret/shop#database_url',
         DB_PASSWORD: 'bao://secret/shop-db#password',
     });
+
+    // Nothing to say: the app has its own URL.
+    (await actingAs(owner).get(`${base}/projects/${project.uid}`)).assertInertia((page) => page.where('links.0.state', 'applied').where('links.0.note', null));
 });
 
 /** A MongoDB deployed with its password in OpenBao, next to shop, in a project with both. */
@@ -262,6 +324,43 @@ test('linking a MongoDB whose login is in OpenBao applies once the app holds the
     expect(link.error).toBeNull();
     expect(projectCommands().slice(before).filter((c) => c.job.type === 'deploy')).toEqual([]);
     expect(((await sole(DaemonJob.query().where('service', 'shop').get())).command as { job: Job }).job.env.MONGODB_URI).toBe('bao://secret/shop#mongodb_uri');
+});
+
+test('taking a link off leaves a MongoDB URI the app came to hold as a reference of its own, after the link first set a plain one', async () => {
+    const [workspace, web, , base] = await projectSetup(true);
+    const owner = await ownerOf(workspace);
+    const template = ServiceTemplateCatalog.make().find('mongodb')!;
+    const spec: Job = JSON.parse(JSON.stringify((await TemplateDeployment.make(template, web, { service: 'docs-db', port: 27017, env: { MONGO_PASSWORD: 's3cret' } })).job()));
+    await projectDeploy(web, 'docs-db', spec);
+    await projectAddContainer((await web.fresh())!, { key: 'docker:mongo', name: 'serveros-docs-db-mongodb-1', kind: 'container', status: 'running', details: { compose_project: 'serveros-docs-db' } });
+    await projectOpenBao(workspace);
+    const project = (await workspace.projects().create({ name: 'Docs' })) as Project;
+    for (const name of ['shop', 'docs-db']) {
+        (await actingAs(owner).post(`${base}/projects/${project.uid}/nodes`, { machine: web.id, name })).assertRedirect();
+    }
+    const nodes = await keyedNodes(project);
+    (await actingAs(owner).post(`${base}/projects/${project.uid}/links`, { app: nodes.shop.id, resource: nodes['docs-db'].id })).assertRedirect();
+    const latest = async (): Promise<Job> => ((await Placement.latestDeploy((await web.fresh())!, 'shop'))!.command as { job: Job }).job.env;
+    let link = await ProjectLink.query().sole();
+    expect(link.state).toBe('applied');
+    expect(link.env).toEqual(['MONGODB_URI']);
+    expect((await latest()).MONGODB_URI).toMatch(/^mongodb:\/\//);
+
+    // The database's password moves to OpenBao, and the app swaps the URI for a reference to the whole of it.
+    await projectDeployedEnv('docs-db', (env) => ({ ...env, MONGO_PASSWORD: 'bao://secret/docs-db#password' }));
+    const app = (await Placement.latestDeploy((await web.fresh())!, 'shop'))!;
+    const job = (app.command as { job: Job }).job;
+    await app.forceFill({ command: { job: { ...job, env: { ...job.env, MONGODB_URI: 'bao://secret/shop#mongodb_uri' } } } }).save();
+    await ProjectLinks.make().connect(await ProjectLink.query().sole(), owner);
+    link = await ProjectLink.query().sole();
+    expect(link.state).toBe('applied');
+    expect(link.env).toEqual([]);
+
+    const before = projectCommands().length;
+    await ProjectLinks.make().disconnect(await ProjectLink.query().sole(), owner);
+
+    expect(projectCommands().slice(before).filter((c) => c.job.type === 'deploy')).toEqual([]);
+    expect((await latest()).MONGODB_URI).toBe('bao://secret/shop#mongodb_uri');
 });
 
 test('across two machines the app is connected over the project network once both are up', async () => {

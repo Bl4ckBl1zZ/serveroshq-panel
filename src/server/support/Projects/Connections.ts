@@ -65,6 +65,21 @@ export class Connections {
     }
 
     /**
+     * The settings that are a whole connection URL (DATABASE_URL, MONGODB_URI, REDIS_URL) of any
+     * template: the link never sets one as a reference to a secret, so one the app holds as a
+     * reference is its own.
+     */
+    urlSettings(): string[] {
+        const names: string[] = [];
+        for (const template of Object.keys(Connections.TEMPLATES)) {
+            const settings = this.settings(template, (_key, fallback = '') => fallback, () => '\0url', '', '');
+            names.push(...Object.keys(settings).filter((name) => settings[name] === '\0url'));
+        }
+
+        return [...new Set(names)];
+    }
+
+    /**
      * The settings an app needs to connect to it. One of its settings that points at a secret in
      * OpenBao (with `openBao`, the workspace has one connected) is passed on as that reference,
      * which the app's machine fetches when it deploys. A URL built from one is left out: the panel
