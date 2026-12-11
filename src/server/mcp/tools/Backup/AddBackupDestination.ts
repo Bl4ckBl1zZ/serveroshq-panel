@@ -63,7 +63,7 @@ export class AddBackupDestination extends Tool {
             machine: ['nullable', 'max:120', BackupView.reference()],
         } as never);
         const type = given.type !== null && given.type !== undefined ? String(given.type) : args.machine !== null && args.machine !== undefined ? 'machine' : 's3';
-        await BackupView.throttle(context, 'add', 'That’s a lot of destinations added in a minute.');
+        await BackupView.throttle(context, 'That’s a lot of destinations added in a minute.');
 
         let destination: BackupDestination;
         try {

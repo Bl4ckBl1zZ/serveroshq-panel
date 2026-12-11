@@ -18,7 +18,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { config, getJson, matchArray, mcpCall, mcpKey, withHeader, type TestResponse } from '@tests/harness';
+import { actingAs, config, getJson, matchArray, mcpCall, mcpKey, withHeader, type TestResponse } from '@tests/harness';
 
 type Row = Record<string, any>;
 
@@ -260,6 +260,19 @@ test('check_backup_destination says why a bucket turns the upload down', async (
     expect((await r2.fresh())!.status).toBe('ready');
 });
 
+test('check_backup_destination never names the endpoint, as the list doesn’t', async () => {
+    const [workspace, , key] = await destToolSetup();
+    const r2 = await destToolBucket(workspace);
+    await r2.forceFill({ settings: { ...r2.settings!, endpoint: 'minio.internal.example:9000' } }).save();
+
+    const result = await mcpCall(workspace, key, 'check_backup_destination', { destination: 'R2' });
+
+    matchArray(result.data, { ok: false, problem: "Couldn't reach the storage endpoint, or it points into a private network." });
+    expect(result.text).not.toContain('minio.internal');
+    const [, apiKey] = await McpToken.issueKey(workspace, await ownerOf(workspace), 'CI', [...Scopes.ALL], McpToken.API);
+    expect((await destApi('POST', `backups/destinations/${r2.id}/check`, apiKey)).json('data.problem')).toBe("Couldn't reach the storage endpoint, or it points into a private network.");
+});
+
 test('check_backup_destination looks at a machine’s set up and whether it’s online', async () => {
     const [workspace, , key] = await destToolSetup();
     const vault = await destToolMachine(workspace, 'vault');
@@ -279,15 +292,23 @@ test('check_backup_destination looks at a machine’s set up and whether it’s 
     expect(destToolPuts()).toBe(0);
 });
 
-test('checks and adds are rate limited per person', async () => {
+test('checks and adds share one limit per person with the Backups page: 20 a minute in all', async () => {
     const [workspace, , key] = await destToolSetup();
-    await destToolBucket(workspace);
-    for (let i = 1; i <= 20; i++) {
-        await RateLimiter.hit(`mcp-backup-destinations:check:${workspace.id}:${(await ownerOf(workspace)).id}`, 60);
+    const owner = await ownerOf(workspace);
+    const r2 = await destToolBucket(workspace);
+    for (let i = 1; i <= 18; i++) {
+        await RateLimiter.hit(`backup-destinations:${workspace.id}:${owner.id}`, 60);
     }
 
+    (await actingAs(owner).put(workspace.url() + `/backup-destinations/${r2.id}`, { ...destToolS3Fields({ name: 'R2' }), secret_key: '' })).assertSessionHasNoErrors();
+    expect(((await mcpCall(workspace, key, 'check_backup_destination', { destination: 'R2' })).data as Row).ok).toBe(true);
+    expect(destToolPuts()).toBe(2);
     expect((await mcpCall(workspace, key, 'check_backup_destination', { destination: 'R2' })).text).toContain('That’s a lot of checks in a minute.');
-    expect(destToolPuts()).toBe(0);
+    expect((await mcpCall(workspace, key, 'add_backup_destination', destToolS3Fields())).text).toContain('That’s a lot of destinations added in a minute.');
+    (await actingAs(owner).post(workspace.url() + '/backup-destinations', destToolS3Fields())).assertStatus(429);
+
+    expect(destToolPuts()).toBe(2);
+    expect(await BackupDestination.query().count()).toBe(1);
 });
 
 test('remove_backup_destination needs the name typed back, and turns off the schedules that used it', async () => {
@@ -397,6 +418,19 @@ test('the API refuses a secret in the query string, where access logs would keep
             .assertStatus(400)
             .assertJsonPath('error.type', 'secret_in_query')
             .assertJsonPath('error.message', `Send ${field} in the JSON body, not the query string: query strings end up in access logs.`);
+    }
+
+    // The generic tool route doesn't read the query, but turns a secret there down the same way.
+    (await destApi('POST', 'tools/add_backup_destination?secret_key=' + DEST_SECRET, key, fields))
+        .assertStatus(400)
+        .assertJsonPath('error.type', 'secret_in_query')
+        .assertJsonPath('error.message', 'Send secret_key in the JSON body, not the query string: query strings end up in access logs.');
+
+    for (const nested of ['x[secret_key]', 'x[y][0][access_key]']) {
+        (await destApi('POST', 'backups/destinations?' + nested + '=' + DEST_SECRET, key, fields))
+            .assertStatus(400)
+            .assertJsonPath('error.type', 'secret_in_query')
+            .assertJsonPath('error.message', `Send ${nested} in the JSON body, not the query string: query strings end up in access logs.`);
     }
 
     expect(await BackupDestination.query().count()).toBe(0);

@@ -52,13 +52,27 @@ function body(req: Request): Record<string, unknown> | JsonResponse {
     return Array.isArray(decoded) ? {} : (decoded as Record<string, unknown>);
 }
 
-/** The first secret, like secret_key or a password, sent in the query string instead of the body. */
-function secretInQuery(tool: Tool, req: Request): string | null {
+/** A 400 when a secret was sent in the query string, wherever the route reads its arguments from. */
+function secretRefused(tool: Tool, req: Request): JsonResponse | null {
+    const secret = secretInQuery(tool, req);
+
+    return secret === null ? null : answer(ApiRunner.error(400, 'secret_in_query', `Send ${secret} in the JSON body, not the query string: query strings end up in access logs.`));
+}
+
+/** The first secret, like secret_key or a password, sent in the query string instead of the body, at any depth: ?x[secret_key]= counts too. */
+function secretInQuery(tool: Tool, req: Request, query: unknown = null, path = ''): string | null {
     const properties = (tool.inputSchema().properties ?? {}) as Record<string, { type?: unknown } | undefined>;
-    for (const key of Object.keys((req.query ?? {}) as Record<string, unknown>)) {
+    const entries = Object.entries((query ?? req.query ?? {}) as Record<string, unknown>);
+    for (const [key, value] of entries) {
+        const name = path === '' ? key : `${path}[${key}]`;
+        const boolean = path === '' && properties[key]?.type === 'boolean';
         // A PHP array key that looks like an integer is an int, not a string.
-        if (/^(0|-?[1-9]\d*)$/.test(key)) continue;
-        if (McpServer.isSecret(key) && properties[key]?.type !== 'boolean') return key;
+        const stringKey = !/^(0|-?[1-9]\d*)$/.test(key);
+        if (stringKey && McpServer.isSecret(key) && !boolean) return name;
+        if (value !== null && typeof value === 'object') {
+            const found = secretInQuery(tool, req, value, name);
+            if (found !== null) return found;
+        }
     }
 
     return null;
@@ -74,10 +88,8 @@ export async function route(req: Request): Promise<JsonResponse> {
 
     const parsed = body(req);
     if (parsed instanceof JsonResponse) return parsed;
-    const secret = secretInQuery(tool, req);
-    if (secret !== null) {
-        return answer(ApiRunner.error(400, 'secret_in_query', `Send ${secret} in the JSON body, not the query string: query strings end up in access logs.`));
-    }
+    const refused = secretRefused(tool, req);
+    if (refused !== null) return refused;
     const path = Object.fromEntries(
         Object.entries(req.route?.parameters ?? {})
             .filter(([key]) => key !== 'tool')
@@ -118,6 +130,9 @@ export const tool: Handler = async (req) => {
     if (found === null) return answer(ApiRunner.error(404, 'not_found', `There’s no tool called ${name}. GET /v1/tools lists them.`));
     const parsed = body(req);
     if (parsed instanceof JsonResponse) return parsed;
+    // The query isn't read here, but a secret in it still lands in access logs.
+    const refused = secretRefused(found, req);
+    if (refused !== null) return refused;
 
     return answer(await new ApiRunner(registry).run(context(req), found, parsed));
 };

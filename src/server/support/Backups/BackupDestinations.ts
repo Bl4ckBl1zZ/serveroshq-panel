@@ -3,6 +3,7 @@
  * checking and removing backup destinations, the same way from the Backups page, the API and MCP.
  */
 import { app } from '@/server/laravel/container';
+import { RateLimiter } from '@/server/laravel/rateLimiter';
 import { ValidationException, Validator } from '@/server/laravel/validation';
 import { BackupDestination } from '@/server/models/BackupDestination';
 import type { Machine } from '@/server/models/Machine';
@@ -18,6 +19,9 @@ const truthy = (v: unknown) => v === true || v === 1 || v === '1' || v === 'true
 
 export class BackupDestinations {
     static readonly phpClass = 'App\\Support\\Backups\\BackupDestinations';
+
+    /** Adds, edits and checks one person can make in a minute, all together. */
+    static readonly PER_MINUTE = 20;
 
     constructor(
         private readonly probe: S3Probe = S3Probe.make(),
@@ -95,13 +99,16 @@ export class BackupDestinations {
         return destination;
     }
 
-    /** Why backups can't go there right now, or null when they can. A bucket gets a test upload; a machine is checked for being set up and online. */
+    /**
+     * Why backups can't go there right now, or null when they can. A bucket gets a test upload;
+     * a machine is checked for being set up and online. A bucket's endpoint is never named.
+     */
     async check(destination: BackupDestination): Promise<string | null> {
         if (destination.type === 's3') {
             const s = (destination.settings ?? {}) as Record<string, unknown>;
-
-            return this.probe.check({
-                endpoint: String(s.endpoint ?? ''),
+            const endpoint = String(s.endpoint ?? '');
+            const problem = await this.probe.check({
+                endpoint,
                 region: String(s.region ?? ''),
                 bucket: String(s.bucket ?? ''),
                 access_key: String(s.access_key ?? ''),
@@ -109,6 +116,9 @@ export class BackupDestinations {
                 path_style: truthy(s.path_style ?? false),
                 prefix: String(s.prefix ?? ''),
             });
+
+            // The answer never shows the endpoint, as destination lists don't (str_ireplace).
+            return problem === null || endpoint === '' ? problem : problem.replace(new RegExp(endpoint.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), 'the storage endpoint');
         }
 
         const machine = await destination.related<Machine | null>('machine');
@@ -128,6 +138,18 @@ export class BackupDestinations {
         if (receiver !== null) {
             await this.receivers.sync(receiver, by);
         }
+    }
+
+    /**
+     * Counts one add, edit or check by this person in this workspace, from the Backups page,
+     * the API and MCP alike, since each can mean a test upload. Returns the seconds to wait
+     * once they've had 20 in a minute, or null. The count goes up before it's compared, so
+     * requests sent at the same moment can't all get in under the limit.
+     */
+    static async throttle(workspace: Workspace, user: User): Promise<number | null> {
+        const key = `backup-destinations:${workspace.id}:${user.id}`;
+
+        return (await RateLimiter.hit(key, 60)) > BackupDestinations.PER_MINUTE ? Math.max(1, await RateLimiter.availableIn(key)) : null;
     }
 
     /** Shows the end of an access key so people can tell keys apart, never the whole of it. */

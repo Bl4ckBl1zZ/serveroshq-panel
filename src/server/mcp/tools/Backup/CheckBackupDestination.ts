@@ -48,7 +48,7 @@ export class CheckBackupDestination extends Tool {
     async handle(context: McpContext, args: Record<string, unknown>): Promise<Record<string, unknown>> {
         const data = await this.validate(args, { destination: ['required', 'max:120', BackupView.reference()] } as never);
         const destination = await BackupView.findDestination(context, data.destination);
-        await BackupView.throttle(context, 'check', 'That’s a lot of checks in a minute.');
+        await BackupView.throttle(context, 'That’s a lot of checks in a minute.');
 
         const problem = await this.destinations.check(destination);
         await destination.load('machine');

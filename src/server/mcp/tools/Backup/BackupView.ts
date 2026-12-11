@@ -1,6 +1,5 @@
 /** App\Mcp\Tools\Backup\BackupView: how the backup tools show backups, machines and destinations, and finding a destination. */
 import { sql } from 'kysely';
-import { RateLimiter } from '@/server/laravel/rateLimiter';
 import type { Backup } from '@/server/models/Backup';
 import type { BackupDestination } from '@/server/models/BackupDestination';
 import type { Machine } from '@/server/models/Machine';
@@ -143,12 +142,10 @@ export const BackupView = {
         );
     },
 
-    async throttle(context: McpContext, action: string, message: string, perMinute = 20): Promise<void> {
-        const key = `mcp-backup-destinations:${action}:${context.workspace.id}:${context.user.id}`;
-        if (await RateLimiter.tooManyAttempts(key, perMinute)) {
-            throw new ToolError(message + ' Try again in ' + (await RateLimiter.availableIn(key)) + ' s.');
-        }
-        await RateLimiter.hit(key, 60);
+    /** Shares the Backups page's limit, so the API, MCP and the page together stay under it. */
+    async throttle(context: McpContext, message: string): Promise<void> {
+        const wait = await BackupDestinations.throttle(context.workspace, context.user);
+        if (wait !== null) throw new ToolError(`${message} Try again in ${wait} s.`);
     },
 
     reference(): (attribute: string, value: unknown, fail: Fail) => void {

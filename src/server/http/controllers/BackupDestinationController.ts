@@ -12,8 +12,9 @@ import { BackupDestinations } from '@/server/support/Backups/BackupDestinations'
 import { BackupReceivers } from '@/server/support/Backups/BackupReceivers';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { Inertia } from '../inertia';
+import type { Request } from '../Request';
 import { back } from '../redirect';
-import { abortUnless } from '../responses';
+import { abortUnless, ThrottleRequestsException } from '../responses';
 import type { Handler } from '../types';
 
 export const audit: ControllerAudit = {
@@ -26,6 +27,7 @@ export const audit: ControllerAudit = {
 export const store: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
     await Gate.authorize('manageMachines', workspace);
+    await throttle(workspace, req);
 
     const type = String((await req.validate({ type: ['required', Rule.in([...BackupDestination.TYPES])] })).type);
 
@@ -56,6 +58,7 @@ export const update: Handler = async (req) => {
     const destination = req.routeParameter<BackupDestination>('destination');
     abortUnless(destination.workspace_id === workspace.id, 404);
     await Gate.authorize('manageMachines', workspace);
+    await throttle(workspace, req);
 
     const before = destination.name;
     if (destination.type === 's3') {
@@ -107,3 +110,9 @@ export const destroy: Handler = async (req) => {
 
     return back();
 };
+
+/** The same limit as the API and MCP, counted together with them. */
+async function throttle(workspace: Workspace, req: Request): Promise<void> {
+    const wait = await BackupDestinations.throttle(workspace, req.user<User>()!);
+    if (wait !== null) throw new ThrottleRequestsException('Too Many Attempts.', { 'Retry-After': String(wait) });
+}

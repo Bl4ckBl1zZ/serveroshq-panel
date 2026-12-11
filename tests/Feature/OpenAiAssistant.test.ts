@@ -3,10 +3,14 @@ import { expect, test } from 'vitest';
 import { WorkspaceFactory } from '@tests/factories';
 import { actingAs, pestTest } from '@tests/harness';
 import { type ClientRequest, Http } from '@/server/httpClient';
+import { Cache } from '@/server/laravel/cache';
+import { app } from '@/server/laravel/container';
+import { BackupDestination } from '@/server/models/BackupDestination';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { WorkspaceAiKey } from '@/server/models/WorkspaceAiKey';
 import { AgentChat } from '@/server/support/Assistant/AgentChat';
+import { HostResolver } from '@/server/support/Monitors/HostResolver';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Bag = Record<string, any>;
@@ -133,6 +137,62 @@ pestTest('OpenAI resumes a cached tool call only after approval', [[true], [fals
         return contains(input, reasoning) && contains(input, call) && result !== undefined && (approve || String(result.output).includes('declined'));
     });
     Http.assertSentCount(3);
+});
+
+test('an OpenAI call waiting for approval keeps its arguments encrypted in the cache, and sends them back unchanged once approved', async () => {
+    const workspace = await openAiWorkspace({ mcp_call_limit_override: -1 });
+    const owner = await ownerOf(workspace);
+    const call = openAiAssistantCall('call_add', 'add_backup_destination', {
+        type: 's3',
+        name: 'Worlds',
+        endpoint: 's3.eu-west-2.amazonaws.com',
+        region: 'eu-west-2',
+        bucket: 'my-worlds',
+        access_key: 'AKIAEXAMPLE0007XYZ',
+        secret_key: 'not-a-real-secret-0123456789',
+    });
+    Http.fake({
+        'api.openai.com/v1/responses': Http.sequence()
+            .push(openAiAssistantResponse([openAiAssistantCall('call_load', 'load_tools', { names: ['add_backup_destination'] })]))
+            .push(openAiAssistantResponse([call]))
+            .push(openAiAssistantResponse([openAiAssistantText('Added Worlds.')])),
+        '*': Http.response('', 200),
+    });
+    app.instance(
+        HostResolver.KEY,
+        new (class extends HostResolver {
+            protected override async addresses(): Promise<string[]> {
+                return ['52.95.150.10'];
+            }
+        })(),
+    );
+    const url = workspace.url() + '/assistant';
+
+    const events = openAiAssistantEvents((await actingAs(owner).post(url, { message: 'Add my bucket.' })).content);
+    const chat = events.find((e) => e.type === 'chat')!.id;
+    const cached = (await Cache.get(`assistant:chat:${chat}`)) as Bag;
+    const output = (cached.messages as Bag[]).flatMap((m) => (m.openai_output ?? []) as Bag[]).find((item) => item.call_id === 'call_add')!;
+    expect(events.find((e) => e.type === 'approval')!.id).toBe('call_add');
+    const serialized = JSON.stringify(cached);
+    expect(serialized).toContain('call_add');
+    expect(serialized).not.toContain('not-a-real-secret-0123456789');
+    expect(serialized).not.toContain('AKIAEXAMPLE0007XYZ');
+    // OpenAI's own copy of the call keeps its arguments as one JSON string, sealed whole.
+    expect(typeof output.arguments).toBe('object');
+    expect(output.arguments).toHaveProperty('__sealed');
+
+    (await actingAs(owner).post(`${url}/decide`, { chat, call: 'call_add', approve: true })).assertOk();
+
+    const settings = (await BackupDestination.query().sole()).settings as Bag;
+    expect(settings.access_key).toBe('AKIAEXAMPLE0007XYZ');
+    expect(settings.secret_key).toBe('not-a-real-secret-0123456789');
+    // The function call goes back to OpenAI exactly as it came, arguments string and all.
+    Http.assertSent((r: ClientRequest) => {
+        if (!r.url().includes('api.openai.com')) return false;
+        const input = ((r.data() as Bag).input ?? []) as Bag[];
+
+        return contains(input, call) && input.some((item) => (item.type ?? null) === 'function_call_output' && item.call_id === 'call_add');
+    });
 });
 
 test('a new OpenAI chat message resolves the pending call without running it', async () => {
