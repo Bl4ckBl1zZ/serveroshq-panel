@@ -620,7 +620,7 @@ export class DaemonJobQueue {
         if (!DaemonJobQueue.canFetchSecrets(machine)) {
             throw new RuntimeException(DaemonJobQueue.whyNoSecrets(machine));
         }
-        const fetched = await new SecretReferences().forDeploy(workspace, Array.isArray(env) ? Object.assign({}, env) : env);
+        const fetched = await new SecretReferences().forDeploy(workspace, Array.isArray(env) ? Object.assign({}, env) : env, DaemonJobQueue.checksSecretPaths(machine));
 
         return [{ ...command, job: { ...out, env: fetched.env, secrets: fetched.secrets } }, fetched.read];
     }
@@ -648,6 +648,15 @@ export class DaemonJobQueue {
      */
     static canFetchSecrets(machine: Machine): boolean {
         return machine.deploy_secrets === true;
+    }
+
+    /**
+     * Whether the daemon asks OpenBao where each token was made before it unwraps it, so it can
+     * be sent the path: it says so in its hello. One that doesn't would ignore `path` and unwrap
+     * without asking.
+     */
+    static checksSecretPaths(machine: Machine): boolean {
+        return machine.deploy_secrets_path === true;
     }
 
     /**

@@ -1161,6 +1161,7 @@ CREATE TABLE `machines` (
   `net_tx_bytes` bigint unsigned DEFAULT NULL,
   `telemetry_ts` bigint unsigned DEFAULT NULL,
   `deploy_secrets` tinyint(1) NOT NULL DEFAULT '0',
+  `deploy_secrets_path` tinyint(1) NOT NULL DEFAULT '0',
   `protected_services` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `machines_uid_unique` (`uid`),

@@ -27,6 +27,7 @@ import { addBackupKeepToMachines } from '@/server/db/migrations/2027_01_07_00000
 import { createNetbirdTables } from '@/server/db/migrations/2027_01_07_000000_create_netbird_tables';
 import { addBackupKeptFromToMachines } from '@/server/db/migrations/2027_01_07_000100_add_backup_kept_from_to_machines';
 import { addDeploySecretsToMachines } from '@/server/db/migrations/2027_01_07_000100_add_deploy_secrets_to_machines';
+import { addDeploySecretsPathToMachines } from '@/server/db/migrations/2027_01_07_000200_add_deploy_secrets_path_to_machines';
 import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
@@ -624,6 +625,26 @@ describe('migrations after the baseline', () => {
 
         const { db: bare } = memoryDb();
         await addDeploySecretsToMachines.up(bare);
+        expect(await hasTable(bare, 'machines')).toBe(false);
+    });
+
+    it('adds machines.deploy_secrets_path once, and drops it again', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(true);
+
+        // Already there (the PHP migration ran): nothing to do.
+        await addDeploySecretsPathToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(true);
+
+        await addDeploySecretsPathToMachines.down!(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(false);
+        await addDeploySecretsPathToMachines.down!(db);
+        await addDeploySecretsPathToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets_path')).toBe(true);
+
+        const { db: bare } = memoryDb();
+        await addDeploySecretsPathToMachines.up(bare);
         expect(await hasTable(bare, 'machines')).toBe(false);
     });
 });

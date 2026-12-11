@@ -2136,6 +2136,7 @@ CREATE TABLE public.machines (
     backup_keep smallint DEFAULT '7'::smallint NOT NULL,
     backup_kept_from json,
     deploy_secrets boolean DEFAULT false NOT NULL,
+    deploy_secrets_path boolean DEFAULT false NOT NULL,
     protected_services json
 );
 

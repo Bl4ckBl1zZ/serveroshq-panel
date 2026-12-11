@@ -137,6 +137,7 @@ export const hello: Handler = async (req) => {
         'hello.pinned_version': ['nullable', 'string', 'max:40'],
         'hello.proxy': ['nullable', 'string', 'in:caddy,nginx,apache,traefik,none'],
         'hello.deploy_secrets': ['nullable', 'boolean'],
+        'hello.deploy_secrets_path': ['nullable', 'boolean'],
     });
     const said = data.hello as Bag;
     const machine = await Machine.query().where('certificate_serial', data.serial).where('uid', said.machine_id).first();
@@ -158,6 +159,8 @@ export const hello: Handler = async (req) => {
             daemon_version: said.daemon_version,
             // Older daemons leave it out, and would deploy without the settings `secrets` fills.
             deploy_secrets: said.deploy_secrets === true,
+            // Older daemons leave it out, and would unwrap without asking OpenBao where a token was made.
+            deploy_secrets_path: said.deploy_secrets_path === true,
             facts,
             ip_address: DaemonFacts.address(facts, machine.ip_address),
             last_seen_at: now(),

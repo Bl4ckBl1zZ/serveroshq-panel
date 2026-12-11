@@ -35,6 +35,7 @@ import { addBackupKeepToMachines } from './2027_01_07_000000_add_backup_keep_to_
 import { createNetbirdTables } from './2027_01_07_000000_create_netbird_tables';
 import { addBackupKeptFromToMachines } from './2027_01_07_000100_add_backup_kept_from_to_machines';
 import { addDeploySecretsToMachines } from './2027_01_07_000100_add_deploy_secrets_to_machines';
+import { addDeploySecretsPathToMachines } from './2027_01_07_000200_add_deploy_secrets_path_to_machines';
 import { addKeepToBackups } from './2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from './2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from './2027_01_07_001100_add_update_restarts_and_protected_services';
@@ -66,6 +67,7 @@ export const migrations: Record<string, Migration> = {
     '2027_01_07_000000_create_netbird_tables': createNetbirdTables,
     '2027_01_07_000100_add_backup_kept_from_to_machines': addBackupKeptFromToMachines,
     '2027_01_07_000100_add_deploy_secrets_to_machines': addDeploySecretsToMachines,
+    '2027_01_07_000200_add_deploy_secrets_path_to_machines': addDeploySecretsPathToMachines,
     '2027_01_07_000200_add_keep_to_backups': addKeepToBackups,
     '2027_01_07_000300_add_failed_after_snapshot_to_backups': addFailedAfterSnapshotToBackups,
     '2027_01_07_001100_add_update_restarts_and_protected_services': addUpdateRestartsAndProtectedServices,

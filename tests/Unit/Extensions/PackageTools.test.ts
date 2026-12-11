@@ -121,6 +121,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_07_000000_create_netbird_tables',
                 'Migrated  2027_01_07_000100_add_backup_kept_from_to_machines',
                 'Migrated  2027_01_07_000100_add_deploy_secrets_to_machines',
+                'Migrated  2027_01_07_000200_add_deploy_secrets_path_to_machines',
                 'Migrated  2027_01_07_000200_add_keep_to_backups',
                 'Migrated  2027_01_07_000300_add_failed_after_snapshot_to_backups',
                 'Migrated  2027_01_07_001100_add_update_restarts_and_protected_services',

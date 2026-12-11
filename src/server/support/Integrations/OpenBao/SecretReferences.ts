@@ -72,6 +72,10 @@ export class SecretReferences {
     // As long as the daemon takes (valid_key): a longer one is refused here, before anything is sent.
     private static readonly KEY = /^[A-Za-z0-9_.-]{1,128}$/;
 
+    // The daemon takes a wrap's path up to 512 characters (deploy_secrets_path). That is the
+    // API path, which on a version 2 mount can have data/ added, so a reference's path has 5 less.
+    static readonly MAX_PATH = 507;
+
     /** What a reference pasted with something around it has there: spaces, line breaks, quotes. */
     private static readonly AROUND = ' \t\n\r\0\x0B"\'`';
 
@@ -98,6 +102,15 @@ export class SecretReferences {
             if (!SecretReferences.PATH.test(path) || !SecretReferences.KEY.test(key)) {
                 throw new RuntimeException(
                     SecretReferences.say(':name isn’t a secret reference ServerOS can read. Write it like bao://secret/shop#DB_PASSWORD: the mount, the secret, then the key.', { name }),
+                );
+            }
+            // PATH only matches ASCII, so its length is its length in bytes, as PHP's strlen counts.
+            if (path.length > SecretReferences.MAX_PATH) {
+                throw new RuntimeException(
+                    SecretReferences.say(':name points at a secret path longer than :max characters, which machines can’t take. Use a shorter path.', {
+                        name,
+                        max: String(SecretReferences.MAX_PATH),
+                    }),
                 );
             }
             found[name] = { path, key };
@@ -198,9 +211,12 @@ export class SecretReferences {
      * `read` says what was asked for, for the activity log: the account, the secrets' paths and
      * the settings' names, never a value or a token.
      *
+     * `withPath` gives each token the API path it was made by reading, for a daemon that checks
+     * it with OpenBao before unwrapping (its hello says deploy_secrets_path).
+     *
      * @throws RuntimeException in words for the person deploying
      */
-    async forDeploy(workspace: Workspace, env: Bag): Promise<{ env: Bag; secrets: DeploySecrets | null; read: SecretRead | null }> {
+    async forDeploy(workspace: Workspace, env: Bag, withPath = false): Promise<{ env: Bag; secrets: DeploySecrets | null; read: SecretRead | null }> {
         const references = SecretReferences.in(env);
         if (Object.keys(references).length === 0) return { env, secrets: null, read: null };
         const integration = await this.account(workspace, references);
@@ -241,7 +257,7 @@ export class SecretReferences {
             try {
                 for (const [path, settings] of bySecret) {
                     const wrap = await this.wrap(client, path, Object.keys(settings));
-                    wraps.push(Object.fromEntries(Object.entries({ token: wrap.token, expires_at: wrap.expires_at, env: settings }).filter(([, value]) => value !== null)));
+                    wraps.push(Object.fromEntries(Object.entries({ token: wrap.token, expires_at: wrap.expires_at, path: withPath ? path : null, env: settings }).filter(([, value]) => value !== null)));
                 }
             } finally {
                 // A wrapping token doesn't hang off the one that asked for it, so giving that back keeps them.

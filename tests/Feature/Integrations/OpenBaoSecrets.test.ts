@@ -394,6 +394,11 @@ pestTest(
             { DB_PASSWORD: 'bao://secret/shop#' + 'k'.repeat(129) },
             'DB_PASSWORD isn’t a secret reference ServerOS can read. Write it like bao://secret/shop#DB_PASSWORD: the mount, the secret, then the key.',
         ],
+        'a path longer than machines take': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: 'bao://secret/' + 'p'.repeat(501) + '#DB_PASSWORD' },
+            'DB_PASSWORD points at a secret path longer than 507 characters, which machines can’t take. Use a shorter path.',
+        ],
         'a reference only the build would get': [
             (w: Workspace) => secretsAccount(w),
             { APP_ENV: 'production' },
@@ -504,6 +509,50 @@ test('a daemon says in its hello whether deploys can carry secrets, and one that
         'This machine’s daemon, or the gateway between it and ServerOS, is too old to fetch secrets from OpenBao. Update whichever is older, then deploy again.',
     );
     expect(secretsSent()).toHaveLength(1);
+});
+
+test('a daemon that says in its hello it checks where a token was made is sent each token’s path, and one that leaves it out isn’t', async () => {
+    const bao = secretsBao();
+    bao.secrets['secret/data/apps/web'] = { KEY: 'the-web-key' };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await machine.forceFill({ certificate_serial: 'abc123' }).save();
+    const hello = async (extra: Bag) =>
+        (
+            await postJson(
+                '/api/gateway/hello',
+                { serial: 'abc123', hello: { machine_id: machine.uid, daemon_version: '0.2.0', supported_majors: [1], facts: { hostname: 'web-1' }, deploy_secrets: true, ...extra } },
+                { 'X-Gateway-Secret': 'test-gateway-secret' },
+            )
+        ).assertOk();
+    const env = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD', WEB_KEY: 'bao://secret/apps/web#KEY' };
+    const wrapsOf = (sent: Bag): Bag[] => secretsOf(sent).wraps as Bag[];
+
+    // A daemon from before the check: no path, as before.
+    await hello({});
+    expect((await machine.refresh()).deploy_secrets_path).toBe(false);
+    await secretsDeploy(machine, env);
+    expect(wrapsOf(secretsSent()[0]).map((wrap) => 'path' in wrap)).toEqual([false, false]);
+
+    // One that checks it: each token with the API path it was made by reading, the same as OpenBao's creation_path.
+    await hello({ deploy_secrets_path: true });
+    expect((await machine.refresh()).deploy_secrets_path).toBe(true);
+    await secretsDeploy(machine, env);
+    expect(wrapsOf(secretsSent()[1]).map((wrap) => wrap.path)).toEqual(['secret/data/shop', 'secret/data/apps/web']);
+    expect(wrapsOf(secretsSent()[1]).map((wrap) => wrap.env)).toEqual([{ DB_PASSWORD: 'DB_PASSWORD' }, { WEB_KEY: 'KEY' }]);
+
+    // The longest path a reference can have fits what the daemon takes, data/ and all.
+    const longest = 'p'.repeat(SecretReferences.MAX_PATH - 'secret/'.length);
+    bao.secrets['secret/data/' + longest] = { KEY: 'the-long-key' };
+    await secretsDeploy(machine, { LONG_KEY: 'bao://secret/' + longest + '#KEY' });
+    expect((wrapsOf(secretsSent()[2])[0].path as string).length).toBe(512);
+
+    // The same machine on an older daemon again, whose hello leaves it out, stops getting it.
+    await hello({});
+    expect((await machine.refresh()).deploy_secrets_path).toBe(false);
+    await secretsDeploy(machine, env);
+    expect(wrapsOf(secretsSent()[3]).map((wrap) => 'path' in wrap)).toEqual([false, false]);
 });
 
 pestTest(

@@ -21,6 +21,9 @@ export const MACHINES_OTHER_PROCESSES: ColumnSpec = { name: 'other_processes', t
 /** machines.deploy_secrets (2027_01_07_000100_add_deploy_secrets_to_machines). */
 export const MACHINES_DEPLOY_SECRETS: ColumnSpec = { name: 'deploy_secrets', type: 'boolean', default: '0' };
 
+/** machines.deploy_secrets_path (2027_01_07_000200_add_deploy_secrets_path_to_machines). */
+export const MACHINES_DEPLOY_SECRETS_PATH: ColumnSpec = { name: 'deploy_secrets_path', type: 'boolean', default: '0' };
+
 /** workspaces.require_sso (2027_01_06_001000_create_sso_tables). */
 export const WORKSPACES_REQUIRE_SSO: ColumnSpec = { name: 'require_sso', type: 'boolean', default: '0' };
 
@@ -69,7 +72,7 @@ export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     backups: [BACKUPS_KEEP, BACKUPS_FAILED_AFTER_SNAPSHOT],
     machine_package_updates: [MACHINE_PACKAGE_UPDATES_SERVICES],
     machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES],
-    machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_BACKUP_KEEP, MACHINES_BACKUP_KEPT_FROM, MACHINES_DEPLOY_SECRETS, MACHINES_PROTECTED_SERVICES],
+    machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_BACKUP_KEEP, MACHINES_BACKUP_KEPT_FROM, MACHINES_DEPLOY_SECRETS, MACHINES_DEPLOY_SECRETS_PATH, MACHINES_PROTECTED_SERVICES],
     package_rollout_machines: [PACKAGE_ROLLOUT_MACHINES_HELD_BACK, PACKAGE_ROLLOUT_MACHINES_RESTARTS],
     users: [USERS_SESSIONS_ENDED_AT],
     workflows: [WORKFLOWS_HOST_CONTROL, WORKFLOWS_AGENT_ACCESS],

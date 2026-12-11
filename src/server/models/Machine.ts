@@ -59,6 +59,8 @@ export interface MachineAttributes {
     daemon_version: string | null;
     /** its daemon said in its last hello that deploys can carry `secrets` (OpenBao one-time tokens) */
     deploy_secrets: boolean;
+    /** its daemon said in its last hello that it checks a token's `path` with OpenBao before unwrapping it */
+    deploy_secrets_path: boolean;
     last_seen_at: Carbon | null;
     disconnected_at: Carbon | null;
     facts: Record<string, unknown> | null;
@@ -177,6 +179,7 @@ export class Machine extends Model {
         inventory_scanned_at: 'datetime',
         facts: 'array',
         deploy_secrets: 'boolean',
+        deploy_secrets_path: 'boolean',
         inventory: 'array',
         service_labels: 'array',
         app_settings: 'array',
