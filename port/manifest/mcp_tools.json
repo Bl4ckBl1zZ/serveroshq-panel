@@ -1344,7 +1344,7 @@
         "group": "App\\Mcp\\Tools\\MachineTools",
         "file": "app/Mcp/Tools/Machine/GetUpdatesResult.php:11",
         "title": "Get an updates check or install",
-        "description": "Follows an operating system updates job on a machine (from check_updates, install_updates or reboot_machine): its state (queued, running, succeeded, failed, or stale when the daemon has gone quiet), the last lines of its log, any error, and once it has a result, the report: package manager, every waiting package (name, from and to versions, security or not), how many are security updates, whether a reboot is needed, and whether they were installed. Leave job out for the machine’s latest check or install (a reboot needs its job id). canPick says whether install_updates can take a list of packages on this machine.",
+        "description": "Follows an operating system updates job on a machine (from check_updates, install_updates or reboot_machine): its state (queued, running, succeeded, failed, or stale when the daemon has gone quiet), the last lines of its log, any error, and once it has a result, the report: package manager, every waiting package (name, from and to versions, security or not), how many are security updates, whether a reboot is needed, and whether they were installed. Leave job out for the machine’s latest check or install (a reboot needs its job id). canPick says whether install_updates can take a list of packages on this machine. Each package lists the services installing it may restart, when the daemon can tell (services is null when it can’t). waiting sums that up for the updates waiting now: mayRestart (certain when the package ships the service’s unit file), the services the machine protects, the updates held back from scheduled installs because of them, and installs scheduled for later.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -1383,7 +1383,7 @@
         "group": "App\\Mcp\\Tools\\MachineTools",
         "file": "app/Mcp/Tools/Machine/InstallUpdates.php:13",
         "title": "Install operating system updates",
-        "description": "Installs operating system updates on a machine with its package manager: all of them, only security updates (security_only), or just the packages named (names as get_updates_result lists them; needs a daemon that can, see canPick). Package upgrades can restart the services they belong to, so ask the person first and pass confirm set to the machine’s name exactly. One install at a time per machine. It runs as a job that can take many minutes: pass wait (up to 25 seconds) or follow it with get_updates_result (or get_job). If the result says a reboot is needed, reboot_machine does that, once the person agrees.",
+        "description": "Installs operating system updates on a machine with its package manager: all of them, only security updates (security_only), or just the packages named (names as get_updates_result lists them; needs a daemon that can, see canPick). Package upgrades can restart the services they belong to: get_updates_result lists, per package, the services it may restart (services: via \"unit\" means its upgrade restarts that service by convention, \"program\" that it may). Tell the person which services, ask first, and pass confirm set to the machine’s name exactly. Updates that may restart a service the machine protects are refused unless confirm_protected is true; ask the person about those services by name before setting it. One install at a time per machine. It runs as a job that can take many minutes: pass wait (up to 25 seconds) or follow it with get_updates_result (or get_job). If the result says a reboot is needed, reboot_machine does that, once the person agrees.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -1416,6 +1416,10 @@
                     },
                     "description": "Just these packages, by name.",
                     "maxItems": 500
+                },
+                "confirm_protected": {
+                    "type": "boolean",
+                    "description": "Install updates that may restart a service this machine protects. Only once the person has agreed to restarting those services."
                 },
                 "wait": {
                     "type": "integer",

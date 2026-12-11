@@ -16,7 +16,9 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import type { ScheduledInstall } from './PackageRollouts';
 import { StaleServices, type MachineRestarts } from './StaleServices';
+import { UpdateRestarts, type HeldBack, type MayRestart, type UpdateService } from './UpdateRestarts';
 
 type Bag = Record<string, unknown>;
 
@@ -26,6 +28,7 @@ export interface PackageRow {
     installed: string | null;
     candidate: string;
     security: boolean;
+    services: UpdateService[] | null;
 }
 
 export interface Package {
@@ -34,6 +37,16 @@ export interface Package {
     to: string;
     security: boolean;
     archs: string[];
+    services: UpdateService[] | null;
+}
+
+/** PackageUpdates::plan(): what the waiting updates may restart, what's protected and held back, and installs planned for later. */
+export interface UpdatesPlan {
+    restartsKnown: boolean;
+    mayRestart: MayRestart[];
+    protected: string[];
+    heldBack: HeldBack[];
+    scheduled: ScheduledInstall[];
 }
 
 const NUMERIC = /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/;
@@ -106,7 +119,13 @@ export class PackageUpdates {
             await MachinePackageUpdate.query().where('machine_id', machine.id).delete();
             for (let i = 0; i < rows.length; i += 500) {
                 await MachinePackageUpdate.query().insert(
-                    rows.slice(i, i + 500).map((row) => ({ ...row, machine_id: machine.id, created_at: stamp, updated_at: stamp })),
+                    rows.slice(i, i + 500).map((row) => ({
+                        ...row,
+                        services: row.services === null ? null : JSON.stringify(row.services),
+                        machine_id: machine.id,
+                        created_at: stamp,
+                        updated_at: stamp,
+                    })),
                 );
             }
             await machine.forceFill({ updates_checked_at: job.finished_at ?? stamp, updates_complete: complete }).save();
@@ -148,7 +167,7 @@ export class PackageUpdates {
     private static async summarise(machine: Machine, result: Bag): Promise<void> {
         const stored = await MachinePackageUpdate.query().where('machine_id', machine.id).get();
         const packages = PackageUpdates.merge(
-            stored.map((p) => ({ name: p.name, arch: p.arch ?? null, installed: p.installed ?? null, candidate: p.candidate, security: Boolean(p.security) })),
+            stored.map((p) => ({ name: p.name, arch: p.arch ?? null, installed: p.installed ?? null, candidate: p.candidate, security: Boolean(p.security), services: null })),
         );
 
         const changes: Bag = {
@@ -191,6 +210,7 @@ export class PackageUpdates {
                     installed: typeof pkg.installed === 'string' && pkg.installed !== '' ? cut(pkg.installed, 128) : null,
                     candidate: cut(pkg.candidate, 128),
                     security: phpBool(pkg.security ?? false),
+                    services: UpdateRestarts.fromPackage(pkg.services ?? null),
                 });
             }
 
@@ -212,6 +232,7 @@ export class PackageUpdates {
                 installed: pkg.from === null ? null : cut(pkg.from, 128),
                 candidate: cut(pkg.to, 128),
                 security: pkg.security,
+                services: null,
             });
         }
 
@@ -243,6 +264,7 @@ export class PackageUpdates {
             const seen = out.get(key);
             if (seen !== undefined) {
                 seen.security = seen.security || row.security;
+                seen.services = PackageUpdates.services(seen.services, row.services);
                 continue;
             }
             out.set(key, { ...row });
@@ -261,14 +283,31 @@ export class PackageUpdates {
         for (const row of rows) {
             let entry = out.get(row.name);
             if (entry === undefined) {
-                entry = { name: row.name, from: row.installed, to: row.candidate, security: false, archs: [] };
+                entry = { name: row.name, from: row.installed, to: row.candidate, security: false, archs: [], services: null };
                 out.set(row.name, entry);
             }
             entry.security = entry.security || row.security;
+            entry.services = PackageUpdates.services(entry.services, row.services ?? null);
             if (row.arch !== null && !entry.archs.includes(row.arch)) entry.archs.push(row.arch);
         }
 
         return [...out.values()];
+    }
+
+    /** Two lists of services as one, each unit once; null only when both are. */
+    private static services(a: UpdateService[] | null, b: UpdateService[] | null): UpdateService[] | null {
+        if (a === null || b === null) {
+            return a ?? b;
+        }
+        const units = a.map((s) => s.unit);
+        const out = [...a];
+        for (const service of b) {
+            if (!units.includes(service.unit)) {
+                out.push(service);
+            }
+        }
+
+        return out;
     }
 
     private static versions(list: unknown[]): Record<string, string> {
@@ -302,11 +341,39 @@ export class PackageUpdates {
         };
     }
 
+    /**
+     * What installing the waiting updates may restart, what this machine
+     * protects and so leaves out of automatic installs, and the installs
+     * planned for later. A daemon that doesn't say what restarts gives
+     * known false and nothing else, as before.
+     */
+    static async plan(machine: Machine, packages: Package[] | null = null): Promise<UpdatesPlan> {
+        const list = packages ?? (await PackageUpdates.stored(machine));
+        const protectedUnits = await UpdateRestarts.protected(machine);
+        // PackageRollouts imports this module.
+        const { PackageRollouts } = await import('./PackageRollouts');
+
+        return {
+            restartsKnown: UpdateRestarts.known(list),
+            mayRestart: UpdateRestarts.summarise(list),
+            protected: protectedUnits,
+            heldBack: UpdateRestarts.heldBack(list, protectedUnits),
+            scheduled: await PackageRollouts.scheduledOn(machine),
+        };
+    }
+
     static async stored(machine: Machine): Promise<Package[]> {
         const rows = await MachinePackageUpdate.query().where('machine_id', machine.id).orderBy('name').orderBy('id').get();
 
         return PackageUpdates.merge(
-            rows.map((p) => ({ name: p.name, arch: p.arch ?? null, installed: p.installed ?? null, candidate: p.candidate, security: Boolean(p.security) })),
+            rows.map((p) => ({
+                name: p.name,
+                arch: p.arch ?? null,
+                installed: p.installed ?? null,
+                candidate: p.candidate,
+                security: Boolean(p.security),
+                services: (p.services ?? null) as UpdateService[] | null,
+            })),
         );
     }
 

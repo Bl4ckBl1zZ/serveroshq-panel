@@ -846,6 +846,7 @@ export interface MachinePoliciesTable {
     applies_to: string | null;
     error_reports: Generated<Bool>;
     position: Generated<number>;
+    protected_services: string | null;
 }
 
 export interface ThemeSharesTable {
@@ -1043,6 +1044,7 @@ export interface MachinePackageUpdatesTable {
     security: Generated<Bool>;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    services: string | null;
 }
 
 export interface PackageRolloutsTable {
@@ -1078,6 +1080,8 @@ export interface PackageRolloutMachinesTable {
     finished_at: Timestamp | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    held_back: string | null;
+    restarts: string | null;
 }
 
 export interface AppInstallsTable {
@@ -1934,6 +1938,7 @@ export interface MachinesTable {
     reboot_required: Generated<Bool>;
     restarts: string | null;
     held_packages: string | null;
+    protected_services: string | null;
     os_release: string | null;
     updates_complete: Generated<Bool>;
     tunnel: string | null;

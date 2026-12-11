@@ -960,6 +960,7 @@ CREATE TABLE `machine_package_updates` (
   `security` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `services` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `machine_package_updates_machine_id_name_index` (`machine_id`,`name`),
   CONSTRAINT `machine_package_updates_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
@@ -981,6 +982,7 @@ CREATE TABLE `machine_policies` (
   `pinned_version` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `applies_to` json DEFAULT NULL,
   `position` int unsigned NOT NULL DEFAULT '0',
+  `protected_services` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `machine_policies_workspace_id_is_default_index` (`workspace_id`,`is_default`),
   CONSTRAINT `machine_policies_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
@@ -1154,6 +1156,7 @@ CREATE TABLE `machines` (
   `net_rx_bytes` bigint unsigned DEFAULT NULL,
   `net_tx_bytes` bigint unsigned DEFAULT NULL,
   `telemetry_ts` bigint unsigned DEFAULT NULL,
+  `protected_services` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `machines_uid_unique` (`uid`),
   UNIQUE KEY `machines_certificate_serial_unique` (`certificate_serial`),
@@ -1395,6 +1398,8 @@ CREATE TABLE `package_rollout_machines` (
   `finished_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `held_back` json DEFAULT NULL,
+  `restarts` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `package_rollout_machines_machine_id_foreign` (`machine_id`),
   KEY `package_rollout_machines_package_rollout_id_state_index` (`package_rollout_id`,`state`),

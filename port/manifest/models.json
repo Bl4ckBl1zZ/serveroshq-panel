@@ -2596,6 +2596,7 @@
             "reboot_required": "boolean",
             "restarts": "array",
             "held_packages": "array",
+            "protected_services": "array",
             "os_release": "array",
             "updates_complete": "boolean",
             "vulns_scanned_at": "datetime"
@@ -2762,7 +2763,8 @@
         "with": [],
         "casts": {
             "id": "int",
-            "security": "boolean"
+            "security": "boolean",
+            "services": "array"
         },
         "sensitive_casts": {},
         "custom_casts": {},
@@ -2820,6 +2822,7 @@
             "error_reports": "boolean",
             "status_page_new": "boolean",
             "applies_to": "array",
+            "protected_services": "array",
             "position": "integer"
         },
         "sensitive_casts": {},
@@ -3878,6 +3881,8 @@
         "casts": {
             "id": "int",
             "installed": "array",
+            "held_back": "array",
+            "restarts": "array",
             "started_at": "datetime",
             "finished_at": "datetime"
         },

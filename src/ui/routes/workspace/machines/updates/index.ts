@@ -3,6 +3,7 @@ import { defineRoute } from '@/ui/lib/wayfinder';
 
 export const check = defineRoute("workspace.machines.updates.check");
 export const install = defineRoute("workspace.machines.updates.install");
+export const protect = defineRoute("workspace.machines.updates.protect");
 export const restart = defineRoute("workspace.machines.updates.restart");
 export const show = defineRoute("workspace.machines.updates.show");
 export const snapshot = defineRoute("workspace.machines.updates.snapshot");
@@ -10,6 +11,7 @@ export const snapshot = defineRoute("workspace.machines.updates.snapshot");
 const updates = {
     check: check,
     install: install,
+    protect: protect,
     restart: restart,
     show: show,
     snapshot: snapshot,

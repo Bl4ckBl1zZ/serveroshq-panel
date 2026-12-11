@@ -25,13 +25,25 @@ import type { User } from '@/server/models/User';
 import { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
-import { PackageUpdates } from './PackageUpdates';
+import { PackageUpdates, type Package } from './PackageUpdates';
+import { UpdateRestarts, type HeldBack } from './UpdateRestarts';
 
 type Bag = Record<string, unknown>;
 
 export interface RolloutPackage {
     name: string;
     version: string | null;
+}
+
+/** PackageRollouts::scheduledOn(): an install planned for later that includes a machine. */
+export interface ScheduledInstall {
+    id: number;
+    name: string;
+    scheduledFor: string | null;
+    machines: number;
+    everything: boolean;
+    packages: number;
+    by: string | null;
 }
 
 export interface RolloutPlan {
@@ -350,7 +362,7 @@ export class PackageRollouts {
     private async start(target: PackageRolloutMachine, rollout: PackageRollout): Promise<string> {
         const machine = (await target.related<Machine>('machine'))!;
         const user = await rollout.related<User | null>('creator');
-        const skip = (why: string) => this.settle(target, 'skipped', why);
+        let skip = (why: string) => this.settle(target, 'skipped', why);
 
         if (machine.workspace_id !== rollout.workspace_id) {
             return skip('The machine moved to another workspace.');
@@ -371,6 +383,17 @@ export class PackageRollouts {
         let kind: string;
         let job: Bag;
         const chosen = (rollout.packages ?? []) as RolloutPackage[];
+        // Updates that may restart a service this machine protects stay
+        // waiting (and still alert, if they're for security).
+        const stored = await PackageUpdates.stored(machine);
+        const wanted = rollout.everything() ? stored.map((p) => p.name) : chosen.map((p) => p.name);
+        const held = UpdateRestarts.heldBack(stored, await UpdateRestarts.protected(machine)).filter((h) => wanted.includes(h.name));
+        const heldNames = held.map((h) => h.name);
+        target.held_back = held.length === 0 ? null : held;
+        if (held.length > 0) {
+            skip = (why: string) => this.settle(target, 'skipped', why + ' ' + UpdateRestarts.heldText(held));
+        }
+
         if (rollout.mode === 'exact') {
             if (!DaemonJobQueue.canInstallVersions(machine)) {
                 return skip('Daemon too old for exact versions. Update it first with “sudo serverosd update”.');
@@ -378,6 +401,9 @@ export class PackageRollouts {
             install = [];
             const gone: string[] = [];
             for (const p of chosen) {
+                if (heldNames.includes(p.name)) {
+                    continue;
+                }
                 const rows = waiting.filter((row) => row.name === p.name);
                 if (rows.some((row) => row.candidate === p.version)) {
                     install.push({ name: p.name, version: String(p.version) });
@@ -386,17 +412,20 @@ export class PackageRollouts {
                 }
             }
             if (install.length === 0) {
-                return gone.length === 0 ? this.settle(target, 'done', 'Already on these versions.') : skip(list(gone) + ' isn’t offered here any more.');
+                if (gone.length > 0) return skip(list(gone) + ' isn’t offered here any more.');
+                if (held.length > 0) return this.settle(target, 'skipped', UpdateRestarts.heldText(held));
+
+                return this.settle(target, 'done', 'Already on these versions.');
             }
             [kind, job] = ['package_install_versions', { type: 'package_install_versions', packages: install, allow_downgrade: rollout.allow_downgrade }];
-        } else if (rollout.everything()) {
+        } else if (rollout.everything() && held.length === 0) {
             install = [];
             [kind, job] = ['package_updates', { type: 'package_updates', apply: true, security_only: false }];
         } else {
             const there = new Set(waiting.map((row) => row.name));
-            const names = [...new Set(chosen.map((p) => p.name).filter((name) => there.has(name)))];
+            const names = [...new Set(wanted.filter((name) => there.has(name) && !heldNames.includes(name)))];
             if (names.length === 0) {
-                return skip('None of these updates were waiting here.');
+                return held.length > 0 ? this.settle(target, 'skipped', UpdateRestarts.heldText(held)) : skip('None of these updates were waiting here.');
             }
             if (!canPick(machine)) {
                 return skip('Daemon too old to install chosen packages. Update it first with “sudo serverosd update”.');
@@ -404,6 +433,8 @@ export class PackageRollouts {
             install = names.map((name) => ({ name, version: null }));
             [kind, job] = ['package_install', { type: 'package_install', packages: names }];
         }
+        const installing = rollout.everything() && held.length === 0 ? stored.map((p) => p.name) : install.map((p) => p.name);
+        const restarts = UpdateRestarts.summarise(stored.filter((p) => installing.includes(p.name))).map((r) => r.unit);
 
         let record: DaemonJob;
         try {
@@ -413,7 +444,9 @@ export class PackageRollouts {
             report(e);
             return this.settle(target, 'failed', 'Couldn’t start the install: ' + e.message);
         }
-        await target.forceFill({ state: 'running', job_id: record.id, started_at: now(), installed: install, outcome: null }).save();
+        await target
+            .forceFill({ state: 'running', job_id: record.id, started_at: now(), installed: install, restarts: restarts.length === 0 ? null : restarts.slice(0, 50), outcome: null })
+            .save();
 
         return 'running';
     }
@@ -502,21 +535,35 @@ export class PackageRollouts {
     }
 
     private async settle(target: PackageRolloutMachine, state: string, outcome: string): Promise<string> {
-        await target.forceFill({ state, outcome, finished_at: now() }).save();
+        const held = (target.held_back ?? []) as HeldBack[];
+        const said = state === 'done' && held.length > 0 ? outcome + ' ' + UpdateRestarts.heldText(held) : outcome;
+        await target.forceFill({ state, outcome: said, finished_at: now() }).save();
         return state;
     }
 
     private async finish(rollout: PackageRollout): Promise<void> {
-        const counts = countBy(await PackageRolloutMachine.query().where('package_rollout_id', rollout.id).get());
+        const targets = await PackageRolloutMachine.query().where('package_rollout_id', rollout.id).get();
+        const counts = countBy(targets);
         const failed = counts.failed ?? 0;
         await rollout.forceFill({ state: failed > 0 ? 'failed' : 'done', finished_at: now() }).save();
 
-        await Activity.system(rollout.workspace_id, 'updates.rollout_done', rollout.name, null, {
+        const restarted = [...new Set(targets.filter((t) => t.state === 'done').flatMap((t) => (t.restarts ?? []) as string[]))];
+        const held = [...new Set(targets.flatMap((t) => ((t.held_back ?? []) as HeldBack[]).map((h) => h.name)))];
+        const meta: Bag = {
             state: rollout.state,
             done: counts.done ?? 0,
             failed,
             skipped: counts.skipped ?? 0,
-        });
+            restarted: restarted.length === 0 ? null : restarted.slice(0, 10),
+            held: held.length === 0 ? null : held.slice(0, 10),
+        };
+        await Activity.system(
+            rollout.workspace_id,
+            'updates.rollout_done',
+            rollout.name,
+            null,
+            Object.fromEntries(Object.entries(meta).filter(([, v]) => v !== null)),
+        );
     }
 
     static async summary(rollout: PackageRollout, targets: PackageRolloutMachine[] | null = null): Promise<Bag> {
@@ -561,6 +608,8 @@ export class PackageRollouts {
                 state: t.state,
                 outcome: t.outcome ?? null,
                 installed: t.installed ?? [],
+                mayRestart: t.state === 'pending' ? await PackageRollouts.upcoming(rollout, machine) : (t.restarts ?? []),
+                heldBack: t.state === 'pending' ? await PackageRollouts.held(rollout, machine) : (t.held_back ?? []),
                 jobId: t.job_id ?? null,
                 rebootJobId: t.reboot_job_id ?? null,
                 startedAt: t.started_at?.toIso8601String() ?? null,
@@ -569,5 +618,56 @@ export class PackageRollouts {
         }
 
         return { ...(await PackageRollouts.summary(rollout, targets)), machines };
+    }
+
+    /**
+     * What this rollout would install on a machine that hasn't had its turn
+     * yet: the services that may restart.
+     */
+    static async upcoming(rollout: PackageRollout, machine: Machine): Promise<string[]> {
+        const stored = await PackageUpdates.stored(machine);
+        const held = (await PackageRollouts.held(rollout, machine, stored)).map((h) => h.name);
+        const names = rollout.everything() ? stored.map((p) => p.name) : ((rollout.packages ?? []) as RolloutPackage[]).map((p) => p.name);
+        const installing = stored.filter((p) => names.includes(p.name) && !held.includes(p.name));
+
+        return UpdateRestarts.summarise(installing).map((r) => r.unit);
+    }
+
+    /** What this rollout would leave out on a machine, for its protected services. */
+    static async held(rollout: PackageRollout, machine: Machine, given: Package[] | null = null): Promise<HeldBack[]> {
+        const stored = given ?? (await PackageUpdates.stored(machine));
+        const names = rollout.everything() ? stored.map((p) => p.name) : ((rollout.packages ?? []) as RolloutPackage[]).map((p) => p.name);
+
+        return UpdateRestarts.heldBack(stored, await UpdateRestarts.protected(machine)).filter((h) => names.includes(h.name));
+    }
+
+    /** Scheduled installs that include this machine and haven't started. */
+    static async scheduledOn(machine: Machine): Promise<ScheduledInstall[]> {
+        const rollouts = (await PackageRollout.query()
+            .where('workspace_id', machine.workspace_id)
+            .where('state', 'pending')
+            .whereNotNull('scheduled_for')
+            .whereHas('targets', (q) => q.where('machine_id', machine.id))
+            .withCount('targets')
+            .with('creator')
+            .orderBy('scheduled_for')
+            .limit(20)
+            .get()) as (PackageRollout & { targets_count: number })[];
+
+        const out: ScheduledInstall[] = [];
+        for (const r of rollouts) {
+            const creator = await r.related<User | null>('creator');
+            out.push({
+                id: r.id,
+                name: r.name,
+                scheduledFor: r.scheduled_for?.toIso8601String() ?? null,
+                machines: Math.trunc(Number(r.targets_count ?? 0)),
+                everything: r.everything(),
+                packages: ((r.packages ?? []) as unknown[]).length,
+                by: creator?.name ?? null,
+            });
+        }
+
+        return out;
     }
 }

@@ -184,6 +184,7 @@ async function recentJobs(machine: Machine, seesConsole: boolean): Promise<Recor
 
 async function overview(machine: Machine): Promise<Record<string, unknown>> {
     const backups = await Backup.query().where('machine_id', machine.id).with('machine', 'destination').latest('id').limit(20).get();
+    const packages = await PackageUpdates.stored(machine);
 
     return {
         projects: await ProjectNode.query().where('machine_id', machine.id).select('project_id').distinct().count('project_id'),
@@ -192,7 +193,8 @@ async function overview(machine: Machine): Promise<Record<string, unknown>> {
             security: machine.security_updates_count ?? null,
             checkedAt: machine.updates_checked_at?.toIso8601String() ?? null,
             rebootRequired: machine.needsReboot(),
-            packages: PackageUpdates.sorted(await PackageUpdates.stored(machine)).slice(0, 200),
+            packages: PackageUpdates.sorted(packages).slice(0, 200),
+            ...(await PackageUpdates.plan(machine, packages)),
         },
         backup: {
             schedule: machine.backup_schedule ?? null,

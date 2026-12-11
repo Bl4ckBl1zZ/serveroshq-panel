@@ -30,6 +30,7 @@ import { addCeilingToWorkspaceSsoConnections } from './2027_01_06_001500_add_cei
 import { addProvedTrustToWorkspaceSsoConnections } from './2027_01_06_001600_add_proved_trust_to_workspace_sso_connections';
 import { createScimProvisioning } from './2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from './2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
+import { addUpdateRestartsAndProtectedServices } from './2027_01_07_001100_add_update_restarts_and_protected_services';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -53,4 +54,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_06_001600_add_proved_trust_to_workspace_sso_connections': addProvedTrustToWorkspaceSsoConnections,
     '2027_01_06_002000_create_scim_provisioning': createScimProvisioning,
     '2027_01_06_002100_add_ceiling_to_workspace_scim_tokens': addCeilingToWorkspaceScimTokens,
+    '2027_01_07_001100_add_update_restarts_and_protected_services': addUpdateRestartsAndProtectedServices,
 };

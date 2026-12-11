@@ -22,6 +22,7 @@ import { addCeilingToWorkspaceSsoConnections } from '@/server/db/migrations/2027
 import { addProvedTrustToWorkspaceSsoConnections } from '@/server/db/migrations/2027_01_06_001600_add_proved_trust_to_workspace_sso_connections';
 import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from '@/server/db/migrations/2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
+import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
@@ -250,6 +251,26 @@ describe('migrations after the baseline', () => {
 
         await addOtherProcessesToMachines.down!(db);
         expect(await columnListing(db, 'machines')).not.toContain('other_processes');
+    });
+
+    it('adds what updates may restart and the protected services, and leaves them alone when the PHP migration already did', async () => {
+        const columns: [string, string[]][] = [
+            ['machine_package_updates', ['services']],
+            ['machines', ['protected_services']],
+            ['machine_policies', ['protected_services']],
+            ['package_rollout_machines', ['held_back', 'restarts']],
+        ];
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+        for (const [table, names] of columns) expect((await columnListing(db, table)).filter((c) => names.includes(c))).toEqual([]);
+
+        await addUpdateRestartsAndProtectedServices.up(db);
+        // An install that ran database/migrations/2026_12_31_011100_add_update_restarts_and_protected_services.php.
+        await addUpdateRestartsAndProtectedServices.up(db);
+        for (const [table, names] of columns) expect((await columnListing(db, table)).filter((c) => names.includes(c))).toEqual(names);
+
+        await addUpdateRestartsAndProtectedServices.down!(db);
+        for (const [table, names] of columns) expect((await columnListing(db, table)).filter((c) => names.includes(c))).toEqual([]);
     });
 
     it('adds the sign-in columns to external_services once, and takes them out again', async () => {

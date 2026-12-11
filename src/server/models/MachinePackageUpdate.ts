@@ -3,6 +3,7 @@
  */
 import type { Carbon } from '@/server/laravel/carbon';
 import { Model } from '@/server/orm/Model';
+import type { UpdateService } from '@/server/support/Machines/UpdateRestarts';
 import type { BelongsTo } from '@/server/orm/relations';
 import { Machine } from './Machine';
 
@@ -14,6 +15,8 @@ export interface MachinePackageUpdateAttributes {
     installed: string | null;
     candidate: string;
     security: boolean;
+    /** what installing it may restart, from daemons that report it */
+    services: UpdateService[] | null;
     created_at: Carbon | null;
     updated_at: Carbon | null;
 }
@@ -27,6 +30,7 @@ export class MachinePackageUpdate extends Model {
     static override guarded = ['id'];
     static override casts = {
         security: 'boolean',
+        services: 'array',
     } as const;
 
     machine(): BelongsTo<Machine> {

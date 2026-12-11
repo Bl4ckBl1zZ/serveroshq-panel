@@ -178,6 +178,20 @@ export default function RolloutDetailDialog({
                                                 <div className="flex min-w-0 flex-col gap-0.5">
                                                     <span className="truncate font-medium">{machine.name}</span>
                                                     {machine.outcome ? <span className="text-[13px]/5 text-(--ds-text-muted)">{machine.outcome}</span> : null}
+                                                    {machine.state === 'pending' ? (
+                                                        <>
+                                                            {machine.mayRestart?.length ? (
+                                                                <span className="text-[13px]/5 text-(--ds-text-muted)">
+                                                                    {trans('May restart :units', { units: machine.mayRestart.join(', ') })}
+                                                                </span>
+                                                            ) : null}
+                                                            {(machine.heldBack ?? []).map((held) => (
+                                                                <span key={held.name} className="text-[13px]/5 text-(--ds-amber)">
+                                                                    {trans('Held back: :name, because it may restart :units', { name: held.name, units: held.units.join(' and ') })}
+                                                                </span>
+                                                            ))}
+                                                        </>
+                                                    ) : null}
                                                 </div>
                                                 <span className="ml-auto flex shrink-0 items-center gap-3 text-[13px] tabular-nums">
                                                     <span className={toneText[status.tone]}>{status.label}</span>

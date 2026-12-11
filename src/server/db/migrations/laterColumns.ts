@@ -30,8 +30,26 @@ export const WORKSPACES_SCIM_DEFAULT_ROLE: ColumnSpec = { name: 'scim_default_ro
 /** workspaces.scim_default_custom_role_id (2027_01_06_002000_create_scim_provisioning). A SQLite rebuild keeps the column, not its foreign key. */
 export const WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID: ColumnSpec = { name: 'scim_default_custom_role_id', type: 'bigInteger', unsigned: true, nullable: true };
 
+/** machine_package_updates.services (2027_01_07_001100_add_update_restarts_and_protected_services). */
+export const MACHINE_PACKAGE_UPDATES_SERVICES: ColumnSpec = { name: 'services', type: 'json', nullable: true };
+
+/** machines.protected_services (2027_01_07_001100_add_update_restarts_and_protected_services). */
+export const MACHINES_PROTECTED_SERVICES: ColumnSpec = { name: 'protected_services', type: 'json', nullable: true };
+
+/** machine_policies.protected_services (2027_01_07_001100_add_update_restarts_and_protected_services). */
+export const MACHINE_POLICIES_PROTECTED_SERVICES: ColumnSpec = { name: 'protected_services', type: 'json', nullable: true };
+
+/** package_rollout_machines.held_back (2027_01_07_001100_add_update_restarts_and_protected_services). */
+export const PACKAGE_ROLLOUT_MACHINES_HELD_BACK: ColumnSpec = { name: 'held_back', type: 'json', nullable: true };
+
+/** package_rollout_machines.restarts (2027_01_07_001100_add_update_restarts_and_protected_services). */
+export const PACKAGE_ROLLOUT_MACHINES_RESTARTS: ColumnSpec = { name: 'restarts', type: 'json', nullable: true };
+
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
-    machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES],
+    machine_package_updates: [MACHINE_PACKAGE_UPDATES_SERVICES],
+    machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES],
+    machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_PROTECTED_SERVICES],
+    package_rollout_machines: [PACKAGE_ROLLOUT_MACHINES_HELD_BACK, PACKAGE_ROLLOUT_MACHINES_RESTARTS],
     users: [USERS_SESSIONS_ENDED_AT],
     workflows: [WORKFLOWS_HOST_CONTROL],
     workflow_runs: [WORKFLOWS_HOST_CONTROL],

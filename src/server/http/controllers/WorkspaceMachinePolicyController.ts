@@ -28,6 +28,7 @@ import { DaemonUpdates } from '@/server/support/DaemonUpdates';
 import { MachineDataEraser } from '@/server/support/Machines/MachineDataEraser';
 import { MachineMetadata } from '@/server/support/Machines/MachineMetadata';
 import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
+import { UpdateRestarts } from '@/server/support/Machines/UpdateRestarts';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { Tags } from '@/server/support/Tags/Tags';
 import { inertia, Inertia } from '../inertia';
@@ -95,6 +96,17 @@ interface Validated {
     clear_logs: boolean;
 }
 
+/** The policy's protected services as given, or as they were when the field was left out. */
+function protectedServices(data: Bag, policy: MachinePolicy | null): string[] | null {
+    if (data.protected_services !== undefined) {
+        const units = UpdateRestarts.clean(data.protected_services ?? []);
+        return units.length === 0 ? null : units;
+    }
+    const kept = (policy?.protected_services ?? []) as string[];
+
+    return kept.length === 0 ? null : kept;
+}
+
 async function validated(req: Request, workspace: Workspace, policy: MachinePolicy | null = null): Promise<Validated> {
     const unique = Rule.unique('machine_policies', 'name').where('workspace_id', workspace.id);
     if (policy !== null) unique.ignore(policy.id);
@@ -120,6 +132,7 @@ async function validated(req: Request, workspace: Workspace, policy: MachinePoli
             ],
             'applies_to.*.value': ['required', 'string', 'max:' + MachineMetadata.MAX_VALUE],
             clear_logs: ['sometimes', 'boolean'],
+            ...UpdateRestarts.rules('protected_services'),
         },
         {
             'name.unique': __('There’s already a policy with that name.'),
@@ -143,6 +156,7 @@ async function validated(req: Request, workspace: Workspace, policy: MachinePoli
             updates: data.updates,
             pinned_version: data.updates === 'pinned' ? data.pinned_version : null,
             applies_to: (policy?.is_default ?? false) || rules.length === 0 ? null : rules,
+            protected_services: protectedServices(data, policy),
         },
         clear_logs: bool(data.clear_logs ?? false),
     };

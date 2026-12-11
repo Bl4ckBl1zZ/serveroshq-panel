@@ -116,6 +116,8 @@ export interface MachineAttributes {
     restarts: MachineRestarts | null;
     /** packages held at their version */
     held_packages: string[] | null;
+    /** services an automatic install mustn't restart */
+    protected_services: string[] | null;
     os_release: { id: string | null; version_id: string | null; pretty_name: string | null } | null;
     /** false when the list came from an older daemon's capped lines */
     updates_complete: boolean;
@@ -199,6 +201,7 @@ export class Machine extends Model {
         reboot_required: 'boolean',
         restarts: 'array',
         held_packages: 'array',
+        protected_services: 'array',
         os_release: 'array',
         updates_complete: 'boolean',
         vulns_scanned_at: 'datetime',

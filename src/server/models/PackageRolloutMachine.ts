@@ -3,6 +3,7 @@
  */
 import type { Carbon } from '@/server/laravel/carbon';
 import { Model } from '@/server/orm/Model';
+import type { HeldBack } from '@/server/support/Machines/UpdateRestarts';
 import type { BelongsTo } from '@/server/orm/relations';
 import { Machine } from './Machine';
 import { PackageRollout } from './PackageRollout';
@@ -17,6 +18,10 @@ export interface PackageRolloutMachineAttributes {
     state: string;
     outcome: string | null;
     installed: { name: string; version: string | null }[] | null;
+    /** left out, as they may restart a protected service */
+    held_back: HeldBack[] | null;
+    /** services what it installed may have restarted */
+    restarts: string[] | null;
     started_at: Carbon | null;
     finished_at: Carbon | null;
     created_at: Carbon | null;
@@ -32,6 +37,8 @@ export class PackageRolloutMachine extends Model {
     static override guarded = ['id'];
     static override casts = {
         installed: 'array',
+        held_back: 'array',
+        restarts: 'array',
         started_at: 'datetime',
         finished_at: 'datetime',
     } as const;

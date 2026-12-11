@@ -2108,16 +2108,23 @@
                     "archs": [
                         "amd64",
                         "i386"
-                    ]
+                    ],
+                    "services": null
                 },
                 {
                     "name": "curl",
                     "from": null,
                     "to": "8",
                     "security": false,
-                    "archs": []
+                    "archs": [],
+                    "services": null
                 }
-            ]
+            ],
+            "restartsKnown": false,
+            "mayRestart": [],
+            "protected": [],
+            "heldBack": [],
+            "scheduled": []
         },
         "backup": {
             "schedule": "daily",

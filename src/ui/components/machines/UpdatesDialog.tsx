@@ -2,16 +2,18 @@
 import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import StaleServicesNote, { type Restarts } from '@/ui/components/machines/StaleServicesNote';
+import UpdateRestartsNote from '@/ui/components/machines/UpdateRestartsNote';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import AppButton from '@/ui/components/workspace/AppButton';
 import TickBox from '@/ui/components/workspace/TickBox';
 import { errorMessage, failIfBad, jobReason, responseError } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
-import { usePage } from '@/ui/lib/inertia';
+import { router, usePage } from '@/ui/lib/inertia';
 import { SolarPower as Power } from '@/ui/lib/solarIcons';
 import { timeAgo } from '@/ui/lib/timeAgo';
 import { toast } from '@/ui/lib/toast';
 import { allPicked, toggle, uniqueUpdates } from '@/ui/lib/updatePicks';
+import { heldBack, listUnits, mayRestart, restartsKnown, type HeldBack, type UpdateService } from '@/ui/lib/updateRestarts';
 import { cn } from '@/ui/lib/utils';
 import type { RouteDefinition } from '@/ui/lib/wayfinder';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
@@ -24,6 +26,7 @@ type Package = {
     to: string | null;
     security: boolean;
     archs?: string[];
+    services?: UpdateService[] | null;
 };
 type Report = {
     manager: string | null;
@@ -41,6 +44,7 @@ type Snapshot = {
     held: string[];
     packages: Package[];
     canPick: boolean;
+    protected?: string[];
 };
 type JobStatus = {
     state: string;
@@ -97,6 +101,15 @@ export default function UpdatesDialog({
     const [checkedAt, setCheckedAt] = useState<string | null>(null);
     const [held, setHeld, heldLive] = useLive<string[]>([]);
     const [refreshError, setRefreshError] = useState<string | null>(null);
+    const [protectedUnits, setProtectedUnits] = useState<string[]>([]);
+    const [when, setWhen] = useState<'now' | 'later'>('now');
+    const [at, setAt] = useState('');
+    // The earliest time the picker offers, five minutes from when "Install at" was picked.
+    const [minAt, setMinAt] = useState('');
+    const [sending, setSending, sendingLive] = useLive(false);
+    const [formError, setFormError] = useState<string | null>(null);
+    // Updates that may restart a protected service, waiting for a yes by name.
+    const [heldConfirm, setHeldConfirm] = useState<HeldBack[] | null>(null);
     const logBox = useRef<HTMLPreElement>(null);
     const pollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const jobTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -111,6 +124,12 @@ export default function UpdatesDialog({
     const [selected, setSelected] = useState<string[]>([]);
     const [canPick, setCanPick] = useState(false);
     const allSelected = allPicked(selected, sorted);
+    const picked = canPick ? sorted.filter((p) => selected.includes(p.name)) : sorted;
+    const pickedKnown = restartsKnown(picked);
+    const pickedRestarts = mayRestart(picked);
+    const pickedHeld = heldBack(picked, protectedUnits);
+    const and = trans('and');
+    const heldUnits = [...new Set((heldConfirm ?? []).flatMap((h) => h.units))];
 
     function machineArgs() {
         return { workspace: slug, machine: machineId };
@@ -209,6 +228,8 @@ export default function UpdatesDialog({
 
     async function check(): Promise<void> {
         setError(null);
+        setFormError(null);
+        setHeldConfirm(null);
         setRefreshError(null);
         const kept = await snapshot();
         if (!active.current) return;
@@ -224,6 +245,7 @@ export default function UpdatesDialog({
             setCanPick(kept.canPick);
             setCheckedAt(kept.checkedAt);
             setHeld(kept.held);
+            setProtectedUnits(kept.protected ?? []);
             setRefreshing(true);
             setStep('ready');
         } else {
@@ -259,19 +281,72 @@ export default function UpdatesDialog({
         }
     }
 
-    async function install(): Promise<void> {
+    function pickLater(): void {
+        const d = new Date(Date.now() + 5 * 60_000);
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        setMinAt(d.toISOString().slice(0, 16));
+        setWhen('later');
+    }
+
+    async function requestInstall(body: object): Promise<{ jobId?: string; heldBack?: HeldBack[] }> {
+        const response = await fetch(onWorkspace(updatesRoutes.install(machineArgs())).url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf(),
+            },
+            body: JSON.stringify(body),
+        });
+        if (response.status === 409) {
+            const json = await response
+                .clone()
+                .json()
+                .catch(() => ({}));
+            if (Array.isArray(json.heldBack)) return { heldBack: json.heldBack as HeldBack[] };
+        }
+        await failIfBad(response);
+        return (await response.json().catch(() => ({}))) as { jobId?: string };
+    }
+
+    async function install(confirmProtected = false): Promise<void> {
         const packages = allSelected ? null : [...selected];
         const onlySecurity =
             packages !== null && security.length > 0 && packages.length === security.length && security.every((p) => packages.includes(p.name));
-        setStep('installing');
-        setDoing('install');
-        setInstalledSecurityOnly(onlySecurity);
-        setError(null);
-        setLog([]);
+        const later = when === 'later';
+        if (sendingLive.current || (later && !at)) return;
+        setSending(true);
+        setFormError(null);
         try {
-            const jobId = await post(updatesRoutes.install(machineArgs()), packages ? { security_only: onlySecurity, packages } : { security_only: false });
-            if (!jobId) throw new Error('Couldn’t start the install.');
-            const status = await follow(jobId, (s) => setLog(s.log), true);
+            const sent = await requestInstall({
+                ...(packages ? { security_only: onlySecurity, packages } : { security_only: false }),
+                ...(later ? { at: new Date(at).toISOString() } : {}),
+                ...(confirmProtected ? { confirm_protected: true } : {}),
+            });
+            if (sent.heldBack) {
+                setHeldConfirm(sent.heldBack);
+                return;
+            }
+            setHeldConfirm(null);
+            if (later) {
+                toast.success(
+                    trans('Updates planned for :when on :machineName.', {
+                        when: new Date(at).toLocaleString(),
+                        machineName: String(machineName),
+                    }),
+                );
+                onOpenChange(false);
+                router.reload({ only: ['overview'] });
+                return;
+            }
+            if (!sent.jobId) throw new Error('Couldn’t start the install.');
+            setStep('installing');
+            setDoing('install');
+            setInstalledSecurityOnly(onlySecurity);
+            setError(null);
+            setLog([]);
+            const status = await follow(sent.jobId, (s) => setLog(s.log), true);
             if (status.state !== 'succeeded') throw new Error(failure(status));
             setReport(status.report);
             setStep('done');
@@ -282,9 +357,15 @@ export default function UpdatesDialog({
             );
         } catch (cause) {
             if (!mounted.current) return;
-            if (!active.current) toast.error(errorMessage(cause));
-            setError(errorMessage(cause));
-            setStep('failed');
+            if (stepLive.current === 'ready') {
+                setFormError(errorMessage(cause));
+            } else {
+                if (!active.current) toast.error(errorMessage(cause));
+                setError(errorMessage(cause));
+                setStep('failed');
+            }
+        } finally {
+            setSending(false);
         }
     }
 
@@ -507,6 +588,27 @@ export default function UpdatesDialog({
                         ) : report.rebootRequired ? (
                             <p className="text-[13px]/5 text-(--ds-amber)">{' ' + trans('An earlier update is waiting for a restart to finish.') + ' '}</p>
                         ) : null}
+                        {total && pickedKnown ? (
+                            <>
+                                <UpdateRestartsNote restarts={pickedRestarts} />
+                                {!pickedRestarts.some((r) => r.running) ? (
+                                    <p className="text-[13px]/5 text-(--ds-text-muted)">{trans('Nothing running here belongs to these updates.')}</p>
+                                ) : null}
+                            </>
+                        ) : null}
+                        {(heldConfirm ? [] : pickedHeld).map((h) => (
+                            <p key={h.name} className="text-[13px]/5 text-(--ds-amber)">
+                                {when === 'later'
+                                    ? trans('Held back: :name, because it may restart :units', {
+                                          name: h.name,
+                                          units: listUnits(h.units, and),
+                                      })
+                                    : trans(':name may restart :units, which this machine protects. You’ll be asked to confirm.', {
+                                          name: h.name,
+                                          units: listUnits(h.units, and),
+                                      })}
+                            </p>
+                        ))}
                         {!canPick && total > 1 ? (
                             <p className="text-[13px]/5 text-(--ds-text-muted)">
                                 {' ' + trans('To pick which updates to install, update this machine’s daemon first:')}{' '}
@@ -514,6 +616,46 @@ export default function UpdatesDialog({
                             </p>
                         ) : null}
 
+                        {heldConfirm ? (
+                            <div className="flex flex-col gap-2 rounded-[10px] border border-(--ds-amber)/40 px-3.5 py-3 text-[13px]/5" role="alert">
+                                <p className="font-medium">{trans('This may restart :units, which this machine protects.', { units: listUnits(heldUnits, and) })}</p>
+                                <p className="text-(--ds-text-muted)">{trans('Install anyway, or go back and leave those updates out.')}</p>
+                                <div className="flex flex-wrap justify-end gap-2">
+                                    <AppButton size="sm" onClick={() => setHeldConfirm(null)}>
+                                        {trans('Back')}
+                                    </AppButton>
+                                    <AppButton size="sm" variant="primary" disabled={sending} onClick={() => void install(true)}>
+                                        {trans('Restart :units and install', { units: listUnits(heldUnits, and) })}
+                                    </AppButton>
+                                </div>
+                            </div>
+                        ) : null}
+
+                        {total && !heldConfirm ? (
+                            <div className="flex flex-wrap items-center gap-3 text-[13px]/5">
+                                <div className="ds-segments" role="group">
+                                    <button type="button" className="cursor-pointer" aria-pressed={when === 'now'} onClick={() => setWhen('now')}>
+                                        {trans('Install now')}
+                                    </button>
+                                    <button type="button" className="cursor-pointer" aria-pressed={when === 'later'} onClick={pickLater}>
+                                        {trans('Install at…')}
+                                    </button>
+                                </div>
+                                {when === 'later' ? (
+                                    <input
+                                        value={at}
+                                        onChange={(event) => setAt(event.target.value)}
+                                        type="datetime-local"
+                                        min={minAt}
+                                        aria-label={trans('Install at')}
+                                        className="h-8 rounded-[8px] border border-(--ds-border) bg-(--ds-field) px-2 text-[13px] tabular-nums outline-none focus-visible:border-(--ds-border-hover)"
+                                    />
+                                ) : null}
+                            </div>
+                        ) : null}
+                        {formError ? <p className="text-[13px]/5 text-(--ds-red)">{formError}</p> : null}
+
+                        {!heldConfirm ? (
                         <div className="flex flex-wrap items-center justify-end gap-2">
                             {report.rebootRequired ? (
                                 <AppButton size="sm" onClick={() => void reboot()}>
@@ -522,19 +664,26 @@ export default function UpdatesDialog({
                                 </AppButton>
                             ) : null}
                             {total ? (
-                                <AppButton size="sm" variant="primary" disabled={selected.length === 0 || refreshing} onClick={() => void install()}>
+                                <AppButton
+                                    size="sm"
+                                    variant="primary"
+                                    disabled={selected.length === 0 || refreshing || sending || (when === 'later' && !at)}
+                                    onClick={() => void install()}
+                                >
                                     {selected.length === 0
                                         ? trans('Pick updates to install')
-                                        : allSelected
-                                          ? total === 1
-                                              ? trans('Install update')
-                                              : trans('Install all :total', {
-                                                    total: String(total),
-                                                })
-                                          : trans('Install :selectedCount of :total', {
-                                                selectedCount: String(selected.length),
-                                                total: String(total),
-                                            })}
+                                        : when === 'later'
+                                          ? trans('Plan the install')
+                                          : allSelected
+                                            ? total === 1
+                                                ? trans('Install update')
+                                                : trans('Install all :total', {
+                                                      total: String(total),
+                                                  })
+                                            : trans('Install :selectedCount of :total', {
+                                                  selectedCount: String(selected.length),
+                                                  total: String(total),
+                                              })}
                                 </AppButton>
                             ) : (
                                 <AppButton size="sm" onClick={() => onOpenChange(false)}>
@@ -542,6 +691,7 @@ export default function UpdatesDialog({
                                 </AppButton>
                             )}
                         </div>
+                        ) : null}
                     </>
                 ) : step === 'installing' || step === 'done' ? (
                     <>

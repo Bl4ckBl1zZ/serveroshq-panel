@@ -116,6 +116,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_06_001600_add_proved_trust_to_workspace_sso_connections',
                 'Migrated  2027_01_06_002000_create_scim_provisioning',
                 'Migrated  2027_01_06_002100_add_ceiling_to_workspace_scim_tokens',
+                'Migrated  2027_01_07_001100_add_update_restarts_and_protected_services',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

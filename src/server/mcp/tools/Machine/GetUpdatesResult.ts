@@ -1,5 +1,6 @@
 /** App\Mcp\Tools\Machine\GetUpdatesResult (app/Mcp/Tools/Machine/GetUpdatesResult.php). */
 import { DaemonJob } from '@/server/models/DaemonJob';
+import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { ToolError } from '../../ToolError';
 import { MachineView } from './MachineView';
 import { ServerWork } from './ServerWork';
@@ -21,7 +22,7 @@ export class GetUpdatesResult extends Tool {
     }
 
     description(): string {
-        return "Follows an operating system updates job on a machine (from check_updates, install_updates or reboot_machine): its state (queued, running, succeeded, failed, or stale when the daemon has gone quiet), the last lines of its log, any error, and once it has a result, the report: package manager, every waiting package (name, from and to versions, security or not), how many are security updates, whether a reboot is needed, and whether they were installed. Leave job out for the machine’s latest check or install (a reboot needs its job id). canPick says whether install_updates can take a list of packages on this machine.";
+        return "Follows an operating system updates job on a machine (from check_updates, install_updates or reboot_machine): its state (queued, running, succeeded, failed, or stale when the daemon has gone quiet), the last lines of its log, any error, and once it has a result, the report: package manager, every waiting package (name, from and to versions, security or not), how many are security updates, whether a reboot is needed, and whether they were installed. Leave job out for the machine’s latest check or install (a reboot needs its job id). canPick says whether install_updates can take a list of packages on this machine. Each package lists the services installing it may restart, when the daemon can tell (services is null when it can’t). waiting sums that up for the updates waiting now: mayRestart (certain when the package ships the service’s unit file), the services the machine protects, the updates held back from scheduled installs because of them, and installs scheduled for later.";
     }
 
     override inputSchema(): JsonSchema {
@@ -44,6 +45,11 @@ export class GetUpdatesResult extends Tool {
             throw new ToolError(filled(data.job) ? `No updates job “${data.job}” on ${machine.name}.` : `${machine.name} hasn’t been checked for updates yet. check_updates does that.`);
         }
 
-        return { machine: { id: machine.id, name: machine.name }, ...MachineView.updatesJob(machine, job, Math.trunc(Number(data.log_lines ?? 60))) };
+        return {
+            machine: { id: machine.id, name: machine.name },
+            ...MachineView.updatesJob(machine, job, Math.trunc(Number(data.log_lines ?? 60))),
+            // What the waiting updates may restart, what's protected and held back, and installs planned for later.
+            waiting: await PackageUpdates.plan(machine),
+        };
     }
 }

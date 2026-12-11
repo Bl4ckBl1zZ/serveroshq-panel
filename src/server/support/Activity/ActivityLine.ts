@@ -153,15 +153,28 @@ export const ActivityLine = {
             case 'file.write': set('saved'); break;
             case 'file.delete': set('deleted', null, 'warn'); break;
             case 'machine.connect': set('connected'); break;
-            case 'machine.update':
+            case 'machine.update': {
+                const list = (key: string): string[] => {
+                    const raw = meta[key] ?? [];
+                    return (Array.isArray(raw) ? raw : raw !== null && typeof raw === 'object' ? Object.values(raw as object) : [raw]).map(strval).slice(0, 6);
+                };
                 set(
                     has('packages')
                         ? t(meta.packages === 1 ? 'installed :count update on' : 'installed :count updates on', { count: s('packages') })
                         : boolval(meta.security_only ?? false)
                           ? 'installed security updates on'
                           : 'installed updates on',
+                    has('protected') ? t('including updates that may restart :services', { services: list('protected').join(', ') }) : null,
+                    has('protected') ? 'warn' : 'neutral',
                 );
                 break;
+            }
+            case 'machine.protect_services': {
+                const raw = meta.services ?? [];
+                const list = (Array.isArray(raw) ? raw : raw !== null && typeof raw === 'object' ? Object.values(raw as object) : [raw]).map(strval).slice(0, 6);
+                set('changed the protected services on', list.length === 0 ? t('none now') : list.join(', '));
+                break;
+            }
             case 'machine.packages_add': {
                 const raw = meta.packages ?? [];
                 const list = (Array.isArray(raw) ? raw : typeof raw === 'object' ? Object.values(raw as object) : [raw]).map(strval).slice(0, 6);
@@ -822,7 +835,15 @@ export const ActivityLine = {
                 break;
             case 'updates.rollout_cancel': set('cancelled the rollout', null, 'warn'); break;
             case 'updates.rollout_done':
-                set('finished the rollout', t(':done done, :failed failed, :skipped skipped', { done: i('done'), failed: i('failed'), skipped: i('skipped') }), was('state', 'failed') ? 'bad' : 'good');
+                set(
+                    'finished the rollout',
+                    filled([
+                        t(':done done, :failed failed, :skipped skipped', { done: i('done'), failed: i('failed'), skipped: i('skipped') }),
+                        Array.isArray(meta.restarted) && meta.restarted.length > 0 ? t('May have restarted :units', { units: (meta.restarted as unknown[]).map(strval).join(', ') }) : null,
+                        Array.isArray(meta.held) && meta.held.length > 0 ? t('Held back :packages', { packages: (meta.held as unknown[]).map(strval).join(', ') }) : null,
+                    ]).join('. '),
+                    was('state', 'failed') ? 'bad' : 'good',
+                );
                 break;
             case 'updates.hold':
                 set('held', t(i('machines') === 1 ? 'at their version on :count machine' : 'at their version on :count machines', { count: i('machines') }), 'warn');

@@ -1816,7 +1816,8 @@ CREATE TABLE public.machine_package_updates (
     candidate character varying(128) NOT NULL,
     security boolean DEFAULT false NOT NULL,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    services json
 );
 
 
@@ -1859,7 +1860,8 @@ CREATE TABLE public.machine_policies (
     pinned_version character varying(40),
     applies_to json,
     error_reports boolean DEFAULT true NOT NULL,
-    "position" integer DEFAULT 0 NOT NULL
+    "position" integer DEFAULT 0 NOT NULL,
+    protected_services json
 );
 
 
@@ -2128,7 +2130,8 @@ CREATE TABLE public.machines (
     net_tx_bytes bigint,
     telemetry_ts bigint,
     restarts json,
-    other_processes json
+    other_processes json,
+    protected_services json
 );
 
 
@@ -2625,7 +2628,9 @@ CREATE TABLE public.package_rollout_machines (
     started_at timestamp(0) without time zone,
     finished_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    held_back json,
+    restarts json
 );
 
 
