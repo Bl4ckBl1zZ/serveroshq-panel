@@ -102,12 +102,12 @@ The password is read from standard input, so it never shows in the process list.
 
 What it exits with tells a script what happened:
 
-| Exit | Meaning |
-| --- | --- |
-| `0` | The owner and workspace are made. |
-| `1` | Something else is wrong, like a missing or bad `--email` or `--name`. Nothing is made. |
-| `2` | The password was refused. The reasons are printed. Nothing is made. |
-| `3` | The install is set up already. Nothing changes, so running it twice is safe. |
+| Exit | Meaning                                                                                |
+| ---- | -------------------------------------------------------------------------------------- |
+| `0`  | The owner and workspace are made.                                                      |
+| `1`  | Something else is wrong, like a missing or bad `--email` or `--name`. Nothing is made. |
+| `2`  | The password was refused. The reasons are printed. Nothing is made.                    |
+| `3`  | The install is set up already. Nothing changes, so running it twice is safe.           |
 
 To change a password later, without the reset email:
 
