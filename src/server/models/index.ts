@@ -64,6 +64,7 @@ import { Membership } from './Membership';
 import { Monitor } from './Monitor';
 import { MonitorCheck } from './MonitorCheck';
 import { MonitorIncident } from './MonitorIncident';
+import { NetbirdPeer } from './NetbirdPeer';
 import { PackageRollout } from './PackageRollout';
 import { PackageRolloutMachine } from './PackageRolloutMachine';
 import { PanelUpdate } from './PanelUpdate';
@@ -172,6 +173,7 @@ export {
     Monitor,
     MonitorCheck,
     MonitorIncident,
+    NetbirdPeer,
     PackageRollout,
     PackageRolloutMachine,
     PanelUpdate,
@@ -280,6 +282,7 @@ export type { MembershipAttributes } from './Membership';
 export type { MonitorAttributes } from './Monitor';
 export type { MonitorCheckAttributes } from './MonitorCheck';
 export type { MonitorIncidentAttributes } from './MonitorIncident';
+export type { NetbirdPeerAttributes } from './NetbirdPeer';
 export type { PackageRolloutAttributes } from './PackageRollout';
 export type { PackageRolloutMachineAttributes } from './PackageRolloutMachine';
 export type { PanelUpdateAttributes } from './PanelUpdate';
@@ -391,6 +394,7 @@ export const allModels: ModelClass[] = [
     Monitor,
     MonitorCheck,
     MonitorIncident,
+    NetbirdPeer,
     PackageRollout,
     PackageRolloutMachine,
     PanelUpdate,

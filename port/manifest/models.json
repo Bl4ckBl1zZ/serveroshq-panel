@@ -3797,6 +3797,70 @@
         ]
     },
     {
+        "class": "App\\Models\\NetbirdPeer",
+        "file": "app/Models/NetbirdPeer.php:37",
+        "table": "netbird_peers",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "groups": "array",
+            "connected": "boolean",
+            "created_at_peer": "datetime",
+            "last_seen_at": "datetime",
+            "synced_at": "datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {
+            "created_at_peer": "datetime",
+            "last_seen_at": "datetime",
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/NetbirdPeer.php:67",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/NetbirdPeer.php:73",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
         "class": "App\\Models\\PackageRollout",
         "file": "app/Models/PackageRollout.php:30",
         "table": "package_rollouts",

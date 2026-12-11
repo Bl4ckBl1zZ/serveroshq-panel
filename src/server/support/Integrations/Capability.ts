@@ -50,6 +50,7 @@ export class Capability {
     static readonly Pages = Capability.of('pages', 'Page whoever is on call', 'Triggers an alert when a monitor goes down, a machine stops reporting or an exploited critical CVE turns up, and resolves it when it’s fixed.');
     static readonly Issues = Capability.of('issues', 'Issues for what breaks', 'Opens an issue when a monitor stays down, a machine stays offline or a critical CVE turns up, comments as it changes and closes it when it’s fixed.');
     static readonly Tailnet = Capability.of('tailnet', 'Put machines on the tailnet', 'Installs Tailscale on a machine with a one-off key, matches each device to its machine and shows its tailnet address, and takes machines off again.');
+    static readonly Netbird = Capability.of('netbird', 'View NetBird peers', 'Shows each peer’s NetBird address, connection status, and matching ServerOS machine.');
     static readonly Workflows = Capability.of('workflows', 'Start its workflows', 'A workflow step starts one of its workflows through its webhook with what happened, and can wait for its answer and use it in later steps.');
     static readonly ServerOsApi = Capability.of('serveros_api', 'Call ServerOS from it', 'Makes a starter workflow in it that calls the ServerOS API with a read-only key, and shows how its HTTP Request node calls ServerOS.');
     static readonly Metrics = Capability.of('metrics', 'Machine metrics', 'Machine, service and monitor metrics, sent every minute or scraped by your own Prometheus.');

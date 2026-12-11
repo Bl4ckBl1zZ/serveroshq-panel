@@ -350,3 +350,6 @@ CREATE INDEX "sso_sessions_session_id_index" on "sso_sessions" ("session_id");
 CREATE INDEX "sso_sessions_connection_id_saml_name_id_index" on "sso_sessions" ("connection_id", "saml_name_id");
 CREATE INDEX "sso_sessions_connection_id_oidc_sid_index" on "sso_sessions" ("connection_id", "oidc_sid");
 CREATE INDEX "sso_sessions_connection_id_oidc_sub_index" on "sso_sessions" ("connection_id", "oidc_sub");
+CREATE TABLE IF NOT EXISTS "netbird_peers" ("id" integer primary key autoincrement not null, "integration_id" integer not null, "machine_id" integer, "peer_id" varchar not null, "name" varchar not null, "hostname" varchar not null, "ip" varchar, "ipv6" varchar, "dns_label" varchar, "os" varchar, "version" varchar, "groups" text, "connection_ip" varchar, "connected" tinyint(1), "linked_by" varchar, "created_at_peer" datetime, "last_seen_at" datetime, "synced_at" datetime, "created_at" datetime, "updated_at" datetime, foreign key("integration_id") references "integrations"("id") on delete cascade, foreign key("machine_id") references "machines"("id") on delete set null);
+CREATE UNIQUE INDEX "netbird_peers_integration_id_peer_id_unique" on "netbird_peers" ("integration_id", "peer_id");
+CREATE INDEX "netbird_peers_machine_id_index" on "netbird_peers" ("machine_id");

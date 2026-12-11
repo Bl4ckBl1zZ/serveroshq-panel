@@ -22,6 +22,7 @@ import { GrafanaProvider } from './Grafana/GrafanaProvider';
 import { HetznerProvider } from './Hetzner/HetznerProvider';
 import { LinearProvider } from './Linear/LinearProvider';
 import { N8nProvider } from './N8n/N8nProvider';
+import { NetbirdProvider } from './Netbird/NetbirdProvider';
 import { OpenBaoProvider } from './OpenBao/OpenBaoProvider';
 import { OVHcloudProvider } from './OVHcloud/OVHcloudProvider';
 import { PagerDutyProvider } from './PagerDuty/PagerDutyProvider';
@@ -58,6 +59,7 @@ export class IntegrationProviders {
         this.register(new GitLabProvider());
         this.register(new DockerHubProvider());
         this.register(new TailscaleProvider());
+        this.register(new NetbirdProvider());
         this.register(new BackblazeProvider());
         this.register(new R2Provider());
         this.register(new AnthropicProvider());

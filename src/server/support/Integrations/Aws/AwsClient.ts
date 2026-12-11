@@ -258,7 +258,7 @@ export class AwsClient extends ProviderClient {
         return null;
     }
 
-    protected override retryable(e: Error, _method: string | null): boolean {
+    protected override retryable(e: Error | null | undefined, _method: string | null): boolean {
         if (!(e instanceof RequestException)) return this.call.retry && e instanceof ConnectionException;
         const status = e.response.status();
         if (status === 429 || THROTTLED.includes(AwsClient.errorCode(e.response) ?? '')) return true;

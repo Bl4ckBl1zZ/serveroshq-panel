@@ -1625,6 +1625,29 @@ export interface TailscaleDevicesTable {
     updated_at: Timestamp | null;
 }
 
+export interface NetbirdPeersTable {
+    id: Generated<number>;
+    integration_id: number;
+    machine_id: number | null;
+    peer_id: string;
+    name: string;
+    hostname: string;
+    ip: string | null;
+    ipv6: string | null;
+    dns_label: string | null;
+    os: string | null;
+    version: string | null;
+    groups: string | null;
+    connection_ip: string | null;
+    connected: Bool | null;
+    linked_by: string | null;
+    created_at_peer: Timestamp | null;
+    last_seen_at: Timestamp | null;
+    synced_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
 export interface TailscaleChangesTable {
     id: Generated<number>;
     integration_id: number;
@@ -2088,6 +2111,7 @@ export interface DB {
     gitlab_project_hooks: GitlabProjectHooksTable;
     tailscale_devices: TailscaleDevicesTable;
     tailscale_changes: TailscaleChangesTable;
+    netbird_peers: NetbirdPeersTable;
     integration_operations: IntegrationOperationsTable;
     integration_buckets: IntegrationBucketsTable;
     chat_posts: ChatPostsTable;

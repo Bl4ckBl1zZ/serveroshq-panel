@@ -2616,6 +2616,53 @@ ALTER SEQUENCE public.monitors_id_seq OWNED BY public.monitors.id;
 
 
 --
+-- Name: netbird_peers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.netbird_peers (
+    id bigint NOT NULL,
+    integration_id bigint NOT NULL,
+    machine_id bigint,
+    peer_id character varying(64) NOT NULL,
+    name character varying(255) NOT NULL,
+    hostname character varying(255) NOT NULL,
+    ip character varying(45),
+    ipv6 character varying(45),
+    dns_label character varying(255),
+    os character varying(40),
+    version character varying(80),
+    groups json,
+    connection_ip character varying(45),
+    connected boolean,
+    linked_by character varying(20),
+    created_at_peer timestamp(0) without time zone,
+    last_seen_at timestamp(0) without time zone,
+    synced_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: netbird_peers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.netbird_peers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: netbird_peers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.netbird_peers_id_seq OWNED BY public.netbird_peers.id;
+
+
+--
 -- Name: package_rollout_machines; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5244,6 +5291,13 @@ ALTER TABLE ONLY public.monitors ALTER COLUMN id SET DEFAULT nextval('public.mon
 
 
 --
+-- Name: netbird_peers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers ALTER COLUMN id SET DEFAULT nextval('public.netbird_peers_id_seq'::regclass);
+
+
+--
 -- Name: package_rollout_machines id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -6491,6 +6545,22 @@ ALTER TABLE ONLY public.monitor_incidents
 
 ALTER TABLE ONLY public.monitors
     ADD CONSTRAINT monitors_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: netbird_peers netbird_peers_integration_id_peer_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_integration_id_peer_id_unique UNIQUE (integration_id, peer_id);
+
+
+--
+-- Name: netbird_peers netbird_peers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_pkey PRIMARY KEY (id);
 
 
 --
@@ -7905,6 +7975,13 @@ CREATE INDEX monitor_incidents_monitor_id_started_at_index ON public.monitor_inc
 --
 
 CREATE INDEX monitors_next_check_at_index ON public.monitors USING btree (next_check_at);
+
+
+--
+-- Name: netbird_peers_machine_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX netbird_peers_machine_id_index ON public.netbird_peers USING btree (machine_id);
 
 
 --
@@ -9328,6 +9405,22 @@ ALTER TABLE ONLY public.monitors
 
 ALTER TABLE ONLY public.monitors
     ADD CONSTRAINT monitors_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: netbird_peers netbird_peers_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: netbird_peers netbird_peers_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.netbird_peers
+    ADD CONSTRAINT netbird_peers_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
 
 
 --

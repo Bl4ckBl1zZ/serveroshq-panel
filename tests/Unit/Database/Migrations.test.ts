@@ -24,6 +24,7 @@ import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000
 import { addCeilingToWorkspaceScimTokens } from '@/server/db/migrations/2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
 import { addAgentAccessToWorkflows } from '@/server/db/migrations/2027_01_06_003000_add_agent_access_to_workflows';
 import { addBackupKeepToMachines } from '@/server/db/migrations/2027_01_07_000000_add_backup_keep_to_machines';
+import { createNetbirdTables } from '@/server/db/migrations/2027_01_07_000000_create_netbird_tables';
 import { addBackupKeptFromToMachines } from '@/server/db/migrations/2027_01_07_000100_add_backup_kept_from_to_machines';
 import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
@@ -52,6 +53,7 @@ const PORT_TABLES = [
     'scim_users',
     'scim_groups',
     'scim_group_members',
+    'netbird_peers',
 ];
 
 const open: Database[] = [];
@@ -75,7 +77,7 @@ describe('baseline migration on sqlite', () => {
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(125);
+        expect(laravelTables).toHaveLength(126);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
         expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
@@ -133,7 +135,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(125);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(126);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 
@@ -563,6 +565,45 @@ describe('migrations after the baseline', () => {
             await migration.up(bare);
             expect(await hasTable(bare, table)).toBe(false);
         }
+    });
+
+    it('creates netbird_peers once, drops it again, and leaves a database without integrations alone', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'netbird_peers')).toEqual([
+            'id',
+            'integration_id',
+            'machine_id',
+            'peer_id',
+            'name',
+            'hostname',
+            'ip',
+            'ipv6',
+            'dns_label',
+            'os',
+            'version',
+            'groups',
+            'connection_ip',
+            'connected',
+            'linked_by',
+            'created_at_peer',
+            'last_seen_at',
+            'synced_at',
+            'created_at',
+            'updated_at',
+        ]);
+
+        // Already there (the PHP migration ran): nothing to do.
+        await createNetbirdTables.up(db);
+        expect(await hasTable(db, 'netbird_peers')).toBe(true);
+
+        await createNetbirdTables.down!(db);
+        expect(await hasTable(db, 'netbird_peers')).toBe(false);
+        await createNetbirdTables.down!(db);
+
+        const { db: bare } = memoryDb();
+        await createNetbirdTables.up(bare);
+        expect(await hasTable(bare, 'netbird_peers')).toBe(false);
     });
 });
 

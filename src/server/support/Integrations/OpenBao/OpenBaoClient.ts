@@ -173,7 +173,7 @@ export class OpenBaoClient extends ProviderClient {
     }
 
     // A certificate problem is kept to be said in words, and not tried again: it won't fix itself in a second.
-    protected override retryable(e: Error, method: string | null): boolean {
+    protected override retryable(e: Error | null | undefined, method: string | null): boolean {
         if (e instanceof ConnectionException) {
             this.transportError = e.message;
             if (untrusted(e.message)) return false;

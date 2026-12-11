@@ -32,6 +32,7 @@ import { createScimProvisioning } from './2027_01_06_002000_create_scim_provisio
 import { addCeilingToWorkspaceScimTokens } from './2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
 import { addAgentAccessToWorkflows } from './2027_01_06_003000_add_agent_access_to_workflows';
 import { addBackupKeepToMachines } from './2027_01_07_000000_add_backup_keep_to_machines';
+import { createNetbirdTables } from './2027_01_07_000000_create_netbird_tables';
 import { addBackupKeptFromToMachines } from './2027_01_07_000100_add_backup_kept_from_to_machines';
 import { addKeepToBackups } from './2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from './2027_01_07_000300_add_failed_after_snapshot_to_backups';
@@ -61,6 +62,7 @@ export const migrations: Record<string, Migration> = {
     '2027_01_06_002100_add_ceiling_to_workspace_scim_tokens': addCeilingToWorkspaceScimTokens,
     '2027_01_06_003000_add_agent_access_to_workflows': addAgentAccessToWorkflows,
     '2027_01_07_000000_add_backup_keep_to_machines': addBackupKeepToMachines,
+    '2027_01_07_000000_create_netbird_tables': createNetbirdTables,
     '2027_01_07_000100_add_backup_kept_from_to_machines': addBackupKeptFromToMachines,
     '2027_01_07_000200_add_keep_to_backups': addKeepToBackups,
     '2027_01_07_000300_add_failed_after_snapshot_to_backups': addFailedAfterSnapshotToBackups,

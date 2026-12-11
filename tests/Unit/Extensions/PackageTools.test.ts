@@ -118,6 +118,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_06_002100_add_ceiling_to_workspace_scim_tokens',
                 'Migrated  2027_01_06_003000_add_agent_access_to_workflows',
                 'Migrated  2027_01_07_000000_add_backup_keep_to_machines',
+                'Migrated  2027_01_07_000000_create_netbird_tables',
                 'Migrated  2027_01_07_000100_add_backup_kept_from_to_machines',
                 'Migrated  2027_01_07_000200_add_keep_to_backups',
                 'Migrated  2027_01_07_000300_add_failed_after_snapshot_to_backups',

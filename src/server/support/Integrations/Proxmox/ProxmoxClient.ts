@@ -205,7 +205,7 @@ export class ProxmoxClient extends ProviderClient {
         return null;
     }
 
-    protected override retryable(e: Error, method: string | null): boolean {
+    protected override retryable(e: Error | null | undefined, method: string | null): boolean {
         if (e instanceof ConnectionException) {
             this.transportError = e.message;
             if (tlsProblem(e.message) !== null) return false;

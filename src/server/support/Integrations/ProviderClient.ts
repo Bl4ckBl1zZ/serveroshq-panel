@@ -102,14 +102,17 @@ export abstract class ProviderClient {
             .connectTimeout(statics.CONNECT_TIMEOUT)
             .retry(
                 statics.TRIES,
-                (attempt: number, e: Error) => this.backoff(attempt, e),
-                (e: Error, _request: PendingRequest, method?: string) => this.retryable(e, method ?? null),
+                (attempt: number, e: Error | null | undefined) => this.backoff(attempt, e),
+                (e: Error | null | undefined, _request: PendingRequest, method?: string) => this.retryable(e, method ?? null),
                 false,
             );
     }
 
-    /** A POST is tried again only when the provider turned it away unread, so nothing is made twice. */
-    protected retryable(e: Error, method: string | null): boolean {
+    /**
+     * A POST is tried again only when the provider turned it away unread, so nothing is made twice.
+     * A response that isn't a 2xx isn't a failure either (a redirect when they were turned off), so e can be null.
+     */
+    protected retryable(e: Error | null | undefined, method: string | null): boolean {
         const idempotent = ['GET', 'HEAD', 'PUT', 'DELETE'].includes(String(method ?? '').toUpperCase());
         if (!(e instanceof RequestException)) {
             return idempotent && e instanceof ConnectionException;
@@ -122,7 +125,7 @@ export abstract class ProviderClient {
         return idempotent && status >= 500;
     }
 
-    protected backoff(attempt: number, e: Error): number {
+    protected backoff(attempt: number, e: Error | null | undefined): number {
         if (e instanceof RequestException && e.response.status() === 429) {
             return Math.max(1, this.retryAfter(e.response)) * 1000;
         }

@@ -39,6 +39,8 @@ import type { BackupStorageAccount } from '@/ui/components/integrations/storage'
 import { STORAGE_PROVIDERS } from '@/ui/components/integrations/storage';
 import type { TailscaleAccount } from '@/ui/components/integrations/tailscale';
 import TailscaleDevices from '@/ui/components/integrations/TailscaleDevices';
+import type { NetbirdAccount } from '@/ui/components/integrations/netbird';
+import NetbirdPeers from '@/ui/components/integrations/NetbirdPeers';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
@@ -86,6 +88,7 @@ type Props = {
     projects?: GitLabProject[] | null;
     regions?: { list: CloudRegion[]; error: string | null } | null;
     tailscale?: TailscaleAccount | null;
+    netbird?: NetbirdAccount | null;
     dockerHub?: DockerHubAccount | null;
     operations: Operation[];
     routing?: PagerDutyRouting | LinearRouting | null;
@@ -136,6 +139,7 @@ export default function IntegrationShow({
     projects,
     regions,
     tailscale,
+    netbird,
     dockerHub,
     operations,
     routing,
@@ -419,6 +423,8 @@ export default function IntegrationShow({
                         {projects !== null ? <GitLabProjects projects={projects} /> : null}
 
                         {tailscale !== null ? <TailscaleDevices account={tailscale} integrationId={integration.id} disabled={failing} /> : null}
+
+                        {netbird !== null ? <NetbirdPeers account={netbird} /> : null}
 
                         {dockerHub !== null ? <DockerHubAccountTrays account={dockerHub} workspaceSlug={workspace.slug} integrationId={integration.id} disabled={failing} /> : null}
 

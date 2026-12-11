@@ -1388,6 +1388,33 @@ CREATE TABLE `monitors` (
   CONSTRAINT `monitors_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE SET NULL,
   CONSTRAINT `monitors_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `netbird_peers` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `integration_id` bigint unsigned NOT NULL,
+  `machine_id` bigint unsigned DEFAULT NULL,
+  `peer_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `hostname` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ipv6` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dns_label` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `os` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `version` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `groups` json DEFAULT NULL,
+  `connection_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `connected` tinyint(1) DEFAULT NULL,
+  `linked_by` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at_peer` timestamp NULL DEFAULT NULL,
+  `last_seen_at` timestamp NULL DEFAULT NULL,
+  `synced_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `netbird_peers_integration_id_peer_id_unique` (`integration_id`,`peer_id`),
+  KEY `netbird_peers_machine_id_index` (`machine_id`),
+  CONSTRAINT `netbird_peers_integration_id_foreign` FOREIGN KEY (`integration_id`) REFERENCES `integrations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `netbird_peers_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `package_rollout_machines` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `package_rollout_id` bigint unsigned NOT NULL,
