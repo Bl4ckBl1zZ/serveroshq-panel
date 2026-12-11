@@ -47,6 +47,8 @@ export class DokployApi {
                 (e): e is Record<string, unknown> => isArray(e) && !Array.isArray(e) && typeof (e as Record<string, unknown>).environmentId === 'string',
             );
             const services: Record<string, unknown>[] = [];
+            // project.all leaves out each environment's env; every service's own row carries it.
+            const shared: Record<string, string> = {};
             for (const environment of environments) {
                 for (const kind of DokploySnapshot.KINDS) {
                     const list = environment[kind === 'application' ? 'applications' : kind] ?? [];
@@ -60,6 +62,10 @@ export class DokployApi {
                         const row = await this.get(`${kind}.one`, { [`${kind}Id`]: id });
                         if (!isArray(row)) continue;
                         services.push({ ...(Array.isArray(row) ? Object.fromEntries(row.map((v, i) => [String(i), v])) : row), kind, environmentId: environment.environmentId });
+                        const own = !Array.isArray(row) && isArray(row.environment) && !Array.isArray(row.environment) ? (row.environment as Record<string, unknown>).env : null;
+                        if (typeof own === 'string' && own !== '') {
+                            shared[environment.environmentId as string] ??= own;
+                        }
                         count++;
                     }
                 }
@@ -70,7 +76,10 @@ export class DokployApi {
                 tags: asList(project.projectTags)
                     .map((link) => (isArray(link) && isArray((link as Record<string, unknown>).tag) ? (link as Record<string, unknown>).tag : null))
                     .filter((tag) => truthy(tag)),
-                environments: environments.map((e) => Object.fromEntries(Object.entries(e).filter(([key]) => !drop.has(key)))),
+                environments: environments.map((e) => ({
+                    ...Object.fromEntries(Object.entries(e).filter(([key]) => !drop.has(key))),
+                    env: typeof e.env === 'string' && e.env !== '' ? e.env : (shared[e.environmentId as string] ?? ''),
+                })),
                 services,
             });
         }

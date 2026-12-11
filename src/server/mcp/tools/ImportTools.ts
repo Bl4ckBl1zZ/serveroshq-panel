@@ -2,8 +2,9 @@
 import type { ToolGroup } from '../ToolGroup';
 import { GetImport } from './Import/GetImport';
 import { ImportFromDokploy } from './Import/ImportFromDokploy';
+import { MoveImport } from './Import/MoveImport';
 
 export const ImportTools: ToolGroup = {
     phpClass: 'App\\Mcp\\Tools\\ImportTools',
-    tools: () => [ImportFromDokploy, GetImport],
+    tools: () => [ImportFromDokploy, GetImport, MoveImport],
 };

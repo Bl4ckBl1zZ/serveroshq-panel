@@ -2,6 +2,7 @@
 import { defineRoute } from '@/ui/lib/wayfinder';
 
 export const destroy = defineRoute("workspace.imports.destroy");
+export const move = defineRoute("workspace.imports.move");
 export const read = defineRoute("workspace.imports.read");
 export const show = defineRoute("workspace.imports.show");
 export const store = defineRoute("workspace.imports.store");
@@ -9,6 +10,7 @@ export const update = defineRoute("workspace.imports.update");
 
 const imports = {
     destroy: destroy,
+    move: move,
     read: read,
     show: show,
     store: store,

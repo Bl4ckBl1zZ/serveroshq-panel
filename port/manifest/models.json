@@ -1873,14 +1873,16 @@
             "id": "int",
             "credentials": "encrypted:array",
             "snapshot": "encrypted:array",
-            "read_at": "datetime"
+            "read_at": "datetime",
+            "moved_at": "datetime"
         },
         "sensitive_casts": {
             "credentials": "encrypted:array",
             "snapshot": "encrypted:array"
         },
         "custom_casts": {
-            "read_at": "datetime"
+            "read_at": "datetime",
+            "moved_at": "datetime"
         },
         "lifecycle_hooks": [],
         "traits": [
@@ -1917,11 +1919,92 @@
                 "ownerKeyName": "id"
             },
             {
+                "name": "items",
+                "type": "HasMany",
+                "declared_in": "app/Models/Import.php:80",
+                "related": "App\\Models\\ImportItem",
+                "foreignKeyName": "import_id",
+                "localKeyName": "id"
+            },
+            {
                 "name": "machine",
                 "type": "BelongsTo",
                 "declared_in": "app/Models/Import.php:72",
                 "related": "App\\Models\\Machine",
                 "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
+        "class": "App\\Models\\ImportItem",
+        "file": "app/Models/ImportItem.php:33",
+        "table": "import_items",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [
+            "id"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int"
+        },
+        "sensitive_casts": [],
+        "custom_casts": [],
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "import",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:44",
+                "related": "App\\Models\\Import",
+                "foreignKeyName": "import_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "job",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:50",
+                "related": "App\\Models\\DaemonJob",
+                "foreignKeyName": "daemon_job_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "node",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:56",
+                "related": "App\\Models\\ProjectNode",
+                "foreignKeyName": "project_node_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "project",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/ImportItem.php:62",
+                "related": "App\\Models\\Project",
+                "foreignKeyName": "project_id",
                 "ownerKeyName": "id"
             }
         ]

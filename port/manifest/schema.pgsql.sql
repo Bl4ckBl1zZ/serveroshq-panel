@@ -1296,6 +1296,45 @@ ALTER SEQUENCE public.impersonation_views_id_seq OWNED BY public.impersonation_v
 
 
 --
+-- Name: import_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.import_items (
+    id bigint NOT NULL,
+    import_id bigint NOT NULL,
+    key character varying(160) NOT NULL,
+    project_id bigint,
+    environment_id bigint,
+    project_node_id bigint,
+    service character varying(63),
+    daemon_job_id character varying(36),
+    state character varying(16) NOT NULL,
+    error text,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: import_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.import_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: import_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.import_items_id_seq OWNED BY public.import_items.id;
+
+
+--
 -- Name: imports; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1315,7 +1354,8 @@ CREATE TABLE public.imports (
     snapshot text,
     read_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    moved_at timestamp(0) without time zone
 );
 
 
@@ -5083,6 +5123,13 @@ ALTER TABLE ONLY public.impersonation_views ALTER COLUMN id SET DEFAULT nextval(
 
 
 --
+-- Name: import_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items ALTER COLUMN id SET DEFAULT nextval('public.import_items_id_seq'::regclass);
+
+
+--
 -- Name: imports id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -6123,6 +6170,22 @@ ALTER TABLE ONLY public.impersonation_sessions
 
 ALTER TABLE ONLY public.impersonation_views
     ADD CONSTRAINT impersonation_views_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: import_items import_items_import_id_key_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_import_id_key_unique UNIQUE (import_id, key);
+
+
+--
+-- Name: import_items import_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_pkey PRIMARY KEY (id);
 
 
 --
@@ -7735,6 +7798,13 @@ CREATE INDEX impersonation_views_impersonation_session_id_index ON public.impers
 
 
 --
+-- Name: import_items_daemon_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX import_items_daemon_job_id_index ON public.import_items USING btree (daemon_job_id);
+
+
+--
 -- Name: imports_workspace_id_created_at_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -8943,6 +9013,38 @@ ALTER TABLE ONLY public.impersonation_sessions
 
 ALTER TABLE ONLY public.impersonation_views
     ADD CONSTRAINT impersonation_views_impersonation_session_id_foreign FOREIGN KEY (impersonation_session_id) REFERENCES public.impersonation_sessions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: import_items import_items_environment_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_environment_id_foreign FOREIGN KEY (environment_id) REFERENCES public.project_environments(id) ON DELETE SET NULL;
+
+
+--
+-- Name: import_items import_items_import_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_import_id_foreign FOREIGN KEY (import_id) REFERENCES public.imports(id) ON DELETE CASCADE;
+
+
+--
+-- Name: import_items import_items_project_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_project_id_foreign FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE SET NULL;
+
+
+--
+-- Name: import_items import_items_project_node_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_items
+    ADD CONSTRAINT import_items_project_node_id_foreign FOREIGN KEY (project_node_id) REFERENCES public.project_nodes(id) ON DELETE SET NULL;
 
 
 --

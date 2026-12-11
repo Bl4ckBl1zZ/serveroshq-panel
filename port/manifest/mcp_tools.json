@@ -5878,7 +5878,7 @@
         "group": "App\\Mcp\\Tools\\ImportTools",
         "file": "app/Mcp/Tools/Import/GetImport.php:13",
         "title": "Get an import",
-        "description": "Shows an import from Dokploy: whether it’s still reading, why it failed (on a read one, error is why reading it again didn’t work, and the services are what it read before), or, once read, each Dokploy service with what it becomes in ServerOS (target is the app name) and its state: ready, input (it needs something first, said in its notes, like connecting GitHub or joining a server) or skip (it can’t be imported yet). Leave out import for the workspace’s recent imports. Env values and passwords are never shown.",
+        "description": "Shows an import from Dokploy: whether it’s still reading, why it failed (on a read one, error is why reading it again didn’t work, and the services are what it read before; with errorField move, it’s why the last move stopped before it was through), or, once read, each Dokploy service with what it becomes in ServerOS (target is the app name) and its state: ready, input (it needs something first, said in its notes, like connecting GitHub or joining a server) or skip (it can’t be imported yet). import.moving is true while a move is queued or running, before or between its services’ deploys. Leave out import for the workspace’s recent imports. Env values and passwords are never shown.",
         "scope": "workspace:read",
         "permission": "manage-settings",
         "enabled": true,
@@ -5895,6 +5895,34 @@
                 }
             },
             "additionalProperties": false
+        }
+    },
+    {
+        "name": "move_import",
+        "class": "App\\Mcp\\Tools\\Import\\MoveImport",
+        "group": "App\\Mcp\\Tools\\ImportTools",
+        "file": "app/Mcp/Tools/Import/MoveImport.php:18",
+        "title": "Move an import’s services",
+        "description": "Moves an import from Dokploy onto its machine, as Move on the import page does: makes its projects, environments and tags, and deploys every service get_import calls ready as a ServerOS app next to Dokploy, with its env but without its domains, so Dokploy keeps serving. Databases are made empty, with Dokploy’s credentials, and apps are pointed at them; their data moves in a later step. Services that need something or can’t be imported are left, and so are Compose apps unless this connection may run commands, on this run and every run it queues. It runs in the background: follow each service’s state (deploying, done, failed and why) in get_import’s moves. Running it again tries only what failed or wasn’t ready. The import must be read and have a machine.",
+        "scope": "workspace:write",
+        "permission": "manage-settings",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "import": {
+                    "type": "integer",
+                    "description": "The import’s id, as import_from_dokploy returned it.",
+                    "minimum": 1
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "import"
+            ]
         }
     },
     {

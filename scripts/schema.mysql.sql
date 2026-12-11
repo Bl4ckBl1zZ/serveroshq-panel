@@ -684,6 +684,30 @@ CREATE TABLE `impersonation_views` (
   KEY `impersonation_views_impersonation_session_id_index` (`impersonation_session_id`),
   CONSTRAINT `impersonation_views_impersonation_session_id_foreign` FOREIGN KEY (`impersonation_session_id`) REFERENCES `impersonation_sessions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `import_items` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `import_id` bigint unsigned NOT NULL,
+  `key` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `project_id` bigint unsigned DEFAULT NULL,
+  `environment_id` bigint unsigned DEFAULT NULL,
+  `project_node_id` bigint unsigned DEFAULT NULL,
+  `service` varchar(63) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `daemon_job_id` varchar(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `state` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `error` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `import_items_import_id_key_unique` (`import_id`,`key`),
+  KEY `import_items_daemon_job_id_index` (`daemon_job_id`),
+  KEY `import_items_project_id_foreign` (`project_id`),
+  KEY `import_items_environment_id_foreign` (`environment_id`),
+  KEY `import_items_project_node_id_foreign` (`project_node_id`),
+  CONSTRAINT `import_items_environment_id_foreign` FOREIGN KEY (`environment_id`) REFERENCES `project_environments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `import_items_import_id_foreign` FOREIGN KEY (`import_id`) REFERENCES `imports` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `import_items_project_id_foreign` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `import_items_project_node_id_foreign` FOREIGN KEY (`project_node_id`) REFERENCES `project_nodes` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `imports` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `workspace_id` bigint unsigned NOT NULL,
@@ -701,6 +725,7 @@ CREATE TABLE `imports` (
   `read_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `moved_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `imports_user_id_foreign` (`user_id`),
   KEY `imports_machine_id_foreign` (`machine_id`),

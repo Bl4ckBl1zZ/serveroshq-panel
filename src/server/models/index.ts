@@ -37,6 +37,7 @@ import { ImageVulnerability } from './ImageVulnerability';
 import { ImpersonationSession } from './ImpersonationSession';
 import { ImpersonationView } from './ImpersonationView';
 import { Import } from './Import';
+import { ImportItem } from './ImportItem';
 import { Integration } from './Integration';
 import { IntegrationApp } from './IntegrationApp';
 import { IntegrationBucket } from './IntegrationBucket';
@@ -146,6 +147,7 @@ export {
     ImpersonationSession,
     ImpersonationView,
     Import,
+    ImportItem,
     Integration,
     IntegrationApp,
     IntegrationBucket,
@@ -255,6 +257,7 @@ export type { ImageVulnerabilityAttributes } from './ImageVulnerability';
 export type { ImpersonationSessionAttributes } from './ImpersonationSession';
 export type { ImpersonationViewAttributes } from './ImpersonationView';
 export type { ImportAttributes } from './Import';
+export type { ImportItemAttributes } from './ImportItem';
 export type { IntegrationAttributes } from './Integration';
 export type { IntegrationAppAttributes } from './IntegrationApp';
 export type { IntegrationBucketAttributes } from './IntegrationBucket';
@@ -367,6 +370,7 @@ export const allModels: ModelClass[] = [
     ImpersonationSession,
     ImpersonationView,
     Import,
+    ImportItem,
     Integration,
     IntegrationApp,
     IntegrationBucket,

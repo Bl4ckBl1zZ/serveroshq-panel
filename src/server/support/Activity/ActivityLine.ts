@@ -503,6 +503,9 @@ export const ActivityLine = {
                 break;
             case 'import.read': set(was('source', 'file') ? 'read the import again from the Dokploy export' : 'read the import again from Dokploy at'); break;
             case 'import.delete': set('discarded the import from', null, 'warn'); break;
+            case 'import.move': set('started moving the services from'); break;
+            case 'import.service': set('started moving', has('as') ? t('from Dokploy, as :name in :project', { name: s('as'), project: s('project') }) : null); break;
+            case 'import.failed': set('couldn’t move', t('from Dokploy'), 'bad'); break;
             case 'tag.create': set('created the tag'); break;
             case 'tag.update':
                 if (has('from')) set('renamed a tag to', t('(was :name)', { name: s('from') }));

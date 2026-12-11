@@ -185,8 +185,58 @@ export class TemplateDeployment {
         if (typeof php === 'string' && RepositoryDetector.PHP_VERSIONS.includes(php)) {
             files = Object.fromEntries(Object.entries(files).map(([name, file]) => [name, file.replace(/serversideup\/php:\d+\.\d+-/g, `serversideup/php:${php}-`)]));
         }
+        const tag = this.tag();
+        if (tag !== null && files['compose.yaml'] !== undefined) {
+            files['compose.yaml'] = TemplateDeployment.retag(this.template, files['compose.yaml'], tag);
+        }
 
         return this.withoutStalwartPublicUrl(files);
+    }
+
+    /** A tag as Docker takes one. */
+    static readonly TAG = /^\w[\w.-]{0,127}\n?$/;
+
+    /** A Compose file's image line: what it says before the tag, and the tag. */
+    private static readonly IMAGE_LINE = /^(\s*image:\s*[^\s:"']+):([^\s"']+)\s*$/m;
+
+    /**
+     * Another tag of a Compose template's own image, asked for by `tag` (postgres:16 where the
+     * template runs postgres:17): for a database made to match one whose data comes in.
+     */
+    private tag(): string | null {
+        const tag = this.input.tag ?? null;
+
+        return !this.template.isApp() && !this.template.isImage() && typeof tag === 'string' && TemplateDeployment.TAG.test(tag) ? tag : null;
+    }
+
+    /**
+     * The file with its first image on `tag`. PostgreSQL 18 and later keep their data under
+     * /var/lib/postgresql, so that's what its volume holds there: on the old path the data would
+     * stay in the container.
+     */
+    private static retag(template: ServiceTemplate, file: string, tag: string): string {
+        file = file.replace(TemplateDeployment.IMAGE_LINE, (_match, before: string) => `${before}:${tag}`);
+        const m = /^\d+/.exec(tag);
+        const major = m !== null ? parseInt(m[0], 10) : null;
+        if (template.slug === 'postgres' && (major === null || major >= 18)) {
+            file = file.replaceAll(':/var/lib/postgresql/data', ':/var/lib/postgresql');
+        }
+
+        return file;
+    }
+
+    /**
+     * The tag a deploy of a Compose template ran its image on, when it isn't the template's own,
+     * so a copy of a database made from it keeps its version.
+     */
+    static tagOf(template: ServiceTemplate, job: Bag | null): string | null {
+        const files = job?.files ?? null;
+        const deployed = isRecord(files) && typeof files['compose.yaml'] === 'string' ? files['compose.yaml'] : null;
+        const ran = deployed === null ? null : TemplateDeployment.IMAGE_LINE.exec(deployed);
+        const own = TemplateDeployment.IMAGE_LINE.exec(template.files['compose.yaml'] ?? '');
+        if (ran === null || own === null) return null;
+
+        return ran[1] === own[1] && ran[2] !== own[2] && TemplateDeployment.TAG.test(ran[2]) ? ran[2] : null;
     }
 
     private withoutStalwartPublicUrl(files: Record<string, string>): Record<string, string> {
@@ -218,8 +268,12 @@ export class TemplateDeployment {
         if (this.template.isImage()) return BuildSettings.imageCommit(this.image());
         // json_encode of PHP's array: [] for no files, an object otherwise.
         const files = Object.keys(this.template.files).length === 0 ? [] : this.template.files;
+        // Another tag is another commit. Without one it's what it always was, so an earlier deploy doesn't look changed.
+        const tag = this.tag();
 
-        return createHash('sha1').update(`${this.template.slug}\n${phpJsonEncode(files)}`).digest('hex');
+        return createHash('sha1')
+            .update(`${this.template.slug}\n${phpJsonEncode(files)}${tag === null ? '' : `\n${tag}`}`)
+            .digest('hex');
     }
 
     image(): string {

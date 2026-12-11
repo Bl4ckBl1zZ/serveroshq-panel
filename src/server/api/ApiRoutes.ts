@@ -86,6 +86,7 @@ const TABLE: Record<string, [string, string, string][]> = {
         ["POST", "imports/dokploy", "import_from_dokploy"],
         ["GET", "imports", "get_import"],
         ["GET", "imports/{import}", "get_import"],
+        ["POST", "imports/{import}/move", "move_import"],
     ],
     "Machine groups": [
         ["GET", "machine-groups", "list_machine_groups"],

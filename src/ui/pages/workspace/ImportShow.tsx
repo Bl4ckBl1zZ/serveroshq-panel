@@ -9,10 +9,9 @@ import DashTr from '@/ui/components/dash/DashTr';
 import FilterPills from '@/ui/components/dash/FilterPills';
 import SearchWell from '@/ui/components/dash/SearchWell';
 import DokployReadAgainDialog from '@/ui/components/imports/DokployReadAgainDialog';
-import type { ImportNote, ImportPreview, ImportRow, ImportSummary } from '@/ui/components/imports/types';
+import type { ImportMove, ImportNote, ImportPreview, ImportRow, ImportSummary } from '@/ui/components/imports/types';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { SelectMenu } from '@/ui/components/ui/select';
-import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { Head, router } from '@/ui/lib/inertia';
 import { toast } from '@/ui/lib/toast';
@@ -37,22 +36,30 @@ const noteTone: Record<ImportNote['tone'], string> = {
     info: 'text-fg-muted',
 };
 
+const moveLook: Record<ImportMove['state'], { label: string; dot: string }> = {
+    deploying: { label: 'Moving', dot: 'bg-status-deploying' },
+    done: { label: 'Moved', dot: 'bg-status-live' },
+    failed: { label: 'Couldn’t move', dot: 'bg-status-down' },
+};
+
 const plural = (count: number, one: string, many: string): string => (count === 1 ? trans(one) : trans(many, { count: String(count) }));
 
-/** Rows that need something start open, so what to do is in view. */
-function openRows(preview: ImportPreview | null): Set<string> {
-    return new Set((preview?.rows ?? []).filter((row) => row.state !== 'ready' && row.notes.length).map((row) => row.key));
+/** Rows that need something (a move that failed or has something to say included), which open as they come to need it. */
+function needyRows(preview: ImportPreview | null, moves: Record<string, ImportMove>): string[] {
+    return (preview?.rows ?? []).filter((row) => (row.state !== 'ready' && row.notes.length) || Boolean(moves[row.key]?.error)).map((row) => row.key);
 }
 
 export default function ImportShow({
     workspace,
     summary,
     preview,
+    moves: givenMoves,
     machines,
 }: {
     workspace: Workspace;
     summary: ImportSummary;
     preview: ImportPreview | null;
+    moves?: Record<string, ImportMove>;
     machines: { id: number; name: string }[];
 }) {
     const projectsUrl = onWorkspace(projectRoutes.index(workspace.slug)).url;
@@ -63,15 +70,23 @@ export default function ImportShow({
     ).url;
     const importArgs = { workspace: workspace.slug, import: summary.id };
 
-    // Reading runs in the background: look again until it's done. Each reload,
-    // even a failed one, bumps `polls`, which runs this again.
+    const moves = givenMoves ?? {};
+    // A move queued or running (before any service is deploying, or between
+    // runs), or a service still deploying.
+    const moving = summary.moving || Object.values(moves).some((move) => move.state === 'deploying');
+    // What Move would start: ready services not moving or moved already.
+    const movable = (preview?.rows ?? []).filter((row) => row.state === 'ready' && !['deploying', 'done'].includes(moves[row.key]?.state ?? '')).length;
+    const moved = Object.keys(moves).length > 0;
+
+    // Reading and moving run in the background: look again until they're done.
+    // Each reload, even a failed one, bumps `polls`, which runs this again.
     const [polls, setPolls] = useState(0);
     useEffect(() => {
-        if (summary.status !== 'reading') return;
-        const timer = setTimeout(() => router.reload({ only: ['summary', 'preview'], onFinish: () => setPolls((n) => n + 1) }), 2000);
+        if (summary.status !== 'reading' && !moving) return;
+        const timer = setTimeout(() => router.reload({ only: ['summary', 'preview', 'moves'], onFinish: () => setPolls((n) => n + 1) }), 2500);
 
         return () => clearTimeout(timer);
-    }, [summary.status, polls]);
+    }, [summary.status, moving, polls]);
 
     const [filter, setFilter] = useState<Filter>('all');
     const [search, setSearch] = useState('');
@@ -99,11 +114,28 @@ export default function ImportShow({
           })
         : '';
 
-    const [open, setOpen] = useState<Set<string>>(() => openRows(preview));
-    useWatch(preview, (next) => setOpen(openRows(next)));
+    // Rows that need something open as they come to need it (a move that failed
+    // or has something to say included), so what to do is in view; rows opened
+    // or closed by hand stay so.
+    const needy = needyRows(preview, moves);
+    const needyKey = needy.join('\n');
+    // Rows that have opened once, by themselves or by hand: never opened again by themselves.
+    const [attended, setAttended] = useState<Set<string>>(() => new Set(needy));
+    const [open, setOpen] = useState<Set<string>>(() => new Set(needy));
+    const [seenNeedy, setSeenNeedy] = useState(needyKey);
+    if (seenNeedy !== needyKey) {
+        // Adjusted while rendering, as React suggests for state that follows props.
+        setSeenNeedy(needyKey);
+        const fresh = needy.filter((key) => !attended.has(key));
+        if (fresh.length) {
+            setAttended(new Set([...attended, ...fresh]));
+            setOpen(new Set([...open, ...fresh]));
+        }
+    }
+    const hasNotes = (row: ImportRow): boolean => row.notes.length > 0 || Boolean(moves[row.key]?.error);
 
     function toggle(row: ImportRow): void {
-        if (!row.notes.length) return;
+        if (!hasNotes(row)) return;
         const next = new Set(open);
         if (next.has(row.key)) next.delete(row.key);
         else next.add(row.key);
@@ -119,6 +151,28 @@ export default function ImportShow({
             {
                 preserveScroll: true,
                 onError: (errors) => toast.error(Object.values(errors)[0] ?? trans('Couldn’t change it.')),
+            },
+        );
+    }
+
+    const [confirmingMove, setConfirmingMove] = useState(false);
+    const [moveBusy, setMoveBusy] = useState(false);
+    const machineName = machines.find((m) => m.id === summary.machine)?.name ?? '';
+
+    function move(): void {
+        router.post(
+            onWorkspace(importRoutes.move(importArgs)).url,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setMoveBusy(true),
+                // The page comes back saying it's moving, and looks again until it's over.
+                onSuccess: () => {
+                    setConfirmingMove(false);
+                    toast.success(trans('Moving started.'));
+                },
+                onError: (errors) => toast.error(Object.values(errors)[0] ?? trans('Couldn’t start moving.')),
+                onFinish: () => setMoveBusy(false),
             },
         );
     }
@@ -143,7 +197,7 @@ export default function ImportShow({
                 actions={
                     <>
                         {summary.status !== 'reading' && !(summary.status === 'failed' && summary.errorField === 'url') ? (
-                            <DashButton label={trans('Read again')} data-test="import-read-again" onClick={() => setReadingAgain(true)} />
+                            <DashButton label={trans('Read again')} className="max-sm:hidden" data-test="import-read-again" onClick={() => setReadingAgain(true)} />
                         ) : null}
                         <DashButton label={trans('Discard')} onClick={() => setDiscarding(true)} />
                     </>
@@ -155,13 +209,31 @@ export default function ImportShow({
                     <p className="text-[13px]/5 text-fg-muted">
                         {summary.source === 'api' ? trans('Read from :address', { address: summary.label }) : trans('Read from the export :file', { file: summary.label })}
                         {summary.version ? <> · {trans('Dokploy :version', { version: summary.version })}</> : null}
+                        {/* On a phone the header has room for Discard only. */}
+                        {summary.status !== 'reading' && !(summary.status === 'failed' && summary.errorField === 'url') ? (
+                            <>
+                                <span className="sm:hidden"> · </span>
+                                <button
+                                    type="button"
+                                    className="font-medium text-fg-primary underline underline-offset-2 sm:hidden"
+                                    data-test="import-read-again-phone"
+                                    onClick={() => setReadingAgain(true)}
+                                >
+                                    {trans('Read again')}
+                                </button>
+                            </>
+                        ) : null}
                     </p>
                     {summary.status === 'ready' && preview ? (
                         <p className="text-[15px]/6 font-medium text-fg-primary" data-test="import-summary">
                             {summaryLine}
                         </p>
                     ) : null}
-                    {summary.status === 'ready' && summary.error ? (
+                    {summary.status === 'ready' && summary.error && summary.errorField === 'move' ? (
+                        <p className="max-w-prose text-[13px]/5 text-status-down" data-test="import-move-error">
+                            {trans('Moving stopped. :error', { error: summary.error })}
+                        </p>
+                    ) : summary.status === 'ready' && summary.error ? (
                         <p className="max-w-prose text-[13px]/5 text-status-down" data-test="import-read-error">
                             {trans('Reading it again didn’t work, so this is what it read before. :error', { error: summary.error })}
                         </p>
@@ -185,22 +257,44 @@ export default function ImportShow({
                         </div>
                         <DashButton variant="primary" label={trans('Try again')} href={retryUrl} />
                     </div>
+                ) : summary.cleared ? (
+                    <div className="flex flex-col items-start gap-3 px-5 py-8" data-test="import-cleared">
+                        <p className="max-w-prose text-[13px]/5 text-fg-secondary">
+                            {trans('What it read was cleared after :days days, since it holds every app’s secrets. Read it again, then move the rest.', { days: '30' })}
+                        </p>
+                        <DashButton variant="primary" label={trans('Read again')} onClick={() => setReadingAgain(true)} />
+                    </div>
                 ) : preview ? (
                     <>
                         <div className="flex flex-col gap-3 border-b-[0.5px] border-edge-tabs px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                             <p className="max-w-prose text-[13px]/5 text-fg-secondary">
-                                {trans('This is what would move. Moving apps, their data and their domains comes next; for now nothing on your machines changes.')}
+                                {trans(
+                                    'Move puts each ready service on the machine next to Dokploy, without its domains, so Dokploy keeps serving. Databases start empty: their data moves in a later step.',
+                                )}
                             </p>
-                            <label className="flex shrink-0 items-center gap-2">
-                                <span className="text-[13px]/5 text-fg-muted">{trans('Move to')}</span>
-                                <SelectMenu
-                                    value={summary.machine ?? 0}
-                                    className="ds-raised-button h-8 w-52 text-[13px]"
-                                    options={machineOptions}
-                                    aria-label={trans('Move to')}
-                                    onValueChange={(value) => moveTo(Number(value))}
-                                />
-                            </label>
+                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                <label className="flex shrink-0 items-center gap-2">
+                                    <span className="text-[13px]/5 text-fg-muted">{trans('Move to')}</span>
+                                    <SelectMenu
+                                        value={summary.machine ?? 0}
+                                        className="ds-raised-button h-8 w-52 text-[13px]"
+                                        options={machineOptions}
+                                        aria-label={trans('Move to')}
+                                        disabled={moved}
+                                        onValueChange={(value) => moveTo(Number(value))}
+                                    />
+                                </label>
+                                {summary.status === 'ready' && (movable > 0 || !moved) ? (
+                                    <DashButton
+                                        variant="primary"
+                                        icon="upload-fill"
+                                        label={movable === 1 ? trans('Move 1 service') : trans('Move :count services', { count: String(movable) })}
+                                        disabled={!movable || !summary.machine || summary.moving}
+                                        data-test="move-import"
+                                        onClick={() => setConfirmingMove(true)}
+                                    />
+                                ) : null}
+                            </div>
                         </div>
 
                         <div className="flex min-h-14 flex-wrap items-center gap-2 px-5 py-3 lg:flex-nowrap lg:py-0">
@@ -217,16 +311,16 @@ export default function ImportShow({
                                     <DashTh icon="layers-fill" width={220} first>
                                         {trans('Service')}
                                     </DashTh>
-                                    <DashTh icon="projects-fill" width={180}>
+                                    <DashTh icon="projects-fill" width={150}>
                                         {trans('Project')}
                                     </DashTh>
-                                    <DashTh icon="branch-fill" width={220}>
+                                    <DashTh icon="branch-fill" width={190}>
                                         {trans('From')}
                                     </DashTh>
                                     <DashTh icon="package-fill" width={160}>
                                         {trans('Becomes')}
                                     </DashTh>
-                                    <DashTh icon="globe-fill" width={180}>
+                                    <DashTh icon="globe-fill" width={170}>
                                         {trans('Domains')}
                                     </DashTh>
                                     <DashTh icon="list-checks" fill className="border-r-0!">
@@ -238,9 +332,9 @@ export default function ImportShow({
                             {rows.map((row) => (
                                 <Fragment key={row.key}>
                                     <DashTr
-                                        clickable={row.notes.length > 0}
+                                        clickable={hasNotes(row)}
                                         data-state={row.state}
-                                        aria-expanded={row.notes.length ? open.has(row.key) : undefined}
+                                        aria-expanded={hasNotes(row) ? open.has(row.key) : undefined}
                                         onClick={() => toggle(row)}
                                     >
                                         <DashTd first>
@@ -257,7 +351,7 @@ export default function ImportShow({
                                         </DashTd>
                                         <DashTd>
                                             {row.from ? (
-                                                <span className="block max-w-[220px] truncate text-[12.5px]/5 text-fg-secondary" title={row.from}>
+                                                <span className="block max-w-[170px] truncate text-[12.5px]/5 text-fg-secondary" title={row.from}>
                                                     {row.from}
                                                 </span>
                                             ) : (
@@ -265,7 +359,7 @@ export default function ImportShow({
                                             )}
                                         </DashTd>
                                         <DashTd>
-                                            <span className="font-ui-mono text-[12.5px]/5">{row.target}</span>
+                                            <span className="font-ui-mono text-[12.5px]/5">{moves[row.key]?.service ?? row.target}</span>
                                         </DashTd>
                                         <DashTd>
                                             <span className="flex flex-col py-2 text-[12.5px]/5">
@@ -279,8 +373,11 @@ export default function ImportShow({
                                         </DashTd>
                                         <DashTd>
                                             <span className="flex items-center gap-2 text-[13px]/5 font-medium text-fg-primary">
-                                                <span className={cn('size-1.5 shrink-0 rounded-full', stateLook[row.state].dot)} aria-hidden="true" />
-                                                {trans(stateLook[row.state].label)}
+                                                <span
+                                                    className={cn('size-1.5 shrink-0 rounded-full', moves[row.key] ? moveLook[moves[row.key].state].dot : stateLook[row.state].dot)}
+                                                    aria-hidden="true"
+                                                />
+                                                {trans(moves[row.key] ? moveLook[moves[row.key].state].label : stateLook[row.state].label)}
                                                 {row.notes.length ? <span className="font-normal text-fg-muted">· {plural(row.notes.length, '1 note', ':count notes')}</span> : null}
                                             </span>
                                         </DashTd>
@@ -289,6 +386,14 @@ export default function ImportShow({
                                         <tr data-notes={row.key}>
                                             <td colSpan={6} className="border-b-[0.5px] border-b-edge bg-surface-well px-5 py-3">
                                                 <ul className="sticky left-5 flex w-[min(65ch,calc(100vw-2.5rem))] flex-col gap-1">
+                                                    {moves[row.key]?.error ? (
+                                                        <li
+                                                            className={cn('text-[12.5px]/5 text-pretty', moves[row.key].state === 'failed' ? 'text-status-down' : 'text-status-pending')}
+                                                            data-test="move-error"
+                                                        >
+                                                            {moves[row.key].error}
+                                                        </li>
+                                                    ) : null}
                                                     {row.notes.map((note, i) => (
                                                         <li key={i} className={cn('text-[12.5px]/5 text-pretty', noteTone[note.tone])}>
                                                             {note.text}
@@ -324,6 +429,25 @@ export default function ImportShow({
                     </>
                 ) : null}
             </div>
+
+            <Dialog open={confirmingMove} onOpenChange={setConfirmingMove}>
+                <DialogContent className="workspace-panel ds-modal gap-0 p-0 font-ui text-foreground sm:max-w-md">
+                    <div className="flex flex-col gap-4 p-5">
+                        <div className="flex flex-col gap-1">
+                            <DialogTitle className="text-base/6 font-semibold">{trans('Move to :machine?', { machine: machineName })}</DialogTitle>
+                            <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
+                                {trans(
+                                    'ServerOS makes the projects and deploys each ready service next to Dokploy, with its env but not its domains. Dokploy keeps serving, and nothing in Dokploy changes. Databases start empty: their data moves in a later step.',
+                                )}
+                            </DialogDescription>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            <DashButton label={trans('Cancel')} onClick={() => setConfirmingMove(false)} />
+                            <DashButton variant="primary" label={trans('Move')} disabled={moveBusy} data-test="confirm-move" onClick={move} />
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             <DokployReadAgainDialog open={readingAgain} onOpenChange={setReadingAgain} workspaceSlug={workspace.slug} summary={summary} />
 

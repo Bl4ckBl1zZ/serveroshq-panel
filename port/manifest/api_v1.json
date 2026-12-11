@@ -1,6 +1,6 @@
 {
     "note": "REST routes under /api/v1 generated from MCP tools (app/Api/ApiRoutes.php); route:list shows them as Closure. Also: GET /api/v1/openapi.json, GET /api/v1/, GET /api/v1/tools, POST /api/v1/tools/{name}. Auth: Bearer sos_ key with audience=api (AuthenticateApiKey).",
-    "count": 172,
+    "count": 173,
     "routes": [
         {
             "method": "GET",
@@ -433,6 +433,15 @@
             "url": "/api/v1/imports/{import}",
             "tool_class": "App\\Mcp\\Tools\\Import\\GetImport",
             "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "imports/{import}/move",
+            "tool": "move_import",
+            "tag": "Imports",
+            "url": "/api/v1/imports/{import}/move",
+            "tool_class": "App\\Mcp\\Tools\\Import\\MoveImport",
+            "scope": "workspace:write"
         },
         {
             "method": "GET",

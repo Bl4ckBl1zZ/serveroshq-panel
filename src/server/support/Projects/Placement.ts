@@ -38,8 +38,9 @@ export const Placement = {
         return name;
     },
 
-    async freePort(machine: Machine, port: number): Promise<number> {
-        const used = (await DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').select('command').get()).map(portOf);
+    /** The first port from `port` that no deploy on the machine has taken, nor one of `avoid` (what else listens there, say). */
+    async freePort(machine: Machine, port: number, avoid: number[] = []): Promise<number> {
+        const used = [...(await DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').select('command').get()).map(portOf), ...avoid];
         while (used.includes(port)) port++;
 
         return port;

@@ -309,8 +309,8 @@ export class Environments {
 
     private async copyResource(environment: ProjectEnvironment, node: ProjectNode, machine: Machine, suffix: string, copyData: boolean, user: User): Promise<ProjectNode> {
         let slug = node.template;
+        const deploy = await Deploys.lastDeploy(await node.related<Machine>('machine'), node.name);
         if (slug === null) {
-            const deploy = await Deploys.lastDeploy(await node.related<Machine>('machine'), node.name);
             slug = deploy !== null ? this.connections.templateOf(deploy) : null;
         }
         const template = slug !== null ? this.catalog.find(slug) : null;
@@ -325,6 +325,8 @@ export class Environments {
             service: name,
             port: await Placement.freePort(machine, template.port),
             env: [],
+            // The version it runs (one moved from Dokploy keeps Dokploy's), so its data loads into the copy.
+            tag: TemplateDeployment.tagOf(template, ((deploy?.command as Record<string, unknown> | null)?.job ?? null) as Record<string, unknown> | null),
         });
         await this.queue.deploy(machine, user, deployment.job());
 

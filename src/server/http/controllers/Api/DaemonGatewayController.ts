@@ -42,6 +42,7 @@ import { FileJobs } from '@/server/support/Files/FileJobs';
 import { FixRunner } from '@/server/support/Fixes/FixRunner';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
 import { ImageUpdates } from '@/server/support/Images/ImageUpdates';
+import { Imports } from '@/server/support/Imports/Imports';
 import { GitLabHooks } from '@/server/support/Integrations/GitLab/GitLabHooks';
 import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { SecretRotation } from '@/server/support/Integrations/OpenBao/SecretRotation';
@@ -419,6 +420,7 @@ async function afterJob(job: DaemonJob): Promise<void> {
         if (job.kind === 'deploy') {
             await make('App\\Support\\Projects\\ProjectLinks', () => new ProjectLinks()).deployFinished(job);
             await make('App\\Support\\Projects\\ProjectData', () => new ProjectData()).deployFinished(job);
+            await Imports.jobFinished(job);
         }
         if (job.kind === 'service_exec') {
             await make('App\\Support\\Projects\\ProjectData', () => new ProjectData()).jobFinished(job);

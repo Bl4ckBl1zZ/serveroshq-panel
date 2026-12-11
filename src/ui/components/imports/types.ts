@@ -9,6 +9,8 @@ export type ImportSummary = {
     errorField: string | null;
     version: string | null;
     machine: number | null;
+    cleared: boolean;
+    moving: boolean;
     readAt: string | null;
     createdAt: string | null;
 };
@@ -40,6 +42,13 @@ export type ImportPreview = {
     domains: number;
     databases: number;
     warnings: string[];
+};
+
+export type ImportMove = {
+    state: 'deploying' | 'done' | 'failed';
+    service: string | null;
+    error: string | null;
+    project: string | null;
 };
 
 export type ImportSetup = {

@@ -1855,6 +1855,22 @@ export interface ImportsTable {
     read_at: Timestamp | null;
     created_at: Timestamp | null;
     updated_at: Timestamp | null;
+    moved_at: Timestamp | null;
+}
+
+export interface ImportItemsTable {
+    id: Generated<number>;
+    import_id: number;
+    key: string;
+    project_id: number | null;
+    environment_id: number | null;
+    project_node_id: number | null;
+    service: string | null;
+    daemon_job_id: string | null;
+    state: string;
+    error: string | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
 }
 
 export interface AppScalingEventsTable {
@@ -2126,6 +2142,7 @@ export interface DB {
     docker_hub_apps: DockerHubAppsTable;
     mail_failures: MailFailuresTable;
     imports: ImportsTable;
+    import_items: ImportItemsTable;
     app_scaling_events: AppScalingEventsTable;
     app_remotes: AppRemotesTable;
     tags: TagsTable;

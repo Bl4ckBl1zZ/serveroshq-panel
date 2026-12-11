@@ -488,6 +488,31 @@ test('a staging copy gets its own database, the app without its domain, and the 
     expect(dbNetwork.expose).toEqual([{ port: 5432, target: '127.0.0.1:5432' }]);
 });
 
+test('a staging copy of a database on another version than its template’s runs that version', async () => {
+    const [workspace, project, web, db, stage, base] = await projectWithProduction();
+    // Made on PostgreSQL 16, as a database moved from Dokploy is.
+    const spec = (await TemplateDeployment.make(ServiceTemplateCatalog.make().find('postgres')!, db, { service: 'shop-db', port: 5432, tag: '16-alpine' })).job();
+    for (const job of await DaemonJob.query().where('machine_id', db.id).where('service', 'shop-db').get()) {
+        const command = job.command as { job: Record<string, unknown> };
+        await job.forceFill({ command: { job: { ...command.job, files: { ...(spec.files as Record<string, string>) } } } }).save();
+    }
+
+    (
+        await actingAs(await ownerOf(workspace)).post(`${base}/projects/${project.uid}/environments`, {
+            name: 'Staging',
+            source: (await project.production()).id,
+            machines: { [web.id]: stage.id, [db.id]: stage.id },
+            copy_data: true,
+        })
+    )
+        .assertRedirect()
+        .assertSessionHasNoErrors();
+
+    const copy = lastCommand((c) => c.job.type === 'deploy' && c.job.service === 'shop-db-staging')!.job;
+    expect(copy.files['compose.yaml']).toContain('image: postgres:16-alpine');
+    expect(copy.files['compose.yaml']).not.toContain('postgres:17');
+});
+
 test('the copy is filled from production over the network, with the password kept out of the command', async () => {
     const [workspace, project, web, db, stage, base] = await projectWithProduction();
     (

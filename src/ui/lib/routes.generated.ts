@@ -105,6 +105,7 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.imports.store": {"uri":"{workspace:slug}/imports","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.imports.show": {"uri":"{workspace:slug}/imports/{import}","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.imports.update": {"uri":"{workspace:slug}/imports/{import}","methods":["PATCH"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.imports.move": {"uri":"{workspace:slug}/imports/{import}/move","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.imports.read": {"uri":"{workspace:slug}/imports/{import}/read","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.imports.destroy": {"uri":"{workspace:slug}/imports/{import}","methods":["DELETE"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.projects.show": {"uri":"{workspace:slug}/projects/{project}","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},

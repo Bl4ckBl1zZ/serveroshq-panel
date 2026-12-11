@@ -14,6 +14,7 @@ import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { GitHubInstallation } from '@/server/models/GitHubInstallation';
 import { Import } from '@/server/models/Import';
+import { ImportItem } from '@/server/models/ImportItem';
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
@@ -65,6 +66,7 @@ function fakeDokployApi(base = 'https://dokploy.example.com', env: Record<string
                 replicas: 1,
                 serverId: null,
                 githubId: 'gh_1',
+                environment: { environmentId: 'env_prod', name: 'production', env: 'ENV_LEVEL=prod' },
                 domains: [{ host: 'shop.example.com', path: '/', port: 3000, https: true, domainType: 'application', serviceName: null }],
                 mounts: [],
                 redirects: [],
@@ -291,8 +293,8 @@ test('an export file is read in the background into a preview of every service, 
     expect(rows['application:app_store'].notes.map((note) => note.text)).toEqual([
         'Connect GitHub for acme so ServerOS can build it.',
         'Builds with Railpack instead of Nixpacks.',
-        'Keeps its bind mount of /srv/shop/uploads at /app/public/uploads.',
-        'Keeps its file at /app/public/robots.txt.',
+        'Its bind mount of /srv/shop/uploads at /app/public/uploads doesn’t come along, so it starts without those files.',
+        'Its file at /app/public/robots.txt doesn’t come along. Add it again after it moves.',
         'Preview deployments become this project’s previews.',
     ]);
     expect(rows['application:app_admin']).toMatchObject({ state: 'skip', from: 'acme/admin @ main' });
@@ -356,6 +358,8 @@ test('Dokploy is read through its API, service by service, and the key isn’t k
     expect(record.version).toBe('v0.31.6');
     expect(record.credentials).toBeNull();
     expect((record.snapshot as unknown as Snapshot).projects[0].tags).toEqual([{ name: 'team:web', color: '#3b82f6' }]);
+    // project.all leaves environments' env out; a service's row carries it.
+    expect((record.snapshot as unknown as Snapshot).projects[0].environments[0].env).toBe('ENV_LEVEL=prod');
 
     Http.assertSent(
         (request) =>
@@ -479,7 +483,10 @@ test('a git address keeps its credentials out of the preview, and a cut-off impo
 
     const preview = await new DokployPreview(snapshot, workspace, null).build();
     expect(DokploySnapshot.count(snapshot)).toBe(DokploySnapshot.MAX_SERVICES);
-    expect(preview.warnings).toEqual(['ServerOS reads 300 services at most, so 3 more aren’t shown here.']);
+    expect(preview.warnings).toEqual([
+        'ServerOS reads 300 services at most, so 3 more aren’t shown here.',
+        'A moved app runs next to Dokploy’s copy with the same env, so both copies use anything outside the machine at once: a managed database, a queue, S3, scheduled jobs, mail.',
+    ]);
     expect(preview.rows[0].from).toBe('https://git.example.com/acme/api.git @ main');
     expect(preview.rows[0].state).toBe('ready');
     expect(preview.rows[0].notes[0]).toEqual({ tone: 'warn', text: 'If https://git.example.com/acme/api.git is private, add a ServerOS deploy key to it.' });
@@ -674,6 +681,11 @@ test('reads that stopped without saying so fail and drop what they were read wit
     travelBack();
     const reading = await make(Import.READING, { bundle: 'export', passphrase: 'a long passphrase' });
     const recent = await make(Import.READY);
+    // One whose services moved stays, however old.
+    travel(-30).days();
+    const moved = await make(Import.READY);
+    await ImportItem.query().forceCreate({ import_id: moved.id, key: 'redis:r1', service: 'cache', state: ImportItem.DONE });
+    travelBack();
 
     await artisan('imports:tidy').assertSuccessful();
 
@@ -686,6 +698,7 @@ test('reads that stopped without saying so fail and drop what they were read wit
     expect(readingNow.status).toBe(Import.READING);
     expect(readingNow.credentials).not.toBeNull();
     expect(await recent.fresh()).not.toBeNull();
+    expect(await moved.fresh()).not.toBeNull();
 });
 
 test('a read that’s too large is turned down: an export that opens up too far, an answer, or what it would keep', async () => {
