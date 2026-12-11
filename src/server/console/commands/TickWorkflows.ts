@@ -6,6 +6,7 @@ import { Command, type CommandContext } from '@/server/console/Command';
 import { now } from '@/server/laravel/clock';
 import { Workflow } from '@/server/models/Workflow';
 import { WorkflowRun } from '@/server/models/WorkflowRun';
+import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
 import { WorkflowEngine } from '@/server/support/Workflows/WorkflowEngine';
 import { WorkflowSchedule } from '@/server/support/Workflows/WorkflowSchedule';
 
@@ -25,6 +26,7 @@ export async function handle(cmd: CommandContext): Promise<number> {
     }
 
     const moved = await engine.tick();
+    await AgentRuns.make().expire();
     cmd.info(`Started ${started}, moved ${moved}.`);
 
     if (cmd.option('prune')) {

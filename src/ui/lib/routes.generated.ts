@@ -203,6 +203,8 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.workflows.agent-access": {"uri":"{workspace:slug}/workflows/{workflow}/agent-access","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.run": {"uri":"{workspace:slug}/workflows/{workflow}/run","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.rollback": {"uri":"{workspace:slug}/workflows/{workflow}/runs/{run}/rollback/{node}","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.workflows.approve": {"uri":"{workspace:slug}/workflows/{workflow}/runs/{run}/approve","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.workflows.decline": {"uri":"{workspace:slug}/workflows/{workflow}/runs/{run}/decline","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.cancel": {"uri":"{workspace:slug}/workflows/{workflow}/runs/{run}/cancel","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.webhook": {"uri":"{workspace:slug}/workflows/{workflow}/webhook","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.monitors.index": {"uri":"{workspace:slug}/monitors","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},

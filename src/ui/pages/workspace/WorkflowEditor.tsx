@@ -8,7 +8,8 @@ import type { DashStatus } from '@/ui/components/dash/StatusBadge';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { SelectMenu } from '@/ui/components/ui/select';
-import type { Graph, Options, Run } from '@/ui/components/workflows/kinds';
+import AgentRunPanel from '@/ui/components/workflows/AgentRunPanel';
+import type { AgentRun, Graph, Options, Run } from '@/ui/components/workflows/kinds';
 import { WorkflowEditorProvider, createWorkflowEditor } from '@/ui/components/workflows/useWorkflowEditor';
 import WorkflowCanvas from '@/ui/components/workflows/WorkflowCanvas';
 import type { WorkflowCanvasHandle } from '@/ui/components/workflows/WorkflowCanvas';
@@ -26,6 +27,7 @@ import type { Workspace } from '@/ui/types';
 type RunSummary = {
     id: number;
     state: Run['state'];
+    agent: string | null;
     trigger: string;
     kind: string;
     user: string | null;
@@ -59,6 +61,7 @@ type Props = {
     runs: RunSummary[];
     run: FullRun | null;
     lastRun: FullRun | null;
+    waiting: number[];
     canManage: boolean;
     planAllows: boolean;
     twoFactor: boolean;
@@ -100,7 +103,7 @@ const dockPrimary = `${dockButton} border-[0.5px] border-[#dcdcdc] bg-[#f4f4f4] 
 const dockQuiet = `${dockButton} text-fg-secondary hover:bg-black/[0.05] hover:text-fg-primary dark:hover:bg-[#242424]`;
 
 export default function WorkflowEditor(props: Props) {
-    const { workspace, workflow, problems, options, runs, run, lastRun, canManage, planAllows, twoFactor } = props;
+    const { workspace, workflow, problems, options, runs, run, lastRun, waiting = [], canManage, planAllows, twoFactor } = props;
     const upgrade = useUpgradeLink();
     const page = usePage<{ errors: Record<string, string> }>();
     const mounted = useMounted();
@@ -402,12 +405,17 @@ export default function WorkflowEditor(props: Props) {
         if (message) toast.error(message);
     });
 
+    const agentRun = run?.agent ? (run as FullRun & { agent: AgentRun }) : null;
+
     const stateLook: Record<Run['state'], { label: string; badge: DashStatus; dot: string }> = {
+        approval: { label: trans('Waiting for approval'), badge: 'pending', dot: 'bg-status-pending' },
         running: { label: trans('Running'), badge: 'deploying', dot: 'bg-status-deploying animate-pulse' },
         succeeded: { label: trans('Succeeded'), badge: 'live', dot: 'bg-status-live' },
         failed: { label: trans('Failed'), badge: 'down', dot: 'bg-status-down' },
         cancelled: { label: trans('Cancelled'), badge: 'stopped', dot: 'bg-status-stopped' },
     };
+
+    const waitingText = waiting.length === 1 ? trans('An agent is waiting for approval') : trans(':count agent runs are waiting for approval', { count: String(waiting.length) });
 
     // A local date and time: shown once mounted, where the browser's time zone is known.
     const whenShown = (iso: string): string => (mounted ? when(iso) : '');
@@ -563,6 +571,16 @@ export default function WorkflowEditor(props: Props) {
                                     <DashButton size="sm" label={trans('Run now')} disabled={!planAllows || saving || problemCount > 0} onClick={runNow} />
                                 </div>
                             ) : null}
+                            {mode === 'runs' && agentRun ? (
+                                <div className="border-b-[0.5px] border-edge px-5 py-3">
+                                    <AgentRunPanel run={agentRun} workflowId={workflow.id} canManage={canManage} twoFactor={twoFactor} />
+                                </div>
+                            ) : mode === 'edit' && waiting.length ? (
+                                <div className="flex items-center gap-3 border-b-[0.5px] border-edge bg-status-pending/8 px-5 py-2 text-[13px]/5 text-fg-secondary">
+                                    {waitingText}
+                                    <DashButton size="sm" label={trans('Review')} onClick={() => openRun(waiting[0])} />
+                                </div>
+                            ) : null}
                             <WorkflowSimple options={options} webhookUrl={workflow.webhookUrl} twoFactor={twoFactor} problems={shownProblems} onRotateWebhook={rotateWebhook} />
                         </>
                     ) : (
@@ -586,16 +604,25 @@ export default function WorkflowEditor(props: Props) {
                                             {trans('Back to editing')}
                                         </button>
                                     </>
-                                ) : canManage ? (
-                                    <button
-                                        type="button"
-                                        className={dockPrimary}
-                                        disabled={!planAllows || saving || problemCount > 0}
-                                        title={problemCount ? trans('Fix the steps marked with a warning first') : trans('Run it now, by hand')}
-                                        onClick={runNow}
-                                    >
-                                        {trans('Run now')}
-                                    </button>
+                                ) : waiting.length || canManage ? (
+                                    <>
+                                        {waiting.length ? (
+                                            <button type="button" className={dockQuiet} onClick={() => openRun(waiting[0])}>
+                                                {waitingText}
+                                            </button>
+                                        ) : null}
+                                        {canManage ? (
+                                            <button
+                                                type="button"
+                                                className={dockPrimary}
+                                                disabled={!planAllows || saving || problemCount > 0}
+                                                title={problemCount ? trans('Fix the steps marked with a warning first') : trans('Run it now, by hand')}
+                                                onClick={runNow}
+                                            >
+                                                {trans('Run now')}
+                                            </button>
+                                        ) : null}
+                                    </>
                                 ) : null
                             }
                         >
@@ -606,6 +633,11 @@ export default function WorkflowEditor(props: Props) {
                                     className="absolute top-5 left-5 z-20 flex max-h-[calc(100%-110px)] w-[min(300px,calc(100%-40px))] flex-col overflow-hidden rounded-[14px] border-[0.5px] border-edge-field bg-[#fafafa] shadow-[0_10px_24px_-6px_rgb(0_0_0/0.45),0_1px_2px_rgb(0_0_0/0.5)] dark:bg-[#171717]"
                                     onPointerDown={(e) => e.stopPropagation()}
                                 >
+                                    {agentRun ? (
+                                        <div className="shrink-0 border-b-[0.5px] border-edge px-4 py-3.5">
+                                            <AgentRunPanel run={agentRun} workflowId={workflow.id} canManage={canManage} twoFactor={twoFactor} />
+                                        </div>
+                                    ) : null}
                                     <div className="flex shrink-0 items-baseline justify-between px-4 pt-3.5 pb-2.5">
                                         <span className="text-[14px]/5 font-medium tracking-[-0.01em] text-fg-primary">{trans('Runs')}</span>
                                         <span className="text-[12px]/4 text-fg-faint">{trans('Last 30')}</span>
@@ -629,7 +661,7 @@ export default function WorkflowEditor(props: Props) {
                                                             <span className="ml-auto text-[12px] text-fg-faint tabular-nums">{whenShown(r.startedAt)}</span>
                                                         </span>
                                                         <span className="truncate pl-3.5 text-[12px]/4 text-fg-tertiary">
-                                                            {r.trigger} · {took(r.seconds)}
+                                                            {r.agent ?? r.trigger} · {took(r.seconds)}
                                                         </span>
                                                     </button>
                                                 </li>

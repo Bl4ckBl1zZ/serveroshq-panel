@@ -1,7 +1,8 @@
 /**
  * App\Http\Controllers\WorkflowController (app/Http/Controllers/WorkflowController.php):
  * the Workflows list, the editor, saving and turning workflows on, running them by hand,
- * cancelling a run, rolling a release back, and the webhook that starts one.
+ * approving or declining an agent's run, cancelling a run, rolling a release back, and
+ * the webhook that starts one.
  *
  *   index          GET     {workspace}/workflows
  *   store          POST    {workspace}/workflows                                     #[Audited]
@@ -10,6 +11,8 @@
  *   destroy        DELETE  {workspace}/workflows/{workflow}                          #[Audited]
  *   agentAccess    PUT     {workspace}/workflows/{workflow}/agent-access             #[Audited]
  *   run            POST    {workspace}/workflows/{workflow}/run                      #[Audited]
+ *   approve        POST    {workspace}/workflows/{workflow}/runs/{run}/approve       #[Audited]
+ *   decline        POST    {workspace}/workflows/{workflow}/runs/{run}/decline       #[Audited]
  *   rollback       POST    {workspace}/workflows/{workflow}/runs/{run}/rollback/{node} #[Audited]
  *   cancel         POST    {workspace}/workflows/{workflow}/runs/{run}/cancel        #[Audited]
  *   rotateWebhook  POST    {workspace}/workflows/{workflow}/webhook                  #[Audited]
@@ -34,6 +37,7 @@ import { AppReleases } from '@/server/support/Deploys/AppReleases';
 import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { phpJsonEncode } from '@/server/casts/WorkflowGraph';
 import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
+import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
 import { ReleaseSpec } from '@/server/support/Workflows/ReleaseSpec';
 import { WorkflowEngine } from '@/server/support/Workflows/WorkflowEngine';
 import { WorkflowInputs } from '@/server/support/Workflows/WorkflowInputs';
@@ -53,6 +57,8 @@ export const audit: ControllerAudit = {
     agentAccess: Audited,
     run: Audited,
     cancel: Audited,
+    approve: Audited,
+    decline: Audited,
     rollback: Audited,
     rotateWebhook: Audited,
 };
@@ -104,6 +110,7 @@ export const index: Handler = async (req) => {
                 nextRunAt: w.enabled ? (w.next_run_at?.toIso8601String() ?? null) : null,
             };
         }),
+        approvals: await approvals(workspace),
         templates: WorkflowTemplates.list(),
         planAllows: allows,
         preview: allows
@@ -186,6 +193,7 @@ export const show: Handler = async (req) => {
                 out.push({
                     id: r.id,
                     state: r.state,
+                    agent: AgentRuns.of(r)?.name ?? null,
                     trigger: trigger.summary ?? '',
                     kind: trigger.kind ?? 'manual',
                     user: await r.startedByName(),
@@ -200,6 +208,7 @@ export const show: Handler = async (req) => {
             const last = await workflow.runs().latest('id').first();
             return last !== null ? runProps(last, canManage) : null;
         },
+        waiting: async () => (await workflow.runs().where('state', AgentRuns.STATE).latest('id').pluck('id')).map((id) => toInt(id)),
         canManage,
         planAllows: await workspace.hasAutomations(),
         twoFactor: user.hasEnabledTwoFactorAuthentication(),
@@ -331,6 +340,68 @@ export const cancel: Handler = async (req) => {
 
     return back();
 };
+
+export const approve: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    const workflow = req.routeParameter<Workflow>('workflow');
+    const run = req.routeParameter<WorkflowRun>('run');
+    own(workspace, workflow);
+    abortUnless(run.workflow_id === workflow.id, 404);
+    await Gate.authorize('manageMachines', workspace);
+    const user = req.user<User>() as User;
+    if (!user.hasEnabledTwoFactorAuthentication()) {
+        throw ValidationException.withMessages({ approve: 'Turn on two-factor authentication to approve an agent’s run: it acts on your machines.' });
+    }
+    if (AgentAccess.of(workflow) === AgentAccess.OFF) {
+        throw ValidationException.withMessages({ approve: 'Agents can’t run this workflow any more: its agent access is off. Decline it, or turn agent access back on first.' });
+    }
+    try {
+        await AgentRuns.make().approve(run, user);
+    } catch (e) {
+        if (e instanceof RuntimeException) throw ValidationException.withMessages({ approve: e.message });
+        throw e;
+    }
+
+    return toRoute('workspace.workflows.show', { workspace: workspace.slug, workflow: workflow.id, run: run.id });
+};
+
+export const decline: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    const workflow = req.routeParameter<Workflow>('workflow');
+    const run = req.routeParameter<WorkflowRun>('run');
+    own(workspace, workflow);
+    abortUnless(run.workflow_id === workflow.id, 404);
+    await Gate.authorize('manageMachines', workspace);
+    const why = (await req.validate({ why: ['nullable', 'string', 'max:500'] })).why;
+    try {
+        await AgentRuns.make().decline(run, req.user<User>() as User, typeof why === 'string' ? why : null);
+    } catch (e) {
+        if (e instanceof RuntimeException) throw ValidationException.withMessages({ approve: e.message });
+        throw e;
+    }
+
+    return toRoute('workspace.workflows.show', { workspace: workspace.slug, workflow: workflow.id, run: run.id });
+};
+
+/** WorkflowController::approvals(): agents' runs waiting for a person, newest first. */
+export async function approvals(workspace: Workspace): Promise<Bag[]> {
+    const ids = (await workspace.workflows().pluck('id')).map((id) => toInt(id));
+    if (ids.length === 0) return [];
+    const runs = await WorkflowRun.query().whereIn('workflow_id', ids).where('state', AgentRuns.STATE).with('workflow').with('user').latest('id').limit(50).get();
+    const out: Bag[] = [];
+    for (const r of runs) {
+        const workflow = await r.related<Workflow>('workflow');
+        out.push({
+            id: r.id,
+            workflowId: r.workflow_id,
+            workflow: workflow.name,
+            agent: AgentRuns.props(r),
+            by: await r.startedByName(),
+            at: r.started_at.toIso8601String(),
+        });
+    }
+    return out;
+}
 
 export const rollback: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');

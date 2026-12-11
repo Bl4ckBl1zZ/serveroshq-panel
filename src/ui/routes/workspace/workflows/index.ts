@@ -2,7 +2,9 @@
 import { defineRoute } from '@/ui/lib/wayfinder';
 
 export const agentAccess = defineRoute("workspace.workflows.agent-access");
+export const approve = defineRoute("workspace.workflows.approve");
 export const cancel = defineRoute("workspace.workflows.cancel");
+export const decline = defineRoute("workspace.workflows.decline");
 export const destroy = defineRoute("workspace.workflows.destroy");
 export const index = defineRoute("workspace.workflows.index");
 export const rollback = defineRoute("workspace.workflows.rollback");
@@ -14,7 +16,9 @@ export const webhook = defineRoute("workspace.workflows.webhook");
 
 const workflows = {
     agentAccess: agentAccess,
+    approve: approve,
     cancel: cancel,
+    decline: decline,
     destroy: destroy,
     index: index,
     rollback: rollback,

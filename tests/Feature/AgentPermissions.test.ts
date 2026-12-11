@@ -2,7 +2,8 @@
 import crypto from 'node:crypto';
 import { beforeEach, expect, test } from 'vitest';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, config, mcpCall, mcpKey, withoutDefer } from '@tests/harness';
+import { actingAs, config, mcpCall, mcpKey, travel, withoutDefer } from '@tests/harness';
+import { artisan } from '@/server/console/kernel';
 import { Plan } from '@/server/enums/Plan';
 import { Http } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
@@ -215,4 +216,108 @@ test('people, schedules and events are not agents', async () => {
     expect(run.state).toBe('running');
     expect(run.agent).toBeNull();
     expect((await Activity.query().where('action', 'workflow.run').sole()).meta).not.toHaveProperty('agent');
+});
+
+async function apAsk(workspace: Workspace, workflow: Workflow, reason = 'It is using all the memory'): Promise<WorkflowRun> {
+    config({ 'mcp.groups': [WORKFLOW_TOOLS] });
+    const result = await mcpCall(workspace, await mcpKey(workspace), 'run_workflow', { workflow: workflow.id, reason });
+    expect(result.error, result.text).toBe(false);
+
+    return (await workflow.runs().latest('id').firstOrFail()) as WorkflowRun;
+}
+
+test('a waiting run shows on the workflow, the workflows list and home, with what the agent asked', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+
+    (await actingAs(owner).get(workspace.url() + '/workflows')).assertInertia((page) =>
+        page
+            .has('approvals', 1)
+            .where('approvals.0.id', run.id)
+            .where('approvals.0.workflow', 'Stop shop')
+            .where('approvals.0.agent.name', 'Test key')
+            .where('approvals.0.agent.reason', 'It is using all the memory')
+            .where('approvals.0.agent.steps.0.title', 'Stop service')
+            .etc(),
+    );
+
+    (await actingAs(owner).get(workspace.url() + `/workflows/${stop.id}?run=${run.id}`)).assertInertia((page) =>
+        page.where('waiting', [run.id]).where('run.state', 'approval').where('run.agent.approval.state', 'pending').where('runs.0.agent', 'Test key').etc(),
+    );
+
+    (await actingAs(owner).get(workspace.url())).assertInertia((page) =>
+        page.where('issues', (issues: Row[]) => issues.some((i) => i.id === 'agent-runs-waiting' && i.detail === 'Test key wants to run Stop shop.')).etc(),
+    );
+});
+
+test('approving needs two-factor, then runs it as the workflow and records who approved it', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+    const url = workspace.url() + `/workflows/${stop.id}/runs/${run.id}`;
+
+    const admin = await UserFactory.new().create();
+    await workspace.members().attach(admin, { role: 'admin' });
+    (await actingAs(admin).post(`${url}/approve`)).assertSessionHasErrors('approve');
+    expect((await run.fresh())!.state).toBe('approval');
+    expect(await DaemonJob.query().count()).toBe(0);
+
+    (await actingAs(owner).post(`${url}/approve`)).assertRedirect();
+    await run.refresh();
+    const job = await DaemonJob.query().sole();
+    expect(run.state).toBe('running');
+    expect(run.agent!.approval).toMatchObject({ state: 'approved', by: workspace.owner_id, byName: owner.name });
+    expect({ kind: job.kind, workflow_run_id: job.workflow_run_id }).toEqual({ kind: 'service_action', workflow_run_id: run.id });
+    expect((job.command as Row).job.action).toBe('stop');
+
+    const approved = await Activity.query().where('action', 'workflow.approve').sole();
+    expect(approved.user_id).toBe(workspace.owner_id);
+    expect(approved.meta).toMatchObject({ run: run.id, agent: 'mcp', agent_name: 'Test key', approved_by: owner.name });
+
+    (await actingAs(owner).post(`${url}/approve`)).assertSessionHasErrors({ approve: 'This run isn’t waiting for approval any more.' });
+    expect(await DaemonJob.query().count()).toBe(1);
+});
+
+test('declining runs nothing and records why; turning agent access off blocks approving', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+    const url = workspace.url() + `/workflows/${stop.id}/runs/${run.id}`;
+
+    await stop.forceFill({ agent_access: 'off' }).save();
+    (await actingAs(owner).post(`${url}/approve`)).assertSessionHasErrors('approve');
+
+    (await actingAs(owner).post(`${url}/decline`, { why: 'Not during the sale' })).assertRedirect();
+    await run.refresh();
+    expect(run.state).toBe('cancelled');
+    expect(run.agent!.approval).toMatchObject({ state: 'declined', why: 'Not during the sale' });
+    expect(await DaemonJob.query().count()).toBe(0);
+    expect((await Activity.query().where('action', 'workflow.decline').sole()).meta).toMatchObject({ why: 'Not during the sale', agent_name: 'Test key' });
+
+    const viewer = await UserFactory.new().create();
+    await workspace.members().attach(viewer, { role: 'viewer' });
+    (await actingAs(viewer).post(`${url}/decline`)).assertForbidden();
+});
+
+test('a request nobody answers expires after a day', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+
+    travel(25).hours();
+    (await actingAs(owner).post(workspace.url() + `/workflows/${stop.id}/runs/${run.id}/approve`)).assertSessionHasErrors({
+        approve: 'This request expired: nobody approved it within 24 hours.',
+    });
+
+    await artisan('workflows:tick').assertSuccessful();
+    await run.refresh();
+    expect(run.state).toBe('cancelled');
+    expect((run.agent!.approval as Row).state).toBe('expired');
+    expect(await DaemonJob.query().count()).toBe(0);
+    expect((await Activity.query().where('action', 'workflow.expire').sole()).meta).toMatchObject({ run: run.id, agent: 'mcp' });
 });

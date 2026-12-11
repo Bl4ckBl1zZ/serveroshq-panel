@@ -489,10 +489,25 @@ export type RunLog = {
     message: string;
 };
 
+export type AgentRun = {
+    kind: 'mcp' | 'api' | 'assistant' | 'fixes' | 'task';
+    name: string;
+    reason: string | null;
+    approval: {
+        state: 'pending' | 'approved' | 'declined' | 'expired';
+        by: string | null;
+        at: string | null;
+        why: string | null;
+    } | null;
+    expiresAt: string | null;
+    steps: { id: string; kind: string; title: string; destructive: boolean }[];
+};
+
 export type Run = {
     id: number;
-    state: 'running' | 'succeeded' | 'failed' | 'cancelled';
+    state: 'approval' | 'running' | 'succeeded' | 'failed' | 'cancelled';
     trigger: { kind: string; summary: string };
+    agent?: AgentRun | null;
     user: string | null;
     steps: Record<string, RunStep>;
     logs: RunLog[];
