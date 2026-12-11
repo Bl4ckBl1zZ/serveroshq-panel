@@ -20,7 +20,7 @@ import { User } from '@/server/models/User';
 import { Workspace } from '@/server/models/Workspace';
 import type { TrialCards } from '@/server/models/seams';
 import { Queue } from '@/server/queue';
-import { Extensions, extensions, setExtensions, SignUpHooks } from '@/server/support/Extensions/Extensions';
+import { Extensions, extensions, onExtensionsBoot, setExtensions, SignUpHooks } from '@/server/support/Extensions/Extensions';
 import { MarketingSite } from '@/server/support/Extensions/MarketingSite';
 import { NavItem } from '@/server/support/Extensions/NavItem';
 import { SettingsItem } from '@/server/support/Extensions/SettingsItem';
@@ -396,4 +396,19 @@ test('a package’s model casts apply to the workspace, under the model’s own'
     expect(fresh.getAttribute('name')).toEqual(['a', 'b']);
     // The model's own cast wins over a package's cast of the same column.
     expect(fresh.getCasts().plan).toBe(Workspace.casts.plan);
+});
+
+// The proxy routes a browser's first request before bootHttp() imports the providers (single sign-on's limiters and middleware).
+test('a provider loaded after the extensions were made still boots into them', () => {
+    const made = extensions();
+    const booted: Extensions[] = [];
+    onExtensionsBoot((e) => booted.push(e));
+    expect(booted).toHaveLength(1);
+    expect(booted[0]).toBe(made);
+
+    // Routes compiled before it get its workspace sign-in middleware (RequireWorkspaceSso's slot).
+    expect(routeByName('workspace.home')?.middleware).not.toContain('LateSignInMiddleware');
+    const LateSignInMiddleware: Middleware = async (req, next) => next(req);
+    onExtensionsBoot((e) => e.addMiddleware(Extensions.WORKSPACE_SIGN_IN, LateSignInMiddleware));
+    expect(routeByName('workspace.home')?.middleware).toContain('LateSignInMiddleware');
 });

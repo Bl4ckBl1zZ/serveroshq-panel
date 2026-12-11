@@ -43,7 +43,7 @@ import type { NavItem } from './NavItem';
 import type { SettingsItem } from './SettingsItem';
 import type { UpgradeLink } from './UpgradeLink';
 import type { MarketingSite } from './MarketingSite';
-import { assertRouteSlot, compileSlotRoutes, setPackageRouteSource, withWorkspaceMiddleware, type RouteSlotRegister } from './routeSlots';
+import { assertRouteSlot, compileSlotRoutes, flushRouteCache, setPackageRouteSource, withWorkspaceMiddleware, type RouteSlotRegister } from './routeSlots';
 
 /** App\Support\Extensions\SignInHooks: a package's say in signing in and out. */
 export abstract class SignInHooks {
@@ -648,9 +648,21 @@ const KEY = 'App\\Support\\Extensions\\Extensions';
 /** What AppServiceProvider::boot registers into the singleton (AdminPages, CommunityLicense), and IdentityServiceProvider's SCIM half. */
 const bootCallbacks: ((extensions: Extensions) => void)[] = [(made) => AdminPages.register(made), (made) => CommunityLicense.register(made), (made) => registerScim(made)];
 
-/** Run on every new app(Extensions::class) singleton, like a provider's boot(). */
+/**
+ * Run on every new app(Extensions::class) singleton, like a provider's boot(). One registered
+ * after the singleton was made also runs on it at once: the proxy routes a browser's first
+ * request (classify, routedUrl) before bootHttp() imports the providers and packages, and
+ * Laravel boots every provider before any request either way. The routes compile again, with
+ * its middleware slots and routes.
+ */
 export function onExtensionsBoot(callback: (extensions: Extensions) => void): void {
     bootCallbacks.push(callback);
+    if (!app.bound(KEY)) return;
+    const made = app.make<Extensions>(KEY);
+    callback(made);
+    if (isConfigLoaded()) made.applyConfig();
+    // The routes may have compiled already, without the middleware and routes it just added.
+    flushRouteCache();
 }
 
 /** app(Extensions::class). */
