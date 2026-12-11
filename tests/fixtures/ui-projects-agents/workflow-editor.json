@@ -189,6 +189,9 @@
             "name": "Restart shop",
             "description": null,
             "enabled": true,
+            "agentAccess": "off",
+            "agentCeiling": "auto",
+            "destructive": [],
             "trigger": "manual",
             "graph": {
                 "nodes": [
@@ -280,6 +283,7 @@
             {
                 "id": 1,
                 "state": "succeeded",
+                "agent": null,
                 "trigger": "Run by hand",
                 "kind": "manual",
                 "user": null,
@@ -296,6 +300,8 @@
                 "summary": "Run by hand",
                 "data": []
             },
+            "agent": null,
+            "undo": [],
             "user": null,
             "steps": {
                 "trigger": {
@@ -360,6 +366,7 @@
                 ]
             }
         },
+        "waiting": [],
         "canManage": true,
         "planAllows": true,
         "twoFactor": true

@@ -4,7 +4,7 @@
  */
 import { SWEEP } from '../sweepData';
 
-export type SweepUser = 'guest' | 'owner' | 'admin' | 'member' | 'staff' | 'unverified' | 'joiner' | 'google' | 'invitee' | 'newbie' | 'twoFactor';
+export type SweepUser = 'guest' | 'owner' | 'admin' | 'member' | 'staff' | 'unverified' | 'joiner' | 'google' | 'invitee' | 'newbie' | 'twoFactor' | 'sso';
 export type Edition = 'self-hosted' | 'cloud';
 
 export interface Visit {
@@ -36,6 +36,8 @@ export interface Visit {
     needs?: 'agents' | 'install';
     /** The answer the page comes with when it isn't 200 (its own console line for that is expected). */
     status?: number;
+    /** Values put in the signed-in user's session just before the visit (Next only), for a page that is reached partway through a flow. */
+    session?: () => Record<string, unknown>;
 }
 
 const w = `/${SWEEP.workspace}`;
@@ -57,6 +59,22 @@ function oauthQuery(): string {
     return `/oauth/authorize?${q.toString()}`;
 }
 
+/** SsoLinkController's pending link (SsoLinkController.begin): Okta signed in Sam, who has a password, ten minutes to link. */
+function ssoLink(): Record<string, unknown> {
+    return {
+        sso: {
+            link: {
+                connection: SWEEP.ssoConnection,
+                user: SWEEP.ssoUser,
+                profile: { subject: 'sweep-okta-sam', email: SWEEP.sso.email, name: 'Sam Single', groups: [] },
+                ids: {},
+                at: Math.floor(Date.now() / 1000),
+                stage: 'password',
+            },
+        },
+    };
+}
+
 export function visits(): Visit[] {
     return [
         // Guests.
@@ -68,6 +86,10 @@ export function visits(): Visit[] {
         { slug: 'auth-two-factor-challenge', component: 'auth/TwoFactorChallenge', url: '/two-factor-challenge', as: 'twoFactor' },
         { slug: 'auth-verify-email', component: 'auth/VerifyEmail', url: '/email/verify', as: 'unverified' },
         { slug: 'auth-join-requested', component: 'auth/JoinRequested', url: '/join-requests', as: 'joiner', text: 'Acme' },
+        { slug: 'auth-sso-chooser', component: 'auth/SsoChooser', url: `/sso/${SWEEP.ssoWorkspace}`, as: 'guest', text: 'Microsoft Entra ID' },
+        { slug: 'auth-sso-required', component: 'auth/SsoRequired', url: `/${SWEEP.ssoWorkspace}`, as: 'sso', text: 'Initech' },
+        // Partway through an SSO sign-in for an account that has a password: it signs in to that account once to link it.
+        { slug: 'auth-sso-link', component: 'auth/SsoLink', url: '/sso/link', as: 'sso', text: 'Okta', session: ssoLink },
         { slug: 'auth-google-sign-in-required', component: 'auth/GoogleSignInRequired', url: `/${SWEEP.googleWorkspace}`, as: 'google' },
         { slug: 'auth-confirm-password', component: 'auth/ConfirmPassword', url: '/user/confirm-password', as: 'owner' },
         { slug: 'auth-oauth-authorize', component: 'auth/OAuthAuthorize', url: oauthQuery(), as: 'owner', text: 'Claude Code' },
@@ -137,6 +159,7 @@ export function visits(): Visit[] {
         { slug: 'backups-machines', component: 'workspace/Backups', url: `${w}/backups/machines`, as: 'owner' },
         { slug: 'backups-destinations', component: 'workspace/Backups', url: `${w}/backups/destinations`, as: 'owner', text: 'Storage Box', dialog: /^Add destination$/ },
         { slug: 'backups-history', component: 'workspace/Backups', url: `${w}/backups/history`, as: 'owner', text: 'serveros-pg-postgres-1' },
+        { slug: 'external-service-show', component: 'workspace/ExternalServiceShow', url: `${w}/external-services/${SWEEP.externalService}`, as: 'owner', text: 'Main database' },
         { slug: 'import-show', component: 'workspace/ImportShow', url: `${w}/imports/${SWEEP.import}`, as: 'owner' },
 
         // Integrations.
