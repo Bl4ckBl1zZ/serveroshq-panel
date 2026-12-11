@@ -8,6 +8,8 @@
  * which resolves the Provider object from IntegrationProviders, is integrationProvider()
  * here (provider() would shadow the column through the Proxy).
  */
+import { isDeepStrictEqual } from 'node:util';
+import { transaction } from '@/server/db';
 import type { Carbon } from '@/server/laravel/carbon';
 import { Model } from '@/server/orm/Model';
 import type { BelongsTo, HasMany } from '@/server/orm/relations';
@@ -119,5 +121,23 @@ export class Integration extends Model {
 
     setting(key: string, fallback: unknown = null): unknown {
         return this.settings?.[key] ?? fallback;
+    }
+
+    /**
+     * Changes an account's settings with its row locked, from what's kept at that moment, so
+     * two writers that each change their own key (the allowed paths, the versions apps run
+     * with) never undo each other.
+     *
+     * `change` is given the account as it's kept now, and returns all its settings.
+     */
+    static async changeSettings(id: number, change: (integration: Integration) => Record<string, unknown>): Promise<void> {
+        await transaction(async () => {
+            const integration = await Integration.query().lockForUpdate().find(id);
+            if (integration === null) return;
+            const settings = change(integration);
+            if (!isDeepStrictEqual(settings, integration.settings ?? {})) {
+                await integration.forceFill({ settings }).save();
+            }
+        });
     }
 }

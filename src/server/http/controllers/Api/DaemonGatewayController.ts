@@ -44,6 +44,7 @@ import { JobAlerts } from '@/server/support/Health/JobAlerts';
 import { ImageUpdates } from '@/server/support/Images/ImageUpdates';
 import { GitLabHooks } from '@/server/support/Integrations/GitLab/GitLabHooks';
 import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
+import { SecretRotation } from '@/server/support/Integrations/OpenBao/SecretRotation';
 import { SentryReleases } from '@/server/support/Integrations/Sentry/SentryReleases';
 import { SlackChat } from '@/server/support/Integrations/Slack/SlackChat';
 import { LogIngest } from '@/server/support/Logs/LogIngest';
@@ -604,6 +605,12 @@ export const ingest: Handler = async (req) => {
                     }
                     if (job.kind === 'image_update') {
                         await ImageUpdates.finished(job);
+                    }
+                    try {
+                        await SecretRotation.deployed(job);
+                    } catch (e) {
+                        // The job is already saved as finished, so a resend would be dropped: what follows still has to run.
+                        report(e);
                     }
                     if (job.kind === SshAccess.KIND) {
                         await SshAccess.finished(job);

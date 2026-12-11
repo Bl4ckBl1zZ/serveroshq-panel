@@ -194,6 +194,28 @@ export class OpenBaoClient extends ProviderClient {
         return { token, expires_at: expires };
     }
 
+    /**
+     * The newest version of a secret on a version 2 mount, from its metadata, which holds no
+     * values. Null when the sign-in can't read the metadata or there is none, so the version
+     * just isn't known.
+     *
+     * `path` is the metadata's API path, like secret/metadata/shop. @throws IntegrationFailed when OpenBao can't be asked at all
+     */
+    async version(path: string): Promise<number | null> {
+        let version: unknown;
+        try {
+            const data = (await this.get(path)).data;
+            version = data !== null && typeof data === 'object' ? ((data as Json).current_version ?? null) : null;
+        } catch (e) {
+            if (e instanceof IntegrationFailed && (e.status === 403 || e.status === 404) && e.field === null) {
+                return null;
+            }
+            throw e;
+        }
+
+        return typeof version === 'number' && Number.isInteger(version) && version > 0 ? version : null;
+    }
+
     protected baseUrl(): string {
         return this.address + '/v1';
     }

@@ -61,9 +61,10 @@ export const Exceptions = {
         reported = [];
         unhook = reportUsing((e) => void reported?.push(e));
     },
-    assertReported(type: abstract new (...args: never[]) => unknown): void {
+    /** `matches` narrows it further, like Exceptions::assertReported(fn (E $e) => ...). */
+    assertReported(type: abstract new (...args: never[]) => unknown, matches: (e: unknown) => boolean = () => true): void {
         if (reported === null) throw new Error('Exceptions::fake() was not called.');
-        if (!reported.some((e) => e instanceof type)) throw new Error(`The expected [${type.name}] exception was not reported.`);
+        if (!reported.some((e) => e instanceof type && matches(e))) throw new Error(`The expected [${type.name}] exception was not reported.`);
     },
     assertNothingReported(): void {
         if (reported === null) throw new Error('Exceptions::fake() was not called.');

@@ -1,6 +1,7 @@
 /** tests/Feature/Integrations/OpenBaoPathsTest.php */
 import { randomUUID } from 'node:crypto';
 import { beforeEach, expect, test } from 'vitest';
+import { db, inTransaction } from '@/server/db';
 import { Plan } from '@/server/enums/Plan';
 import { Http } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
@@ -254,7 +255,7 @@ test('with no list, any path the sign-in can read is saved and deployed as befor
     (await actingAs(await ownerOf(workspace)).putJson(`${workspace.url()}/machines/${machine.id}/apps/shop/env`, { set: { ROOT_KEY: 'bao://secret/infra/root#KEY' } })).assertAccepted();
 
     expect(pathsSent()).toHaveLength(1);
-    expect(bao.called()).toEqual(['GET secret/data/infra/root']);
+    expect(bao.called()).toEqual(['GET secret/metadata/infra/root', 'GET secret/data/infra/root']);
 });
 
 pestTest(
@@ -330,6 +331,33 @@ test('a reference in quotes is refused as it is saved', async () => {
         .assertUnprocessable()
         .assertJsonValidationErrors({ set: 'DB_PASSWORD has spaces or quotes around a secret reference. Take them out, so it reads like bao://secret/shop#DB_PASSWORD.' });
     expect(pathsSent()).toEqual([]);
+});
+
+test('saving the paths keeps what a secrets check wrote after the account was loaded', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const account = await pathsAccount(workspace, ['secret/apps']);
+    const apps = { '1:shop': { machine: 1, service: 'shop', job: null, versions: { 'secret/apps/shop': 3 }, newer: { 'secret/apps/shop': 4 } } };
+
+    // Right after the request loads the account, and outside the save's lock, a check notes a newer secret.
+    const level = inTransaction();
+    let written = false;
+    Integration.retrieved(async (loaded: Integration) => {
+        if (written || loaded.id !== account.id || inTransaction() !== level) return;
+        written = true;
+        await db()
+            .updateTable('integrations')
+            .set({ settings: JSON.stringify({ paths: ['secret/apps'], apps }) })
+            .where('id', '=', account.id)
+            .execute();
+    });
+    try {
+        (await actingAs(await ownerOf(workspace)).put(workspace.url('/integrations/' + account.id + '/openbao-paths'), { paths: ['secret/apps', 'secret/web'] })).assertSessionHasNoErrors();
+    } finally {
+        Integration.flushEventListeners();
+    }
+
+    expect(written).toBe(true);
+    expect((await account.refresh()).settings).toEqual({ paths: ['secret/apps', 'secret/web'], apps });
 });
 
 test('a reference to a path longer than machines take is refused as it is saved', async () => {

@@ -6,7 +6,7 @@ import { Gate } from '@/server/auth/gate';
 import { __ } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
-import type { Integration } from '@/server/models/Integration';
+import { Integration } from '@/server/models/Integration';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
@@ -63,7 +63,8 @@ export const update: Handler = async (req) => {
 
         return back();
     }
-    await integration.forceFill({ settings: { ...(integration.settings ?? {}), paths: unique } }).save();
+    // Only the paths: what else is kept (the versions apps run with) may have changed since the account was loaded.
+    await Integration.changeSettings(integration.id, (kept) => ({ ...(kept.settings ?? {}), paths: unique }));
     await Activity.record(workspace, 'integration.openbao_paths', integration.label, null, req.user<User>(), { paths: unique.join(', ') });
 
     return back();

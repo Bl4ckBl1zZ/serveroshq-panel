@@ -81,6 +81,9 @@ export class FakeOpenBao {
     /** Secrets by API path (secret/data/shop), the keys a read returns. */
     secrets: Record<string, Record<string, unknown>> = {};
 
+    /** Newest versions by metadata path (secret/metadata/shop). */
+    versions: Record<string, number> = {};
+
     /** API paths the token's policy can't read. */
     unreadable: string[] = [];
 
@@ -172,8 +175,16 @@ export class FakeOpenBao {
         if (method === 'GET' && path in this.secrets) {
             return this.secret(path, this.dropsWrapHeader ? null : this.calls[this.calls.length - 1].wrap);
         }
+        if (method === 'GET' && path in this.versions) {
+            return this.version(path);
+        }
 
         return Http.response({ errors: ['unsupported path'] }, 404);
+    }
+
+    /** A secret's metadata: its newest version, never a value. */
+    private version(path: string): FakeValue {
+        return Http.response({ data: { current_version: this.versions[path], versions: [] } });
     }
 
     /** A read of a secret: its keys, or, asked for wrapped, only a single-use token for them. */

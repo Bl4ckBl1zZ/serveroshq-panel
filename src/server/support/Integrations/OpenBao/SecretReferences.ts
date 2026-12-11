@@ -26,7 +26,7 @@ type Bag = Record<string, unknown>;
 export type SecretReference = { path: string; key: string };
 export type DeploySecrets = { address: string; namespace?: string; kv: number; wraps: Bag[] };
 /** What a deploy asked OpenBao for, for the activity log: never a value or a token. */
-export type SecretRead = { integration: number; account: string; secrets: string[]; settings: string[] };
+export type SecretRead = { integration: number; account: string; secrets: string[]; settings: string[]; versions: Record<string, number | null> };
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -208,8 +208,9 @@ export class SecretReferences {
      * `env` without its references, and what the daemon needs to fetch them: the deploy
      * job's `secrets`, or null when there are none.
      *
-     * `read` says what was asked for, for the activity log: the account, the secrets' paths and
-     * the settings' names, never a value or a token.
+     * `read` says what was asked for, for the activity log: the account, the secrets' paths, the
+     * settings' names and, on a version 2 mount, each secret's version at that moment. Never a
+     * value or a token.
      *
      * `withPath` gives each token the API path it was made by reading, for a daemon that checks
      * it with OpenBao before unwrapping (its hello says deploy_secrets_path).
@@ -245,23 +246,23 @@ export class SecretReferences {
             bySecret.set(path, { ...(bySecret.get(path) ?? {}), [name]: reference.key });
         }
 
-        // Asked once, briefly, and all within OpenBaoClient.DEADLINE: the person deploying is waiting on this.
-        let client = new OpenBaoClient(address, '', namespace).quick();
-        const roleId = integration.credential('role_id');
         const wraps: Bag[] = [];
+        const versions: Record<string, number | null> = {};
         try {
-            client =
-                roleId !== ''
-                    ? client.withToken((await client.login(roleId, integration.credential('secret'), integration.credential('auth_mount') || OpenBaoProvider.DEFAULT_AUTH_MOUNT)).token)
-                    : client.withToken(integration.credential('secret'));
+            // Asked once, briefly, and all within OpenBaoClient.DEADLINE: the person deploying is waiting on this.
+            const [client, signedIn] = await SecretReferences.signIn(integration, true);
             try {
                 for (const [path, settings] of bySecret) {
+                    // The version first: one written between the two reads is then newer than the one noted, so it's noticed, never missed.
+                    if (kv === 2) {
+                        versions[SecretReferences.secretPath(mount, kv, path)] = await SecretReferences.versionOf(client, mount, path);
+                    }
                     const wrap = await this.wrap(client, path, Object.keys(settings));
                     wraps.push(Object.fromEntries(Object.entries({ token: wrap.token, expires_at: wrap.expires_at, path: withPath ? path : null, env: settings }).filter(([, value]) => value !== null)));
                 }
             } finally {
                 // A wrapping token doesn't hang off the one that asked for it, so giving that back keeps them.
-                if (roleId !== '') await client.revokeSelf();
+                if (signedIn) await client.revokeSelf();
             }
         } catch (e) {
             if (!(e instanceof IntegrationFailed)) throw e;
@@ -274,8 +275,9 @@ export class SecretReferences {
         const read: SecretRead = {
             integration: integration.id,
             account: integration.label,
-            secrets: [...new Set(Object.values(references).map((reference) => reference.path))],
+            secrets: [...new Set([...bySecret.keys()].map((path) => SecretReferences.secretPath(mount, kv, path)))],
             settings: Object.keys(references),
+            versions,
         };
 
         return { env: rest, secrets, read };
@@ -488,6 +490,56 @@ export class SecretReferences {
             .first();
 
         return deploy?.service ?? null;
+    }
+
+    /**
+     * A client signed in as the account, and whether its token was made for this (an AppRole
+     * login) and should be given back when done. `quick` asks once with a short timeout
+     * (OpenBaoClient.quick()), for a deploy.
+     *
+     * @throws IntegrationFailed
+     */
+    static async signIn(integration: Integration, quick = false): Promise<[OpenBaoClient, boolean]> {
+        const meta = integration.meta ?? {};
+        const namespace = typeof meta.namespace === 'string' && meta.namespace !== '' ? meta.namespace : null;
+        let client = new OpenBaoClient(String(meta.address ?? integration.credential('url')), '', namespace);
+        if (quick) client = client.quick();
+        const roleId = integration.credential('role_id');
+        if (roleId === '') return [client.withToken(integration.credential('secret')), false];
+        const login = await client.login(roleId, integration.credential('secret'), integration.credential('auth_mount') || OpenBaoProvider.DEFAULT_AUTH_MOUNT);
+
+        return [client.withToken(login.token), true];
+    }
+
+    /**
+     * A secret's path as people write it, from its API path: on a version 2 mount
+     * secret/data/shop is secret/shop, and the secret data/x, at secret/data/data/x, is
+     * secret/data/data/x, so apiPath() takes either back to where it came from.
+     */
+    static secretPath(mount: string, kv: number, apiPath: string): string {
+        let secret = apiPath.slice(mount.length + 1);
+        if (kv === 2 && secret.startsWith('data/')) {
+            secret = secret.slice(5);
+            if (secret.startsWith('data/')) secret = 'data/' + secret;
+        }
+
+        return mount + '/' + secret;
+    }
+
+    /**
+     * A secret's newest version on a version 2 mount, or null when it can't be told (the
+     * sign-in can't read metadata, or OpenBao didn't answer): knowing it is never worth failing
+     * a deploy for.
+     *
+     * `path` is the secret as people write it or its API path.
+     */
+    static async versionOf(client: OpenBaoClient, mount: string, path: string): Promise<number | null> {
+        try {
+            return await client.version(mount + '/metadata/' + SecretReferences.apiPath(mount, 2, path).slice(mount.length + 6));
+        } catch (e) {
+            if (e instanceof IntegrationFailed) return null;
+            throw e;
+        }
     }
 
     /** PHP strtr($text, [':key' => value]): the longest key first, each place replaced once. */

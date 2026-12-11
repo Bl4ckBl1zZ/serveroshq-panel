@@ -546,6 +546,7 @@ export class Builder<M extends Model> {
     async get(): Promise<M[]> {
         const rows = (await this.toKysely().execute()) as Record<string, unknown>[];
         const models = this.hydrate(rows);
+        await (this.model as unknown as { fireRetrieved(models: M[]): Promise<void> }).fireRetrieved(models);
         if (models.length && Object.keys(this.eager).length) await this.model.eagerLoadRelations(models, this.eager);
         return models;
     }

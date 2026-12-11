@@ -339,6 +339,20 @@ export class Model {
         });
     }
 
+    /**
+     * Eloquent's newFromBuilder fires `retrieved` for each model a query loads. Nothing is
+     * walked when no class in the chain listens for it.
+     */
+    static async fireRetrieved(models: Model[]): Promise<void> {
+        if (models.length === 0 || registry.eventsDisabled > 0) return;
+        let listens = false;
+        for (let cls: unknown = models[0].constructor; cls && cls !== Model; cls = Object.getPrototypeOf(cls)) {
+            if ((registry.listeners.get(cls)?.get('retrieved') ?? []).length > 0) listens = true;
+        }
+        if (!listens) return;
+        for (const model of models) await model.fireModelEvent('retrieved');
+    }
+
     static async eagerLoadRelations(models: Model[], tree: EagerTree): Promise<void> {
         if (models.length === 0) return;
         for (const [name, { constraint, nested }] of Object.entries(tree)) {

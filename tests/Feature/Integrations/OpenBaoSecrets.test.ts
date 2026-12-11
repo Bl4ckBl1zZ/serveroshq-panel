@@ -1,6 +1,6 @@
 /** tests/Feature/Integrations/OpenBaoSecretsTest.php */
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { Plan } from '@/server/enums/Plan';
 import { Http, type Request as HttpRequest } from '@/server/httpClient';
 import { now, travel as travelMs } from '@/server/laravel/clock';
@@ -25,6 +25,7 @@ import { IntegrationFailed } from '@/server/support/Integrations/IntegrationFail
 import { OpenBaoClient } from '@/server/support/Integrations/OpenBao/OpenBaoClient';
 import { OpenBaoProvider } from '@/server/support/Integrations/OpenBao/OpenBaoProvider';
 import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
+import { SecretRotation } from '@/server/support/Integrations/OpenBao/SecretRotation';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
 import { config, freezeTime, pestTest, postJson, travel } from '@tests/harness';
@@ -129,7 +130,7 @@ test('on a version 2 mount a reference with data/ in front is the secret as writ
     await secretsDeploy(machine, { A: 'bao://secret/x#KEY', B: 'bao://secret/data/x#KEY', C: 'bao://secret/data/data/x#KEY' });
 
     const [sent] = secretsSent();
-    expect(bao.called()).toEqual(['GET secret/data/x', 'GET secret/data/data/x']);
+    expect(bao.called()).toEqual(['GET secret/metadata/x', 'GET secret/data/x', 'GET secret/metadata/data/x', 'GET secret/data/data/x']);
     expect((secretsOf(sent).wraps as Bag[]).map((wrap) => wrap.env)).toEqual([{ A: 'KEY', B: 'KEY' }, { C: 'KEY' }]);
 });
 
@@ -152,9 +153,9 @@ test('a setting that points at a secret is sent as a one-time token, and neither
         kv: 2,
         wraps: [{ token: 's.wrap-1', expires_at: SECRETS_EXPIRE, env: { DB_PASSWORD: 'DB_PASSWORD', STRIPE_KEY: 'stripe' } }],
     });
-    // One wrapped read for the one secret, with the account's token.
-    expect(bao.called()).toEqual(['GET secret/data/shop']);
-    expect(bao.calls[0]).toMatchObject({ token: FakeOpenBao.TOKEN, wrap: String(SecretReferences.WRAP_TTL) });
+    // The secret's version, then one wrapped read for it, with the account's token.
+    expect(bao.called()).toEqual(['GET secret/metadata/shop', 'GET secret/data/shop']);
+    expect(bao.calls[1]).toMatchObject({ token: FakeOpenBao.TOKEN, wrap: String(SecretReferences.WRAP_TTL) });
     expect(bao.wrapped).toHaveLength(1);
 
     // The job keeps the references, as written. Nothing kept holds a token or a value.
@@ -165,7 +166,7 @@ test('a setting that points at a secret is sent as a one-time token, and neither
     expect(kept).not.toContain('s.wrap-1');
     expect(kept).not.toContain('value-the-panel-never-sees');
     // And no answer from OpenBao carried a value: every read was asked for wrapped.
-    expect(bao.calls.filter((call) => call.method === 'GET').some((call) => call.wrap === null)).toBe(false);
+    expect(bao.calls.filter((call) => call.path === 'secret/data/shop').map((call) => call.wrap)).toEqual([String(SecretReferences.WRAP_TTL)]);
 });
 
 test('every hand-off is in the activity log by app, machine and secret, and on the account’s page', async () => {
@@ -284,6 +285,188 @@ pestTest(
         expect(ActivityLine.describe(read, true).after).toBe('DB_PASSWORD from secret/shop (OpenBao at bao.example.com), ' + cause);
     },
 );
+
+/** Marks a deploy succeeded and hands it to SecretRotation, as the gateway does when its report lands. */
+async function secretsSucceeded(job: DaemonJob): Promise<DaemonJob> {
+    await job.forceFill({ state: 'succeeded', finished_at: now() }).save();
+    await SecretRotation.deployed(job);
+
+    return job;
+}
+
+const appsOf = async (account: Integration): Promise<Record<string, Bag>> => (await account.refresh()).setting('apps') as Record<string, Bag>;
+
+test('a deploy notes each secret’s version, and the app keeps the ones its live deploy read', async () => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const deploy = async () => secretsSucceeded(await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' }));
+
+    const first = await deploy();
+    expect(((await Activity.query().where('action', 'secret.read').sole()).meta as Bag).versions).toEqual({ 'secret/shop': 3 });
+    expect(await appsOf(account)).toEqual({ [machine.id + ':shop']: { machine: machine.id, service: 'shop', job: first.id, versions: { 'secret/shop': 3 }, newer: {} } });
+    // Only version numbers were asked for: no read of the secret without a wrap.
+    expect([...new Set(bao.calls.filter((call) => call.path === 'secret/data/shop').map((call) => call.wrap))]).toEqual([String(SecretReferences.WRAP_TTL)]);
+
+    // A new version in OpenBao, deployed: the app runs with that one now.
+    bao.versions['secret/metadata/shop'] = 4;
+    const second = await deploy();
+    expect((await appsOf(account))[machine.id + ':shop']).toMatchObject({ job: second.id, versions: { 'secret/shop': 4 } });
+});
+
+test('a deploy whose versions can’t be kept is still reported as finished, and the rest of the report runs', async () => {
+    secretsBao().versions = { 'secret/metadata/shop': 3 };
+    Exceptions.fake();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const job = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+
+    // Keeping the versions fails, like a lock that timed out.
+    Integration.retrieved(() => {
+        throw new Error('Lock wait timeout exceeded.');
+    });
+    try {
+        (
+            await postJson(
+                '/api/gateway/machines/' + machine.uid + '/ingest',
+                {
+                    envelopes: [
+                        {
+                            v: 1,
+                            kind: 'job_update',
+                            payload: { job_id: job.id, state: 'succeeded', result: { pre_deploy_snapshots: [{ service: 'shop', snapshot: 'snap-1' }] } },
+                        },
+                    ],
+                },
+                { 'X-Gateway-Secret': 'test-gateway-secret' },
+            )
+        ).assertOk();
+    } finally {
+        Integration.flushEventListeners();
+    }
+
+    Exceptions.assertReported(Error, (e) => e instanceof Error && e.message === 'Lock wait timeout exceeded.');
+    expect((await job.refresh()).state).toBe('succeeded');
+    expect((await machine.backups().where('daemon_job_id', job.id).sole()).snapshot).toBe('snap-1');
+    expect((await account.refresh()).setting('apps')).toBeNull();
+});
+
+test('a secret named data/x is watched at its own metadata, not the one of the secret x', async () => {
+    const bao = secretsBao();
+    bao.secrets = { 'secret/data/x': { KEY: 'the-secret-x' }, 'secret/data/data/x': { KEY: 'the-secret-data-x' } };
+    bao.versions = { 'secret/metadata/x': 1, 'secret/metadata/data/x': 7 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await secretsSucceeded(await secretsDeploy(machine, { A: 'bao://secret/data/data/x#KEY' }));
+
+    // Kept as it's written, so it reads back as the secret data/x and not x.
+    expect((await appsOf(account))[machine.id + ':shop'].versions).toEqual({ 'secret/data/data/x': 7 });
+});
+
+test('a deploy that failed changes nothing, and a newer one without secrets takes the app off the list', async () => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const live = await secretsSucceeded(await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' }));
+
+    const failed = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+    await failed.forceFill({ state: 'failed', finished_at: now() }).save();
+    await SecretRotation.deployed(failed);
+    expect((await appsOf(account))[machine.id + ':shop'].job).toBe(live.id);
+
+    await secretsSucceeded(await secretsDeploy(machine, { DB_PASSWORD: 'a-plain-value' }));
+
+    expect(await appsOf(account)).toEqual({});
+});
+
+test('a newer deploy that reads from another OpenBao takes the app off the first one’s list', async () => {
+    const bao = secretsBao();
+    bao.secrets['kv/data/shop'] = { DB_PASSWORD: 'value-the-panel-never-sees' };
+    bao.versions = { 'secret/metadata/shop': 3, 'kv/metadata/shop': 7 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const first = await secretsAccount(workspace);
+    const second = await secretsAccount(workspace, {}, 'kv');
+    const machine = await secretsMachine(workspace);
+    let job: DaemonJob | null = null;
+    for (const reference of ['bao://secret/shop#DB_PASSWORD', 'bao://kv/shop#DB_PASSWORD']) {
+        job = await secretsSucceeded(await secretsDeploy(machine, { DB_PASSWORD: reference }));
+    }
+
+    expect(await appsOf(first)).toEqual({});
+    expect((await appsOf(second))[machine.id + ':shop']).toMatchObject({ job: job!.id, versions: { 'kv/shop': 7 }, newer: {} });
+});
+
+test('a deploy no account knows the app from locks no account', async () => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    await secretsAccount(workspace, {}, 'kv');
+    const machine = await secretsMachine(workspace);
+    // Each lock is one Integration.changeSettings() transaction (Laravel counts TransactionBeginning events).
+    const locks = vi.spyOn(Integration, 'changeSettings');
+    try {
+        const plain = await secretsDeploy(machine, { APP_ENV: 'production' });
+        await plain.forceFill({ state: 'succeeded', finished_at: now() }).save();
+        locks.mockClear();
+        await SecretRotation.deployed(plain);
+        expect(locks).toHaveBeenCalledTimes(0);
+
+        // One that reads from the first account locks that one only, and the next plain deploy only that one again.
+        const live = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+        await live.forceFill({ state: 'succeeded', finished_at: now() }).save();
+        locks.mockClear();
+        await SecretRotation.deployed(live);
+        expect(locks).toHaveBeenCalledTimes(1);
+        expect(await appsOf(account)).toHaveProperty([machine.id + ':shop']);
+        locks.mockClear();
+        await SecretRotation.deployed(plain);
+        expect(locks).toHaveBeenCalledTimes(1);
+        expect(await appsOf(account)).toEqual({});
+    } finally {
+        locks.mockRestore();
+    }
+});
+
+test('an older deploy that reports while a newer one is deciding which accounts to lock ends as if it had reported first', async () => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const older = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+    await older.forceFill({ state: 'succeeded', finished_at: now() }).save();
+    const newer = await secretsDeploy(machine, { DB_PASSWORD: 'a-plain-value' });
+    await newer.forceFill({ state: 'succeeded', finished_at: now() }).save();
+
+    // The older deploy's report lands right after the newer one read the accounts, before it skipped this one.
+    let pending: DaemonJob | null = older;
+    Integration.retrieved(async () => {
+        if (pending !== null) {
+            const job = pending;
+            pending = null;
+            await SecretRotation.deployed(job);
+        }
+    });
+    try {
+        await SecretRotation.deployed(newer);
+    } finally {
+        Integration.flushEventListeners();
+    }
+
+    // The same as the newer deploy being handled first: the account keeps the older deploy's versions.
+    expect((await appsOf(account))[machine.id + ':shop'].job).toBe(older.id);
+
+    // The app's next deploy clears it.
+    await secretsSucceeded(await secretsDeploy(machine, { DB_PASSWORD: 'a-plain-value' }));
+    expect(await appsOf(account)).toEqual({});
+});
 
 test('a deploy that is refused leaves no read in the activity log', async () => {
     secretsBao();
@@ -877,15 +1060,15 @@ test('a deploy reading many secrets inside the 20 seconds is sent, and an AppRol
         bao.secrets[`secret/data/app${n}`] = { KEY: 'value-the-panel-never-sees' };
         env[`SETTING_${n}`] = `bao://secret/app${n}#KEY`;
     }
-    bao.takes = 2;
+    bao.takes = 1;
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     await secretsAccount(workspace, APPROLE);
     freezeTime();
 
     await secretsDeploy(await secretsMachine(workspace), env);
 
-    // The sign-in, six reads and the revoke: 16 seconds.
-    expect(bao.called()).toHaveLength(8);
+    // The sign-in, each secret's version and wrapped read, and the revoke: 14 seconds.
+    expect(bao.called()).toHaveLength(14);
     expect(bao.calls.at(-1)!.path).toBe('auth/token/revoke-self');
     expect(secretsOf(secretsSent()[0]).wraps).toHaveLength(6);
 });
@@ -952,8 +1135,8 @@ test('a deploy looks OpenBao’s host up once, however many calls it makes', asy
 
     await secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD', WEB: 'bao://secret/web#KEY', API: 'bao://secret/api#KEY' });
 
-    // The sign-in, three wrapped reads and the revoke, all pinned to one lookup.
-    expect(bao.called()).toHaveLength(5);
+    // The sign-in, each secret's version and wrapped read, and the revoke, all pinned to one lookup.
+    expect(bao.called()).toHaveLength(8);
     expect(resolver.lookups).toBe(1);
     expect(secretsSent()).toHaveLength(1);
 });
