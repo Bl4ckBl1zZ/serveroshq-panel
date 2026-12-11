@@ -87,11 +87,13 @@ export class WorkflowRun extends Model {
         const shown = this.shown(commandOutput);
         // Loaded here, not at the top: AgentRuns loads the engine, which loads this model.
         const { AgentRuns } = await import('@/server/support/Workflows/AgentRuns');
+        const { AgentUndo } = await import('@/server/support/Workflows/AgentUndo');
         return {
             id: this.id,
             state: this.state,
             trigger: this.trigger,
             agent: AgentRuns.props(this),
+            undo: await AgentUndo.options(this),
             user: await this.startedByName(t),
             // (object) cast in PHP: always a JSON object, even when empty.
             steps: { ...shown.steps },

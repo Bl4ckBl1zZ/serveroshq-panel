@@ -11,6 +11,7 @@ export const rollback = defineRoute("workspace.workflows.rollback");
 export const run = defineRoute("workspace.workflows.run");
 export const show = defineRoute("workspace.workflows.show");
 export const store = defineRoute("workspace.workflows.store");
+export const undo = defineRoute("workspace.workflows.undo");
 export const update = defineRoute("workspace.workflows.update");
 export const webhook = defineRoute("workspace.workflows.webhook");
 
@@ -25,6 +26,7 @@ const workflows = {
     run: run,
     show: show,
     store: store,
+    undo: undo,
     update: update,
     webhook: webhook,
 };

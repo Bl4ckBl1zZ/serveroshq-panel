@@ -904,6 +904,19 @@ export const ActivityLine = {
             case 'workflow.ask': set('asked to run the workflow', has('agent_name') ? t('through :agent, waiting for approval', { agent: s('agent_name') }) : null, 'warn'); break;
             case 'workflow.approve': set('approved an agent’s run of', has('agent_name') ? t('asked through :agent', { agent: s('agent_name') }) : null, 'warn'); break;
             case 'workflow.decline': set('turned down an agent’s run of', has('why') ? s('why') : null); break;
+            case 'workflow.undo':
+                set(
+                    was('undo', 'start')
+                        ? 'started again what an agent’s run stopped in'
+                        : was('undo', 'stop')
+                          ? 'stopped again what an agent’s run started in'
+                          : was('undo', 'restore')
+                            ? 'restored the snapshot taken before an agent’s step in'
+                            : 'rolled back what an agent’s run deployed in',
+                    has('agent_name') ? t('asked through :agent', { agent: s('agent_name') }) : null,
+                    'warn',
+                );
+                break;
             case 'workflow.expire': set('wasn’t approved in time, so the agent’s run didn’t start', null, 'warn'); break;
             case 'workflow.failed': set('failed', null, 'bad'); break;
             case 'workflow.skipped':

@@ -22,6 +22,7 @@ import { Notification } from '@/server/notifications';
 import { FixActions } from '@/server/support/Fixes/FixActions';
 import { FixEvidence } from '@/server/support/Fixes/FixEvidence';
 import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
+import { AgentUndo } from '@/server/support/Workflows/AgentUndo';
 import { WorkflowSteps } from '@/server/support/Workflows/WorkflowSteps';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -487,4 +488,48 @@ test('without backups set up, or for a person’s run, no snapshot is taken', as
     const flow = await apStop(other, otherMachine);
     (await actingAs(await ownerOf(other)).post(other.url() + `/workflows/${flow.id}/run`)).assertRedirect();
     expect((await DaemonJob.query().where('machine_id', otherMachine.id).sole()).kind).toBe('service_action');
+});
+
+test('an agent’s stop can be undone by starting it again, once, and it is in the activity log', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+    await apApprove(workspace, stop, run);
+    await apFinish(machine, await DaemonJob.query().sole());
+
+    const page = async () => actingAs(owner).get(workspace.url() + `/workflows/${stop.id}?run=${run.id}`);
+    (await page()).assertInertia((p) => p.where('run.undo', [{ node: 's', title: 'Stop service', kind: 'start' }]).etc());
+
+    const url = workspace.url() + `/workflows/${stop.id}/runs/${run.id}/undo/s`;
+    (await actingAs(owner).post(url, { kind: 'stop' })).assertSessionHasErrors({ undo: 'That can’t be undone, or it was undone already.' });
+    (await actingAs(owner).post(url, { kind: 'start' })).assertRedirect();
+
+    const jobs = await DaemonJob.query().where('kind', 'service_action').latest('created_at').get();
+    const job = jobs.find((j) => (j.command as Row).job.action === 'start');
+    expect(job).toBeDefined();
+    expect((await Activity.query().where('action', 'workflow.undo').sole()).meta).toMatchObject({ run: run.id, undo: 'start', agent: 'mcp', agent_name: 'Test key' });
+    (await page()).assertInertia((p) => p.where('run.undo', []).etc());
+    (await actingAs(owner).post(url, { kind: 'start' })).assertSessionHasErrors('undo');
+});
+
+test('a step with a snapshot can put it back, only when confirmed; a person’s own run offers no undo', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const owner = await ownerOf(workspace);
+    await apBackups(workspace, machine);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+    await apApprove(workspace, stop, run);
+    await apFinish(machine, await DaemonJob.query().sole(), 'succeeded', { result: { snapshot: 'snap-1', bytes: 10 } });
+    await apFinish(machine, await DaemonJob.query().where('kind', 'service_action').sole());
+
+    expect((await AgentUndo.options(await run.refresh())).map((o) => o.kind)).toEqual(['start', 'restore']);
+    const url = workspace.url() + `/workflows/${stop.id}/runs/${run.id}/undo/s`;
+    (await actingAs(owner).post(url, { kind: 'restore' })).assertSessionHasErrors('confirm');
+    (await actingAs(owner).post(url, { kind: 'restore', confirm: true })).assertRedirect();
+    const restore = await DaemonJob.query().where('kind', 'restore').sole();
+    expect((restore.command as Row).job).toMatchObject({ service: 'docker:aaa', snapshot: 'snap-1' });
+
+    (await actingAs(owner).post(workspace.url() + `/workflows/${stop.id}/run`)).assertRedirect();
+    expect(await AgentUndo.options((await stop.runs().latest('id').first()) as WorkflowRun)).toEqual([]);
 });

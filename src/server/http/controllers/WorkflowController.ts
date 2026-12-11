@@ -13,6 +13,7 @@
  *   run            POST    {workspace}/workflows/{workflow}/run                      #[Audited]
  *   approve        POST    {workspace}/workflows/{workflow}/runs/{run}/approve       #[Audited]
  *   decline        POST    {workspace}/workflows/{workflow}/runs/{run}/decline       #[Audited]
+ *   undo           POST    {workspace}/workflows/{workflow}/runs/{run}/undo/{node}   #[Audited]
  *   rollback       POST    {workspace}/workflows/{workflow}/runs/{run}/rollback/{node} #[Audited]
  *   cancel         POST    {workspace}/workflows/{workflow}/runs/{run}/cancel        #[Audited]
  *   rotateWebhook  POST    {workspace}/workflows/{workflow}/webhook                  #[Audited]
@@ -38,6 +39,7 @@ import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { phpJsonEncode } from '@/server/casts/WorkflowGraph';
 import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
 import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
+import { AgentUndo } from '@/server/support/Workflows/AgentUndo';
 import { ReleaseSpec } from '@/server/support/Workflows/ReleaseSpec';
 import { WorkflowEngine } from '@/server/support/Workflows/WorkflowEngine';
 import { WorkflowInputs } from '@/server/support/Workflows/WorkflowInputs';
@@ -59,6 +61,7 @@ export const audit: ControllerAudit = {
     cancel: Audited,
     approve: Audited,
     decline: Audited,
+    undo: Audited,
     rollback: Audited,
     rotateWebhook: Audited,
 };
@@ -381,6 +384,34 @@ export const decline: Handler = async (req) => {
     }
 
     return toRoute('workspace.workflows.show', { workspace: workspace.slug, workflow: workflow.id, run: run.id });
+};
+
+export const undo: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    const workflow = req.routeParameter<Workflow>('workflow');
+    const run = req.routeParameter<WorkflowRun>('run');
+    const node = String(req.routeParameter<string>('node'));
+    own(workspace, workflow);
+    abortUnless(run.workflow_id === workflow.id, 404);
+    await Gate.authorize('manageMachines', workspace);
+    const data = await req.validate({
+        kind: ['required', Rule.in(AgentUndo.KINDS)],
+        confirm: [Rule.requiredIf(req.input('kind') === 'restore'), 'accepted_if:kind,restore'],
+    });
+    const user = req.user<User>() as User;
+    if (!user.hasEnabledTwoFactorAuthentication()) {
+        throw ValidationException.withMessages({ undo: 'Turn on two-factor authentication to undo an agent’s steps: it acts on your machines.' });
+    }
+
+    let job;
+    try {
+        job = await AgentUndo.make().undo(run, node, String(data.kind), user);
+    } catch (e) {
+        if (e instanceof RuntimeException) throw ValidationException.withMessages({ undo: e.message });
+        throw e;
+    }
+
+    return toRoute('workspace.machines.show', { workspace: workspace.slug, machine: job.machine_id, job: job.id });
 };
 
 /** WorkflowController::approvals(): agents' runs waiting for a person, newest first. */

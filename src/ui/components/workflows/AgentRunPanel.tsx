@@ -1,7 +1,7 @@
 /** resources/js/components/workflows/AgentRunPanel.vue: who asked for an agent's run, why, and approving or declining it. */
 import { useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
-import type { AgentRun, Run } from '@/ui/components/workflows/kinds';
+import type { AgentRun, Run, UndoOption } from '@/ui/components/workflows/kinds';
 import { trans } from '@/ui/lib/i18n';
 import { router } from '@/ui/lib/inertia';
 import { toast } from '@/ui/lib/toast';
@@ -18,6 +18,7 @@ export default function AgentRunPanel({ run, workflowId, canManage, twoFactor }:
     const [declining, setDeclining] = useState(false);
     const [why, setWhy] = useState('');
     const [busy, setBusy] = useState(false);
+    const [confirming, setConfirming] = useState<string | null>(null);
 
     const kindLabel: Record<AgentRun['kind'], string> = {
         mcp: trans('MCP client'),
@@ -39,6 +40,44 @@ export default function AgentRunPanel({ run, workflowId, canManage, twoFactor }:
 
         return approval.why ? trans('Declined by :name: :why', { name: approval.by ?? '', why: approval.why }) : trans('Declined by :name', { name: approval.by ?? '' });
     })();
+
+    function undoKey(option: UndoOption): string {
+        return `${option.node}:${option.kind}`;
+    }
+
+    function undoLabel(option: UndoOption): string {
+        switch (option.kind) {
+            case 'start':
+                return trans('Start it again');
+            case 'stop':
+                return trans('Stop it again');
+            case 'restore':
+                return trans('Restore the snapshot');
+            default:
+                return trans('Go back to :commit', { commit: option.commit ?? '' });
+        }
+    }
+
+    function undo(option: UndoOption): void {
+        if (option.kind === 'restore' && confirming !== undoKey(option)) {
+            setConfirming(undoKey(option));
+
+            return;
+        }
+        setBusy(true);
+        router.post(
+            workspacePath(`/workflows/${workflowId}/runs/${run.id}/undo/${option.node}`),
+            { kind: option.kind, confirm: option.kind === 'restore' },
+            {
+                preserveScroll: true,
+                onError: (errors: Record<string, string>) => toast.error(Object.values(errors)[0] ?? trans('Couldn’t undo it.')),
+                onFinish: () => {
+                    setBusy(false);
+                    setConfirming(null);
+                },
+            },
+        );
+    }
 
     function post(action: 'approve' | 'decline'): void {
         setBusy(true);
@@ -107,6 +146,30 @@ export default function AgentRunPanel({ run, workflowId, canManage, twoFactor }:
                 </>
             ) : decided ? (
                 <span className="text-[12px]/4 text-fg-tertiary">{decided}</span>
+            ) : null}
+
+            {canManage && run.undo?.length ? (
+                <div className="flex flex-col gap-1.5 border-t-[0.5px] border-edge pt-2.5">
+                    <span className="text-[12px]/4 text-fg-tertiary">{trans('Undo what it did')}</span>
+                    {run.undo.map((option) => (
+                        <div key={undoKey(option)} className="flex flex-col gap-1.5">
+                            <div className="flex items-center gap-2">
+                                <span className="min-w-0 flex-1 truncate text-fg-secondary">{trans(option.title)}</span>
+                                <DashButton
+                                    size="sm"
+                                    variant={confirming === undoKey(option) ? 'danger' : 'secondary'}
+                                    disabled={busy || !twoFactor}
+                                    label={confirming === undoKey(option) ? trans('Restore') : undoLabel(option)}
+                                    onClick={() => undo(option)}
+                                />
+                            </div>
+                            {confirming === undoKey(option) ? (
+                                <span className="text-[12px]/4 text-status-pending">{trans('This puts back the data as it was just before this step. Anything written since is lost.')}</span>
+                            ) : null}
+                        </div>
+                    ))}
+                    {!twoFactor ? <span className="text-[12px]/4 text-fg-tertiary">{trans('Turn on two-factor authentication to undo an agent’s steps.')}</span> : null}
+                </div>
             ) : null}
         </section>
     );

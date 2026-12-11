@@ -33,6 +33,7 @@ import { CodedRuntimeException, isArr, mbSubstr, toInt, toStr, ucfirst } from '@
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { BackupRunner } from '@/server/support/Backups/BackupRunner';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { AppVersions } from '@/server/support/Deploys/AppVersions';
 import { HostControl } from '@/server/support/Deploys/HostControl';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { Edition } from '@/server/support/Edition';
@@ -616,10 +617,24 @@ export class WorkflowEngine {
                 return { state: 'failed', message: `${toStr(service)} can control Docker on ${machine!.name} (root access), so a workflow deploys a new commit of it only when it starts from a push to its repository.` };
             }
 
-            return this.sent(run, node, () => this.queue.deploy(machine!, user!, job), 'Deploying ' + pushed.slice(0, 7) + ` of ${toStr(service)} on ${machine!.name}`);
+            const deployed = await this.sent(run, node, () => this.queue.deploy(machine!, user!, job), 'Deploying ' + pushed.slice(0, 7) + ` of ${toStr(service)} on ${machine!.name}`);
+
+            return { ...deployed, ...(await this.liveBefore(run, machine!, toStr(service))) };
         }
 
-        return this.sent(run, node, () => this.queue.retry(last, user!), `Redeploying ${toStr(service)} on ${machine!.name}`);
+        const redeployed = await this.sent(run, node, () => this.queue.retry(last, user!), `Redeploying ${toStr(service)} on ${machine!.name}`);
+
+        return { ...redeployed, ...(await this.liveBefore(run, machine!, toStr(service))) };
+    }
+
+    /** The version an agent's redeploy replaced, so it can be undone. */
+    private async liveBefore(run: WorkflowRun, machine: Machine, appName: string): Promise<{ app?: string; before?: string }> {
+        if (!isArr(run.agent)) {
+            return {};
+        }
+        const live = (await AppVersions.for(machine, appName)).find((v) => v.live);
+
+        return live !== undefined ? { app: appName, before: String(live.commit) } : {};
     }
 
     static pushedCommit(spec: Rules, data: Rules): string | null {

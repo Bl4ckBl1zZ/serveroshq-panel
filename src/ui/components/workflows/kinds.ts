@@ -503,11 +503,19 @@ export type AgentRun = {
     steps: { id: string; kind: string; title: string; destructive: boolean }[];
 };
 
+export type UndoOption = {
+    node: string;
+    title: string;
+    kind: 'start' | 'stop' | 'rollback' | 'redeploy' | 'restore';
+    commit?: string;
+};
+
 export type Run = {
     id: number;
     state: 'approval' | 'running' | 'succeeded' | 'failed' | 'cancelled';
     trigger: { kind: string; summary: string };
     agent?: AgentRun | null;
+    undo?: UndoOption[];
     user: string | null;
     steps: Record<string, RunStep>;
     logs: RunLog[];
