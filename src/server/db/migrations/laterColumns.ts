@@ -30,6 +30,11 @@ export const WORKSPACES_SCIM_DEFAULT_ROLE: ColumnSpec = { name: 'scim_default_ro
 /** workspaces.scim_default_custom_role_id (2027_01_06_002000_create_scim_provisioning). A SQLite rebuild keeps the column, not its foreign key. */
 export const WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID: ColumnSpec = { name: 'scim_default_custom_role_id', type: 'bigInteger', unsigned: true, nullable: true };
 
+/** workflows.agent_access (2027_01_06_003000_add_agent_access_to_workflows). */
+export const WORKFLOWS_AGENT_ACCESS: ColumnSpec = { name: 'agent_access', type: 'string', length: 8, default: 'off' };
+
+/** workflow_runs.agent (2027_01_06_003000_add_agent_access_to_workflows). */
+export const WORKFLOW_RUNS_AGENT: ColumnSpec = { name: 'agent', type: 'json', nullable: true };
 /** machines.backup_keep (2027_01_07_000000_add_backup_keep_to_machines). */
 export const MACHINES_BACKUP_KEEP: ColumnSpec = { name: 'backup_keep', type: 'smallInteger', unsigned: true, default: '7' };
 
@@ -64,7 +69,7 @@ export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_BACKUP_KEEP, MACHINES_BACKUP_KEPT_FROM, MACHINES_PROTECTED_SERVICES],
     package_rollout_machines: [PACKAGE_ROLLOUT_MACHINES_HELD_BACK, PACKAGE_ROLLOUT_MACHINES_RESTARTS],
     users: [USERS_SESSIONS_ENDED_AT],
-    workflows: [WORKFLOWS_HOST_CONTROL],
-    workflow_runs: [WORKFLOWS_HOST_CONTROL],
+    workflows: [WORKFLOWS_HOST_CONTROL, WORKFLOWS_AGENT_ACCESS],
+    workflow_runs: [WORKFLOWS_HOST_CONTROL, WORKFLOW_RUNS_AGENT],
     workspaces: [WORKSPACES_REQUIRE_SSO, WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],
 };

@@ -8,6 +8,7 @@
  *   show           GET     {workspace}/workflows/{workflow}
  *   update         PUT     {workspace}/workflows/{workflow}                          #[Audited]
  *   destroy        DELETE  {workspace}/workflows/{workflow}                          #[Audited]
+ *   agentAccess    PUT     {workspace}/workflows/{workflow}/agent-access             #[Audited]
  *   run            POST    {workspace}/workflows/{workflow}/run                      #[Audited]
  *   rollback       POST    {workspace}/workflows/{workflow}/runs/{run}/rollback/{node} #[Audited]
  *   cancel         POST    {workspace}/workflows/{workflow}/runs/{run}/cancel        #[Audited]
@@ -32,12 +33,14 @@ import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { AppReleases } from '@/server/support/Deploys/AppReleases';
 import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { phpJsonEncode } from '@/server/casts/WorkflowGraph';
+import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
 import { ReleaseSpec } from '@/server/support/Workflows/ReleaseSpec';
 import { WorkflowEngine } from '@/server/support/Workflows/WorkflowEngine';
 import { WorkflowInputs } from '@/server/support/Workflows/WorkflowInputs';
 import { WorkflowSchedule } from '@/server/support/Workflows/WorkflowSchedule';
 import { type Graph, WorkflowSteps } from '@/server/support/Workflows/WorkflowSteps';
 import { WorkflowTemplates } from '@/server/support/Workflows/WorkflowTemplates';
+import { WorkflowText } from '@/server/support/Workflows/WorkflowText';
 import { inertia } from '../inertia';
 import { back, toRoute } from '../redirect';
 import { abort, abortUnless, json } from '../responses';
@@ -47,6 +50,7 @@ export const audit: ControllerAudit = {
     store: Audited,
     update: Audited,
     destroy: Audited,
+    agentAccess: Audited,
     run: Audited,
     cancel: Audited,
     rollback: Audited,
@@ -162,6 +166,9 @@ export const show: Handler = async (req) => {
             name: workflow.name,
             description: workflow.description,
             enabled: workflow.enabled,
+            agentAccess: AgentAccess.of(workflow),
+            agentCeiling: AgentAccess.ceiling(workflow.graph),
+            destructive: AgentAccess.destructiveKinds(workflow.graph).map((kind) => WorkflowText.kindLabel(kind)),
             trigger: workflow.trigger,
             graph: canManage ? workflow.graph : WorkflowSteps.withoutSecrets(graphOf(workflow)),
             webhookUrl: canManage ? workflow.webhookUrl() : null,
@@ -248,6 +255,30 @@ export const update: Handler = async (req) => {
     await workflow.save();
 
     await Activity.record(workspace, enabled && !wasEnabled ? 'workflow.enable' : !enabled && wasEnabled ? 'workflow.disable' : 'workflow.update', workflow.name);
+
+    return back();
+};
+
+export const agentAccess: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    const workflow = req.routeParameter<Workflow>('workflow');
+    own(workspace, workflow);
+    await Gate.authorize('manageMachines', workspace);
+    if (workflow.internal) abort(404);
+
+    const access = String((await req.validate({ access: ['required', Rule.in([...AgentAccess.LEVELS])] })).access);
+    if (access === AgentAccess.AUTO && AgentAccess.ceiling(workflow.graph) === AgentAccess.ASK) {
+        throw ValidationException.withMessages({ access: 'It has a step that stops or replaces things, so agents always need a person to approve it.' });
+    }
+    if (workflow.agent_access === access) {
+        AuditContext.nothingChanged();
+
+        return back();
+    }
+
+    workflow.agent_access = access;
+    await workflow.save();
+    await Activity.record(workspace, 'workflow.agent_access', workflow.name, null, null, { access });
 
     return back();
 };

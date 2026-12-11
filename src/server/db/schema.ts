@@ -362,6 +362,7 @@ export interface WorkflowsTable {
     updated_at: Timestamp | null;
     internal: Generated<Bool>;
     host_control: Generated<Bool>;
+    agent_access: Generated<string>;
 }
 
 export interface MachineSamplesTable {
@@ -651,6 +652,7 @@ export interface WorkflowRunsTable {
     wake_at: Timestamp | null;
     impersonation_session_id: number | null;
     host_control: Generated<Bool>;
+    agent: string | null;
 }
 
 export interface WorkspaceDomainsTable {

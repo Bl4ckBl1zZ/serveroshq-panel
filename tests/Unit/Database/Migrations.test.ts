@@ -22,6 +22,7 @@ import { addCeilingToWorkspaceSsoConnections } from '@/server/db/migrations/2027
 import { addProvedTrustToWorkspaceSsoConnections } from '@/server/db/migrations/2027_01_06_001600_add_proved_trust_to_workspace_sso_connections';
 import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from '@/server/db/migrations/2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
+import { addAgentAccessToWorkflows } from '@/server/db/migrations/2027_01_06_003000_add_agent_access_to_workflows';
 import { addBackupKeepToMachines } from '@/server/db/migrations/2027_01_07_000000_add_backup_keep_to_machines';
 import { addBackupKeptFromToMachines } from '@/server/db/migrations/2027_01_07_000100_add_backup_kept_from_to_machines';
 import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
@@ -275,6 +276,30 @@ describe('migrations after the baseline', () => {
 
         await addUpdateRestartsAndProtectedServices.down!(db);
         for (const [table, names] of columns) expect((await columnListing(db, table)).filter((c) => names.includes(c))).toEqual([]);
+    });
+
+    it('adds agent access to workflows, asking first for the ones made before, and leaves it alone when the PHP migration already did', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await addAgentAccessToWorkflows.down!(db);
+        expect(await columnListing(db, 'workflows')).not.toContain('agent_access');
+        expect(await columnListing(db, 'workflow_runs')).not.toContain('agent');
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workflows (id, workspace_id, name, graph) values (1, 3, 'Old', '{"nodes":[],"edges":[]}')`.execute(db);
+
+        await addAgentAccessToWorkflows.up(db);
+        expect((await sql<{ agent_access: string }>`select agent_access from workflows`.execute(db)).rows).toEqual([{ agent_access: 'ask' }]);
+        expect(await columnListing(db, 'workflow_runs')).toContain('agent');
+
+        // An install that ran database/migrations/2026_12_31_020000_add_agent_access_to_workflows.php: nothing to do.
+        await sql`update workflows set agent_access = 'off'`.execute(db);
+        await addAgentAccessToWorkflows.up(db);
+        expect((await sql<{ agent_access: string }>`select agent_access from workflows`.execute(db)).rows).toEqual([{ agent_access: 'off' }]);
+        await sql`insert into workflows (id, workspace_id, name, graph) values (2, 3, 'New', '{"nodes":[],"edges":[]}')`.execute(db);
+        expect((await sql<{ agent_access: string }>`select agent_access from workflows where id = 2`.execute(db)).rows).toEqual([{ agent_access: 'off' }]);
     });
 
     it('adds the sign-in columns to external_services once, and takes them out again', async () => {

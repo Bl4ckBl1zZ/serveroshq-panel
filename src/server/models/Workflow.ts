@@ -14,6 +14,7 @@ import { Model } from '@/server/orm/Model';
 import type { BelongsTo, HasMany } from '@/server/orm/relations';
 import { WorkflowGraph, type WorkflowGraphValue } from '@/server/casts/WorkflowGraph';
 import { HostControl } from '@/server/support/Deploys/HostControl';
+import { AgentAccess } from '@/server/support/Workflows/AgentAccess';
 import { User } from './User';
 import { WorkflowRun } from './WorkflowRun';
 import { Workspace } from './Workspace';
@@ -25,6 +26,8 @@ export interface WorkflowAttributes {
     name: string;
     description: string | null;
     enabled: boolean;
+    /** off, ask (an agent's run waits for a person) or auto (AgentAccess). */
+    agent_access: string;
     host_control: boolean;
     trigger: string;
     /** null when the stored JSON isn't an object (the cast's get() returns null). */
@@ -62,13 +65,15 @@ export class Workflow extends Model {
     /**
      * Its steps run for whoever saved it last, so what they may do to a machine is theirs too:
      * saved through a connection that can't run commands, it deploys nothing that controls a
-     * machine (HostControl).
+     * machine (HostControl). Agent access never goes above what its steps allow (AgentAccess).
      */
     protected static override booted(): void {
         this.saving((workflow: Workflow) => {
             if (!workflow.exists || workflow.isDirty(['graph', 'run_as'])) {
                 workflow.host_control = HostControl.allowed();
             }
+            // A step that stops or destroys something holds agents to asking first.
+            workflow.agent_access = AgentAccess.clamp(workflow.agent_access, workflow.graph);
         });
     }
 

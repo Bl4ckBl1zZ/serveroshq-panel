@@ -200,6 +200,7 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.workflows.show": {"uri":"{workspace:slug}/workflows/{workflow}","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.update": {"uri":"{workspace:slug}/workflows/{workflow}","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.destroy": {"uri":"{workspace:slug}/workflows/{workflow}","methods":["DELETE"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.workflows.agent-access": {"uri":"{workspace:slug}/workflows/{workflow}/agent-access","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.run": {"uri":"{workspace:slug}/workflows/{workflow}/run","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.rollback": {"uri":"{workspace:slug}/workflows/{workflow}/runs/{run}/rollback/{node}","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.workflows.cancel": {"uri":"{workspace:slug}/workflows/{workflow}/runs/{run}/cancel","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},

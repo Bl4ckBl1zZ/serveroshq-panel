@@ -4604,6 +4604,29 @@
             }
         },
         {
+            "order": 165.5,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/workflows/{workflow}/agent-access",
+            "domain": "localhost",
+            "name": "workspace.workflows.agent-access",
+            "action": "App\\Http\\Controllers\\WorkflowController@agentAccess",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "workflow": "App\\Models\\Workflow"
+            }
+        },
+        {
             "order": 166,
             "methods": [
                 "POST"

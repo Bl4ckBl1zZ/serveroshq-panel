@@ -879,6 +879,11 @@ export const ActivityLine = {
             case 'workflow.remove': set('deleted the workflow', null, 'bad'); break;
             case 'workflow.webhook': set('made a new webhook URL for'); break;
             case 'workflow.cancel': set('stopped a run of', null, 'warn'); break;
+            case 'workflow.agent_access':
+                if (was('access', 'auto')) set('let agents run the workflow', null, 'warn');
+                else if (was('access', 'ask')) set('let agents ask to run the workflow');
+                else set('stopped agents running the workflow');
+                break;
             case 'workflow.run':
                 if (!a.byPerson()) {
                     const trigger = meta.trigger ?? null;
