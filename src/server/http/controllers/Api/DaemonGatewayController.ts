@@ -43,6 +43,7 @@ import { FixRunner } from '@/server/support/Fixes/FixRunner';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
 import { ImageUpdates } from '@/server/support/Images/ImageUpdates';
 import { GitLabHooks } from '@/server/support/Integrations/GitLab/GitLabHooks';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { SentryReleases } from '@/server/support/Integrations/Sentry/SentryReleases';
 import { SlackChat } from '@/server/support/Integrations/Slack/SlackChat';
 import { LogIngest } from '@/server/support/Logs/LogIngest';
@@ -135,6 +136,7 @@ export const hello: Handler = async (req) => {
         'hello.updates_automatic': ['nullable', 'boolean'],
         'hello.pinned_version': ['nullable', 'string', 'max:40'],
         'hello.proxy': ['nullable', 'string', 'in:caddy,nginx,apache,traefik,none'],
+        'hello.deploy_secrets': ['nullable', 'boolean'],
     });
     const said = data.hello as Bag;
     const machine = await Machine.query().where('certificate_serial', data.serial).where('uid', said.machine_id).first();
@@ -154,6 +156,8 @@ export const hello: Handler = async (req) => {
             name: nameAfterHello(machine, facts),
             ...MachineMetadata.fromFacts(machine, facts, DaemonFacts.provider(facts)),
             daemon_version: said.daemon_version,
+            // Older daemons leave it out, and would deploy without the settings `secrets` fills.
+            deploy_secrets: said.deploy_secrets === true,
             facts,
             ip_address: DaemonFacts.address(facts, machine.ip_address),
             last_seen_at: now(),
@@ -467,6 +471,11 @@ export const ingest: Handler = async (req) => {
                 break;
             case 'logs':
                 await LogIngest.store(machine, payload);
+                break;
+            case 'event':
+                if (payload.kind === SecretReferences.TOKEN_USED) {
+                    await SecretReferences.tokenUsed(machine, payload);
+                }
                 break;
             case 'facts':
                 changes.facts = payload;

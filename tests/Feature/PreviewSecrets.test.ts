@@ -11,15 +11,19 @@ import { expect, test } from 'vitest';
 import { Auth } from '@/server/auth';
 import { Http } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
+import { app } from '@/server/laravel/container';
 import { DaemonJob } from '@/server/models/DaemonJob';
+import { Integration } from '@/server/models/Integration';
 import type { Machine } from '@/server/models/Machine';
 import type { Project } from '@/server/models/Project';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { BuildSettings } from '@/server/support/Deploys/BuildSettings';
+import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { Previews } from '@/server/support/Projects/Previews';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, call, config, type TestResponse } from '@tests/harness';
+import { FakeOpenBao } from '@tests/Support/FakeOpenBao';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -224,4 +228,43 @@ test('a preview whose build settings were all secrets is given no build argument
 
     expect(spec.env).toEqual({ PORT: '3000' });
     expect(spec.build).toEqual({ method: 'dockerfile', build_command: 'npm run build' });
+});
+
+test('a setting that points at a secret in OpenBao never reaches a preview, whatever its name', async () => {
+    // An OpenBao the preview's machine could fetch from, and names that look like neither a secret nor a connection, so only the bao:// value can keep them out.
+    app.instance(
+        HostResolver.KEY,
+        new (class extends HostResolver {
+            protected override async addresses(): Promise<string[]> {
+                return ['93.184.215.14'];
+            }
+        })(),
+    );
+    const bao = FakeOpenBao.install();
+    bao.secrets = { 'secret/data/shop': { checkout_url: 'value-the-preview-never-sees', site: 'value-the-preview-never-sees' } };
+    const [workspace, , , stage] = await pvwPreviewProject({
+        env: { APP_ENV: 'production', PORT: '3000', CHECKOUT_URL: 'bao://secret/shop#checkout_url' },
+        build: { method: 'dockerfile', args: { SITE_URL: 'bao://secret/shop#site', MAIL_HOST: 'smtp.example.com' } },
+    });
+    const credentials = { url: 'https://bao.example.com:8200', secret: FakeOpenBao.TOKEN, mount: 'secret', namespace: '' };
+    await Integration.query().create({
+        workspace_id: workspace.id,
+        provider: 'openbao',
+        label: 'bao.example.com',
+        status: Integration.CONNECTED,
+        fingerprint: Integration.fingerprintOf('openbao', credentials),
+        credentials,
+        meta: { address: credentials.url, mount: 'secret', kv: 2, namespace: null, auth: 'token' },
+    });
+    await stage.forceFill({ deploy_secrets: true }).save();
+
+    (await pvwPullRequest('opened', 79, PVW_PR_HEAD)).assertStatus(202);
+
+    const preview = pvwSent('shop-pr-79').at(-1);
+    expect(preview).toBeDefined();
+    expect(preview!.env).toStrictEqual({ APP_ENV: 'production', PORT: '3000' });
+    expect(preview).not.toHaveProperty('secrets');
+    expect(preview!.build.args).toStrictEqual({ MAIL_HOST: 'smtp.example.com' });
+    expect(bao.wrapped).toEqual([]);
+    expect(JSON.stringify((await DaemonJob.query().where('service', 'shop-pr-79').sole()).command)).not.toContain('bao://');
 });

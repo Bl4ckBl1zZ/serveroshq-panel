@@ -1985,6 +1985,7 @@ export interface MachinesTable {
     net_rx_bytes: number | null;
     net_tx_bytes: number | null;
     telemetry_ts: number | null;
+    deploy_secrets: Generated<Bool>;
 }
 
 export interface DaemonEnrolmentsTable {

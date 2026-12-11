@@ -1,0 +1,711 @@
+/** tests/Feature/Integrations/OpenBaoSecretsTest.php */
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { beforeEach, expect, test } from 'vitest';
+import { Plan } from '@/server/enums/Plan';
+import { Http, type Request as HttpRequest } from '@/server/httpClient';
+import { now, travel as travelMs } from '@/server/laravel/clock';
+import { app } from '@/server/laravel/container';
+import { Sleep } from '@/server/laravel/sleep';
+import { Log, type LogSpy } from '@/server/log';
+import { Activity } from '@/server/models/Activity';
+import { DaemonJob } from '@/server/models/DaemonJob';
+import { Integration } from '@/server/models/Integration';
+import type { Machine } from '@/server/models/Machine';
+import type { User } from '@/server/models/User';
+import type { Workspace } from '@/server/models/Workspace';
+import { ActivityLine } from '@/server/support/Activity/ActivityLine';
+import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { BuildSettings } from '@/server/support/Deploys/BuildSettings';
+import { IntegrationFailed } from '@/server/support/Integrations/IntegrationFailed';
+import { OpenBaoClient } from '@/server/support/Integrations/OpenBao/OpenBaoClient';
+import { OpenBaoProvider } from '@/server/support/Integrations/OpenBao/OpenBaoProvider';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
+import { HostResolver } from '@/server/support/Monitors/HostResolver';
+import { MachineFactory, WorkspaceFactory } from '@tests/factories';
+import { config, freezeTime, pestTest, postJson, travel } from '@tests/harness';
+import { FakeOpenBao } from '@tests/Support/FakeOpenBao';
+import { Exceptions } from '@tests/Support/Socialite';
+
+type Bag = Record<string, unknown>;
+
+/** When the fake OpenBao's tokens run out: its creation_time, 2026-12-06T09:00:00.123456789Z, plus the 180 seconds asked for. */
+const SECRETS_EXPIRE = 1796547780;
+
+const APPROLE = { role_id: FakeOpenBao.ROLE_ID, secret: FakeOpenBao.SECRET_ID, auth_mount: 'approle' };
+
+beforeEach(() => {
+    Sleep.fake();
+    config({ 'daemon.commands_enabled': true, 'daemon.gateway_internal_url': 'http://127.0.0.1:8090', 'daemon.gateway_secret': 'test-gateway-secret' });
+
+    app.instance(
+        HostResolver.KEY,
+        new (class extends HostResolver {
+            protected override async addresses(): Promise<string[]> {
+                return ['93.184.215.14'];
+            }
+        })(),
+    );
+});
+
+const ownerOf = async (workspace: Workspace): Promise<User> => (await workspace.related<User>('owner'))!;
+
+/** A fake OpenBao holding one secret with a value that must never reach the panel, and the gateway. */
+function secretsBao(): FakeOpenBao {
+    const bao = FakeOpenBao.install();
+    bao.secrets = { 'secret/data/shop': { DB_PASSWORD: 'value-the-panel-never-sees', stripe: 'sk_value-the-panel-never-sees' } };
+    Http.fake({ '127.0.0.1:8090/*': Http.response({ queued: true }, 202) });
+
+    return bao;
+}
+
+async function secretsAccount(workspace: Workspace, credentials: Record<string, string> = {}, mount = 'secret', kv = 2): Promise<Integration> {
+    const all: Record<string, string> = { url: 'https://bao.example.com:8200', secret: FakeOpenBao.TOKEN, mount, namespace: '', ...credentials };
+
+    return Integration.query().create({
+        workspace_id: workspace.id,
+        provider: 'openbao',
+        label: 'bao.example.com',
+        fingerprint: Integration.fingerprintOf('openbao', all),
+        credentials: all,
+        meta: { address: all.url, mount, kv, namespace: all.namespace === '' ? null : all.namespace, auth: all.role_id !== undefined ? 'approle' : 'token' },
+        status: Integration.CONNECTED,
+    });
+}
+
+/** A machine whose daemon said in its hello whether deploys can carry `secrets`. */
+async function secretsMachine(workspace: Workspace, deploySecrets = true): Promise<Machine> {
+    const machine = await MachineFactory.new().for(workspace).create({ name: 'web-1' });
+    await machine.forceFill({ uid: randomUUID(), last_seen_at: now(), daemon_version: '0.2.0', deploy_secrets: deploySecrets }).save();
+
+    return machine;
+}
+
+/** `more` is the rest of the job, like its build. */
+async function secretsDeploy(machine: Machine, env: Record<string, string>, more: Bag = {}): Promise<DaemonJob> {
+    const workspace = (await machine.related<Workspace>('workspace'))!;
+
+    return DaemonJobQueue.make().deploy(machine, await ownerOf(workspace), {
+        type: 'deploy',
+        service: 'shop',
+        repo: 'https://example.com/acme/shop.git',
+        commit: 'a'.repeat(40),
+        env,
+        ...more,
+    });
+}
+
+function commandRequests(): HttpRequest[] {
+    return Http.recorded()
+        .map(([request]) => request)
+        .filter((request) => request.url().endsWith('/commands'));
+}
+
+/** The jobs the gateway was handed. */
+function secretsSent(): Bag[] {
+    return commandRequests().map((request) => JSON.parse(request.body()).command.job as Bag);
+}
+
+/** What each request to OpenBao was allowed to wait, as the HTTP client was handed it. */
+const timeoutsOf = (bao: FakeOpenBao): (number | null)[] => bao.calls.map((call) => call.timeout);
+
+const secretsOf = (job: Bag): Bag => job.secrets as Bag;
+
+test('on a version 2 mount a reference with data/ in front is the secret as written, and one without it gets data/ added', async () => {
+    const bao = secretsBao();
+    bao.secrets = {
+        'secret/data/x': { KEY: 'the-secret-x' },
+        'secret/data/data/x': { KEY: 'the-secret-data-x' },
+    };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+
+    // secret/x and secret/data/x are the secret x. Only secret/data/data/x reaches the secret named data/x.
+    await secretsDeploy(machine, { A: 'bao://secret/x#KEY', B: 'bao://secret/data/x#KEY', C: 'bao://secret/data/data/x#KEY' });
+
+    const [sent] = secretsSent();
+    expect(bao.called()).toEqual(['GET secret/data/x', 'GET secret/data/data/x']);
+    expect((secretsOf(sent).wraps as Bag[]).map((wrap) => wrap.env)).toEqual([{ A: 'KEY', B: 'KEY' }, { C: 'KEY' }]);
+});
+
+test('a setting that points at a secret is sent as a one-time token, and neither the value nor the token is kept', async () => {
+    const bao = secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+
+    const job = await secretsDeploy(machine, {
+        APP_ENV: 'production',
+        DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD',
+        STRIPE_KEY: 'bao://secret/data/shop#stripe',
+    });
+
+    const [sent] = secretsSent();
+    expect(sent.env).toEqual({ APP_ENV: 'production' });
+    expect(sent.secrets).toStrictEqual({
+        address: 'https://bao.example.com:8200',
+        kv: 2,
+        wraps: [{ token: 's.wrap-1', expires_at: SECRETS_EXPIRE, env: { DB_PASSWORD: 'DB_PASSWORD', STRIPE_KEY: 'stripe' } }],
+    });
+    // One wrapped read for the one secret, with the account's token.
+    expect(bao.called()).toEqual(['GET secret/data/shop']);
+    expect(bao.calls[0]).toMatchObject({ token: FakeOpenBao.TOKEN, wrap: String(SecretReferences.WRAP_TTL) });
+    expect(bao.wrapped).toHaveLength(1);
+
+    // The job keeps the references, as written. Nothing kept holds a token or a value.
+    const kept = JSON.stringify([(await DaemonJob.query().get()).map((j) => j.toArray()), await Activity.query().pluck('meta')]);
+    const fresh = (await job.fresh())!;
+    expect(((fresh.command as Bag).job as Bag & { env: Bag }).env.DB_PASSWORD).toBe('bao://secret/shop#DB_PASSWORD');
+    expect((fresh.command as Bag).job).not.toHaveProperty('secrets');
+    expect(kept).not.toContain('s.wrap-1');
+    expect(kept).not.toContain('value-the-panel-never-sees');
+    // And no answer from OpenBao carried a value: every read was asked for wrapped.
+    expect(bao.calls.filter((call) => call.method === 'GET').some((call) => call.wrap === null)).toBe(false);
+});
+
+test('an AppRole account signs in for the wrapped reads in its namespace, then gives its token back', async () => {
+    const bao = secretsBao();
+    bao.secrets = { 'apps/shop/db': { password: 'value-the-panel-never-sees' }, 'apps/shop/mail': { key: 'value-the-panel-never-sees' } };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace, { ...APPROLE, namespace: 'team-a' }, 'apps', 1);
+
+    await secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://apps/shop/db#password', MAIL_KEY: 'bao://apps/shop/mail#key' });
+
+    const [sent] = secretsSent();
+    expect(sent.secrets).toStrictEqual({
+        address: 'https://bao.example.com:8200',
+        namespace: 'team-a',
+        kv: 1,
+        wraps: [
+            { token: 's.wrap-1', expires_at: SECRETS_EXPIRE, env: { DB_PASSWORD: 'password' } },
+            { token: 's.wrap-2', expires_at: SECRETS_EXPIRE, env: { MAIL_KEY: 'key' } },
+        ],
+    });
+    expect(bao.called()).toEqual(['POST auth/approle/login', 'GET apps/shop/db', 'GET apps/shop/mail', 'POST auth/token/revoke-self']);
+    expect(bao.calls[1]).toMatchObject({ token: FakeOpenBao.LOGIN_TOKEN, namespace: 'team-a', wrap: '180' });
+    expect(JSON.stringify(sent)).not.toContain(FakeOpenBao.LOGIN_TOKEN);
+    expect(JSON.stringify(sent)).not.toContain(FakeOpenBao.SECRET_ID);
+});
+
+test('a deploy without references is sent as before, and OpenBao isn’t asked anything', async () => {
+    const bao = secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+
+    await secretsDeploy(await secretsMachine(workspace, false), { APP_ENV: 'production', DOCS: 'see bao://secret/shop#KEY' });
+
+    const [sent] = secretsSent();
+    expect(sent.env).toEqual({ APP_ENV: 'production', DOCS: 'see bao://secret/shop#KEY' });
+    expect(sent).not.toHaveProperty('secrets');
+    expect(bao.calls).toEqual([]);
+});
+
+type Arrange = (workspace: Workspace, bao: FakeOpenBao) => Promise<unknown>;
+
+pestTest(
+    'a deploy that can’t get its secrets is refused with the reason, and nothing is sent',
+    {
+        'a daemon that can’t fetch secrets yet': [
+            async (w: Workspace) => {
+                const machine = await secretsMachine(w, false);
+                await secretsAccount(w);
+
+                return machine;
+            },
+            { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' },
+            'This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.',
+        ],
+        'a reference outside the connected mount': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: 'bao://kv/shop#DB_PASSWORD' },
+            'DB_PASSWORD points at kv/shop, which isn’t in the mount of a connected OpenBao. Start it with the mount, like bao://secret/shop#KEY.',
+        ],
+        'a reference that isn’t one': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: 'bao://secret/shop' },
+            'DB_PASSWORD isn’t a secret reference ServerOS can read. Write it like bao://secret/shop#DB_PASSWORD: the mount, the secret, then the key.',
+        ],
+        'a reference with a newline at the end': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD\n' },
+            'DB_PASSWORD has spaces or quotes around a secret reference. Take them out, so it reads like bao://secret/shop#DB_PASSWORD.',
+        ],
+        'a reference with a newline before its key': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: 'bao://secret/shop\n#DB_PASSWORD' },
+            'DB_PASSWORD isn’t a secret reference ServerOS can read. Write it like bao://secret/shop#DB_PASSWORD: the mount, the secret, then the key.',
+        ],
+        'a reference pasted with a space in front': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: ' bao://secret/shop#DB_PASSWORD' },
+            'DB_PASSWORD has spaces or quotes around a secret reference. Take them out, so it reads like bao://secret/shop#DB_PASSWORD.',
+        ],
+        'a reference pasted in quotes': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: '"bao://secret/shop#DB_PASSWORD"' },
+            'DB_PASSWORD has spaces or quotes around a secret reference. Take them out, so it reads like bao://secret/shop#DB_PASSWORD.',
+        ],
+        'a key longer than machines take': [
+            (w: Workspace) => secretsAccount(w),
+            { DB_PASSWORD: 'bao://secret/shop#' + 'k'.repeat(129) },
+            'DB_PASSWORD isn’t a secret reference ServerOS can read. Write it like bao://secret/shop#DB_PASSWORD: the mount, the secret, then the key.',
+        ],
+        'a reference only the build would get': [
+            (w: Workspace) => secretsAccount(w),
+            { APP_ENV: 'production' },
+            'SITE_KEY points at a secret in OpenBao, and only the running app gets those, not its build. Tick Runtime for it, or give the build a plain value.',
+        ],
+        'a secret OpenBao doesn’t have': [
+            (w: Workspace) => secretsAccount(w),
+            { API_KEY: 'bao://secret/missing#key' },
+            'The secrets for this deploy couldn’t be fetched from OpenBao (bao.example.com). It has no secret at secret/data/missing, which API_KEY points at.',
+        ],
+        'a secret the sign-in can’t read': [
+            async (w: Workspace, bao: FakeOpenBao) => {
+                await secretsAccount(w);
+                bao.unreadable = ['secret/data/shop'];
+            },
+            { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' },
+            'The secrets for this deploy couldn’t be fetched from OpenBao (bao.example.com). Its sign-in can’t read the secret for DB_PASSWORD. Give its policy read on secret/data/shop.',
+        ],
+        'an OpenBao machines can’t reach over https': [
+            (w: Workspace) => secretsAccount(w, { url: 'https://bao.example.com:8200/bao' }),
+            { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' },
+            'Machines fetch secrets from OpenBao over https at its own address, and https://bao.example.com:8200/bao isn’t one. Connect it at an address like https://bao.example.com:8200.',
+        ],
+    } as Record<string, [Arrange, Record<string, string>, string]>,
+    async (arrange, env, message) => {
+        const bao = secretsBao();
+        const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        const arranged = await arrange(workspace, bao);
+        const machine = arranged !== null && typeof arranged === 'object' && 'deploy_secrets' in (arranged as object) ? (arranged as Machine) : await secretsMachine(workspace);
+
+        // A build that is given SITE_KEY, as a Dockerfile app's build is when the setting's Build switch is on.
+        const build = { build: { method: 'dockerfile', args: { SITE_KEY: 'bao://secret/shop#site' } } };
+        await expect(secretsDeploy(machine, env, env.APP_ENV !== undefined ? build : {})).rejects.toThrow(message);
+
+        const job = await DaemonJob.query().sole();
+        expect(job.state).toBe('refused');
+        expect((job.error as Bag).message).toBe(message);
+        expect(secretsSent()).toEqual([]);
+    },
+);
+
+test('a retried deploy asks for fresh tokens', async () => {
+    const bao = secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const job = await secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+    await job.forceFill({ state: 'failed', finished_at: now() }).save();
+
+    await DaemonJobQueue.make().retry(job, await ownerOf(workspace));
+
+    expect(secretsSent().map((sent) => (secretsOf(sent).wraps as Bag[])[0])).toEqual([
+        { token: 's.wrap-1', expires_at: SECRETS_EXPIRE, env: { DB_PASSWORD: 'DB_PASSWORD' } },
+        { token: 's.wrap-2', expires_at: SECRETS_EXPIRE, env: { DB_PASSWORD: 'DB_PASSWORD' } },
+    ]);
+    expect(bao.wrapped).toHaveLength(2);
+});
+
+pestTest(
+    'each token says when it runs out, from OpenBao’s creation time and ttl, and is sent without one OpenBao didn’t date',
+    {
+        'nanoseconds, in UTC': ['2026-12-06T09:00:00.123456789Z', SECRETS_EXPIRE],
+        'another offset': ['2026-12-06T10:00:00+01:00', SECRETS_EXPIRE],
+        'not given': [null, null],
+        'not a time': ['soon', null],
+    } as Record<string, [string | null, number | null]>,
+    async (created, expires) => {
+        const bao = secretsBao();
+        bao.wrapCreated = created;
+        const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        await secretsAccount(workspace);
+
+        await secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+
+        const expected: Bag = { token: 's.wrap-1', expires_at: expires, env: { DB_PASSWORD: 'DB_PASSWORD' } };
+        expect(secretsOf(secretsSent()[0]).wraps).toStrictEqual([Object.fromEntries(Object.entries(expected).filter(([, value]) => value !== null))]);
+    },
+);
+
+test('a daemon says in its hello whether deploys can carry secrets, and one that leaves it out is never sent them', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace, false);
+    await machine.forceFill({ certificate_serial: 'abc123' }).save();
+    const hello = async (extra: Bag) =>
+        (
+            await postJson(
+                '/api/gateway/hello',
+                { serial: 'abc123', hello: { machine_id: machine.uid, daemon_version: '0.2.0', supported_majors: [1], facts: { hostname: 'web-1' }, ...extra } },
+                { 'X-Gateway-Secret': 'test-gateway-secret' },
+            )
+        ).assertOk();
+
+    await hello({ deploy_secrets: true });
+    expect((await machine.refresh()).deploy_secrets).toBe(true);
+    await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+    expect(secretsSent()).toHaveLength(1);
+
+    // The same machine on an older daemon again: nothing in its hello, so the next deploy is refused.
+    await hello({});
+    expect((await machine.refresh()).deploy_secrets).toBe(false);
+    await expect(secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(
+        'This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.',
+    );
+    expect(secretsSent()).toHaveLength(1);
+});
+
+test('a token something else unwrapped first is in the activity log by app, machine and setting, and other events are left alone', async () => {
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const machine = await secretsMachine(workspace);
+    const event = (kind: string) => ({
+        v: 1,
+        kind: 'event',
+        payload: {
+            kind,
+            severity: 'warning',
+            summary: 'A one-time OpenBao token for API_KEY, DB_PASSWORD was already used before this machine could unwrap it',
+            detail: 'OpenBao at bao.example.com:8200 turned the token down before it ran out.',
+            service: 'shop',
+            data: { host: 'bao.example.com:8200', settings: 'API_KEY,DB_PASSWORD' },
+        },
+    });
+
+    (await postJson('/api/gateway/machines/' + machine.uid + '/ingest', { envelopes: [event('secret_token_used'), event('disk_threshold')] }, { 'X-Gateway-Secret': 'test-gateway-secret' })).assertOk();
+
+    const used = await Activity.query().sole();
+    expect(used.action).toBe('secret.token_used');
+    expect(used.subject).toBe('shop');
+    expect(used.machine_id).toBe(machine.id);
+    expect(used.user_id).toBeNull();
+    expect(used.meta).toMatchObject({ host: 'bao.example.com:8200', settings: ['API_KEY', 'DB_PASSWORD'] });
+    expect(await ActivityLine.describe(used, true)).toMatchObject({
+        verb: 'found a one-time OpenBao token already used for',
+        subject: 'shop',
+        after: '(API_KEY, DB_PASSWORD from OpenBao at bao.example.com:8200). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.',
+        tone: 'bad',
+    });
+});
+
+test('a build is never given a reference, only the running app its value', async () => {
+    const bao = secretsBao();
+    bao.secrets['secret/data/shop'].site = 'value-the-panel-never-sees';
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const file = BuildSettings.BUILD_ENV_FILE;
+
+    const job = await secretsDeploy(
+        await secretsMachine(workspace),
+        { NEXT_PUBLIC_SITE: 'bao://secret/shop#site', NEXT_PUBLIC_NAME: 'Shop' },
+        {
+            build: { method: 'dockerfile', args: { NEXT_PUBLIC_SITE: 'bao://secret/shop#site', NEXT_PUBLIC_NAME: 'Shop' } },
+            files: { [file]: 'NEXT_PUBLIC_NAME="Shop"\nNEXT_PUBLIC_SITE="bao://secret/shop#site"\n' },
+        },
+    );
+
+    const [sent] = secretsSent();
+    expect((sent.build as Bag).args).toEqual({ NEXT_PUBLIC_NAME: 'Shop' });
+    expect((sent.files as Bag)[file]).toBe('NEXT_PUBLIC_NAME="Shop"\n');
+    expect(sent.env).toEqual({ NEXT_PUBLIC_NAME: 'Shop' });
+    expect((secretsOf(sent).wraps as Bag[])[0].env).toEqual({ NEXT_PUBLIC_SITE: 'site' });
+    // The job keeps what was asked for: it's only left out as it goes to the machine.
+    const kept = ((await job.fresh())!.command as Bag).job as Bag;
+    expect(((kept.build as Bag).args as Bag).NEXT_PUBLIC_SITE).toBe('bao://secret/shop#site');
+
+    // A build that held nothing else is sent an empty list, never none, as BuildSettings sends one.
+    await secretsDeploy(await secretsMachine(workspace), { SITE: 'bao://secret/shop#site' }, { build: { method: 'dockerfile', args: { SITE: 'bao://secret/shop#site' } } });
+    expect(JSON.parse(commandRequests().at(-1)!.body()).command.job.build.args).toEqual({});
+});
+
+test('a namespace longer than machines take is refused when connecting', async () => {
+    const failed = await new OpenBaoProvider().verify({ url: 'https://bao.example.com:8200', secret: FakeOpenBao.TOKEN, namespace: 'a'.repeat(257) }).then(
+        () => null,
+        (e: unknown) => e,
+    );
+    expect(failed).toBeInstanceOf(IntegrationFailed);
+    expect((failed as IntegrationFailed).field).toBe('namespace');
+});
+
+pestTest(
+    'an OpenBao that never answers holds a deploy for one short try, then it is refused',
+    {
+        'the wrapped read': [{}, 'secret/data/shop'],
+        'the AppRole sign-in': [APPROLE, 'auth/approle/login'],
+    } as Record<string, [Record<string, string>, string]>,
+    async (credentials, hangs) => {
+        const bao = secretsBao();
+        bao.hanging = [hangs];
+        const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        await secretsAccount(workspace, credentials);
+        const machine = await secretsMachine(workspace);
+
+        await expect(secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow('The secrets for this deploy couldn’t be fetched from OpenBao (bao.example.com).');
+
+        expect(bao.calls.filter((call) => call.path === hangs)).toHaveLength(1);
+        expect([...new Set(timeoutsOf(bao))]).toEqual([OpenBaoClient.QUICK_TIMEOUT]);
+        expect((await DaemonJob.query().sole()).state).toBe('refused');
+        expect(secretsSent()).toEqual([]);
+        Sleep.assertNeverSlept();
+    },
+);
+
+test('a deploy refused as it is sent never mints a token, since tokens are asked for last', async () => {
+    const bao = secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    // A private repository on a daemon too old to be given its token: GitHubAppTest's set-up, refused as the repository token is added.
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    config({
+        'services.github_app': { id: '12345', slug: 'serveros', client_id: 'Iv1.abc', client_secret: 'shh', private_key: Buffer.from(pem).toString('base64') },
+        'daemon.repo_token_since': '9.0.0',
+    });
+    await workspace.githubInstallations().create({ installation_id: 777, account_login: 'acme', account_type: 'Organization' });
+    Http.fake({ 'api.github.com/app/installations/777/access_tokens': Http.response({ token: 'ghs_deploy' }, 201) });
+    const machine = await secretsMachine(workspace);
+
+    await expect(
+        DaemonJobQueue.make().deploy(machine, await ownerOf(workspace), {
+            type: 'deploy',
+            service: 'shop',
+            repo: 'https://github.com/acme/shop',
+            commit: 'a'.repeat(40),
+            env: { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' },
+        }),
+    ).rejects.toThrow('daemon is too old to deploy private repositories');
+
+    expect(bao.wrapped).toEqual([]);
+    expect(bao.calls).toEqual([]);
+    expect((await DaemonJob.query().sole()).state).toBe('refused');
+});
+
+test('a deploy whose settings are all references still sends its settings as a map', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+
+    await secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+
+    const requests = commandRequests();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].body()).toContain('"env":{}');
+});
+
+test('a daemon that says a token was used again and again gets one entry per app and machine every 5 minutes', async () => {
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const machine = await secretsMachine(workspace);
+    const used = async (service: string) =>
+        (
+            await postJson(
+                '/api/gateway/machines/' + machine.uid + '/ingest',
+                {
+                    envelopes: [
+                        {
+                            v: 1,
+                            kind: 'event',
+                            payload: {
+                                kind: 'secret_token_used',
+                                severity: 'warning',
+                                summary: 'A one-time OpenBao token was already used',
+                                service,
+                                data: { host: 'bao.example.com:8200', settings: 'DB_PASSWORD' },
+                            },
+                        },
+                    ],
+                },
+                { 'X-Gateway-Secret': 'test-gateway-secret' },
+            )
+        ).assertOk();
+    const entries = () => Activity.query().where('action', 'secret.token_used').orderBy('id').pluck('subject');
+
+    await used('shop');
+    await used('shop');
+    await used('shop');
+    // Another app on the same machine is its own entry.
+    await used('blog');
+    expect(await entries()).toEqual(['shop', 'blog']);
+
+    travel(SecretReferences.TOKEN_USED_QUIET + 1).seconds();
+    await used('shop');
+    expect(await entries()).toEqual(['shop', 'blog', 'shop']);
+});
+
+test('a proxy that drops the wrap header gets the deploy refused, and the plain value it let through is kept nowhere', async () => {
+    const bao = secretsBao();
+    bao.dropsWrapHeader = true;
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const spy: LogSpy = Log.spy();
+    Exceptions.fake();
+
+    await expect(secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(
+        'OpenBao answered without a one-time token for the secret. Check nothing between ServerOS and OpenBao drops the X-Vault-Wrap-TTL header.',
+    );
+
+    // OpenBao did answer with the value: the panel read it and threw it away.
+    expect(bao.calls.filter((call) => call.path === 'secret/data/shop')).toHaveLength(1);
+    expect(secretsSent()).toEqual([]);
+    const kept = JSON.stringify([(await DaemonJob.query().get()).map((j) => j.toArray()), (await Activity.query().get()).map((a) => a.toArray()), spy.calls]);
+    expect(kept).not.toContain('value-the-panel-never-sees');
+    Exceptions.assertNothingReported();
+});
+
+pestTest(
+    'a deploy reading many secrets from a slow OpenBao waits 20 seconds in all, then it is refused',
+    {
+        'a token': [{}],
+        'an AppRole': [APPROLE],
+    } as Record<string, [Record<string, string>]>,
+    async (credentials) => {
+        const bao = secretsBao();
+        const env: Record<string, string> = {};
+        for (let n = 1; n <= 10; n++) {
+            bao.secrets[`secret/data/app${n}`] = { KEY: 'value-the-panel-never-sees' };
+            env[`SETTING_${n}`] = `bao://secret/app${n}#KEY`;
+        }
+        // Each call answers, just before its own 5 second timeout would.
+        bao.takes = 4;
+        const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        await secretsAccount(workspace, credentials);
+        const machine = await secretsMachine(workspace);
+        freezeTime();
+
+        await expect(secretsDeploy(machine, env)).rejects.toThrow(
+            'The secrets for this deploy couldn’t be fetched from OpenBao (bao.example.com). OpenBao took longer than 20 seconds in all to answer for this deploy. Check it’s answering quickly, then deploy again.',
+        );
+
+        // Five calls of 4 seconds fill the 20: the last is given only what was left, and nothing is asked after it, not even to give the token back.
+        expect(timeoutsOf(bao)).toEqual([5, 5, 5, 5, 4.0]);
+        expect(bao.calls).toHaveLength(5);
+        expect(bao.called()).not.toContain('POST auth/token/revoke-self');
+        expect((await DaemonJob.query().sole()).state).toBe('refused');
+        expect(secretsSent()).toEqual([]);
+        // Well inside the 3 minutes a token lasts, so the first one is still good when the job goes.
+        expect(OpenBaoClient.DEADLINE).toBeLessThan(SecretReferences.WRAP_TTL / 2);
+    },
+);
+
+test('a deploy reading many secrets inside the 20 seconds is sent, and an AppRole gives its token back', async () => {
+    const bao = secretsBao();
+    const env: Record<string, string> = {};
+    for (let n = 1; n <= 6; n++) {
+        bao.secrets[`secret/data/app${n}`] = { KEY: 'value-the-panel-never-sees' };
+        env[`SETTING_${n}`] = `bao://secret/app${n}#KEY`;
+    }
+    bao.takes = 2;
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace, APPROLE);
+    freezeTime();
+
+    await secretsDeploy(await secretsMachine(workspace), env);
+
+    // The sign-in, six reads and the revoke: 16 seconds.
+    expect(bao.called()).toHaveLength(8);
+    expect(bao.calls.at(-1)!.path).toBe('auth/token/revoke-self');
+    expect(secretsOf(secretsSent()[0]).wraps).toHaveLength(6);
+});
+
+test('with no OpenBao connected, a value that starts with bao:// is a plain value and goes as it is', async () => {
+    const bao = secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const machine = await secretsMachine(workspace, false);
+
+    await secretsDeploy(machine, { NOTE: 'bao://secret/shop#DB_PASSWORD', SITE_KEY: ' bao://x' }, { build: { method: 'dockerfile', args: { SITE_KEY: ' bao://x' } } });
+
+    const job = secretsSent()[0];
+    expect(job.env).toEqual({ NOTE: 'bao://secret/shop#DB_PASSWORD', SITE_KEY: ' bao://x' });
+    expect((job.build as Bag).args).toEqual({ SITE_KEY: ' bao://x' });
+    expect(job).not.toHaveProperty('secrets');
+    expect(bao.calls).toEqual([]);
+});
+
+test('a build argument that is a reference pasted in quotes is refused, not given to the build as text', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+
+    await expect(
+        secretsDeploy(await secretsMachine(workspace), { APP_ENV: 'production' }, { build: { method: 'dockerfile', args: { SITE_KEY: "'bao://secret/shop#site'" } } }),
+    ).rejects.toThrow('SITE_KEY has spaces or quotes around a secret reference. Take them out, so it reads like bao://secret/shop#DB_PASSWORD.');
+    expect(secretsSent()).toEqual([]);
+});
+
+/** A resolver that counts its lookups of OpenBao's host, each taking `takes` seconds on the app's clock. */
+class CountingResolver extends HostResolver {
+    lookups = 0;
+
+    constructor(public takes = 0) {
+        super();
+    }
+
+    protected override async addresses(host: string): Promise<string[]> {
+        if (host === 'bao.example.com') {
+            this.lookups++;
+            if (this.takes > 0) {
+                travelMs(Math.round(this.takes * 1000));
+            }
+        }
+
+        return ['93.184.215.14'];
+    }
+}
+
+function countingResolver(takes = 0): CountingResolver {
+    const resolver = new CountingResolver(takes);
+    app.instance(HostResolver.KEY, resolver);
+
+    return resolver;
+}
+
+test('a deploy looks OpenBao’s host up once, however many calls it makes', async () => {
+    const bao = secretsBao();
+    bao.secrets['secret/data/web'] = { KEY: 'value-the-panel-never-sees' };
+    bao.secrets['secret/data/api'] = { KEY: 'value-the-panel-never-sees' };
+    const resolver = countingResolver();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace, APPROLE);
+
+    await secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD', WEB: 'bao://secret/web#KEY', API: 'bao://secret/api#KEY' });
+
+    // The sign-in, three wrapped reads and the revoke, all pinned to one lookup.
+    expect(bao.called()).toHaveLength(5);
+    expect(resolver.lookups).toBe(1);
+    expect(secretsSent()).toHaveLength(1);
+});
+
+test('a lookup of OpenBao’s host that ends after the deadline refuses the deploy before anything is sent', async () => {
+    const bao = secretsBao();
+    const resolver = countingResolver(OpenBaoClient.DEADLINE + 5);
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    freezeTime();
+
+    await expect(secretsDeploy(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(
+        'The secrets for this deploy couldn’t be fetched from OpenBao (bao.example.com). OpenBao took longer than 20 seconds in all to answer for this deploy. Check it’s answering quickly, then deploy again.',
+    );
+
+    expect(resolver.lookups).toBe(1);
+    expect(bao.calls).toEqual([]);
+    expect((await DaemonJob.query().sole()).state).toBe('refused');
+    expect(secretsSent()).toEqual([]);
+});
+
+test('no lookup of OpenBao’s host is started once the deadline has passed', async () => {
+    const bao = secretsBao();
+    const resolver = countingResolver();
+
+    const failed = await new OpenBaoClient('https://bao.example.com:8200', FakeOpenBao.TOKEN)
+        .quick(0)
+        .wrapped('secret/data/shop', SecretReferences.WRAP_TTL)
+        .then(
+            () => null,
+            (e: unknown) => e,
+        );
+    expect(failed).toBeInstanceOf(IntegrationFailed);
+    expect((failed as IntegrationFailed).message).toContain('OpenBao took longer than 20 seconds in all to answer for this deploy.');
+
+    expect(resolver.lookups).toBe(0);
+    expect(bao.calls).toEqual([]);
+});

@@ -714,6 +714,16 @@ export const ActivityLine = {
             case 'registry.add': set('added a login for the registry', has('username') ? t('as :username', { username: s('username') }) : null); break;
             case 'registry.update': set('changed the login for the registry', has('username') ? t('to :username', { username: s('username') }) : null); break;
             case 'registry.remove': set('removed the login for the registry', null, 'warn'); break;
+            case 'secret.token_used':
+                set(
+                    'found a one-time OpenBao token already used for',
+                    t('(:settings from OpenBao at :host). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.', {
+                        settings: (Array.isArray(meta.settings) ? meta.settings : meta.settings === undefined || meta.settings === null ? [] : [meta.settings]).map(strval).join(', '),
+                        host: s('host'),
+                    }),
+                    'bad',
+                );
+                break;
             case 'integration.connect': set('connected', provider(), 'good'); break;
             case 'integration.reconnect': set('connected', has('provider') ? t('again (:provider)', { provider: s('provider') }) : 'again', 'good'); break;
             case 'integration.rename': set('renamed an account to', wasName()); break;

@@ -2570,6 +2570,7 @@
             "disconnected_at": "datetime",
             "inventory_scanned_at": "datetime",
             "facts": "array",
+            "deploy_secrets": "boolean",
             "inventory": "array",
             "service_labels": "array",
             "app_settings": "array",

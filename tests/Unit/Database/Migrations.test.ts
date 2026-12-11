@@ -26,10 +26,11 @@ import { addAgentAccessToWorkflows } from '@/server/db/migrations/2027_01_06_003
 import { addBackupKeepToMachines } from '@/server/db/migrations/2027_01_07_000000_add_backup_keep_to_machines';
 import { createNetbirdTables } from '@/server/db/migrations/2027_01_07_000000_create_netbird_tables';
 import { addBackupKeptFromToMachines } from '@/server/db/migrations/2027_01_07_000100_add_backup_kept_from_to_machines';
+import { addDeploySecretsToMachines } from '@/server/db/migrations/2027_01_07_000100_add_deploy_secrets_to_machines';
 import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
-import { columnListing, hasTable } from '@/server/db/migrations/alter';
+import { columnListing, hasColumn, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -604,6 +605,26 @@ describe('migrations after the baseline', () => {
         const { db: bare } = memoryDb();
         await createNetbirdTables.up(bare);
         expect(await hasTable(bare, 'netbird_peers')).toBe(false);
+    });
+
+    it('adds machines.deploy_secrets once, and drops it again', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(true);
+
+        // Already there (the PHP migration ran): nothing to do.
+        await addDeploySecretsToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(true);
+
+        await addDeploySecretsToMachines.down!(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(false);
+        await addDeploySecretsToMachines.down!(db);
+        await addDeploySecretsToMachines.up(db);
+        expect(await hasColumn(db, 'machines', 'deploy_secrets')).toBe(true);
+
+        const { db: bare } = memoryDb();
+        await addDeploySecretsToMachines.up(bare);
+        expect(await hasTable(bare, 'machines')).toBe(false);
     });
 });
 

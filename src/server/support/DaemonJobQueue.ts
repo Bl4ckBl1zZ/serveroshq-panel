@@ -593,6 +593,40 @@ export class DaemonJobQueue {
         return { ...command, job: { ...job, registries: logins } };
     }
 
+    /**
+     * A deploy's settings that point at a secret in OpenBao (bao://…) leave its env and go as
+     * `secrets`: one single-use token per secret, asked for as the job is sent and never
+     * stored. The machine unwraps them, so the values never pass through here.
+     *
+     * @throws RuntimeException
+     */
+    private async withSecrets(machine: Machine, command: Bag): Promise<Bag> {
+        const job = isRecord(command.job) ? command.job : {};
+        if (job.type !== 'deploy') return command;
+        const workspace = await machine.related<Workspace>('workspace');
+        // With no OpenBao connected, bao:// is only text: nothing to fetch, so a plain value that starts with it isn't refused.
+        const { SecretReferences } = await import('@/server/support/Integrations/OpenBao/SecretReferences');
+        if (!(await SecretReferences.usedBy(workspace))) return command;
+        const out = SecretReferences.outOfBuild(job);
+        command = { ...command, job: out };
+        const env = asArray(out.env) as Bag;
+        if (Object.keys(SecretReferences.in(Array.isArray(env) ? Object.assign({}, env) : env)).length === 0) return command;
+        if (!DaemonJobQueue.canFetchSecrets(machine)) {
+            throw new RuntimeException('This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.');
+        }
+        const fetched = await new SecretReferences().forDeploy(workspace, Array.isArray(env) ? Object.assign({}, env) : env);
+
+        return { ...command, job: { ...out, env: fetched.env, secrets: fetched.secrets } };
+    }
+
+    /**
+     * Whether the daemon fetches a deploy's secret settings from OpenBao itself: it says so in
+     * its hello. One that doesn't would ignore `secrets` and deploy without those settings.
+     */
+    static canFetchSecrets(machine: Machine): boolean {
+        return machine.deploy_secrets === true;
+    }
+
     static canFetchPrivate(machine: Machine): boolean {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.repo_token_since')));
     }
@@ -787,7 +821,11 @@ export class DaemonJobQueue {
         }
 
         try {
-            await this.gateway.dispatch(machine, record.id, await this.withRegistryLogins(machine, await this.withRepoToken(machine, DaemonJobQueue.withMaps(command))));
+            command = await this.withRegistryLogins(machine, await this.withRepoToken(machine, DaemonJobQueue.withMaps(command)));
+            // OpenBao's one-time tokens last, right before the job goes: one minted for a deploy refused above would never be used.
+            // withMaps again, so settings that were all references still go as an empty map.
+            command = DaemonJobQueue.withMaps(await this.withSecrets(machine, command));
+            await this.gateway.dispatch(machine, record.id, command);
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
             await record.forceFill({ state: 'refused', error: { phase: 'queue', message: e.message }, finished_at: now() }).save();
