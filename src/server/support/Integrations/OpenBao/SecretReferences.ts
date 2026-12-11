@@ -9,7 +9,9 @@
  */
 import { createHash } from 'node:crypto';
 import { Cache } from '@/server/laravel/cache';
+import { now } from '@/server/laravel/clock';
 import { Activity } from '@/server/models/Activity';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Integration } from '@/server/models/Integration';
 import type { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
@@ -105,6 +107,16 @@ export class SecretReferences {
     }
 
     /**
+     * Whether `value` is a setting that points at a secret, as a deploy reads it: one that starts
+     * with bao://. What it points at is only fetched by the machine, so the panel has the
+     * reference, never the value, and anything that would use the value here has to leave it
+     * out or say it can't.
+     */
+    static isReference(value: unknown): value is string {
+        return typeof value === 'string' && value.startsWith(SecretReferences.SCHEME);
+    }
+
+    /**
      * Whether the workspace has an OpenBao connected. Without one a deploy doesn't look for
      * references at all: a value that starts with bao:// is then a plain value, sent as it is.
      */
@@ -135,7 +147,7 @@ export class SecretReferences {
      * @throws RuntimeException in words for the person deploying
      */
     static outOfBuild(job: Bag): Bag {
-        const isReference = (value: unknown): boolean => typeof value === 'string' && value.startsWith(SecretReferences.SCHEME);
+        const isReference = SecretReferences.isReference;
         job = { ...job };
         const env = asMap(job.env);
         const build = job.build;
@@ -200,6 +212,7 @@ export class SecretReferences {
         }
         const meta = integration.meta ?? {};
         const address = String(meta.address ?? integration.credential('url'));
+        // $ without the m flag only matches at the very end, as PHP's \z: a trailing newline is refused.
         if (!/^https:\/\/[A-Za-z0-9.\-[\]:]+$/.test(address)) {
             throw new RuntimeException(
                 SecretReferences.say('Machines fetch secrets from OpenBao over https at its own address, and :address isn’t one. Connect it at an address like https://bao.example.com:8200.', { address }),
@@ -425,19 +438,40 @@ export class SecretReferences {
      * token. `event` is the daemon's event: service, and data with host and settings.
      */
     static async tokenUsed(machine: Machine, event: Bag): Promise<void> {
-        const service = typeof event.service === 'string' ? event.service : null;
+        const named = typeof event.service === 'string' ? mbSubstr(event.service, 0, 100) : null;
+        const app = await SecretReferences.deployedApp(machine, named);
         // Once per app and machine every few minutes: a daemon that sends the event again adds nothing.
-        const key = 'openbao:token-used:' + machine.id + ':' + createHash('sha256').update(service ?? '').digest('hex');
+        // Keyed on an app the panel deployed there, not on the name the daemon sends, so a machine
+        // can't fill the activity log by changing it: every name the panel doesn't know shares one key.
+        const key = 'openbao:token-used:' + machine.id + ':' + (app === null ? 'other' : createHash('sha256').update(app).digest('hex'));
         if (!(await Cache.add(key, true, SecretReferences.TOKEN_USED_QUIET))) return;
         const data = isRecord(event.data) ? event.data : {};
         const settings = (typeof data.settings === 'string' ? data.settings : '')
             .split(',')
             .map((name) => mbSubstr(name.trim(), 0, 100))
             .filter((name) => name !== '');
-        await Activity.system(machine.workspace_id, 'secret.token_used', service, machine, {
+        await Activity.system(machine.workspace_id, 'secret.token_used', app ?? named, machine, {
             host: typeof data.host === 'string' ? mbSubstr(data.host, 0, 255) : null,
             settings: settings.slice(0, 50),
         });
+    }
+
+    /**
+     * The app `service` names, as the panel knows it: one it sent this machine a deploy for
+     * lately. Tokens are only good for minutes, so the deploy that carried the used one is
+     * recent. Null for any other name.
+     */
+    private static async deployedApp(machine: Machine, service: string | null): Promise<string | null> {
+        if (service === null || service === '') return null;
+        const deploy = await DaemonJob.query()
+            .where('machine_id', machine.id)
+            .where('kind', 'deploy')
+            .where('service', service)
+            .where('updated_at', '>=', now().subDay())
+            .latest('updated_at')
+            .first();
+
+        return deploy?.service ?? null;
     }
 
     /** PHP strtr($text, [':key' => value]): the longest key first, each place replaced once. */

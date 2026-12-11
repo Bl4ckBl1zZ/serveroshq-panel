@@ -16,6 +16,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { AppDatabase } from '@/server/support/Deploys/AppDatabase';
 import { AppNodes } from '@/server/support/Deploys/AppNodes';
 import { BuildSettings } from '@/server/support/Deploys/BuildSettings';
 import { DeployHooks } from '@/server/support/Deploys/DeployHooks';
@@ -356,7 +357,7 @@ pestTest(
                 return machine;
             },
             { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' },
-            'This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.',
+            'This machine’s daemon, or the gateway between it and ServerOS, is too old to fetch secrets from OpenBao. Update whichever is older, then deploy again.',
         ],
         'a reference outside the connected mount': [
             (w: Workspace) => secretsAccount(w),
@@ -410,6 +411,11 @@ pestTest(
             },
             { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' },
             'The secrets for this deploy couldn’t be fetched from OpenBao (bao.example.com). Its sign-in can’t read the secret for DB_PASSWORD. Give its policy read on secret/data/shop.',
+        ],
+        'an OpenBao address with a newline at the end': [
+            (w: Workspace) => secretsAccount(w, { url: 'https://bao.example.com:8200\n' }),
+            { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' },
+            'Machines fetch secrets from OpenBao over https at its own address, and https://bao.example.com:8200\n isn’t one. Connect it at an address like https://bao.example.com:8200.',
         ],
         'an OpenBao machines can’t reach over https': [
             (w: Workspace) => secretsAccount(w, { url: 'https://bao.example.com:8200/bao' }),
@@ -495,10 +501,45 @@ test('a daemon says in its hello whether deploys can carry secrets, and one that
     await hello({});
     expect((await machine.refresh()).deploy_secrets).toBe(false);
     await expect(secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(
-        'This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.',
+        'This machine’s daemon, or the gateway between it and ServerOS, is too old to fetch secrets from OpenBao. Update whichever is older, then deploy again.',
     );
     expect(secretsSent()).toHaveLength(1);
 });
+
+pestTest(
+    'a machine that isn’t sent secrets is told which side to update, once the first daemon release that says so is known',
+    {
+        // The daemon says deploy_secrets from 0.1.1-pre.60, so one at or past it lost it on the way: the gateway is older.
+        'a daemon that says it, through a gateway that drops it': [
+            '0.1.1-pre.60',
+            '0.1.1-pre.61',
+            'This machine’s daemon can fetch secrets from OpenBao, but the gateway between it and ServerOS is older and leaves that out. Update the gateway, then deploy again.',
+        ],
+        'a daemon older than that': ['0.1.1-pre.60', '0.1.1-pre.59', 'This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.'],
+        'a daemon version the panel can’t read': [
+            '0.1.1-pre.60',
+            'nightly',
+            'This machine’s daemon, or the gateway between it and ServerOS, is too old to fetch secrets from OpenBao. Update whichever is older, then deploy again.',
+        ],
+        'no release known to say it yet': [
+            null,
+            '0.1.1-pre.61',
+            'This machine’s daemon, or the gateway between it and ServerOS, is too old to fetch secrets from OpenBao. Update whichever is older, then deploy again.',
+        ],
+    } as Record<string, [string | null, string, string]>,
+    async (since, version, message) => {
+        secretsBao();
+        config({ 'daemon.deploy_secrets_since': since });
+        const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        await secretsAccount(workspace);
+        const machine = await secretsMachine(workspace, false);
+        await machine.forceFill({ daemon_version: version }).save();
+
+        await expect(secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(message);
+        expect(((await DaemonJob.query().sole()).error as Bag).message).toBe(message);
+        expect(secretsSent()).toEqual([]);
+    },
+);
 
 test('a token something else unwrapped first is in the activity log by app, machine and setting, and other events are left alone', async () => {
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
@@ -530,6 +571,53 @@ test('a token something else unwrapped first is in the activity log by app, mach
         after: '(API_KEY, DB_PASSWORD from OpenBao at bao.example.com:8200). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.',
         tone: 'bad',
     });
+});
+
+/** A deploy the panel sent for this app on this machine, which is what makes the app's name one the panel knows there. */
+async function secretsDeployed(machine: Machine, service: string): Promise<void> {
+    await DaemonJob.query().create({ id: randomUUID(), machine_id: machine.id, kind: 'deploy', service, state: 'failed', log: [], command: { job: { type: 'deploy', service } } });
+}
+
+test('a machine can’t fill the activity log by changing the app it names: names the panel never deployed there share one limit', async () => {
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const machine = await secretsMachine(workspace);
+    const other = await secretsMachine(workspace);
+    for (const [on, service] of [[machine, 'shop'], [machine, 'blog'], [other, 'made-up-0']] as [Machine, string][]) {
+        await secretsDeployed(on, service);
+    }
+    const used = (on: Machine, service: string) => SecretReferences.tokenUsed(on, { kind: 'secret_token_used', service, data: { host: 'bao.example.com:8200', settings: 'DB_PASSWORD' } });
+    const subjects = () => Activity.query().orderBy('id').pluck('subject');
+
+    // Twenty names it was never sent a deploy for, one of them deployed on another machine: one entry.
+    for (let i = 0; i <= 19; i++) {
+        await used(machine, `made-up-${i}`);
+    }
+    expect(await subjects()).toEqual(['made-up-0']);
+
+    // Each app it was sent a deploy for gets its own entry, once.
+    await used(machine, 'shop');
+    await used(machine, 'shop');
+    await used(machine, 'blog');
+    expect(await subjects()).toEqual(['made-up-0', 'shop', 'blog']);
+
+    // An app's deploy from long ago doesn't count.
+    await DaemonJob.query().where('service', 'blog').update({ updated_at: now().subDays(2) });
+    travel(10).minutes();
+    await used(machine, 'blog');
+    await used(machine, 'made-up-5');
+    expect(await subjects()).toEqual(['made-up-0', 'shop', 'blog', 'blog']);
+});
+
+test('an app’s database is never found from a setting that points at a secret', async () => {
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const machine = await secretsMachine(workspace);
+    await machine
+        .forceFill({ inventory: { services: [{ key: 'docker:pg', name: 'secret', kind: 'database', ports: [5432], details: { managed: 'true', backup: 'pg_dumpall' } }] } })
+        .save();
+
+    // Read as a URL, bao://secret/shop#url is at the host secret, which is the database's name here.
+    expect(AppDatabase.detect(machine, { DATABASE_URL: 'bao://secret/shop#url', DB_HOST: 'bao://secret/shop#host' })).toBeNull();
+    expect(AppDatabase.detect(machine, { DATABASE_URL: 'postgres://app:pw@secret:5432/app' })?.key ?? null).toBe('docker:pg');
 });
 
 test('a build is never given a reference, only the running app its value', async () => {
@@ -639,6 +727,9 @@ test('a deploy whose settings are all references still sends its settings as a m
 test('a daemon that says a token was used again and again gets one entry per app and machine every 5 minutes', async () => {
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     const machine = await secretsMachine(workspace);
+    for (const service of ['shop', 'blog']) {
+        await secretsDeployed(machine, service);
+    }
     const used = async (service: string) =>
         (
             await postJson(

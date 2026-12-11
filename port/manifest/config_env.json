@@ -504,6 +504,12 @@
         "file": "config/daemon.php:72"
     },
     {
+        "env": "DAEMON_DEPLOY_SECRETS_SINCE",
+        "default": null,
+        "config": "daemon.deploy_secrets_since",
+        "file": "config/daemon.php:78"
+    },
+    {
         "env": "DAEMON_INSTALL_URL",
         "default": "rtrim((string) env('APP_URL', ''), '/').'/install.sh'",
         "config": "daemon.install_url",

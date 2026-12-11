@@ -19,6 +19,7 @@ import { DeployQueued } from '@/server/events/DeployQueued';
 import { now } from '@/server/laravel/clock';
 import { config } from '@/server/laravel/config';
 import { app } from '@/server/laravel/container';
+import { __ } from '@/server/laravel/translator';
 import { ltrim, strval } from '@/server/laravel/php';
 import { Str } from '@/server/laravel/str';
 import { report } from '@/server/log';
@@ -617,7 +618,7 @@ export class DaemonJobQueue {
         const env = asArray(out.env) as Bag;
         if (Object.keys(SecretReferences.in(Array.isArray(env) ? Object.assign({}, env) : env)).length === 0) return [command, null];
         if (!DaemonJobQueue.canFetchSecrets(machine)) {
-            throw new RuntimeException('This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.');
+            throw new RuntimeException(DaemonJobQueue.whyNoSecrets(machine));
         }
         const fetched = await new SecretReferences().forDeploy(workspace, Array.isArray(env) ? Object.assign({}, env) : env);
 
@@ -647,6 +648,23 @@ export class DaemonJobQueue {
      */
     static canFetchSecrets(machine: Machine): boolean {
         return machine.deploy_secrets === true;
+    }
+
+    /**
+     * Why a machine isn't sent secrets. The gateway passes the daemon's hello on, and one older
+     * than deploy_secrets drops it, so a missing deploy_secrets can be either side. With the first
+     * daemon release that says it set (DAEMON_DEPLOY_SECRETS_SINCE), a daemon at or past it points
+     * at the gateway. Otherwise the panel can't tell, and says both.
+     */
+    private static whyNoSecrets(machine: Machine): string {
+        const since = config('daemon.deploy_secrets_since');
+        if (typeof since !== 'string' || since === '' || !DaemonJobQueue.versionKnown(machine)) {
+            return __('This machine’s daemon, or the gateway between it and ServerOS, is too old to fetch secrets from OpenBao. Update whichever is older, then deploy again.');
+        }
+
+        return DaemonJobQueue.atLeast(machine, since)
+            ? __('This machine’s daemon can fetch secrets from OpenBao, but the gateway between it and ServerOS is older and leaves that out. Update the gateway, then deploy again.')
+            : __('This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.');
     }
 
     static canFetchPrivate(machine: Machine): boolean {
@@ -815,6 +833,12 @@ export class DaemonJobQueue {
         const latest = (await DaemonRelease.latest('stable', 'amd64'))?.version ?? null;
 
         return latest !== null && DaemonRelease.compare(latest, strval(config('daemon.inspect_since'))) >= 0;
+    }
+
+    private static versionKnown(machine: Machine): boolean {
+        const version = ltrim(strval(machine.daemon_version), 'v');
+
+        return version.endsWith('-local') || /^\d+\.\d+\.\d+/.test(version);
     }
 
     private static atLeast(machine: Machine, since: string): boolean {

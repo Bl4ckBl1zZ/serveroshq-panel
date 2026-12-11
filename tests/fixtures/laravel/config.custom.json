@@ -419,6 +419,7 @@
             "scaling_since": "0.2.0",
             "multi_server_since": null,
             "backup_keep_since": null,
+            "deploy_secrets_since": null,
             "install_url": "http://panel.example.com:8080/sub/install.sh",
             "install_script": null,
             "releases_url": "https://releases.serveros.com",

@@ -10,6 +10,7 @@ import { Scopes } from '@/server/mcp/Scopes';
 import { ToolRegistry } from '@/server/mcp/ToolRegistry';
 import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
+import { Integration } from '@/server/models/Integration';
 import type { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
@@ -298,6 +299,45 @@ test('get_connection gives an app the database’s settings at the Docker bridge
 
     expect((await mcpCall(workspace, key, 'get_connection', { machine: 'web-1', service: 'shop' })).text).toContain('isn’t a database or cache ServerOS deployed');
     expect((await mcpCall(workspace, await mcpKey(workspace, null, [Scopes.READ]), 'get_connection', { machine: 'web-1', service: 'postgres' })).error).toBe(true);
+});
+
+/** Connects an OpenBao to the workspace, so a setting that starts with bao:// points at a secret there. */
+async function serviceToolsOpenBao(workspace: Workspace): Promise<void> {
+    const credentials = { url: 'https://bao.example.com:8200', secret: 'hvs.token', mount: 'secret', namespace: '' };
+    await Integration.query().create({ workspace_id: workspace.id, provider: 'openbao', label: 'bao.example.com', fingerprint: Integration.fingerprintOf('openbao', credentials),
+        credentials, meta: { address: credentials.url, mount: 'secret', kv: 2, auth: 'token' }, status: Integration.CONNECTED });
+}
+
+test('get_connection passes a setting that points at a secret in OpenBao on as it is, says so, and leaves out the URL built from it', async () => {
+    const [workspace, machine, key] = await serviceToolsSetup();
+    await machine.forceFill({ facts: { interfaces: [{ name: 'docker0', addresses: ['172.18.0.1/16'] }] } }).save();
+    const template = ServiceTemplateCatalog.make().find('postgres')!;
+    await DaemonJob.query().create({ id: crypto.randomUUID(), machine_id: machine.id, kind: 'deploy', service: 'postgres', state: 'succeeded', log: [],
+        command: { job: { type: 'deploy', service: 'postgres', commit: crypto.createHash('sha1').update(`postgres\n${phpJsonEncode(template.files)}`).digest('hex'), port: 5432,
+            env: { POSTGRES_USER: 'app', POSTGRES_PASSWORD: 'bao://secret/shop#db', POSTGRES_DB: 'shop' } } } });
+    await serviceToolsOpenBao(workspace);
+
+    const result = await mcpCall(workspace, key, 'get_connection', { machine: 'web-1', service: 'postgres' });
+    expect(result.error, result.text).toBe(false);
+    const data = result.data as Bag;
+    expect(data.env).not.toHaveProperty('DATABASE_URL');
+    expect(data.env.DB_PASSWORD).toBe('bao://secret/shop#db');
+    expect(data.secretReferences.settings).toEqual(['DB_PASSWORD']);
+    expect(data.secretReferences.note).toContain('Give them to the app as they are');
+});
+
+test('get_connection refuses a MongoDB whose login is in OpenBao, saying why, instead of giving no settings', async () => {
+    const [workspace, machine, key] = await serviceToolsSetup();
+    const template = ServiceTemplateCatalog.make().find('mongodb')!;
+    await DaemonJob.query().create({ id: crypto.randomUUID(), machine_id: machine.id, kind: 'deploy', service: 'mongo', state: 'succeeded', log: [],
+        command: { job: { type: 'deploy', service: 'mongo', commit: crypto.createHash('sha1').update(`mongodb\n${phpJsonEncode(template.files)}`).digest('hex'), port: 27017,
+            // BACKUP_KEY is a reference too, but not part of the login, so the refusal doesn't name it.
+            env: { MONGO_USER: 'bao://secret/mongo#user', MONGO_PASSWORD: 'bao://secret/mongo#password', BACKUP_KEY: 'bao://secret/mongo#backup' } } } });
+    await serviceToolsOpenBao(workspace);
+
+    const result = await mcpCall(workspace, key, 'get_connection', { machine: 'web-1', service: 'mongo' });
+    expect(result.error).toBe(true);
+    expect(result.text).toContain('The database’s login (MONGO_USER, MONGO_PASSWORD) is kept in OpenBao, which ServerOS never reads, so it can’t build MONGODB_URI for the app.');
 });
 
 test('templates that control Docker on the machine need a connection allowed to run commands', async () => {

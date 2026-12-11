@@ -14,10 +14,12 @@ import { ProjectLink } from '@/server/models/ProjectLink';
 import type { ProjectMachine } from '@/server/models/ProjectMachine';
 import { ProjectNode } from '@/server/models/ProjectNode';
 import type { User } from '@/server/models/User';
+import type { Workspace } from '@/server/models/Workspace';
 import { Deploys } from '@/server/mcp/tools/Deploy/Deploys';
 import { DaemonFacts } from '@/server/support/DaemonFacts';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { looseEquals, mbSubstr } from '@/server/support/Integrations/php';
 import { Connections } from './Connections';
 import { Placement } from './Placement';
@@ -88,8 +90,21 @@ export class ProjectLinks {
             return;
         }
 
-        const set = this.connections.env(template, asMap(jobSpec(resourceDeploy)), host);
-        await this.write(link, appNode, set, [], user, Object.keys(set));
+        const spec = asMap(jobSpec(resourceDeploy));
+        const current = asMap(jobSpec(await Placement.latestDeploy(appMachine, appNode.name))?.env);
+        let set: Record<string, string>;
+        try {
+            set = this.connections.env(template, spec, host, await SecretReferences.usedBy(await project.related<Workspace>('workspace')), current);
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+            await link.forceFill({ state: 'failed', error: mbSubstr(e.message, 0, 500) }).save();
+
+            return;
+        }
+        // A URL left out because it would be built from a secret reference goes, so the app never keeps an older one.
+        // One the app holds as a reference of its own stays: that's how it gets the whole URL from OpenBao.
+        const leftOut = Object.keys(this.connections.env(template, spec, host)).filter((name) => !(name in set) && !SecretReferences.isReference(current[name] ?? null));
+        await this.write(link, appNode, set, leftOut, user, Object.keys(set));
     }
 
     async disconnect(link: ProjectLink, user: User): Promise<void> {

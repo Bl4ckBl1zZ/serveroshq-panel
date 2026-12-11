@@ -2,12 +2,17 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from 'vitest';
 import { now } from '@/server/laravel/clock';
+import { app } from '@/server/laravel/container';
 import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
+import { Integration } from '@/server/models/Integration';
+import type { Machine } from '@/server/models/Machine';
 import { Project } from '@/server/models/Project';
 import { ProjectEnvironment } from '@/server/models/ProjectEnvironment';
 import { ProjectLink } from '@/server/models/ProjectLink';
 import { ProjectNode } from '@/server/models/ProjectNode';
+import type { Workspace } from '@/server/models/Workspace';
+import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { Connections } from '@/server/support/Projects/Connections';
 import { Placement } from '@/server/support/Projects/Placement';
 import { Previews } from '@/server/support/Projects/Previews';
@@ -19,6 +24,7 @@ import { TemplateDeployment } from '@/server/support/ServiceTemplates/TemplateDe
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
 import { artisan } from '@/server/console/kernel';
 import { actingAs, mcpCall, mcpKey, pestTest } from '@tests/harness';
+import { FakeOpenBao } from '@tests/Support/FakeOpenBao';
 import {
     type Job,
     keyedNodes,
@@ -59,6 +65,203 @@ test('a postgres deploy is recognised by its template and gives an app its setti
     expect(env.DATABASE_URL).toBe('postgres://app:s3cret@10.64.1.3:5432/app');
     expect(env.DB_HOST).toBe('10.64.1.3');
     expect(env.DB_CONNECTION).toBe('pgsql');
+});
+
+/** Connects an OpenBao to the workspace, so a setting that starts with bao:// points at a secret there. */
+async function projectOpenBao(workspace: Workspace): Promise<void> {
+    const credentials = { url: 'https://bao.example.com:8200', secret: FakeOpenBao.TOKEN, mount: 'secret', namespace: '' };
+    await Integration.query().create({
+        workspace_id: workspace.id,
+        provider: 'openbao',
+        label: 'bao.example.com',
+        fingerprint: Integration.fingerprintOf('openbao', credentials),
+        credentials,
+        meta: { address: credentials.url, mount: 'secret', kv: 2, auth: 'token' },
+        status: Integration.CONNECTED,
+    });
+}
+
+/** OpenBao's address resolves to a public one, as the deploy checks before it asks OpenBao for tokens. */
+function projectResolvesPublicly(): void {
+    app.instance(
+        HostResolver.KEY,
+        new (class extends HostResolver {
+            protected override async addresses(): Promise<string[]> {
+                return ['93.184.215.14'];
+            }
+        })(),
+    );
+}
+
+/** Changes the settings a service was last deployed with. */
+async function projectDeployedEnv(service: string, change: (env: Job) => Job): Promise<void> {
+    const deploy = await sole(DaemonJob.query().where('service', service).get());
+    const job = (deploy.command as { job: Job }).job;
+    await deploy.forceFill({ command: { job: { ...job, env: change(job.env ?? {}) } } }).save();
+}
+
+async function projectAddContainer(web: Machine, service: Record<string, unknown>): Promise<void> {
+    const services = ((web.inventory as { services?: Record<string, unknown>[] }).services ?? []) as Record<string, unknown>[];
+    await web.forceFill({ inventory: { ...(web.inventory as Job), services: [...services, service] } }).save();
+}
+
+test('an app is given a database’s secret reference as it is, and no URL built from it, once an OpenBao is connected', async () => {
+    await projectSetup();
+    const deploy = await sole(DaemonJob.query().where('service', 'shop-db').get());
+    const job: Job = structuredClone((deploy.command as { job: Job }).job);
+    job.env.POSTGRES_PASSWORD = 'bao://secret/shop-db#password';
+    const connections = Connections.make();
+
+    // Without OpenBao, bao:// is the password itself, as the database was deployed with it.
+    expect(connections.env('postgres', job, '10.64.1.3').DATABASE_URL).toBe('postgres://app:bao%3A%2F%2Fsecret%2Fshop-db%23password@10.64.1.3:5432/app');
+
+    const env = connections.env('postgres', job, '10.64.1.3', true);
+    expect(env).not.toHaveProperty('DATABASE_URL');
+    expect(env.DB_PASSWORD).toBe('bao://secret/shop-db#password');
+    expect(env.DB_USERNAME).toBe('app');
+
+    job.env = { VALKEY_PASSWORD: 'bao://secret/cache#password' };
+    const cache = connections.env('valkey', job, '10.64.1.3', true);
+    expect(cache).not.toHaveProperty('REDIS_URL');
+    expect(cache).toMatchObject({ REDIS_PASSWORD: 'bao://secret/cache#password', REDIS_HOST: '10.64.1.3' });
+});
+
+test('a copy whose original signs in with a secret in OpenBao is refused, since the panel never has its value', async () => {
+    const [workspace, web, , base] = await projectSetup(true);
+    const owner = await ownerOf(workspace);
+    await web.forceFill({ daemon_version: '0.1.1-pre.40' }).save();
+    const project = (await workspace.projects().create({ name: 'Shop' })) as Project;
+    for (const name of ['shop', 'shop-db']) {
+        (await actingAs(owner).post(`${base}/projects/${project.uid}/nodes`, { machine: web.id, name })).assertRedirect();
+    }
+    (await actingAs(owner).post(`${base}/projects/${project.uid}/environments`, { name: 'Staging', source: (await project.production()).id, copy_data: true })).assertSessionHasNoErrors();
+    const copy = await sole(ProjectNode.query().where('name', 'shop-db-staging').get());
+    await (await sole(DaemonJob.query().where('service', 'shop-db-staging').get())).forceFill({ state: 'succeeded' }).save();
+    await projectAddContainer(web, { key: 'docker:copy1', name: 'serveros-shop-db-staging-postgres-1', kind: 'container', status: 'running', details: { compose_project: 'serveros-shop-db-staging' } });
+    await projectDeployedEnv('shop-db', (env) => ({ ...env, POSTGRES_PASSWORD: 'bao://secret/shop-db#password' }));
+    await projectOpenBao(workspace);
+
+    await ProjectData.make().start((await copy.fresh())!, owner);
+
+    const failed = (await copy.fresh())!;
+    expect(failed.data_state).toBe('failed');
+    expect(failed.data_error).toBe('POSTGRES_PASSWORD on shop-db points at a secret in OpenBao, which ServerOS never reads, so it can’t sign in to copy the data. Copy it yourself, or give shop-db plain values.');
+    expect(await DaemonJob.query().where('kind', 'service_exec').exists()).toBe(false);
+});
+
+test('linking a database whose password is in OpenBao gives the app the reference, and takes away a URL it had from before', async () => {
+    const [workspace, web, , base] = await projectSetup(true);
+    const owner = await ownerOf(workspace);
+    const bao = FakeOpenBao.install();
+    bao.secrets = { 'secret/data/shop-db': { password: 'value-the-panel-never-sees' } };
+    projectResolvesPublicly();
+    await web.forceFill({ daemon_version: '0.2.0', deploy_secrets: true }).save();
+    await projectDeployedEnv('shop', () => ({ APP_ENV: 'production', DATABASE_URL: 'postgres://app:old@10.0.0.9:5432/app' }));
+    await projectDeployedEnv('shop-db', (env) => ({ ...env, POSTGRES_PASSWORD: 'bao://secret/shop-db#password' }));
+    await projectOpenBao(workspace);
+    const project = (await workspace.projects().create({ name: 'Shop' })) as Project;
+    for (const name of ['shop', 'shop-db']) {
+        (await actingAs(owner).post(`${base}/projects/${project.uid}/nodes`, { machine: web.id, name })).assertRedirect();
+    }
+    const nodes = await keyedNodes(project);
+
+    (await actingAs(owner).post(`${base}/projects/${project.uid}/links`, { app: nodes.shop.id, resource: nodes['shop-db'].id })).assertRedirect();
+
+    const redeploy = lastCommand((c) => c.job.type === 'deploy')!.job;
+    const link = await ProjectLink.query().sole();
+    expect(link.state).toBe('applied');
+    expect(link.error).toBeNull();
+    expect(redeploy.env).not.toHaveProperty('DATABASE_URL');
+    expect(redeploy.env).not.toHaveProperty('DB_PASSWORD');
+    expect(redeploy.env.DB_HOST).toBe('172.17.0.1');
+    expect(redeploy.secrets.wraps[0].env).toEqual({ DB_PASSWORD: 'password' });
+    // The job keeps the reference; only the machine fetches the value.
+    const kept = ((await DaemonJob.query().where('service', 'shop').latest().first())!.command as { job: Job }).job.env;
+    expect(kept).not.toHaveProperty('DATABASE_URL');
+    expect(kept).toMatchObject({ DB_PASSWORD: 'bao://secret/shop-db#password' });
+});
+
+test('linking a database whose password is in OpenBao keeps a URL the app holds as a reference of its own', async () => {
+    const [workspace, web, , base] = await projectSetup(true);
+    const owner = await ownerOf(workspace);
+    const bao = FakeOpenBao.install();
+    bao.secrets = { 'secret/data/shop-db': { password: 'value-the-panel-never-sees' }, 'secret/data/shop': { database_url: 'value-the-panel-never-sees' } };
+    projectResolvesPublicly();
+    await web.forceFill({ daemon_version: '0.2.0', deploy_secrets: true }).save();
+    await projectDeployedEnv('shop', () => ({ APP_ENV: 'production', DATABASE_URL: 'bao://secret/shop#database_url' }));
+    await projectDeployedEnv('shop-db', (env) => ({ ...env, POSTGRES_PASSWORD: 'bao://secret/shop-db#password' }));
+    await projectOpenBao(workspace);
+    const project = (await workspace.projects().create({ name: 'Shop' })) as Project;
+    for (const name of ['shop', 'shop-db']) {
+        (await actingAs(owner).post(`${base}/projects/${project.uid}/nodes`, { machine: web.id, name })).assertRedirect();
+    }
+    const nodes = await keyedNodes(project);
+
+    (await actingAs(owner).post(`${base}/projects/${project.uid}/links`, { app: nodes.shop.id, resource: nodes['shop-db'].id })).assertRedirect();
+
+    const redeploy = lastCommand((c) => c.job.type === 'deploy')!.job;
+    const link = await ProjectLink.query().sole();
+    expect(link.state).toBe('applied');
+    expect(link.error).toBeNull();
+    expect(redeploy.env).not.toHaveProperty('DATABASE_URL');
+    expect(redeploy.env).not.toHaveProperty('DB_PASSWORD');
+    expect(Object.assign({}, ...(redeploy.secrets.wraps as Job[]).map((wrap) => wrap.env))).toEqual({ DB_PASSWORD: 'password', DATABASE_URL: 'database_url' });
+    expect(((await DaemonJob.query().where('service', 'shop').latest().first())!.command as { job: Job }).job.env).toMatchObject({
+        DATABASE_URL: 'bao://secret/shop#database_url',
+        DB_PASSWORD: 'bao://secret/shop-db#password',
+    });
+});
+
+/** A MongoDB deployed with its password in OpenBao, next to shop, in a project with both. */
+async function projectMongoInOpenBao(): Promise<[Workspace, Project, string]> {
+    const [workspace, web, , base] = await projectSetup(true);
+    const owner = await ownerOf(workspace);
+    const template = ServiceTemplateCatalog.make().find('mongodb')!;
+    const spec: Job = JSON.parse(JSON.stringify((await TemplateDeployment.make(template, web, { service: 'docs-db', port: 27017, env: { MONGO_PASSWORD: 's3cret' } })).job()));
+    spec.env.MONGO_PASSWORD = 'bao://secret/docs-db#password';
+    await projectDeploy(web, 'docs-db', spec);
+    await projectAddContainer((await web.fresh())!, { key: 'docker:mongo', name: 'serveros-docs-db-mongodb-1', kind: 'container', status: 'running', details: { compose_project: 'serveros-docs-db' } });
+    await projectOpenBao(workspace);
+    const project = (await workspace.projects().create({ name: 'Docs' })) as Project;
+    for (const name of ['shop', 'docs-db']) {
+        (await actingAs(owner).post(`${base}/projects/${project.uid}/nodes`, { machine: web.id, name })).assertRedirect();
+    }
+
+    return [workspace, project, base];
+}
+
+test('linking a MongoDB whose login is in OpenBao is refused, since its only setting is a URI the panel can’t build', async () => {
+    const [workspace, project, base] = await projectMongoInOpenBao();
+    const nodes = await keyedNodes(project);
+    const before = projectCommands().length;
+
+    (await actingAs(await ownerOf(workspace)).post(`${base}/projects/${project.uid}/links`, { app: nodes.shop.id, resource: nodes['docs-db'].id })).assertRedirect();
+
+    const link = await ProjectLink.query().sole();
+    expect(link.state).toBe('failed');
+    expect(link.error).toBe(
+        'The database’s login (MONGO_PASSWORD) is kept in OpenBao, which ServerOS never reads, so it can’t build MONGODB_URI for the app. Store the whole MONGODB_URI in OpenBao and give the app a reference to it, or give the database a plain login.',
+    );
+    expect(projectCommands().slice(before).filter((c) => c.job.type === 'deploy')).toEqual([]);
+});
+
+test('linking a MongoDB whose login is in OpenBao applies once the app holds the whole URI as a reference of its own', async () => {
+    const [workspace, project, base] = await projectMongoInOpenBao();
+    const owner = await ownerOf(workspace);
+    const nodes = await keyedNodes(project);
+    (await actingAs(owner).post(`${base}/projects/${project.uid}/links`, { app: nodes.shop.id, resource: nodes['docs-db'].id })).assertRedirect();
+    expect((await ProjectLink.query().sole()).state).toBe('failed');
+
+    // As the refusal advises: the whole URI in OpenBao, and the app given a reference to it.
+    await projectDeployedEnv('shop', (env) => ({ ...env, MONGODB_URI: 'bao://secret/shop#mongodb_uri' }));
+    const before = projectCommands().length;
+    await ProjectLinks.make().connect(await ProjectLink.query().sole(), owner);
+
+    const link = await ProjectLink.query().sole();
+    expect(link.state).toBe('applied');
+    expect(link.error).toBeNull();
+    expect(projectCommands().slice(before).filter((c) => c.job.type === 'deploy')).toEqual([]);
+    expect(((await sole(DaemonJob.query().where('service', 'shop').get())).command as { job: Job }).job.env.MONGODB_URI).toBe('bao://secret/shop#mongodb_uri');
 });
 
 test('across two machines the app is connected over the project network once both are up', async () => {
