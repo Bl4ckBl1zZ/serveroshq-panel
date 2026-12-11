@@ -60,6 +60,9 @@ export const AccountEventLine = {
             case 'password.set':
                 line = ['Set a password', {}];
                 break;
+            case 'password.command':
+                line = ['Password set on the server, from the command line', {}];
+                break;
             case 'password.reset':
                 line = ['Reset your password from an email link', {}];
                 break;

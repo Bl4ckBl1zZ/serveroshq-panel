@@ -83,6 +83,8 @@ export const commandModules: Record<string, () => Promise<Partial<CommandModule>
     PanelBackupSchedule: () => import('./commands/PanelBackupSchedule'),
     SendInstallPing: () => import('./commands/SendInstallPing'),
     ShowInstallCode: () => import('./commands/ShowInstallCode'),
+    InstallOwner: () => import('./commands/InstallOwner'),
+    SetUserPassword: () => import('./commands/SetUserPassword'),
     PushIntegrationMetrics: () => import('./commands/PushIntegrationMetrics'),
     SyncRailwayIntegrations: () => import('./commands/SyncRailwayIntegrations'),
 };

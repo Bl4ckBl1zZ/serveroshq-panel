@@ -28,6 +28,19 @@ function terminalInteraction(): Interaction | null {
             const answer = await prompt(` ${question}${fallback ? ` [${fallback}]` : ''}\n > `);
             return answer === '' ? fallback : answer;
         },
+        async secret(question, fallback) {
+            // Symfony's hidden question: what is typed isn't echoed.
+            process.stdout.write(` ${question}\n > `);
+            const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+            (rl as unknown as { _writeToOutput: (text: string) => void })._writeToOutput = () => {};
+            try {
+                const answer = await rl.question('');
+                return answer === '' ? fallback : answer;
+            } finally {
+                rl.close();
+                process.stdout.write('\n');
+            }
+        },
         async confirm(question, fallback) {
             const answer = (await prompt(` ${question} (yes/no) [${fallback ? 'yes' : 'no'}]\n > `)).trim().toLowerCase();
             return answer === '' ? fallback : ['y', 'yes'].includes(answer);

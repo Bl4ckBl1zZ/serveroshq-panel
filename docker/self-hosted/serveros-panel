@@ -292,7 +292,9 @@ case "$command" in
     schedule) schedule ;;
     setup-code) panel_artisan -T -- install:code "$@" ;;
     domain) domain "$@" ;;
-    artisan) panel_artisan -- "$@" ;;
+    artisan)
+        # With something piped in (a password, say) there's no terminal to give it.
+        if [ -t 0 ] && [ -t 1 ]; then panel_artisan -- "$@"; else panel_artisan -T -- "$@"; fi ;;
     restart) compose restart ;;
     stop) compose stop ;;
     start) compose up -d ;;

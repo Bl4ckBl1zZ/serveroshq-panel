@@ -162,6 +162,15 @@
     "dev_only": false
   },
   {
+    "name": "install:owner",
+    "class": "App\\Console\\Commands\\InstallOwner",
+    "file": "app/Console/Commands/InstallOwner.php:21",
+    "synopsis": "install:owner [--email [EMAIL]] [--name [NAME]] [--workspace [WORKSPACE]]",
+    "description": "Set up a self-hosted install without the web installer: its owner and their first workspace, the password read from standard input",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
     "name": "install:ping",
     "class": "App\\Console\\Commands\\SendInstallPing",
     "file": "app/Console/Commands/SendInstallPing.php:9",
@@ -383,6 +392,15 @@
     "file": "app/Console/Commands/TickRollouts.php:8",
     "synopsis": "updates:tick",
     "description": "Start OS update rollouts on time and move them along, batch by batch",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "user:password",
+    "class": "App\\Console\\Commands\\SetUserPassword",
+    "file": "app/Console/Commands/SetUserPassword.php:11",
+    "synopsis": "user:password <email>",
+    "description": "Set someone’s password, read from standard input, and sign them out everywhere",
     "hidden": false,
     "dev_only": false
   },

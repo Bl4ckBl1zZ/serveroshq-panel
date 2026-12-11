@@ -391,6 +391,8 @@ export class CommandFailedException extends Error {
 export interface Interaction {
     /** Answer to a question, or undefined to fall back to the default. */
     ask?(question: string, fallback: string | null): Promise<string | null | undefined> | string | null | undefined;
+    /** Like ask, without echoing what is typed. Falls back to ask when missing. */
+    secret?(question: string, fallback: string | null): Promise<string | null | undefined> | string | null | undefined;
     confirm?(question: string, fallback: boolean): Promise<boolean | undefined> | boolean | undefined;
     choice?(question: string, choices: string[], fallback: string | null): Promise<string | undefined> | string | undefined;
 }
@@ -549,7 +551,9 @@ export class CommandContext {
     }
 
     async secret(question: string, fallback: string | null = null): Promise<string | null> {
-        return this.ask(question, fallback);
+        if (!this.interaction?.secret) return this.ask(question, fallback);
+        const answer = await this.interaction.secret(question, fallback);
+        return answer === undefined ? fallback : answer;
     }
 
     async confirm(question: string, fallback = false): Promise<boolean> {
