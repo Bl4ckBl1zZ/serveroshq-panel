@@ -389,6 +389,8 @@ async function startSetupScan(machine: Machine): Promise<void> {
 
 /** What a finished job sets going, once the response is ready (PHP's defer()). */
 async function afterJob(job: DaemonJob): Promise<void> {
+    // Always, not only when the whole report was taken: the job is saved already, and the machine doesn't send a report
+    // the panel turned down again, so what follows the job would never run.
     await defer(async () => {
         await DaemonJobQueue.make().followUp(job);
         if (job.kind === 'network') {
@@ -432,7 +434,7 @@ async function afterJob(job: DaemonJob): Promise<void> {
             );
             await JobAlerts.make().deployFinished(job);
         }
-    });
+    }, { always: true });
 }
 
 export const ingest: Handler = async (req) => {

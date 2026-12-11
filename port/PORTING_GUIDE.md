@@ -821,7 +821,8 @@ The auth + workspace + machines slice proved the pattern. What a later agent mus
   options object: `queue(machine, user, kind, job, service, timeoutSecs, { then, meta, hold,
   trigger, audit, secretEnv })`, `deploy(machine, user, job, { hold, trigger, noCache, meta,
   snapshot })`. Resolve it with `DaemonJobQueue.make()` (the container, so a test can bind a fake).
-- **`defer()`** is `laravel/defer.ts` (runs after the response; at once outside a request).
+- **`defer()`** is `laravel/defer.ts` (runs after the response; at once outside a request). As in
+  Laravel it is skipped for an error response (400 or more); `defer(fn, { always: true })` is `->always()`.
 - **Calling a later domain's service**: resolve it from the container under its PHP class name
   (`app.make(phpClass, () => new X())`, so a test can bind a fake) and let the owner's stub
   throw `NotPortedError`. (`support/daemon/seam.ts` did this for same-wave services; removed once
