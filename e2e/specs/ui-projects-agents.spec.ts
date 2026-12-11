@@ -371,8 +371,16 @@ test('workflow editor: canvas, inspector, add, drag, undo, list view', async ({ 
     // Drag a node, then undo twice: back to the three saved steps where they were.
     const restart = canvas.locator('[data-node="restart"]');
     const before = await restart.evaluate((el) => (el as HTMLElement).style.translate);
-    // Press where the node itself is on top: the step picker or the canvas toolbar can cover part of it on a small screen.
-    const grip = await restart.evaluate((el) => {
+    // Adding a step pans the canvas to it: wait for the node to stop moving, then press where the node itself is on top.
+    const grip = await restart.evaluate(async (el) => {
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        let last = '';
+        for (let still = 0, tries = 0; still < 5 && tries < 300; tries++) {
+            await frame();
+            const now = JSON.stringify(el.getBoundingClientRect());
+            still = now === last ? still + 1 : 0;
+            last = now;
+        }
         const r = el.getBoundingClientRect();
         for (const fy of [0.3, 0.5, 0.7, 0.15, 0.85]) {
             for (const fx of [0.3, 0.5, 0.7, 0.15, 0.85]) {
