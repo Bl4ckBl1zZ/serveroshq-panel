@@ -7,6 +7,8 @@ import { ApiRoutes } from '@/server/api/ApiRoutes';
 import { ApiRunner, type ApiAnswer } from '@/server/api/ApiRunner';
 import { OpenApi } from '@/server/api/OpenApi';
 import type { McpContext } from '@/server/mcp/McpContext';
+import { McpServer } from '@/server/mcp/McpServer';
+import type { Tool } from '@/server/mcp/Tool';
 import { toolRegistry } from '@/server/mcp/ToolRegistry';
 import { NotPortedError } from '@/server/models/hooks/notPorted';
 import { DocsUrl } from '@/server/support/Docs/DocsUrl';
@@ -50,6 +52,18 @@ function body(req: Request): Record<string, unknown> | JsonResponse {
     return Array.isArray(decoded) ? {} : (decoded as Record<string, unknown>);
 }
 
+/** The first secret, like secret_key or a password, sent in the query string instead of the body. */
+function secretInQuery(tool: Tool, req: Request): string | null {
+    const properties = (tool.inputSchema().properties ?? {}) as Record<string, { type?: unknown } | undefined>;
+    for (const key of Object.keys((req.query ?? {}) as Record<string, unknown>)) {
+        // A PHP array key that looks like an integer is an int, not a string.
+        if (/^(0|-?[1-9]\d*)$/.test(key)) continue;
+        if (McpServer.isSecret(key) && properties[key]?.type !== 'boolean') return key;
+    }
+
+    return null;
+}
+
 /** The /api/v1 closures (`defaults.tool`): the route's tool, with query, body and path as arguments. */
 export async function route(req: Request): Promise<JsonResponse> {
     const name = String(req.route?.def.defaults.tool ?? '');
@@ -60,6 +74,10 @@ export async function route(req: Request): Promise<JsonResponse> {
 
     const parsed = body(req);
     if (parsed instanceof JsonResponse) return parsed;
+    const secret = secretInQuery(tool, req);
+    if (secret !== null) {
+        return answer(ApiRunner.error(400, 'secret_in_query', `Send ${secret} in the JSON body, not the query string: query strings end up in access logs.`));
+    }
     const path = Object.fromEntries(
         Object.entries(req.route?.parameters ?? {})
             .filter(([key]) => key !== 'tool')

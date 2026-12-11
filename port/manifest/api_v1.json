@@ -1,6 +1,6 @@
 {
     "note": "REST routes under /api/v1 generated from MCP tools (app/Api/ApiRoutes.php); route:list shows them as Closure. Also: GET /api/v1/openapi.json, GET /api/v1/, GET /api/v1/tools, POST /api/v1/tools/{name}. Auth: Bearer sos_ key with audience=api (AuthenticateApiKey).",
-    "count": 169,
+    "count": 172,
     "routes": [
         {
             "method": "GET",
@@ -1423,6 +1423,33 @@
             "url": "/api/v1/backups/destinations",
             "tool_class": "App\\Mcp\\Tools\\Backup\\ListBackupDestinations",
             "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "backups/destinations",
+            "tool": "add_backup_destination",
+            "tag": "Backups",
+            "url": "/api/v1/backups/destinations",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\AddBackupDestination",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "backups/destinations/{destination}/check",
+            "tool": "check_backup_destination",
+            "tag": "Backups",
+            "url": "/api/v1/backups/destinations/{destination}/check",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\CheckBackupDestination",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "backups/destinations/{destination}",
+            "tool": "remove_backup_destination",
+            "tag": "Backups",
+            "url": "/api/v1/backups/destinations/{destination}",
+            "tool_class": "App\\Mcp\\Tools\\Backup\\RemoveBackupDestination",
+            "scope": "workspace:write"
         },
         {
             "method": "POST",

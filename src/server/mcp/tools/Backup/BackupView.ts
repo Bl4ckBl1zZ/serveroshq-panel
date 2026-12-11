@@ -1,8 +1,10 @@
 /** App\Mcp\Tools\Backup\BackupView: how the backup tools show backups, machines and destinations, and finding a destination. */
 import { sql } from 'kysely';
+import { RateLimiter } from '@/server/laravel/rateLimiter';
 import type { Backup } from '@/server/models/Backup';
 import type { BackupDestination } from '@/server/models/BackupDestination';
 import type { Machine } from '@/server/models/Machine';
+import { BackupDestinations } from '@/server/support/Backups/BackupDestinations';
 import { BackupRunner } from '@/server/support/Backups/BackupRunner';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
@@ -96,6 +98,7 @@ export const BackupView = {
             type: destination.type,
             kind: destination.type === 's3' ? 'S3-compatible bucket' : 'Another machine (SFTP)',
             where: await destination.describe(),
+            accessKey: destination.type === 's3' ? BackupDestinations.maskKey(String((destination.settings as Record<string, unknown> | null)?.access_key ?? '')) : null,
             receivingMachine: receiver === null ? null : { id: receiver.id, name: receiver.name },
             status: destination.status,
             statusMessage: destination.status_message,
@@ -136,8 +139,16 @@ export const BackupView = {
 
         throw new ToolError(
             `No backup destination “${ref}” in ${context.workspace.name}.` +
-                (names.length > 0 ? ' There are: ' + names.join(', ') + '.' : ' There are none yet: add one on the Backups page (' + context.url('/backups') + ').'),
+                (names.length > 0 ? ' There are: ' + names.join(', ') + '.' : ' There are none yet: add one with add_backup_destination or on the Backups page (' + context.url('/backups') + ').'),
         );
+    },
+
+    async throttle(context: McpContext, action: string, message: string, perMinute = 20): Promise<void> {
+        const key = `mcp-backup-destinations:${action}:${context.workspace.id}:${context.user.id}`;
+        if (await RateLimiter.tooManyAttempts(key, perMinute)) {
+            throw new ToolError(message + ' Try again in ' + (await RateLimiter.availableIn(key)) + ' s.');
+        }
+        await RateLimiter.hit(key, 60);
     },
 
     reference(): (attribute: string, value: unknown, fail: Fail) => void {

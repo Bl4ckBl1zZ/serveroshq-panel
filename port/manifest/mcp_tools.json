@@ -8075,7 +8075,7 @@
         "group": "App\\Mcp\\Tools\\BackupTools",
         "file": "app/Mcp/Tools/Backup/ListBackupDestinations.php:10",
         "title": "List backup destinations",
-        "description": "The places this workspace’s backups can go, as the Backups page’s Destinations tab lists them: an S3-compatible bucket (type s3, `where` like s3://bucket/prefix) or another of the workspace’s machines that receives them over SFTP (type machine, with receivingMachine). Each has its id and name (update_backup_settings takes either), status (ready, setting_up or failed, with statusMessage saying why), the machines that send their backups there with each one’s schedule, and the latest backup sent there. Access keys, secrets, storage endpoints and SSH keys are never shown. Destinations are added, edited and removed on the Backups page, since they need credentials.",
+        "description": "The places this workspace’s backups can go, as the Backups page’s Destinations tab lists them: an S3-compatible bucket (type s3, `where` like s3://bucket/prefix) or another of the workspace’s machines that receives them over SFTP (type machine, with receivingMachine). Each has its id and name (update_backup_settings takes either), status (ready, setting_up or failed, with statusMessage saying why), the machines that send their backups there with each one’s schedule, and the latest backup sent there. Secret keys, storage endpoints and SSH keys are never shown; a bucket’s access key shows only its last 4 characters (accessKey). add_backup_destination, check_backup_destination and remove_backup_destination add, test and remove them; editing one is on the Backups page.",
         "scope": "workspace:read",
         "permission": null,
         "enabled": true,
@@ -8086,6 +8086,143 @@
             "type": "object",
             "properties": {},
             "additionalProperties": false
+        }
+    },
+    {
+        "name": "add_backup_destination",
+        "class": "App\\Mcp\\Tools\\Backup\\AddBackupDestination",
+        "group": "App\\Mcp\\Tools\\BackupTools",
+        "file": "app/Mcp/Tools/Backup/AddBackupDestination.php:16",
+        "title": "Add a backup destination",
+        "description": "Adds a place for this workspace’s backups to go, as the Backups page’s Add destination does. type s3: an S3-compatible bucket (AWS, R2, B2, Tigris, MinIO). Give endpoint (the host, like s3.eu-west-2.amazonaws.com), region (auto for R2), bucket, access_key and secret_key; path_style for MinIO and other hosts that want the bucket in the path; prefix for a folder in the bucket. ServerOS uploads a small test file first and only adds the bucket if that works, saying why when it doesn’t. type machine: another of the workspace’s machines takes the backups over SFTP. Give machine; it must be online. It starts as setting_up and is ready once the machine has set up the receiver: list_backup_destinations shows its status. type is taken from what you give when left out. The secret key is never shown again, and the access key only by its last 4 characters. Then point machines at it with update_backup_settings.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": true,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "description": "s3 for a bucket, machine for another machine.",
+                    "enum": [
+                        "s3",
+                        "machine"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "description": "What to call it, like “R2 worlds”.",
+                    "maxLength": 60
+                },
+                "endpoint": {
+                    "type": "string",
+                    "description": "type s3: the storage host, like s3.eu-west-2.amazonaws.com or <account>.r2.cloudflarestorage.com.",
+                    "maxLength": 253
+                },
+                "region": {
+                    "type": "string",
+                    "description": "type s3: the bucket’s region, like eu-west-2. auto for R2.",
+                    "maxLength": 64
+                },
+                "bucket": {
+                    "type": "string",
+                    "description": "type s3: the bucket’s name.",
+                    "maxLength": 63
+                },
+                "access_key": {
+                    "type": "string",
+                    "description": "type s3: the access key id.",
+                    "maxLength": 200
+                },
+                "secret_key": {
+                    "type": "string",
+                    "description": "type s3: the secret access key. Write-only: it’s never shown again.",
+                    "maxLength": 200
+                },
+                "path_style": {
+                    "type": "boolean",
+                    "description": "type s3: put the bucket in the path (MinIO and some others) instead of the host. Default false."
+                },
+                "prefix": {
+                    "type": "string",
+                    "description": "type s3: a folder in the bucket to keep backups under, like serveros.",
+                    "maxLength": 200
+                },
+                "machine": {
+                    "type": "string",
+                    "description": "type machine: the machine that takes the backups, by id or name (list_machines shows them).",
+                    "maxLength": 120
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "name"
+            ]
+        }
+    },
+    {
+        "name": "check_backup_destination",
+        "class": "App\\Mcp\\Tools\\Backup\\CheckBackupDestination",
+        "group": "App\\Mcp\\Tools\\BackupTools",
+        "file": "app/Mcp/Tools/Backup/CheckBackupDestination.php:12",
+        "title": "Check a backup destination",
+        "description": "Checks that backups can go to a destination now. A bucket (type s3) gets a small test upload with its saved keys, as when it was added, and you get back why it was turned down if it was: wrong keys, no such bucket, a wrong region or an endpoint that can’t be reached. A machine (type machine) is checked for being set up and online. ok is true when backups can go there; problem says why not. Nothing about the destination changes.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": true,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string",
+                    "description": "The backup destination: its id or name (list_backup_destinations shows them).",
+                    "maxLength": 120
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "destination"
+            ]
+        }
+    },
+    {
+        "name": "remove_backup_destination",
+        "class": "App\\Mcp\\Tools\\Backup\\RemoveBackupDestination",
+        "group": "App\\Mcp\\Tools\\BackupTools",
+        "file": "app/Mcp/Tools/Backup/RemoveBackupDestination.php:12",
+        "title": "Remove a backup destination",
+        "description": "Removes a backup destination, as the Backups page’s Remove does. Machines that sent their backups there stop backing up until they get another destination (update_backup_settings). Backups already in the bucket or on the machine are left there; for a machine, the key ServerOS used to send to it stops working. Can’t be undone: ask the person first, then pass confirm set to the destination’s name exactly.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": true,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string",
+                    "description": "The backup destination: its id or name (list_backup_destinations shows them).",
+                    "maxLength": 120
+                },
+                "confirm": {
+                    "type": "string",
+                    "description": "Type the destination’s name exactly, to confirm. Ask the person first: this can’t be undone.",
+                    "maxLength": 200
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "destination",
+                "confirm"
+            ]
         }
     },
     {

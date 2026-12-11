@@ -1140,6 +1140,72 @@
         "self-hosted": null
       },
       "method": "POST",
+      "uri": "api/v1/backups/destinations",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "api/v1/backups/destinations/{destination}/check",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "DELETE",
+      "uri": "api/v1/backups/destinations/{destination}",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
       "uri": "api/v1/backups/{backup}/restore",
       "name": null,
       "action": "Closure",

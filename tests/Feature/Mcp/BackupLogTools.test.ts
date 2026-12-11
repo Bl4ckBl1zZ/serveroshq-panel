@@ -136,7 +136,7 @@ test('tools are listed by what the connection and role allow', async () => {
     const [workspace] = await backupLogSetup();
 
     const all = Object.fromEntries((await tools(workspace, await mcpKey(workspace))).map((t) => [t.name, t]));
-    expect(sorted(Object.keys(all))).toEqual(sorted(['list_backups', 'list_backup_destinations', 'run_backup', 'restore_backup', 'update_backup_settings', 'search_logs', 'get_log_stats']));
+    expect(sorted(Object.keys(all))).toEqual(sorted(['list_backups', 'list_backup_destinations', 'add_backup_destination', 'check_backup_destination', 'remove_backup_destination', 'run_backup', 'restore_backup', 'update_backup_settings', 'search_logs', 'get_log_stats']));
     expect(all.list_backups.annotations.readOnlyHint).toBe(true);
     matchArray(all.restore_backup.annotations, { readOnlyHint: false, destructiveHint: true });
     expect(all.restore_backup.inputSchema.required).toEqual(['backup', 'confirm']);

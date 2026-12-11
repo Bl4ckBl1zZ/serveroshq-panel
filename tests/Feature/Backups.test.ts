@@ -204,7 +204,7 @@ test('the S3 check connects to the address it vetted and does not follow redirec
 test('a bucket that turns the keys down is not added, and says why', async () => {
     const [workspace, , base] = await backupWorkspace(Http.response('<Error><Code>SignatureDoesNotMatch</Code></Error>', 403));
 
-    (
+    const response = (
         await actingAs(await owner(workspace)).post(base + '/backup-destinations', {
             type: 's3',
             name: 'Worlds',
@@ -214,9 +214,14 @@ test('a bucket that turns the keys down is not added, and says why', async () =>
             access_key: 'AKIA1',
             secret_key: 'wrong',
         })
-    ).assertSessionHasErrors({ probe: 'Those keys were turned down. Check the access key and secret.' });
+    )
+        .assertSessionHasErrors({ probe: 'Those keys were turned down. Check the access key and secret.' })
+        .assertSessionHasInput('bucket', 'my-worlds');
 
     expect(await BackupDestination.query().count()).toBe(0);
+    const old = response.session!.getOldInput<Record<string, unknown>>();
+    expect(old).not.toHaveProperty('secret_key');
+    expect(old).not.toHaveProperty('access_key');
 });
 
 test('setting a receiver up again makes a new key pair, and is recorded', async () => {

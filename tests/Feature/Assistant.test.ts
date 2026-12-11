@@ -203,6 +203,45 @@ test('the approval card shows every argument in full, settings and nested values
     expect(Object.keys(fields)).toHaveLength(13);
 });
 
+test('the approval card hides secret keys and shows only the end of an access key', async () => {
+    useGroq();
+    Http.fake({
+        'api.groq.com/*': Http.sequence()
+            .push(groqTurn('', [['load_tools', { names: ['add_backup_destination'] }]]))
+            .push(
+                groqTurn('', [
+                    [
+                        'add_backup_destination',
+                        {
+                            type: 's3',
+                            name: 'Worlds',
+                            endpoint: 's3.eu-west-2.amazonaws.com',
+                            region: 'eu-west-2',
+                            bucket: 'my-worlds',
+                            access_key: 'AKIAEXAMPLE0007XYZ',
+                            secret_key: 'not-a-real-secret-0123456789',
+                            path_style: false,
+                        },
+                    ],
+                ]),
+            ),
+    });
+
+    const workspace = await WorkspaceFactory.new().create({ mcp_call_limit_override: -1 });
+    const body = (await actingAs(await ownerOf(workspace)).post(workspace.url() + '/assistant', { message: 'Add my bucket' })).content;
+    const approval = first(assistantEvents(body), 'approval')!;
+    const fields = Object.fromEntries((approval.fields as { label: string; value: string }[]).map((f) => [f.label, f.value]));
+
+    expect(approval.tool).toBe('add_backup_destination');
+    expect(approval.alwaysAsk).toBe(true);
+    expect(fields['Secret key']).toBe('Hidden');
+    expect(fields['Access key']).toBe('…7XYZ');
+    expect(fields.Bucket).toBe('my-worlds');
+    expect(fields['Path style']).toBe('No');
+    expect(body).not.toContain('not-a-real-secret-0123456789');
+    expect(body).not.toContain('AKIAEXAMPLE0007XYZ');
+});
+
 test('a call to a tool it has not loaded yet runs anyway, instead of Groq’s 400', async () => {
     useGroq();
     Http.fake({

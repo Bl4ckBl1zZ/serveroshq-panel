@@ -33,6 +33,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { AiProviders } from '@/server/support/Ai/AiProviders';
 import { isArr, mbSubstr, plainJson, prettyJson, toInt, toStr } from '@/server/support/Ai/php';
+import { BackupDestinations } from '@/server/support/Backups/BackupDestinations';
 import { DeployFailure } from '@/server/support/Deploys/DeployFailure';
 import { type DocsSource, docsSource } from '@/server/support/Extensions/DocsSource';
 import { FixAllowance } from '@/server/support/Fixes/FixAllowance';
@@ -94,7 +95,7 @@ export class AssistantAgent {
         'create_workflow', 'update_workflow', 'run_workflow',
         'invite_member', 'change_member_role', 'update_workspace', 'publish_dashboard_theme',
         'deploy_from_git', 'deploy_template', 'deploy_new_version', 'update_app_settings', 'update_site_settings', 'set_app_domain', 'clone_service', 'connect_project_app',
-        'create_machine_policy', 'update_machine_policy', 'update_backup_settings', 'update_alert_settings', 'start_maintenance',
+        'create_machine_policy', 'update_machine_policy', 'update_backup_settings', 'add_backup_destination', 'update_alert_settings', 'start_maintenance',
         'adopt_service', 'mute_monitor', 'pause_monitor', 'post_status_incident', 'update_status_incident',
     ];
     private static readonly SHOWS_PAGE = ['get_machine', 'get_service', 'get_app', 'get_workflow', 'get_workflow_run', 'get_monitor', 'get_status_page'];
@@ -804,7 +805,21 @@ ${catalogue}${docsBlock}`;
         const rows: { label: string; value: string }[] = [];
         for (const [key, value] of Object.entries(args)) {
             if (key === 'wait' || key === 'confirm') continue;
-            const text = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value === null ? 'None' : typeof value !== 'object' ? toStr(value) : prettyJson(value);
+            const scalar = value !== null && value !== undefined && typeof value !== 'object';
+            const text =
+                key === 'access_key' && typeof value === 'string'
+                    ? BackupDestinations.maskKey(value)
+                    : scalar && typeof value !== 'boolean' && McpServer.isSecret(key)
+                      ? 'Hidden'
+                      : typeof value === 'boolean'
+                        ? value
+                            ? 'Yes'
+                            : 'No'
+                        : value === null
+                          ? 'None'
+                          : typeof value !== 'object'
+                            ? toStr(value)
+                            : prettyJson(value);
             rows.push({ label: Str.ucfirst(key.replace(/_/g, ' ')), value: text });
         }
 

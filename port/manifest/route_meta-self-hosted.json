@@ -14485,6 +14485,60 @@
             "model_bindings": {}
         },
         {
+            "order": 619.1,
+            "methods": [
+                "POST"
+            ],
+            "uri": "api/v1/backups/destinations",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "add_backup_destination"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 619.2,
+            "methods": [
+                "POST"
+            ],
+            "uri": "api/v1/backups/destinations/{destination}/check",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "check_backup_destination"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 619.3,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "api/v1/backups/destinations/{destination}",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "remove_backup_destination"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
             "order": 620,
             "methods": [
                 "POST"
