@@ -44,6 +44,8 @@ import { Server } from '@/server/support/Integrations/Servers/Server';
 import { ServerOperations } from '@/server/support/Integrations/Servers/ServerOperations';
 import { NetbirdDevices } from '@/server/support/Integrations/Netbird/NetbirdDevices';
 import { NetbirdProvider } from '@/server/support/Integrations/Netbird/NetbirdProvider';
+import { OpenBaoProvider } from '@/server/support/Integrations/OpenBao/OpenBaoProvider';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { TailscaleDevices } from '@/server/support/Integrations/Tailscale/TailscaleDevices';
 import { TailscaleProvider } from '@/server/support/Integrations/Tailscale/TailscaleProvider';
 import { Inertia, inertia, type Props } from '../inertia';
@@ -101,6 +103,15 @@ export const show: Handler = async (req) => {
         tailscale: provider instanceof TailscaleProvider ? Inertia.defer(() => TailscaleDevices.make().accountProps(integration)) : null,
         netbird: provider instanceof NetbirdProvider ? Inertia.defer(() => NetbirdDevices.make().accountProps(integration)) : null,
         dockerHub: provider instanceof DockerHubProvider ? Inertia.defer(() => DockerHubApps.make().accountProps(integration)) : null,
+        openBaoPaths:
+            provider instanceof OpenBaoProvider
+                ? {
+                      paths: SecretReferences.allowedPaths(integration),
+                      stale: SecretReferences.stalePaths(integration),
+                      mount: String(integration.meta?.mount ?? ''),
+                      kv: Math.trunc(Number(integration.meta?.kv ?? 2)) === 1 ? 1 : 2,
+                  }
+                : null,
         account: hasAccountPage(provider) ? Inertia.defer(() => provider.accountPage(integration, { refresh: req.header(ACCOUNT_REFRESH_HEADER) === 'account' })) : null,
         operations: ops,
         ...(await AccountPage.props(integration, provider)),

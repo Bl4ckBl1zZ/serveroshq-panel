@@ -727,6 +727,7 @@ export const ActivityLine = {
             case 'integration.connect': set('connected', provider(), 'good'); break;
             case 'integration.reconnect': set('connected', has('provider') ? t('again (:provider)', { provider: s('provider') }) : 'again', 'good'); break;
             case 'integration.rename': set('renamed an account to', wasName()); break;
+            case 'integration.openbao_paths': set('changed the paths settings can point at in', s('paths') !== '' ? t('to :paths', { paths: s('paths') }) : t('to any path'), s('paths') !== '' ? 'neutral' : 'warn'); break;
             case 'integration.tailscale_tags': set('changed the tags for new machines on', s('tags') !== '' ? t('to :tags', { tags: s('tags') }) : t('to none')); break;
             case 'integration.railway_import': set(t(i('count') === 1 ? 'imported :count service from' : 'imported :count services from', { count: i('count') }), provider(), 'good'); break;
             case 'integration.railway_create':

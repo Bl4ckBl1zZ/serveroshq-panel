@@ -30,6 +30,7 @@ import type { CloudRegion, CloudServer, Operation, ProviderInfo } from '@/ui/com
 import { sizeLine } from '@/ui/components/integrations/integrations';
 import type { N8nAccount as N8nAccountProps } from '@/ui/components/integrations/n8n';
 import N8nAccount from '@/ui/components/integrations/N8nAccount';
+import OpenBaoPaths from '@/ui/components/integrations/OpenBaoPaths';
 import OpenIncidents from '@/ui/components/integrations/OpenIncidents';
 import OperationSteps from '@/ui/components/integrations/OperationSteps';
 import type { RailwayAccount } from '@/ui/components/integrations/railway';
@@ -96,6 +97,7 @@ type Props = {
     incidents?: OpenIncident[] | null;
     linkedApps?: LinkedApp[] | null;
     account?: Record<string, unknown> | null;
+    openBaoPaths?: { paths: string[]; stale: string[]; mount: string; kv: number } | null;
 };
 
 const statusTone: Record<CloudServer['status'], string> = {
@@ -147,6 +149,7 @@ export default function IntegrationShow({
     incidents,
     linkedApps,
     account,
+    openBaoPaths,
 }: Props) {
     const args = { workspace: workspace.slug, integration: integration.id };
     const integrationsUrl = onWorkspace(workspaceRoutes.integrations(workspace.slug)).url;
@@ -536,6 +539,10 @@ export default function IntegrationShow({
                                 </span>
                             </div>
                         </section>
+
+                        {openBaoPaths ? (
+                            <OpenBaoPaths paths={openBaoPaths.paths} stale={openBaoPaths.stale} mount={openBaoPaths.mount} kv={openBaoPaths.kv} integrationId={integration.id} />
+                        ) : null}
 
                         {usage.length ? (
                             <section className="flex flex-col gap-2 border-t-[0.5px] border-edge-tabs pt-[18px]" aria-label={trans('Used for')}>

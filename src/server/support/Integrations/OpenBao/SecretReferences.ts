@@ -32,6 +32,11 @@ function asMap(value: unknown): Bag {
     return isRecord(value) ? { ...value } : {};
 }
 
+/** PHP trim($value): spaces, tabs, line breaks, NUL and vertical tabs at either end. */
+function phpTrim(value: string): string {
+    return trimChars(value, ' \t\n\r\0\x0B');
+}
+
 /** PHP trim($value, $chars). */
 function trimChars(value: string, chars: string): string {
     let start = 0;
@@ -65,6 +70,12 @@ export class SecretReferences {
 
     /** What a reference pasted with something around it has there: spaces, line breaks, quotes. */
     private static readonly AROUND = ' \t\n\r\0\x0B"\'`';
+
+    /** How many allowed paths an account can have. */
+    static readonly MAX_PATHS = 50;
+
+    // An allowed path: like a reference's, and may be only the mount.
+    private static readonly PREFIX = /^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.-]*)*$/;
 
     /**
      * The settings in `env` that are references, by name.
@@ -176,6 +187,12 @@ export class SecretReferences {
         const references = SecretReferences.in(env);
         if (Object.keys(references).length === 0) return { env, secrets: null };
         const integration = await this.account(workspace, references);
+        // Before anything is asked of OpenBao: a setting saved before the list was narrowed is caught here.
+        for (const [name, reference] of Object.entries(references)) {
+            if (!SecretReferences.allows(integration, reference.path)) {
+                throw new RuntimeException(SecretReferences.outside(integration, name, reference.path));
+            }
+        }
         const meta = integration.meta ?? {};
         const address = String(meta.address ?? integration.credential('url'));
         if (!/^https:\/\/[A-Za-z0-9.\-[\]:]+$/.test(address)) {
@@ -233,11 +250,7 @@ export class SecretReferences {
         }
         let chosen: Integration | null = null;
         for (const [name, reference] of Object.entries(references)) {
-            const holding = accounts.filter((account) => {
-                const mount = String(account.meta?.mount ?? '');
-
-                return mount !== '' && reference.path.startsWith(mount + '/');
-            });
+            const holding = SecretReferences.holding(accounts, reference.path);
             if (holding.length === 0) {
                 throw new RuntimeException(
                     SecretReferences.say(':name points at :path, which isn’t in the mount of a connected OpenBao. Start it with the mount, like bao://:mount/shop#KEY.', {
@@ -259,6 +272,118 @@ export class SecretReferences {
         }
 
         return chosen!;
+    }
+
+    /**
+     * Why one of the references in `set` can't be saved, or null: one outside the paths its
+     * account allows, or one that isn't a reference. Anything else (no account, an unknown
+     * mount) is said when it's deployed.
+     */
+    static async refusal(workspace: Workspace, set: Bag): Promise<string | null> {
+        // With no OpenBao, bao:// is only text, as it is when deployed.
+        if (!(await SecretReferences.usedBy(workspace))) return null;
+        let references: Record<string, SecretReference>;
+        try {
+            references = SecretReferences.in(set);
+        } catch (e) {
+            if (e instanceof RuntimeException) return e.message;
+            throw e;
+        }
+        if (Object.keys(references).length === 0) return null;
+        const accounts: Integration[] = await workspace.integrations().where('provider', 'openbao').orderBy('id').get();
+        for (const [name, reference] of Object.entries(references)) {
+            for (const account of SecretReferences.holding(accounts, reference.path)) {
+                if (!SecretReferences.allows(account, reference.path)) {
+                    return SecretReferences.outside(account, name, reference.path);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** The paths an account lets settings point at, as saved. None means any path its sign-in can read. */
+    static allowedPaths(account: Integration): string[] {
+        const paths = account.setting('paths', []);
+        const list = Array.isArray(paths) ? paths : isRecord(paths) ? Object.values(paths) : [];
+
+        return list.filter((path): path is string => typeof path === 'string');
+    }
+
+    /**
+     * A path as an allowed path is saved: no leading or trailing slash, no empty segments, and
+     * null when it isn't one, like one with a . or .. segment, a wildcard, or outside the
+     * account's mount. On a version 2 mount it's saved the way a reference is usually written,
+     * without data/ (secret/data/apps is saved as secret/apps), so the two spellings are one
+     * entry. A secret whose own name starts with data/ keeps data/ twice, as its reference does.
+     */
+    static allowedPath(account: Integration, path: string): string | null {
+        path = SecretReferences.tidy(path);
+        if (path.split('/').some((segment) => segment === '.' || segment === '..') || !SecretReferences.PREFIX.test(path)) {
+            return null;
+        }
+        const mount = String(account.meta?.mount ?? '');
+        if (mount === '' || (path !== mount && !path.startsWith(mount + '/'))) return null;
+        if (path === mount || Math.trunc(Number(account.meta?.kv ?? 2)) === 1) return path;
+        const secret = SecretReferences.apiPath(mount, 2, path).slice((mount + '/data/').length);
+
+        return mount + '/' + (secret.startsWith('data/') ? 'data/' + secret : secret);
+    }
+
+    /**
+     * The saved paths that aren't in the account's mount any more, after the mount was
+     * changed: they allow nothing. They're kept, and shown as that, so a narrowed list never
+     * turns into one that allows everything.
+     */
+    static stalePaths(account: Integration): string[] {
+        return SecretReferences.allowedPaths(account).filter((path) => SecretReferences.allowedPath(account, path) === null);
+    }
+
+    /** A typed path without spaces around it, a slash at either end or empty segments. */
+    static tidy(path: string): string {
+        return trimChars(phpTrim(path).replace(/\/+/g, '/'), '/');
+    }
+
+    /**
+     * Whether a reference's path is one the account allows: always when it has no list,
+     * otherwise when it's in one of them, segment by segment and case by case as OpenBao reads
+     * paths. Both sides are compared as the path OpenBao is asked for, so secret/apps and
+     * secret/data/apps are the same on a version 2 mount, and secret/app doesn't allow
+     * secret/apps-other.
+     */
+    static allows(account: Integration, path: string): boolean {
+        const allowed = SecretReferences.allowedPaths(account);
+        if (allowed.length === 0) return true;
+        const mount = String(account.meta?.mount ?? '');
+        const kv = Math.trunc(Number(account.meta?.kv ?? 2)) === 1 ? 1 : 2;
+        if (mount === '' || !path.startsWith(mount + '/')) return false;
+        const wanted = SecretReferences.apiPath(mount, kv, path);
+        for (let prefix of allowed) {
+            if (prefix === mount) return true;
+            if (!prefix.startsWith(mount + '/')) continue;
+            prefix = SecretReferences.apiPath(mount, kv, prefix);
+            if (wanted === prefix || wanted.startsWith(prefix + '/')) return true;
+        }
+
+        return false;
+    }
+
+    /** The connected accounts whose mount `path` starts with. */
+    private static holding(accounts: Integration[], path: string): Integration[] {
+        return accounts.filter((account) => {
+            const mount = String(account.meta?.mount ?? '');
+
+            return mount !== '' && path.startsWith(mount + '/');
+        });
+    }
+
+    private static outside(account: Integration, name: string, path: string): string {
+        return SecretReferences.say(':name points at :path, which :label doesn’t allow. It allows :paths. Someone who can manage settings can change that in Integrations.', {
+            name,
+            path,
+            label: account.label,
+            paths: SecretReferences.allowedPaths(account).join(', '),
+        });
     }
 
     /** @throws IntegrationFailed */
