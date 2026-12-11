@@ -236,7 +236,8 @@ export class BackupRunner {
     }
 
     /** @throws RuntimeException */
-    async run(machine: Machine, user: User, trigger: string): Promise<number> {
+    /** @param only back up just this service */
+    async run(machine: Machine, user: User, trigger: string, only: string | null = null): Promise<number> {
         const reason = await this.unavailable(machine);
         if (reason !== null) throw new RuntimeException(reason);
 
@@ -247,6 +248,9 @@ export class BackupRunner {
         let started = 0;
 
         for (const service of machine.backupableServices()) {
+            if (only !== null && service.key !== only) {
+                continue;
+            }
             const key = String(service.key);
             const backup = (await machine.backups().create({
                 backup_destination_id: destination.id,

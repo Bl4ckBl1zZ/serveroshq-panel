@@ -94,6 +94,9 @@ export class WorkflowEngine {
     static readonly LOG_LIMIT = 400;
     static readonly COPY_TIMEOUT_MINUTES = 70;
     static readonly PROMOTE_TIMEOUT_MINUTES = 90;
+    /** Steps an agent's run snapshots the service's data before. */
+    static readonly SNAPSHOT_BEFORE = ['stop', 'command', 'release'];
+    static readonly SNAPSHOT_TIMEOUT_MINUTES = 120;
 
     constructor(
         private readonly queue: DaemonJobQueue = DaemonJobQueue.make(),
@@ -191,7 +194,7 @@ export class WorkflowEngine {
 
                 let result: StepResult;
                 try {
-                    result = await this.execute(run, node);
+                    result = (await this.snapshotFirst(run, node)) ?? (await this.execute(run, node));
                 } catch (e) {
                     report(e);
                     result = { state: 'failed', message: WorkflowEngine.failure(e) };
@@ -236,6 +239,19 @@ export class WorkflowEngine {
             const ids = Array.isArray(step.jobs) ? (step.jobs as string[]) : [];
             const jobs = ids.length === 0 ? [] : await DaemonJob.query().whereIn('id', ids).get();
             if (jobs.some((j) => !FINISHED_JOB.includes(j.state))) return;
+
+            if (step.phase === 'snapshot') {
+                let backup = await Backup.query().find(toInt(step.backup ?? 0));
+                const finished = backup === null ? undefined : jobs.find((j) => j.id === backup!.daemon_job_id);
+                if (backup !== null && ['queued', 'running'].includes(backup.state) && finished !== undefined) {
+                    await BackupRunner.record(finished);
+                    backup = await backup.refresh();
+                }
+                await this.snapshotTaken(run, node, backup);
+                await run.save();
+
+                return;
+            }
 
             const copyFailed = (j: DaemonJob) => ['copy_data', 'command', 'agent'].includes(node.kind) && toInt((isArr(j.result) ? j.result.exit_code : null) ?? 0) !== 0;
             const failed = jobs.find((j) => j.state !== 'succeeded' || copyFailed(j)) ?? null;
@@ -393,6 +409,86 @@ export class WorkflowEngine {
                     return { state: 'failed', message: `${workflow.name} has a step this version doesn’t know.` };
             }
         }));
+    }
+
+    /**
+     * An agent's run snapshots a service's data before a step that stops or
+     * changes it, when the machine has somewhere to keep backups. The step
+     * runs once the snapshot is done, and never if it fails.
+     *
+     * @return null to run the step now
+     */
+    private async snapshotFirst(run: WorkflowRun, node: Node): Promise<StepResult | null> {
+        if (!isArr(run.agent) || !WorkflowEngine.SNAPSHOT_BEFORE.includes(node.kind) || 'snapshot' in (stepsOf(run)[node.id] ?? {})) {
+            return null;
+        }
+        const rules = rulesOf(node);
+        const [machine, user, error] = await this.machineAndUser(run, rules);
+        if (error !== null || machine === null || user === null) {
+            return null;
+        }
+        const [key, service, serviceError] = this.service(run, machine, rules);
+        if (serviceError !== null || service === null) {
+            return null;
+        }
+
+        const steps = stepsOf(run);
+        steps[node.id] = { ...(steps[node.id] ?? {}), snapshot: null };
+        run.steps = steps as WorkflowRun['steps'];
+        const label = node.title !== undefined && node.title !== '' ? String(node.title) : WorkflowText.kindLabel(node.kind);
+        if (!machine.backupableServices().some((s) => s.key === key)) {
+            return null;
+        }
+        const why = await this.backups.unavailable(machine);
+        if (why !== null) {
+            this.log(run, node.id, 'warning', `${label}: no snapshot first, as ${machine.name} can’t back up now: ${why}`);
+
+            return null;
+        }
+
+        const since = now().subSecond();
+        const name = toStr(service.name);
+        try {
+            await this.backups.run(machine, user, 'workflow', key);
+        } catch (e) {
+            if (!(e instanceof RuntimeException)) throw e;
+
+            return { state: 'failed', message: `Couldn’t take a snapshot of ${name} first, so this step didn’t run: ${e.message}` };
+        }
+        const backup = await Backup.query().where('machine_id', machine.id).where('service', key).where('created_at', '>=', since).latest('id').first();
+        if (backup === null || backup.daemon_job_id === null) {
+            return { state: 'failed', message: `Couldn’t take a snapshot of ${name} first, so this step didn’t run` + (backup?.error != null ? `: ${backup.error}` : '.') };
+        }
+        await DaemonJob.query().whereKey(backup.daemon_job_id).update({ workflow_run_id: run.id, workflow_node: node.id });
+
+        return {
+            state: 'running',
+            phase: 'snapshot',
+            jobs: [backup.daemon_job_id],
+            backup: backup.id,
+            timeout: WorkflowEngine.SNAPSHOT_TIMEOUT_MINUTES,
+            message: `Taking a snapshot of ${name} on ${machine.name} first`,
+        };
+    }
+
+    private async snapshotTaken(run: WorkflowRun, node: Node, backup: Backup | null): Promise<void> {
+        if (backup === null || !['succeeded', 'skipped'].includes(backup.state)) {
+            await this.settle(run, node, { state: 'failed', message: 'The snapshot before this step failed, so it didn’t run' + (backup?.error != null ? `: ${backup.error}` : '.') });
+
+            return;
+        }
+
+        const label = node.title !== undefined && node.title !== '' ? String(node.title) : WorkflowText.kindLabel(node.kind);
+        const steps = stepsOf(run);
+        steps[node.id] = { state: 'pending', snapshot: backup.state === 'succeeded' ? backup.id : null };
+        run.steps = steps as WorkflowRun['steps'];
+        run.frontier = [...(run.frontier ?? []), node.id];
+        this.log(
+            run,
+            node.id,
+            'info',
+            label + ': ' + (backup.state === 'succeeded' ? `snapshot of ${backup.service_name} taken.` : `nothing to snapshot, ${backup.service_name} keeps no data outside its container.`),
+        );
     }
 
     private async resume(run: WorkflowRun, node: Node): Promise<void> {

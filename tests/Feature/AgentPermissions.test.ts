@@ -10,6 +10,8 @@ import { now } from '@/server/laravel/clock';
 import { encrypt } from '@/server/laravel/encrypter';
 import { Activity } from '@/server/models/Activity';
 import { AgentFix } from '@/server/models/AgentFix';
+import { Backup } from '@/server/models/Backup';
+import { BackupDestination } from '@/server/models/BackupDestination';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
@@ -410,4 +412,79 @@ test('a fix whose workflow was closed to agents meanwhile stops there', async ()
     expect(fix.state).toBe('failed');
     expect((fix.results as Row[])[0].message).toBe('Agents may no longer run that workflow, or it has problems to fix first.');
     expect(await restart.runs().count()).toBe(0);
+});
+
+async function apBackups(workspace: Workspace, machine: Machine): Promise<void> {
+    const destination = new BackupDestination({
+        name: 'R2',
+        type: 's3',
+        settings: { endpoint: 'acc.r2.cloudflarestorage.com', region: 'auto', bucket: 'b', access_key: 'AKIA1', secret_key: 'shh', path_style: true, prefix: 'p' },
+    });
+    destination.workspace_id = workspace.id;
+    destination.status = 'ready';
+    await destination.save();
+    await machine.forceFill({ backup_destination_id: destination.id }).save();
+}
+
+async function apApprove(workspace: Workspace, workflow: Workflow, run: WorkflowRun): Promise<void> {
+    (await actingAs(await ownerOf(workspace)).post(workspace.url() + `/workflows/${workflow.id}/runs/${run.id}/approve`)).assertSessionHasNoErrors();
+}
+
+test('an agent’s run snapshots the service before a step that stops it, then runs the step', async () => {
+    const [workspace, machine] = await apWorkspace();
+    await apBackups(workspace, machine);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+    await apApprove(workspace, stop, run);
+
+    const backupJob = await DaemonJob.query().sole();
+    const backup = await Backup.query().sole();
+    expect({ kind: backupJob.kind, service: backupJob.service, workflow_run_id: backupJob.workflow_run_id, workflow_node: backupJob.workflow_node }).toEqual({
+        kind: 'backup_to',
+        service: 'docker:aaa',
+        workflow_run_id: run.id,
+        workflow_node: 's',
+    });
+    expect((await run.refresh()).steps.s).toMatchObject({ state: 'running', phase: 'snapshot', backup: backup.id });
+
+    await apFinish(machine, backupJob, 'succeeded', { result: { snapshot: 'snap-1', bytes: 10 } });
+    const stopJob = await DaemonJob.query().where('kind', 'service_action').sole();
+    expect((stopJob.command as Row).job.action).toBe('stop');
+    expect((await run.refresh()).steps.s).toMatchObject({ state: 'running', snapshot: backup.id });
+
+    await apFinish(machine, stopJob);
+    await run.refresh();
+    expect(run.state).toBe('succeeded');
+    expect(run.steps.s.snapshot).toBe(backup.id);
+});
+
+test('when the snapshot fails the destructive step never runs', async () => {
+    const [workspace, machine] = await apWorkspace();
+    await apBackups(workspace, machine);
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+    await apApprove(workspace, stop, run);
+
+    await apFinish(machine, await DaemonJob.query().sole(), 'failed', { error: { message: 'disk full', phase: 'disk' } });
+    await run.refresh();
+    expect(run.state).toBe('failed');
+    expect(String(run.steps.s.message)).toMatch(/^The snapshot before this step failed, so it didn’t run/);
+    expect(await DaemonJob.query().where('kind', 'service_action').count()).toBe(0);
+});
+
+test('without backups set up, or for a person’s run, no snapshot is taken', async () => {
+    const [workspace, machine] = await apWorkspace();
+    const stop = await apStop(workspace, machine);
+    const run = await apAsk(workspace, stop);
+    await apApprove(workspace, stop, run);
+    expect((await DaemonJob.query().sole()).kind).toBe('service_action');
+    const step = (await run.refresh()).steps.s;
+    expect(step).toHaveProperty('snapshot');
+    expect(step.snapshot).toBeNull();
+
+    const [other, otherMachine] = await apWorkspace();
+    await apBackups(other, otherMachine);
+    const flow = await apStop(other, otherMachine);
+    (await actingAs(await ownerOf(other)).post(other.url() + `/workflows/${flow.id}/run`)).assertRedirect();
+    expect((await DaemonJob.query().where('machine_id', otherMachine.id).sole()).kind).toBe('service_action');
 });
