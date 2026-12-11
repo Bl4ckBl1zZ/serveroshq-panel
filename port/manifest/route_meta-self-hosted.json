@@ -1,6 +1,6 @@
 {
     "edition": "self-hosted",
-    "count": 748,
+    "count": 762,
     "routes": [
         {
             "order": 0,
@@ -5770,6 +5770,148 @@
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace",
                 "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 208.01,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/machines/{machine}/apps/{service}/scaling/load-balancer",
+            "domain": "localhost",
+            "name": "workspace.apps.scaling.lb.update",
+            "action": "App\\Http\\Controllers\\AppScalingController@updateLoadBalancer",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 208.02,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/apps/{service}/scaling/load-balancer/sync",
+            "domain": "localhost",
+            "name": "workspace.apps.scaling.lb.sync",
+            "action": "App\\Http\\Controllers\\AppScalingController@syncLoadBalancer",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 208.03,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/machines/{machine}/apps/{service}/scaling/elastic",
+            "domain": "localhost",
+            "name": "workspace.apps.scaling.elastic.update",
+            "action": "App\\Http\\Controllers\\AppScalingController@updateElastic",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 208.04,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/apps/{service}/scaling/elastic/provision",
+            "domain": "localhost",
+            "name": "workspace.apps.scaling.elastic.provision",
+            "action": "App\\Http\\Controllers\\AppScalingController@provisionElastic",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 208.05,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "{workspace}/machines/{machine}/apps/{service}/scaling/elastic/{elasticNode}",
+            "domain": "localhost",
+            "name": "workspace.apps.scaling.elastic.terminate",
+            "action": "App\\Http\\Controllers\\AppScalingController@terminateElastic",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine",
+                "elasticNode": "App\\Models\\AppElasticNode"
+            }
+        },
+        {
+            "order": 208.06,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "{workspace}/machines/{machine}/apps/{service}/scaling/elastic/options/{integration}",
+            "domain": "localhost",
+            "name": "workspace.apps.scaling.elastic.options",
+            "action": "App\\Http\\Controllers\\AppScalingController@elasticOptions",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "integration": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine",
+                "integration": "App\\Models\\Integration"
             }
         },
         {
@@ -13778,6 +13920,133 @@
             "binding_fields": {},
             "defaults": {
                 "tool": "update_site_settings"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 570.01,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/machines/{machine}/apps/{app}/scaling",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "get_app_scaling"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 570.02,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "api/v1/machines/{machine}/apps/{app}/scaling",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "update_app_scaling"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 570.03,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "api/v1/machines/{machine}/apps/{app}/load-balancer",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "update_app_load_balancer"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 570.04,
+            "methods": [
+                "POST"
+            ],
+            "uri": "api/v1/machines/{machine}/apps/{app}/load-balancer/sync",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "sync_app_load_balancer"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 570.05,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "api/v1/machines/{machine}/apps/{app}/elastic",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "update_app_elastic_scaling"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 570.06,
+            "methods": [
+                "POST"
+            ],
+            "uri": "api/v1/machines/{machine}/apps/{app}/elastic/workers",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "provision_elastic_worker"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 570.07,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "api/v1/machines/{machine}/apps/{app}/elastic/workers/{worker}",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "remove_elastic_worker"
             },
             "without_middleware": [],
             "scope_bindings": false,

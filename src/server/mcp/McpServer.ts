@@ -24,7 +24,7 @@ import type { ToolRegistry } from './ToolRegistry';
 type Message = Record<string, unknown>;
 type Answer = Record<string, unknown>;
 
-const SECRET_ARGUMENTS = ['env', 'extra_env', 'set', 'password', 'secret', 'token', 'authorization', 'headers', 'access_key', 'secret_key', 'webhook', 'webhook_url'];
+const SECRET_ARGUMENTS = ['env', 'extra_env', 'set', 'password', 'secret', 'token', 'authorization', 'headers', 'access_key', 'secret_key', 'webhook', 'webhook_url', 'origin_ca_key', 'origin_ca_cert'];
 const SECRET_NAME = /(pass(word|wd)?|secret|token|api_?key|private_?key|credential|auth)/i;
 
 /** PHP's is_array(): a JSON object or array. */

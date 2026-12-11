@@ -38,6 +38,12 @@ export const AppEdits = {
             });
         }
         await next.check(machine, prefix, !image);
+        // Refused here, as a mistake in the form, rather than when the
+        // deploy it starts reaches the queue.
+        if (DaemonJobQueue.hasReadOnlyVolume(next.volumes)) {
+            const reason = DaemonJobQueue.featureRefusal(machine, 'read_only_volumes');
+            if (reason !== null) throw ValidationException.withMessages({ [`${prefix}volumes`]: reason });
+        }
         if (next.method === BuildSettings.COMPOSE && next.port === null && !sameValue(spec.domains ?? [], [])) {
             throw ValidationException.withMessages({ [prefix + 'port']: ['Give the port your Compose file publishes, so the domain has somewhere to send visitors.'] });
         }

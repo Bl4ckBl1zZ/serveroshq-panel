@@ -14,6 +14,8 @@ import { now } from '@/server/laravel/clock';
 import { __, transChoice } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
+import { AppElasticNode } from '@/server/models/AppElasticNode';
+import { AppLoadBalancer } from '@/server/models/AppLoadBalancer';
 import { Integration } from '@/server/models/Integration';
 import { IntegrationDnsRecord } from '@/server/models/IntegrationDnsRecord';
 import { IntegrationOperation } from '@/server/models/IntegrationOperation';
@@ -287,6 +289,21 @@ export const destroy: Handler = async (req) => {
     const chosen = offered.filter((key) => asked.includes(key));
     if (((await dependents(integration)).length > 0 || chosen.length > 0) && req.string('confirm').trim() !== integration.label) {
         throw ValidationException.withMessages({ confirm: __('Type :name to disconnect it.', { name: integration.label }) });
+    }
+
+    // Its credentials are the only way to delete what it made for apps: disconnecting would
+    // leave those servers billing, untracked.
+    const billed =
+        (await AppElasticNode.query().where('integration_id', integration.id).whereIn('state', [...AppElasticNode.ACTIVE]).count()) +
+        (await AppLoadBalancer.query().where('integration_id', integration.id).count());
+    if (billed > 0) {
+        throw ValidationException.withMessages({
+            confirm: transChoice(
+                'This account still runs :count cloud worker or load balancer for an app. Turn it off in the app’s Scaling tab first, so it’s deleted.|This account still runs :count cloud workers or load balancers for apps. Turn them off in the apps’ Scaling tabs first, so they’re deleted.',
+                billed,
+                { count: billed },
+            ),
+        });
     }
 
     const machines = await integration.servers().whereNotNull('machine_id').count();

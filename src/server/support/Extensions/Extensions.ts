@@ -34,6 +34,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { InvalidArgumentException } from '@/server/models/exceptions';
 import type { Model } from '@/server/orm/Model';
+import type { LoadBalancerDriver } from '@/server/support/Deploys/LoadBalancing/LoadBalancerDriver';
 import { AdminPages } from '@/server/support/Admin/AdminPages';
 import { CommunityLicense } from '@/server/support/Licensing/CommunityLicense';
 import { registerScim } from '@/server/scim/ScimServiceProvider';
@@ -612,6 +613,19 @@ export class Extensions {
 
     auditTargets(): Record<string, AuditTarget> {
         return this.auditTargetList;
+    }
+
+    // ------------------------------------------------------------ load balancer drivers
+
+    private loadBalancerDriverList: Record<string, LoadBalancerDriver> = {};
+
+    /** Extensions::addLoadBalancerDriver: a package's way of spreading a scaled app's traffic, by its key(). */
+    addLoadBalancerDriver(driver: LoadBalancerDriver): void {
+        this.loadBalancerDriverList[driver.key()] = driver;
+    }
+
+    loadBalancerDrivers(): Record<string, LoadBalancerDriver> {
+        return this.loadBalancerDriverList;
     }
 }
 

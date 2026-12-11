@@ -19,9 +19,9 @@ import { DeployQueued } from '@/server/events/DeployQueued';
 import { now } from '@/server/laravel/clock';
 import { config } from '@/server/laravel/config';
 import { app } from '@/server/laravel/container';
-import { __ } from '@/server/laravel/translator';
 import { ltrim, strval } from '@/server/laravel/php';
 import { Str } from '@/server/laravel/str';
+import { __ } from '@/server/laravel/translator';
 import { report } from '@/server/log';
 import { Activity } from '@/server/models/Activity';
 import { AppRemote } from '@/server/models/AppRemote';
@@ -243,6 +243,8 @@ export class DaemonJobQueue {
         if (hold && (Object.keys(secretEnv).length > 0 || Object.keys(secretJob).length > 0)) {
             throw new RuntimeException('A job with secrets is sent straight away, never held.');
         }
+        reason = DaemonJobQueue.fieldRefusal(machine, kind, job) ?? (then !== null ? DaemonJobQueue.fieldRefusal(machine, then.kind, then.job) : null);
+        if (reason !== null) throw new RuntimeException(reason);
         // Every deploy is checked here, whatever queued it: a tool, a workflow step, a retry.
         if (kind === 'deploy') {
             await DaemonJobQueue.keepResourceName(machine, job, service);
@@ -812,6 +814,94 @@ export class DaemonJobQueue {
     static canRunElsewhere(machine: Machine): boolean {
         const since = config('daemon.multi_server_since');
         return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
+    }
+
+    /** Whether the daemon can serve a scaled app's domains on secondary or edge machines. */
+    static canRunMultiEntry(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.multi_entry_since');
+    }
+
+    /** Whether the daemon can scale a named service inside a Compose app. */
+    static canScaleCompose(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.compose_scaling_since');
+    }
+
+    /** Whether the daemon mounts a volume read-only (`read_only` on a deploy's volumes). */
+    static canMountReadOnly(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.read_only_volumes_since');
+    }
+
+    /** Whether the daemon runs copies of an app whose read-write volumes are on shared storage (`shared_storage`). */
+    static canShareStorage(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.shared_storage_since');
+    }
+
+    /** Whether the daemon takes part in a coordinated rollout, `retire` with `rollback` included. */
+    static canCoordinateRollout(machine: Machine): boolean {
+        return DaemonJobQueue.since(machine, 'daemon.coordinated_rollout_since');
+    }
+
+    private static since(machine: Machine, key: string): boolean {
+        const since = config(key);
+        return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
+    }
+
+    /**
+     * The gate, and both refusals, for each feature a job field carries: one for while no daemon
+     * release has it (updating can't help), one for a machine whose daemon is older than the
+     * release that does.
+     */
+    private static readonly FIELD_FEATURES: Record<string, [string, string, string]> = {
+        read_only_volumes: [
+            'daemon.read_only_volumes_since',
+            'Read-only volumes aren’t available yet: no ServerOS daemon release has them.',
+            ':machine’s daemon can’t mount a volume read-only yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+        shared_storage: [
+            'daemon.shared_storage_since',
+            'Copies on shared storage aren’t available yet: no ServerOS daemon release has them.',
+            ':machine’s daemon can’t run copies on shared storage yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+        coordinated_rollout: [
+            'daemon.coordinated_rollout_since',
+            'Staging a release on every machine first isn’t available yet: no ServerOS daemon release has it.',
+            ':machine’s daemon can’t take a staged release back yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+        multi_entry: [
+            'daemon.multi_entry_since',
+            'Serving an app from other machines isn’t available yet: no ServerOS daemon release has it.',
+            ':machine’s daemon can’t serve another machine’s app yet. It updates itself, or run “sudo serverosd update” on the server.',
+        ],
+    };
+
+    /** Why this machine can't use a feature a job field carries (FIELD_FEATURES), in the reader's language, or null when it can. */
+    static featureRefusal(machine: Machine, feature: string): string | null {
+        const [key, unreleased, outdated] = DaemonJobQueue.FIELD_FEATURES[feature];
+        const since = config(key);
+        if (typeof since !== 'string' || since === '') return __(unreleased);
+
+        return DaemonJobQueue.atLeast(machine, since) ? null : __(outdated, { machine: machine.name });
+    }
+
+    /**
+     * Why a job can't go to this machine because it carries a field its daemon doesn't have yet,
+     * or null. A daemon ignores a field it doesn't know, so the job would do something else than
+     * asked: a read-only volume mounted writable, a retire that stops the live release.
+     */
+    static fieldRefusal(machine: Machine, kind: string, job: Bag): string | null {
+        const volumes = Array.isArray(job.volumes) ? job.volumes : isRecord(job.volumes) ? Object.values(job.volumes) : [];
+        let feature: string | null = null;
+        if (kind === 'deploy' && DaemonJobQueue.hasReadOnlyVolume(volumes)) feature = 'read_only_volumes';
+        else if ((kind === 'deploy' || kind === 'scale') && job.shared_storage === true) feature = 'shared_storage';
+        else if (kind === 'retire' && job.rollback === true) feature = 'coordinated_rollout';
+        else if (kind === 'upstreams' && job.edge === true) feature = 'multi_entry';
+
+        return feature === null ? null : DaemonJobQueue.featureRefusal(machine, feature);
+    }
+
+    /** @param volumes a deploy's volumes */
+    static hasReadOnlyVolume(volumes: unknown[]): boolean {
+        return volumes.some((v) => isRecord(v) && v.read_only === true);
     }
 
     static canScale(machine: Machine): boolean {

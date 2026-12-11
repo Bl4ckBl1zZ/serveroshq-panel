@@ -36,6 +36,15 @@
     "dev_only": false
   },
   {
+    "name": "apps:cloud-cleanup",
+    "class": "App\\Console\\Commands\\CleanUpAppCloud",
+    "file": "src/server/console/commands/CleanUpAppCloud.ts",
+    "synopsis": "apps:cloud-cleanup",
+    "description": "Take down app load balancers whose removal failed, and move cloud workers on, deleting the servers of ones that are done",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
     "name": "apps:run-schedules",
     "class": "App\\Console\\Commands\\RunAppSchedules",
     "file": "app/Console/Commands/RunAppSchedules.php:8",

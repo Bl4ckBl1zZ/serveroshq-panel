@@ -56,10 +56,19 @@ export class FakeCloudflare {
 
     account = 'Acme';
 
+    loadBalancingEnabled = true;
+
     zones: Record<string, CloudflareZone> = {};
 
     /** by zone id, then record id */
     records: Record<string, Record<string, CloudflareRecord>> = {};
+
+    lbMonitors: Record<string, Json> = {};
+
+    lbPools: Record<string, Json> = {};
+
+    /** by zone id, then lb id */
+    loadBalancers: Record<string, Record<string, Json>> = {};
 
     purges: CloudflarePurge[] = [];
 
@@ -192,6 +201,8 @@ export class FakeCloudflare {
         if (method === 'PATCH' && parts.length === 4 && parts[2] === 'dns_records') return this.update(zoneId, parts[3], body);
         if (method === 'DELETE' && parts.length === 4 && parts[2] === 'dns_records') return this.delete(zoneId, parts[3]);
         if (method === 'POST' && parts.length === 3 && parts[2] === 'purge_cache') return this.purge(zoneId, body);
+        if (parts[0] === 'accounts' && (parts[2] ?? null) === 'load_balancers') return this.accountLoadBalancers(method, parts.slice(3), body, query);
+        if (parts[0] === 'zones' && (parts[2] ?? null) === 'load_balancers') return this.zoneLoadBalancers(zoneId, method, parts.slice(3), body, query);
 
         return Http.response(FakeCloudflare.error(7000, 'No route for that URI'), 404);
     }
@@ -239,6 +250,86 @@ export class FakeCloudflare {
         this.purges.push({ zone: this.zones[zoneId].name, hosts: arrayValues(toArray(body.hosts ?? [])) });
 
         return FakeCloudflare.ok({ id: zoneId });
+    }
+
+    private accountLoadBalancers(method: string, rest: string[], body: Json, query: Record<string, string>): FakeResponse {
+        if (!this.loadBalancingEnabled) {
+            return Http.response(FakeCloudflare.error(10000, 'Authentication error: load balancing not permitted'), 403);
+        }
+        const kind = rest[0] ?? '';
+        const id = rest[1] ?? null;
+        const fields = isPhpArray(body) ? (body as Record<string, Json>) : {};
+
+        for (const [name, store, prefix, missing] of [
+            ['monitors', this.lbMonitors, 'mon', 'Monitor not found'],
+            ['pools', this.lbPools, 'pool', 'Pool not found'],
+        ] as const) {
+            if (kind !== name) continue;
+            if (method === 'GET' && id === null) {
+                return this.page(Object.values(store), query);
+            }
+            if (method === 'POST' && id === null) {
+                const newId = prefix + zeroPad(this.nextRecord++, 6);
+                store[newId] = { id: newId, ...fields };
+
+                return FakeCloudflare.ok(store[newId]);
+            }
+            if (method === 'PUT' && id !== null) {
+                if (!Object.hasOwn(store, id)) {
+                    return Http.response(FakeCloudflare.error(1002, missing), 404);
+                }
+                store[id] = { id, ...fields };
+
+                return FakeCloudflare.ok(store[id]);
+            }
+            if (method === 'DELETE' && id !== null) {
+                if (!Object.hasOwn(store, id)) {
+                    return Http.response(FakeCloudflare.error(1002, missing), 404);
+                }
+                delete store[id];
+
+                return FakeCloudflare.ok({ id });
+            }
+        }
+
+        return Http.response(FakeCloudflare.error(7000, 'No route for that URI'), 404);
+    }
+
+    private zoneLoadBalancers(zoneId: string, method: string, rest: string[], body: Json, query: Record<string, string>): FakeResponse {
+        if (!this.loadBalancingEnabled) {
+            return Http.response(FakeCloudflare.error(10000, 'Authentication error: load balancing not permitted'), 403);
+        }
+        const store = (this.loadBalancers[zoneId] ??= {});
+        const id = rest[0] ?? null;
+        const fields = isPhpArray(body) ? (body as Record<string, Json>) : {};
+
+        if (method === 'GET' && id === null) {
+            return this.page(Object.values(store), query);
+        }
+        if (method === 'POST' && id === null) {
+            const newId = 'lb' + zeroPad(this.nextRecord++, 6);
+            store[newId] = { id: newId, ...fields };
+
+            return FakeCloudflare.ok(store[newId]);
+        }
+        if (method === 'PUT' && id !== null) {
+            if (!Object.hasOwn(store, id)) {
+                return Http.response(FakeCloudflare.error(1002, 'Load balancer not found'), 404);
+            }
+            store[id] = { id, ...fields };
+
+            return FakeCloudflare.ok(store[id]);
+        }
+        if (method === 'DELETE' && id !== null) {
+            if (!Object.hasOwn(store, id)) {
+                return Http.response(FakeCloudflare.error(1002, 'Load balancer not found'), 404);
+            }
+            delete store[id];
+
+            return FakeCloudflare.ok({ id });
+        }
+
+        return Http.response(FakeCloudflare.error(7000, 'No route for that URI'), 404);
     }
 
     private page(items: Json[], query: Record<string, string>): FakeResponse {

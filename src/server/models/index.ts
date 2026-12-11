@@ -14,6 +14,8 @@ import { AgentQueued } from './AgentQueued';
 import { AgentTask } from './AgentTask';
 import { AppDeployHook } from './AppDeployHook';
 import { AppInstall } from './AppInstall';
+import { AppElasticNode } from './AppElasticNode';
+import { AppLoadBalancer } from './AppLoadBalancer';
 import { AppRemote } from './AppRemote';
 import { AppScalingEvent } from './AppScalingEvent';
 import { Backup } from './Backup';
@@ -123,7 +125,9 @@ export {
     AgentQueued,
     AgentTask,
     AppDeployHook,
+    AppElasticNode,
     AppInstall,
+    AppLoadBalancer,
     AppRemote,
     AppScalingEvent,
     Backup,
@@ -234,6 +238,8 @@ export type { AgentQueuedAttributes } from './AgentQueued';
 export type { AgentTaskAttributes } from './AgentTask';
 export type { AppDeployHookAttributes } from './AppDeployHook';
 export type { AppInstallAttributes } from './AppInstall';
+export type { AppElasticNodeAttributes } from './AppElasticNode';
+export type { AppLoadBalancerAttributes } from './AppLoadBalancer';
 export type { AppRemoteAttributes } from './AppRemote';
 export type { AppScalingEventAttributes } from './AppScalingEvent';
 export type { BackupAttributes } from './Backup';
@@ -346,7 +352,9 @@ export const allModels: ModelClass[] = [
     AgentQueued,
     AgentTask,
     AppDeployHook,
+    AppElasticNode,
     AppInstall,
+    AppLoadBalancer,
     AppRemote,
     AppScalingEvent,
     Backup,

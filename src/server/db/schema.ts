@@ -1916,6 +1916,53 @@ export interface AppRemotesTable {
     updated_at: Timestamp | null;
 }
 
+export interface AppLoadBalancersTable {
+    id: Generated<number>;
+    machine_id: number | null;
+    workspace_id: number | null;
+    service: string;
+    driver: Generated<string>;
+    mode: string | null;
+    integration_id: number | null;
+    external_id: string | null;
+    pool_id: string | null;
+    monitor_id: string | null;
+    region: string | null;
+    hostname: string | null;
+    address: string | null;
+    origins: string | null;
+    config: string | null;
+    secrets: string | null;
+    state: Generated<string>;
+    error: string | null;
+    synced_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface AppElasticNodesTable {
+    id: Generated<number>;
+    machine_id: number | null;
+    service: string;
+    integration_id: number;
+    integration_operation_id: number | null;
+    node_machine_id: number | null;
+    server_id: string;
+    name: string;
+    location: string;
+    server_type: string;
+    hourly_cost: Decimal | null;
+    currency: string | null;
+    state: Generated<string>;
+    error: string | null;
+    failed_at: Timestamp | null;
+    idle_since: Timestamp | null;
+    ready_at: Timestamp | null;
+    terminated_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
 export interface TagsTable {
     id: Generated<number>;
     workspace_id: number;
@@ -2150,6 +2197,8 @@ export interface DB {
     import_items: ImportItemsTable;
     app_scaling_events: AppScalingEventsTable;
     app_remotes: AppRemotesTable;
+    app_load_balancers: AppLoadBalancersTable;
+    app_elastic_nodes: AppElasticNodesTable;
     tags: TagsTable;
     taggables: TaggablesTable;
     machines: MachinesTable;

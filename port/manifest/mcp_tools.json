@@ -5558,6 +5558,465 @@
         }
     },
     {
+        "name": "get_app_scaling",
+        "class": "App\\Mcp\\Tools\\Deploy\\GetAppScaling",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/GetAppScaling.php:12",
+        "title": "Get an app’s scaling, load balancer, and cloud workers",
+        "description": "Returns how an app is scaled (off, manual, or automatic), its running copies across machines, CPU/memory/RPS/p95 usage, load balancer driver and live origins, elastic cloud workers pool, and recent scaling log entries.",
+        "scope": "workspace:read",
+        "permission": null,
+        "enabled": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app"
+            ]
+        }
+    },
+    {
+        "name": "update_app_scaling",
+        "class": "App\\Mcp\\Tools\\Deploy\\UpdateAppScaling",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/UpdateAppScaling.php:18",
+        "title": "Update an app’s scaling settings",
+        "description": "Configures manual or automatic horizontal scaling for an app, including copy limits, CPU/memory/RPS/p95 targets, cooldowns, max step size, secondary project machines, coordinated rollouts, shared storage confirmation, and stateless Compose service scaling.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "mode": {
+                    "type": "string",
+                    "description": "Scaling mode.",
+                    "enum": [
+                        "off",
+                        "manual",
+                        "auto"
+                    ]
+                },
+                "replicas": {
+                    "type": "integer",
+                    "description": "Desired copies when mode is manual.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "min": {
+                    "type": "integer",
+                    "description": "Minimum copies when mode is auto.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "max": {
+                    "type": "integer",
+                    "description": "Maximum copies when mode is auto.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "cpu_target": {
+                    "type": "integer",
+                    "description": "Target CPU % per copy (20 to 95).",
+                    "minimum": 20,
+                    "maximum": 95
+                },
+                "memory_target": {
+                    "type": "integer",
+                    "description": "Optional target memory % per copy (30 to 95).",
+                    "minimum": 30,
+                    "maximum": 95
+                },
+                "rps_target": {
+                    "type": "integer",
+                    "description": "Optional target requests per second per copy.",
+                    "minimum": 5,
+                    "maximum": 100000
+                },
+                "p95_target_ms": {
+                    "type": "integer",
+                    "description": "Optional target p95 latency in milliseconds.",
+                    "minimum": 50,
+                    "maximum": 30000
+                },
+                "up_cooldown_secs": {
+                    "type": "integer",
+                    "description": "Cooldown seconds after scaling up.",
+                    "minimum": 30,
+                    "maximum": 600
+                },
+                "down_cooldown_secs": {
+                    "type": "integer",
+                    "description": "Cooldown seconds before scaling down.",
+                    "minimum": 120,
+                    "maximum": 3600
+                },
+                "max_step": {
+                    "type": "integer",
+                    "description": "Most copies added in a single scale-up step.",
+                    "minimum": 1,
+                    "maximum": 10
+                },
+                "coordinated_rollout": {
+                    "type": "boolean",
+                    "description": "Stage new releases on every machine before switching traffic."
+                },
+                "shared_storage": {
+                    "type": "boolean",
+                    "description": "Confirm read-write volumes use shared external storage across copies."
+                },
+                "compose_service": {
+                    "type": "string",
+                    "description": "Stateless service name to scale in a Compose app.",
+                    "maxLength": 63
+                },
+                "nodes": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer",
+                        "description": "Machine id on the app’s project network."
+                    },
+                    "description": "Secondary machines that may run copies of this app.",
+                    "maxItems": 20
+                },
+                "wait": {
+                    "type": "integer",
+                    "description": "Seconds to wait before answering (0–25, default 0). Deploys usually take a few minutes, so this mostly catches early failures: follow the job with get_job or list_deploys.",
+                    "minimum": 0,
+                    "maximum": 25
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "mode"
+            ]
+        }
+    },
+    {
+        "name": "update_app_load_balancer",
+        "class": "App\\Mcp\\Tools\\Deploy\\UpdateAppLoadBalancer",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/UpdateAppLoadBalancer.php:16",
+        "title": "Configure an app’s load balancer",
+        "description": "Configures and syncs an app’s load balancer driver (entry_proxy, cloudflare, edge_proxy, cloud_lb, external, or an extension driver). For Cloudflare, supports full Load Balancing or automatic free proxied multi-origin DNS fallback and Origin TLS modes.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "driver": {
+                    "type": "string",
+                    "description": "Load balancer driver key (entry_proxy, cloudflare, edge_proxy, cloud_lb, external, or extension key).",
+                    "maxLength": 64
+                },
+                "steering": {
+                    "type": "string",
+                    "description": "Cloudflare steering policy.",
+                    "enum": [
+                        "off",
+                        "dynamic_latency",
+                        "geo"
+                    ]
+                },
+                "session_affinity": {
+                    "type": "string",
+                    "description": "Cloudflare session affinity.",
+                    "enum": [
+                        "none",
+                        "cookie",
+                        "ip_cookie"
+                    ]
+                },
+                "tls_mode": {
+                    "type": "string",
+                    "description": "Origin TLS mode for multi-entry setups.",
+                    "enum": [
+                        "dns01",
+                        "origin_ca",
+                        "tunnel"
+                    ]
+                },
+                "edge_nodes": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer",
+                        "description": "Machine id for edge_proxy."
+                    },
+                    "description": "Edge proxy machine ids.",
+                    "maxItems": 20
+                },
+                "integration_id": {
+                    "type": "integer",
+                    "description": "Connected cloud account id for cloud_lb.",
+                    "minimum": 1
+                },
+                "region": {
+                    "type": "string",
+                    "description": "Cloud provider region for cloud_lb.",
+                    "maxLength": 80
+                },
+                "protocol": {
+                    "type": "string",
+                    "description": "Cloud load balancer protocol.",
+                    "enum": [
+                        "http",
+                        "tcp"
+                    ]
+                },
+                "force_dns_fallback": {
+                    "type": "boolean",
+                    "description": "Force free proxied multi-origin DNS on Cloudflare."
+                },
+                "clear_origin_ca": {
+                    "type": "boolean",
+                    "description": "Remove stored Origin CA certificate and key."
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "driver"
+            ]
+        }
+    },
+    {
+        "name": "sync_app_load_balancer",
+        "class": "App\\Mcp\\Tools\\Deploy\\SyncAppLoadBalancer",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/SyncAppLoadBalancer.php:16",
+        "title": "Sync an app’s load balancer",
+        "description": "Reconciles an app’s configured load balancer with its current live origins, replica weights, and health check settings.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app"
+            ]
+        }
+    },
+    {
+        "name": "update_app_elastic_scaling",
+        "class": "App\\Mcp\\Tools\\Deploy\\UpdateAppElasticScaling",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/UpdateAppElasticScaling.php:15",
+        "title": "Configure automatic cloud workers for an app",
+        "description": "Configures elastic cloud-server auto-provisioning (Hetzner, DigitalOcean, Vultr, AWS) for a scaled app, including region, server size, warm standby min_nodes, hard max_nodes ceiling, idle teardown minutes, and optional hourly spend cap.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Enable or disable automatic cloud worker provisioning."
+                },
+                "integration_id": {
+                    "type": "integer",
+                    "description": "Connected cloud account id.",
+                    "minimum": 1
+                },
+                "location": {
+                    "type": "string",
+                    "description": "Provider region or location code (e.g. fsn1, nyc3, eu-west-2).",
+                    "maxLength": 80
+                },
+                "server_type": {
+                    "type": "string",
+                    "description": "Provider server size or instance type (e.g. cx22, s-2vcpu-4gb, t3.small).",
+                    "maxLength": 80
+                },
+                "image": {
+                    "type": "string",
+                    "description": "Optional OS image id (blank picks Ubuntu automatically).",
+                    "maxLength": 120
+                },
+                "min_nodes": {
+                    "type": "integer",
+                    "description": "Warm standby cloud workers to keep ready.",
+                    "minimum": 0,
+                    "maximum": 20
+                },
+                "max_nodes": {
+                    "type": "integer",
+                    "description": "Maximum cloud workers allowed for this app.",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "idle_minutes": {
+                    "type": "integer",
+                    "description": "Idle minutes with zero copies before draining and deleting a worker.",
+                    "minimum": 5,
+                    "maximum": 1440
+                },
+                "hourly_cap": {
+                    "type": "number",
+                    "description": "Optional maximum hourly spend cap in the cloud account’s currency.",
+                    "minimum": 0.001,
+                    "maximum": 10000
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "enabled"
+            ]
+        }
+    },
+    {
+        "name": "provision_elastic_worker",
+        "class": "App\\Mcp\\Tools\\Deploy\\ProvisionElasticWorker",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/ProvisionElasticWorker.php:14",
+        "title": "Provision a cloud worker server for an app",
+        "description": "Creates one new cloud worker server using the app’s saved elastic scaling configuration (enforcing max_nodes and hourly_cap). Check with the person first: this creates a billed cloud server.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": false,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app"
+            ]
+        }
+    },
+    {
+        "name": "remove_elastic_worker",
+        "class": "App\\Mcp\\Tools\\Deploy\\RemoveElasticWorker",
+        "group": "App\\Mcp\\Tools\\DeployTools",
+        "file": "app/Mcp/Tools/Deploy/RemoveElasticWorker.php:15",
+        "title": "Drain and delete an elastic cloud worker server",
+        "description": "Drains any running copies off an app’s elastic cloud worker server and deletes the cloud VM at the provider. Ask the person before calling: deleting the server cannot be undone.",
+        "scope": "workspace:write",
+        "permission": "manage-machines",
+        "enabled": true,
+        "destructive": true,
+        "idempotent": false,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "machine": {
+                    "type": "string",
+                    "description": "The machine: its id or its name (as list_machines shows).",
+                    "maxLength": 120
+                },
+                "app": {
+                    "type": "string",
+                    "description": "The app: the name it was deployed as (like shop), or app:<name>.",
+                    "maxLength": 300
+                },
+                "worker": {
+                    "type": "integer",
+                    "description": "The elastic worker id (as get_app_scaling shows in elastic.nodes).",
+                    "minimum": 1
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "machine",
+                "app",
+                "worker"
+            ]
+        }
+    },
+    {
         "name": "check_domain",
         "class": "App\\Mcp\\Tools\\Deploy\\CheckDomain",
         "group": "App\\Mcp\\Tools\\DeployTools",

@@ -350,6 +350,101 @@ ALTER SEQUENCE public.app_installs_id_seq OWNED BY public.app_installs.id;
 
 
 --
+-- Name: app_elastic_nodes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.app_elastic_nodes (
+    id bigint NOT NULL,
+    machine_id bigint,
+    service character varying(120) NOT NULL,
+    integration_id bigint NOT NULL,
+    integration_operation_id bigint,
+    node_machine_id bigint,
+    server_id character varying(120) NOT NULL,
+    name character varying(120) NOT NULL,
+    location character varying(80) NOT NULL,
+    server_type character varying(80) NOT NULL,
+    hourly_cost numeric(10,4),
+    currency character varying(8),
+    state character varying(24) DEFAULT 'provisioning'::character varying NOT NULL,
+    error character varying(500),
+    failed_at timestamp(0) without time zone,
+    idle_since timestamp(0) without time zone,
+    ready_at timestamp(0) without time zone,
+    terminated_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: app_elastic_nodes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.app_elastic_nodes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: app_elastic_nodes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.app_elastic_nodes_id_seq OWNED BY public.app_elastic_nodes.id;
+
+
+--
+-- Name: app_load_balancers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.app_load_balancers (
+    id bigint NOT NULL,
+    machine_id bigint,
+    workspace_id bigint,
+    service character varying(255) NOT NULL,
+    driver character varying(60) DEFAULT 'entry_proxy'::character varying NOT NULL,
+    mode character varying(40),
+    integration_id bigint,
+    external_id character varying(255),
+    pool_id character varying(255),
+    monitor_id character varying(255),
+    region character varying(80),
+    hostname character varying(255),
+    address character varying(255),
+    origins json,
+    config json,
+    secrets text,
+    state character varying(24) DEFAULT 'idle'::character varying NOT NULL,
+    error character varying(500),
+    synced_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: app_load_balancers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.app_load_balancers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: app_load_balancers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.app_load_balancers_id_seq OWNED BY public.app_load_balancers.id;
+
+
+--
 -- Name: app_remotes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4967,6 +5062,20 @@ ALTER TABLE ONLY public.app_installs ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: app_elastic_nodes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes ALTER COLUMN id SET DEFAULT nextval('public.app_elastic_nodes_id_seq'::regclass);
+
+
+--
+-- Name: app_load_balancers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers ALTER COLUMN id SET DEFAULT nextval('public.app_load_balancers_id_seq'::regclass);
+
+
+--
 -- Name: app_remotes id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5815,6 +5924,30 @@ ALTER TABLE ONLY public.app_installs
 
 ALTER TABLE ONLY public.app_installs
     ADD CONSTRAINT app_installs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: app_load_balancers app_lb_machine_service_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_lb_machine_service_unique UNIQUE (machine_id, service);
+
+
+--
+-- Name: app_load_balancers app_load_balancers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_pkey PRIMARY KEY (id);
 
 
 --
@@ -7642,6 +7775,34 @@ CREATE INDEX app_installs_template_index ON public.app_installs USING btree (tem
 
 
 --
+-- Name: app_elastic_nodes_integration_id_server_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_elastic_nodes_integration_id_server_id_index ON public.app_elastic_nodes USING btree (integration_id, server_id);
+
+
+--
+-- Name: app_elastic_nodes_machine_id_service_state_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_elastic_nodes_machine_id_service_state_index ON public.app_elastic_nodes USING btree (machine_id, service, state);
+
+
+--
+-- Name: app_elastic_nodes_node_machine_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_elastic_nodes_node_machine_id_index ON public.app_elastic_nodes USING btree (node_machine_id);
+
+
+--
+-- Name: app_lb_integration_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_lb_integration_index ON public.app_load_balancers USING btree (integration_id);
+
+
+--
 -- Name: app_remotes_job_id_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -8657,6 +8818,62 @@ ALTER TABLE ONLY public.app_installs
 
 ALTER TABLE ONLY public.app_installs
     ADD CONSTRAINT app_installs_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_integration_operation_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_integration_operation_id_foreign FOREIGN KEY (integration_operation_id) REFERENCES public.integration_operations(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_elastic_nodes app_elastic_nodes_node_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_elastic_nodes
+    ADD CONSTRAINT app_elastic_nodes_node_machine_id_foreign FOREIGN KEY (node_machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_load_balancers app_load_balancers_integration_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_integration_id_foreign FOREIGN KEY (integration_id) REFERENCES public.integrations(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_load_balancers app_load_balancers_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE SET NULL;
+
+
+--
+-- Name: app_load_balancers app_load_balancers_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_load_balancers
+    ADD CONSTRAINT app_load_balancers_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --

@@ -387,6 +387,18 @@
         "evenInMaintenanceMode": false
       },
       {
+        "command": "artisan apps:cloud-cleanup",
+        "description": null,
+        "expression": "* * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 10,
+        "onOneServer": true,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
         "command": "artisan ssh-access:end",
         "description": null,
         "expression": "* * * * *",
@@ -780,6 +792,18 @@
         "timezone": "UTC",
         "withoutOverlapping": true,
         "expiresAt_minutes": 5,
+        "onOneServer": true,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
+        "command": "artisan apps:cloud-cleanup",
+        "description": null,
+        "expression": "* * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 10,
         "onOneServer": true,
         "runInBackground": false,
         "evenInMaintenanceMode": false

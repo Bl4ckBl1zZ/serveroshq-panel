@@ -10,7 +10,7 @@ import { DeploySource } from '@/server/models/DeploySource';
 import type { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs } from '@tests/harness';
+import { actingAs, config } from '@tests/harness';
 import { fakeGateway, lastSentJob, ownerOf } from './AppsDeploy.helpers';
 
 type Bag = Record<string, unknown>;
@@ -238,4 +238,28 @@ test('deploying each push needs the GitHub app to see the repository, and an upl
 
     (await actingAs(owner).postJson(`${url}/versions`, { source: source.token })).assertAccepted().assertJsonPath('pushDeploysStopped', true);
     expect(((await machine.fresh())!.app_settings as Record<string, Bag>).shop.deploy_on_push).toBe(false);
+});
+
+test('a read-only volume is refused when the build settings are saved, saying whether any daemon release has them yet', async () => {
+    const [workspace, machine, url] = await failedApp();
+    const owner = await ownerOf(workspace);
+    const save = async () => actingAs(owner).putJson(`${url}/build`, {
+        volumes: [{ name: 'config', path: '/etc/app', read_only: true }],
+    });
+
+    // No release has them: updating can't help.
+    config({ 'daemon.read_only_volumes_since': null });
+    (await save()).assertUnprocessable()
+        .assertJsonPath('errors.volumes.0', 'Read-only volumes aren’t available yet: no ServerOS daemon release has them.');
+
+    // One does, but not this machine's.
+    config({ 'daemon.read_only_volumes_since': '0.1.1-pre.99' });
+    (await save()).assertUnprocessable()
+        .assertJsonPath('errors.volumes.0', (m: string) => m.includes('daemon can’t mount a volume read-only yet') && m.includes('serverosd update'));
+    expect(await DaemonJob.query().where('machine_id', machine.id).where('state', 'queued').exists()).toBe(false);
+
+    // This machine's does.
+    config({ 'daemon.read_only_volumes_since': '0.1.1-pre.51' });
+    (await save()).assertAccepted();
+    expect(lastAppDeploy().volumes).toEqual([{ name: 'config', path: '/etc/app', read_only: true }]);
 });

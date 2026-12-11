@@ -6,7 +6,8 @@
  *   - deleted: its services leave the workspace's service groups (ServiceGroup.forget()).
  *   - creating: refuses a machine over the workspace's allowance (MachineLimitReached),
  *     unless a package hosts it (`hosted_by`).
- *   - deleting: AppNodes::machineLeaving() (hooks/Machine.ts), ported like PHP's.
+ *   - deleting: AppLoadBalancing::machineDeleting(), ElasticNodes::machineDeleting(), then
+ *     AppNodes::machineLeaving() (hooks/Machine.ts), ported like PHP's.
  */
 import { Carbon } from '@/server/laravel/carbon';
 import { config } from '@/server/laravel/config';
@@ -30,7 +31,7 @@ import { StatusPage } from './StatusPage';
 import { Tag } from './Tag';
 import { Workspace } from './Workspace';
 import { MachineLimitReached } from './exceptions';
-import { machineLeaving } from './hooks/Machine';
+import { machineDeleting } from './hooks/Machine';
 import { publicStorageUrl } from './seams';
 import { MachineDisks, type Disk } from '@/server/support/Machines/MachineDisks';
 import { MachineName } from '@/server/support/Machines/MachineName';
@@ -297,7 +298,7 @@ export class Machine extends Model {
             }
         });
         // App copies on it, or of its apps on other machines, go with it.
-        this.deleting((machine: Machine) => machineLeaving(machine));
+        this.deleting((machine: Machine) => machineDeleting(machine));
     }
 
     // ------------------------------------------------------------ HasTags

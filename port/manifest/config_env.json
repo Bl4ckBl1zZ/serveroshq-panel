@@ -498,6 +498,36 @@
         "file": "config/daemon.php:62"
     },
     {
+        "env": "DAEMON_MULTI_ENTRY_SINCE",
+        "default": null,
+        "config": "daemon.multi_entry_since",
+        "file": "config/daemon.php:69"
+    },
+    {
+        "env": "DAEMON_COMPOSE_SCALING_SINCE",
+        "default": null,
+        "config": "daemon.compose_scaling_since",
+        "file": "config/daemon.php:72"
+    },
+    {
+        "env": "DAEMON_READ_ONLY_VOLUMES_SINCE",
+        "default": null,
+        "config": "daemon.read_only_volumes_since",
+        "file": "config/daemon.php:77"
+    },
+    {
+        "env": "DAEMON_SHARED_STORAGE_SINCE",
+        "default": null,
+        "config": "daemon.shared_storage_since",
+        "file": "config/daemon.php:81"
+    },
+    {
+        "env": "DAEMON_COORDINATED_ROLLOUT_SINCE",
+        "default": null,
+        "config": "daemon.coordinated_rollout_since",
+        "file": "config/daemon.php:86"
+    },
+    {
         "env": "DAEMON_BACKUP_KEEP_SINCE",
         "default": null,
         "config": "daemon.backup_keep_since",

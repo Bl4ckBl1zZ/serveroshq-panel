@@ -31,6 +31,8 @@ import { addProvedTrustToWorkspaceSsoConnections } from './2027_01_06_001600_add
 import { createScimProvisioning } from './2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from './2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
 import { addAgentAccessToWorkflows } from './2027_01_06_003000_add_agent_access_to_workflows';
+import { createAppLoadBalancers } from './2027_01_06_011000_create_app_load_balancers';
+import { createAppElasticNodes } from './2027_01_06_011100_create_app_elastic_nodes';
 import { addBackupKeepToMachines } from './2027_01_07_000000_add_backup_keep_to_machines';
 import { createNetbirdTables } from './2027_01_07_000000_create_netbird_tables';
 import { addBackupKeptFromToMachines } from './2027_01_07_000100_add_backup_kept_from_to_machines';
@@ -65,6 +67,8 @@ export const migrations: Record<string, Migration> = {
     '2027_01_06_002000_create_scim_provisioning': createScimProvisioning,
     '2027_01_06_002100_add_ceiling_to_workspace_scim_tokens': addCeilingToWorkspaceScimTokens,
     '2027_01_06_003000_add_agent_access_to_workflows': addAgentAccessToWorkflows,
+    '2027_01_06_011000_create_app_load_balancers': createAppLoadBalancers,
+    '2027_01_06_011100_create_app_elastic_nodes': createAppElasticNodes,
     '2027_01_07_000000_add_backup_keep_to_machines': addBackupKeepToMachines,
     '2027_01_07_000000_create_netbird_tables': createNetbirdTables,
     '2027_01_07_000100_add_backup_kept_from_to_machines': addBackupKeptFromToMachines,

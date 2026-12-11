@@ -35,6 +35,8 @@ export class FakeVultr {
 
     instances: Record<string, PhpArray> = {};
 
+    loadBalancers: Record<string, PhpArray> = {};
+
     snapshots: Record<string, PhpArray> = {};
 
     calls: FakeVultrCall[] = [];
@@ -222,8 +224,59 @@ export class FakeVultr {
         if (method === 'GET' && path === 'ssh-keys') {
             return this.page('ssh_keys', [{ id: '3b8066a7-b438-455a-9688-44afc9a3597f', date_created: '2026-01-01T00:00:00+00:00', name: 'sam@laptop', ssh_key: 'ssh-ed25519 AAAA' }], query);
         }
+        if (method === 'POST' && path === 'load-balancers') {
+            return this.createLoadBalancer(body);
+        }
+        if (method === 'GET' && parts[0] === 'load-balancers' && parts.length === 2) {
+            return Object.hasOwn(this.loadBalancers, id) ? Http.response({ load_balancer: this.loadBalancers[id] }) : this.notFound();
+        }
+        if (method === 'PATCH' && parts[0] === 'load-balancers' && parts.length === 2) {
+            return this.updateLoadBalancer(id, body);
+        }
+        if (method === 'DELETE' && parts[0] === 'load-balancers' && parts.length === 2) {
+            return this.deleteLoadBalancer(id);
+        }
 
         return this.notFound();
+    }
+
+    private createLoadBalancer(body: PhpArray): FakeResponse {
+        const id = 'vultr-lb-' + (Object.keys(this.loadBalancers).length + 1);
+        this.loadBalancers[id] = {
+            id,
+            label: strval(body.label ?? 'lb'),
+            region: strval(body.region ?? 'ams'),
+            ipv4: '198.51.100.' + (50 + Object.keys(this.loadBalancers).length),
+            instances: listOf(body.instances),
+            health_check: isPhpArray(body.health_check) ? body.health_check : [],
+            forwarding_rules: listOf(body.forwarding_rules),
+        };
+
+        return Http.response({ load_balancer: this.loadBalancers[id] }, 202);
+    }
+
+    private updateLoadBalancer(id: string, body: PhpArray): FakeResponse {
+        const lb = this.loadBalancers[id];
+        if (lb === undefined) {
+            return this.notFound();
+        }
+        this.loadBalancers[id] = {
+            ...lb,
+            instances: listOf(body.instances),
+            health_check: isPhpArray(body.health_check) ? body.health_check : [],
+            forwarding_rules: listOf(body.forwarding_rules),
+        };
+
+        return Http.response(null, 204);
+    }
+
+    private deleteLoadBalancer(id: string): FakeResponse {
+        if (!Object.hasOwn(this.loadBalancers, id)) {
+            return this.notFound();
+        }
+        delete this.loadBalancers[id];
+
+        return Http.response(null, 204);
     }
 
     private notFound(): FakeResponse {
@@ -403,4 +456,9 @@ function hexdec(value: string): number {
     const digits = value.replace(/[^0-9a-fA-F]/g, '');
 
     return digits === '' ? 0 : parseInt(digits, 16);
+}
+
+/** array_values((array) $value). */
+function listOf(value: unknown): unknown[] {
+    return (Array.isArray(value) ? [...value] : isPhpArray(value) ? Object.values(value) : value === null || value === undefined ? [] : [value]);
 }

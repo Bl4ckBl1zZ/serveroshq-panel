@@ -41,14 +41,14 @@ describe('entries', () => {
     it('match schedule.json on cloud', async () => {
         setConfig({ 'serveros.edition': 'cloud' });
         const events = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(events).toHaveLength(33);
+        expect(events).toHaveLength(34);
         expect(events).toEqual(manifest.by_edition.cloud);
     });
 
     it('match schedule.json on self-hosted, install:ping included when telemetry is on', async () => {
         setConfig({ 'serveros.edition': 'self-hosted', 'serveros.telemetry.enabled': true });
         const events = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(events).toHaveLength(37);
+        expect(events).toHaveLength(38);
         const expected = manifest.by_edition['self-hosted'];
         // install:ping's minute is derived from the install id; compare the rest.
         expect(events.map((e) => (e.command === 'artisan install:ping' ? { ...e, expression: '' } : e))).toEqual(
@@ -60,7 +60,7 @@ describe('entries', () => {
     it('leave install:ping out without telemetry', async () => {
         setConfig({ 'serveros.edition': 'self-hosted', 'serveros.telemetry.enabled': false });
         const events = (await buildSchedule()).events();
-        expect(events).toHaveLength(36);
+        expect(events).toHaveLength(37);
         expect(events.map((e) => e.command)).not.toContain('artisan install:ping');
     });
 
@@ -85,6 +85,7 @@ describe('due events', () => {
             [
                 'artisan agents:dispatch',
                 'artisan apps:autoscale',
+                'artisan apps:cloud-cleanup',
                 'artisan apps:run-schedules',
                 'artisan deploys:release-waiting',
                 'artisan domains:check',
@@ -120,7 +121,7 @@ describe('due events', () => {
             'deploy-sources:prune',
         ])
             expect(due).toContain(`artisan ${c}`);
-        expect(due).toHaveLength(27);
+        expect(due).toHaveLength(28);
         expect(await commandsDue('2026-12-08T10:05:00Z')).toContain('artisan integrations:railway');
         expect(await commandsDue('2026-12-08T10:07:00Z')).not.toContain('artisan integrations:railway');
     });

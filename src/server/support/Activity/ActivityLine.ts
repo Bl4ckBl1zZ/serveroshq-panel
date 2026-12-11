@@ -706,6 +706,24 @@ export const ActivityLine = {
                     set('turned off scaling for', null, 'warn');
                 }
                 break;
+            case 'app.load_balancer':
+                set('updated load balancing for', has('driver') ? t('(:driver)', { driver: s('driver') }) : null);
+                break;
+            case 'app.elastic_scaling':
+                set(
+                    b('enabled') ? 'turned on cloud workers for' : 'turned off cloud workers for',
+                    b('enabled') && has('max_nodes') ? t('(up to :max servers)', { max: s('max_nodes') }) : null,
+                );
+                break;
+            case 'app.elastic_node_provisioned':
+                set('started a cloud worker for', has('name', 'provider') ? t('(:name at :provider)', { name: s('name'), provider: s('provider') }) : null);
+                break;
+            case 'app.elastic_node_draining':
+                set('started draining a cloud worker for', has('name', 'provider') ? t('(:name at :provider)', { name: s('name'), provider: s('provider') }) : null, 'warn');
+                break;
+            case 'app.elastic_node_terminated':
+                set('removed a cloud worker for', has('name', 'provider') ? t('(:name at :provider)', { name: s('name'), provider: s('provider') }) : null, 'warn');
+                break;
             case 'app.schedule_skipped':
                 set('didn’t run a scheduled command in', t(':schedule: :reason', { schedule: s('schedule'), reason: rtrim(s('reason'), '.') }), 'warn');
                 break;

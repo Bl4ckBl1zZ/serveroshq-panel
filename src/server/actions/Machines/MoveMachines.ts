@@ -15,6 +15,8 @@ import { app } from '@/server/laravel/container';
 import { report } from '@/server/log';
 import { Activity } from '@/server/models/Activity';
 import { AgentFix } from '@/server/models/AgentFix';
+import { AppElasticNode } from '@/server/models/AppElasticNode';
+import { AppLoadBalancer } from '@/server/models/AppLoadBalancer';
 import { BackupDestination } from '@/server/models/BackupDestination';
 import { NotPortedError } from '@/server/models/hooks/notPorted';
 import { Machine } from '@/server/models/Machine';
@@ -148,6 +150,29 @@ export class MoveMachines {
             .where('machine_id', machine.id)
             .whereIn('state', ['scheduled', 'active'])
             .update({ state: 'cancelled', phase: null, outcome: moved, finished_at: now() });
+
+        // What its apps pay for at cloud providers was made with the accounts of the workspace
+        // it leaves, and is taken down from there, never forgotten: load balancers are marked
+        // for removal and its apps' cloud workers for deletion, both kept without the machine
+        // (as when it's deleted) for apps:cloud-cleanup to finish.
+        for (const row of await AppLoadBalancer.query().where('machine_id', machine.id).get()) {
+            await row.forceFill({
+                machine_id: null,
+                workspace_id: row.workspace_id ?? machine.workspace_id,
+                state: AppLoadBalancer.REMOVING,
+                error: moved,
+            }).save();
+        }
+        await AppElasticNode.query()
+            .where('machine_id', machine.id)
+            .whereIn('state', [...AppElasticNode.ACTIVE])
+            .update({ machine_id: null, state: AppElasticNode.CLEANUP_PENDING, error: moved });
+        await AppElasticNode.query().where('machine_id', machine.id).update({ machine_id: null });
+        // A worker that moves is someone else's server now: it's only let go.
+        await AppElasticNode.query()
+            .where('node_machine_id', machine.id)
+            .whereNotIn('state', [AppElasticNode.TERMINATED])
+            .update({ state: AppElasticNode.TERMINATED, node_machine_id: null, error: moved, terminated_at: now() });
     }
 
     private async resyncNetworks(networks: [Machine, string][], projectIds: number[], by: User): Promise<void> {

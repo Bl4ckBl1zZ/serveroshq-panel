@@ -17,6 +17,7 @@ export const commandManifest: CommandManifestEntry[] = [
     { name: 'agents:dispatch', class: 'App\\Console\\Commands\\DispatchAgents', synopsis: 'agents:dispatch', description: 'Start agents waiting for room on their machine, or for a quiet hour' },
     { name: 'apps:autoscale', class: 'App\\Console\\Commands\\AutoscaleApps', synopsis: 'apps:autoscale', description: 'Scale apps with auto-scaling on up or down to the copies their CPU needs, within their limits' },
     { name: 'apps:backfill-installs', class: 'App\\Console\\Commands\\BackfillAppInstalls', synopsis: 'apps:backfill-installs [--dry-run]', description: 'Record which app older installer deploys were, for the admin Stats' },
+    { name: 'apps:cloud-cleanup', class: 'App\\Console\\Commands\\CleanUpAppCloud', synopsis: 'apps:cloud-cleanup', description: 'Take down app load balancers whose removal failed, and move cloud workers on, deleting the servers of ones that are done' },
     { name: 'apps:run-schedules', class: 'App\\Console\\Commands\\RunAppSchedules', synopsis: 'apps:run-schedules', description: 'Run the scheduled commands of apps that are due this minute, in their live containers' },
     { name: 'backups:run-due', class: 'App\\Console\\Commands\\RunDueBackups', synopsis: 'backups:run-due', description: 'Back up machines whose daily or weekly backup is due' },
     { name: 'daemon:ca', class: 'App\\Console\\Commands\\DaemonCa', synopsis: 'daemon:ca [--host [HOST]] [--out [OUT]] [--] <action>', description: 'Create the daemon CA or issue a gateway TLS certificate' },

@@ -23,6 +23,8 @@ import { addProvedTrustToWorkspaceSsoConnections } from '@/server/db/migrations/
 import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from '@/server/db/migrations/2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
 import { addAgentAccessToWorkflows } from '@/server/db/migrations/2027_01_06_003000_add_agent_access_to_workflows';
+import { createAppLoadBalancers } from '@/server/db/migrations/2027_01_06_011000_create_app_load_balancers';
+import { createAppElasticNodes } from '@/server/db/migrations/2027_01_06_011100_create_app_elastic_nodes';
 import { addBackupKeepToMachines } from '@/server/db/migrations/2027_01_07_000000_add_backup_keep_to_machines';
 import { createNetbirdTables } from '@/server/db/migrations/2027_01_07_000000_create_netbird_tables';
 import { addBackupKeptFromToMachines } from '@/server/db/migrations/2027_01_07_000100_add_backup_kept_from_to_machines';
@@ -57,6 +59,8 @@ const PORT_TABLES = [
     'scim_group_members',
     'netbird_peers',
     'import_items',
+    'app_load_balancers',
+    'app_elastic_nodes',
 ];
 
 const open: Database[] = [];
@@ -80,7 +84,7 @@ describe('baseline migration on sqlite', () => {
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(127);
+        expect(laravelTables).toHaveLength(129);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
         expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
@@ -138,7 +142,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(127);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(129);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 
@@ -647,6 +651,37 @@ describe('migrations after the baseline', () => {
         const { db: bare } = memoryDb();
         await addDeploySecretsPathToMachines.up(bare);
         expect(await hasTable(bare, 'machines')).toBe(false);
+    });
+
+    it('creates app_load_balancers and app_elastic_nodes once, drops them again, and leaves a database without machines alone', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        expect(await columnListing(db, 'app_load_balancers')).toEqual(expect.arrayContaining(['machine_id', 'workspace_id', 'service', 'driver', 'origins', 'config', 'secrets', 'state']));
+        expect(await columnListing(db, 'app_elastic_nodes')).toEqual(expect.arrayContaining(['machine_id', 'node_machine_id', 'integration_id', 'integration_operation_id', 'hourly_cost', 'state']));
+
+        // An install that ran database/migrations/2026_12_31_011000_create_app_load_balancers.php and its elastic nodes one.
+        await createAppLoadBalancers.up(db);
+        await createAppElasticNodes.up(db);
+        expect(await hasTable(db, 'app_load_balancers')).toBe(true);
+
+        // A machine's service has one load balancer.
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into machines (id, workspace_id, name, ip_address, provider, environment, created_at, updated_at) values (5, 3, 'web-1', '203.0.113.10', 'other', 'production', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into app_load_balancers (machine_id, workspace_id, service, driver) values (5, 3, 'shop', 'external')`.execute(db);
+        await expect(sql`insert into app_load_balancers (machine_id, workspace_id, service, driver) values (5, 3, 'shop', 'external')`.execute(db)).rejects.toThrow(/UNIQUE/);
+
+        await createAppElasticNodes.down!(db);
+        await createAppLoadBalancers.down!(db);
+        expect(await hasTable(db, 'app_load_balancers')).toBe(false);
+        expect(await hasTable(db, 'app_elastic_nodes')).toBe(false);
+
+        const { db: bare } = memoryDb();
+        await createAppLoadBalancers.up(bare);
+        await createAppElasticNodes.up(bare);
+        expect(await hasTable(bare, 'app_load_balancers')).toBe(false);
+        expect(await hasTable(bare, 'app_elastic_nodes')).toBe(false);
     });
 });
 

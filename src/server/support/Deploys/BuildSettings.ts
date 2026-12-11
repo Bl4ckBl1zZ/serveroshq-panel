@@ -38,7 +38,12 @@ export interface Flags {
 export interface Volume {
     name: string;
     path: string;
+    read_only?: boolean;
 }
+
+/** PHP's `! empty($value)`. */
+const filled = (value: unknown): boolean =>
+    !(value === undefined || value === null || value === false || value === 0 || value === '' || value === '0' || (Array.isArray(value) && value.length === 0));
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -215,9 +220,10 @@ export class BuildSettings {
             [`${prefix}health.start_period_secs`]: ['sometimes', 'integer', 'between:0,900'],
             [`${prefix}health.interval_secs`]: ['sometimes', 'nullable', 'integer', 'between:1,300'],
             [`${prefix}volumes`]: ['sometimes', 'array', `max:${BuildSettings.MAX_VOLUMES}`],
-            [`${prefix}volumes.*`]: ['array:name,path'],
+            [`${prefix}volumes.*`]: ['array:name,path,read_only'],
             [`${prefix}volumes.*.name`]: ['required', 'string', `regex:${BuildSettings.VOLUME_NAME_PATTERN}`, 'distinct'],
             [`${prefix}volumes.*.path`]: ['required', 'string', 'max:500', `regex:${BuildSettings.VOLUME_PATH_PATTERN}`, 'distinct'],
+            [`${prefix}volumes.*.read_only`]: ['sometimes', 'boolean'],
             [`${prefix}release_command`]: ['sometimes', ...command],
             [`${prefix}post_deploy_command`]: ['sometimes', ...command],
             [`${prefix}submodules`]: ['sometimes', 'boolean'],
@@ -289,7 +295,7 @@ export class BuildSettings {
                           interval_secs: health.interval_secs !== undefined && health.interval_secs !== null ? int(health.interval_secs) : null,
                       },
             volumes: (Array.isArray(spec.volumes) ? spec.volumes : isRecord(spec.volumes) ? Object.values(spec.volumes) : [])
-                .map((v) => (isRecord(v) && typeof v.name === 'string' && typeof v.path === 'string' ? { name: v.name, path: v.path } : null))
+                .map((v) => (isRecord(v) && typeof v.name === 'string' && typeof v.path === 'string' ? { name: v.name, path: v.path, ...(filled(v.read_only) ? { read_only: true } : {}) } : null))
                 .filter((v): v is Volume => v !== null),
             releaseCommand: text(spec.release_command),
             postDeployCommand: text(spec.post_deploy_command),
@@ -359,7 +365,7 @@ export class BuildSettings {
             const list = Array.isArray(data.volumes) ? data.volumes : Object.values(data.volumes);
             next.volumes = list.map((v) => {
                 const volume = v as Bag;
-                return { name: strval(volume.name), path: strval(volume.path).replace(/\/+$/, '') || '/' };
+                return { name: strval(volume.name), path: strval(volume.path).replace(/\/+$/, '') || '/', ...(filled(volume.read_only) ? { read_only: true } : {}) };
             });
         }
         for (const key of ['submodules', 'lfs'] as const) {

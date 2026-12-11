@@ -500,6 +500,102 @@
         ]
     },
     {
+        "class": "App\\Models\\AppElasticNode",
+        "file": "app/Models/AppElasticNode.php:57",
+        "table": "app_elastic_nodes",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [
+            "machine_id",
+            "service",
+            "integration_id",
+            "integration_operation_id",
+            "node_machine_id",
+            "server_id",
+            "name",
+            "location",
+            "server_type",
+            "hourly_cost",
+            "currency",
+            "state",
+            "error",
+            "failed_at",
+            "idle_since",
+            "ready_at",
+            "terminated_at"
+        ],
+        "guarded": [
+            "*"
+        ],
+        "hidden": [],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "hourly_cost": "float",
+            "idle_since": "immutable_datetime",
+            "ready_at": "immutable_datetime",
+            "terminated_at": "immutable_datetime",
+            "failed_at": "immutable_datetime"
+        },
+        "sensitive_casts": {},
+        "custom_casts": {},
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:100",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "node",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:106",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "node_machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:112",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "operation",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppElasticNode.php:118",
+                "related": "App\\Models\\IntegrationOperation",
+                "foreignKeyName": "integration_operation_id",
+                "ownerKeyName": "id"
+            }
+        ]
+    },
+    {
         "class": "App\\Models\\AppInstall",
         "file": "app/Models/AppInstall.php:20",
         "table": "app_installs",
@@ -549,6 +645,79 @@
         "soft_deletes": false,
         "prunable": false,
         "relations": []
+    },
+    {
+        "class": "App\\Models\\AppLoadBalancer",
+        "file": "app/Models/AppLoadBalancer.php:38",
+        "table": "app_load_balancers",
+        "primaryKey": "id",
+        "keyType": "int",
+        "incrementing": true,
+        "timestamps": true,
+        "connection": null,
+        "fillable": [],
+        "guarded": [],
+        "hidden": [
+            "secrets"
+        ],
+        "appends": [],
+        "with": [],
+        "casts": {
+            "id": "int",
+            "origins": "array",
+            "config": "array",
+            "secrets": "encrypted:array",
+            "synced_at": "datetime"
+        },
+        "sensitive_casts": {
+            "secrets": "encrypted:array"
+        },
+        "custom_casts": {
+            "synced_at": "datetime"
+        },
+        "lifecycle_hooks": [],
+        "traits": [
+            "HasAttributes",
+            "HasEvents",
+            "HasGlobalScopes",
+            "HasRelationships",
+            "HasTimestamps",
+            "HasUniqueIds",
+            "HidesAttributes",
+            "GuardsAttributes",
+            "PreventsCircularRecursion",
+            "TransformsToResource",
+            "ForwardsCalls",
+            "HasCollection"
+        ],
+        "soft_deletes": false,
+        "prunable": false,
+        "relations": [
+            {
+                "name": "machine",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppLoadBalancer.php:66",
+                "related": "App\\Models\\Machine",
+                "foreignKeyName": "machine_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "workspace",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppLoadBalancer.php:72",
+                "related": "App\\Models\\Workspace",
+                "foreignKeyName": "workspace_id",
+                "ownerKeyName": "id"
+            },
+            {
+                "name": "integration",
+                "type": "BelongsTo",
+                "declared_in": "app/Models/AppLoadBalancer.php:78",
+                "related": "App\\Models\\Integration",
+                "foreignKeyName": "integration_id",
+                "ownerKeyName": "id"
+            }
+        ]
     },
     {
         "class": "App\\Models\\AppRemote",

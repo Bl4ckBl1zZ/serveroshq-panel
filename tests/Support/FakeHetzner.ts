@@ -46,6 +46,10 @@ export class FakeHetzner {
 
     servers = new Map<number, PhpArray>();
 
+    loadBalancers = new Map<number, PhpArray>();
+
+    private loadBalancersMade = 0;
+
     actions = new Map<number, FakeHetznerAction>();
 
     images = new Map<number, PhpArray>();
@@ -186,6 +190,21 @@ export class FakeHetzner {
         }
         if (method === 'GET' && path === 'pricing') {
             return Http.response({ pricing: { currency: 'EUR', vat_rate: '19.00' } });
+        }
+        if (method === 'POST' && path === 'load_balancers') {
+            return this.createLoadBalancer(body);
+        }
+        if (method === 'GET' && parts[0] === 'load_balancers' && parts.length === 2) {
+            const lb = this.loadBalancers.get(intval(parts[1]));
+            return lb !== undefined
+                ? Http.response({ load_balancer: lb })
+                : Http.response({ error: { code: 'not_found', message: 'load balancer not found' } }, 404);
+        }
+        if (method === 'DELETE' && parts[0] === 'load_balancers' && parts.length === 2) {
+            return this.deleteLoadBalancer(intval(parts[1]));
+        }
+        if (method === 'POST' && parts[0] === 'load_balancers' && (parts[2] ?? null) === 'actions') {
+            return this.loadBalancerAction(intval(parts[1]), strval(parts[3]), body);
         }
 
         return Http.response({ error: { code: 'not_found', message: 'not found' } }, 404);
@@ -439,5 +458,57 @@ export class FakeHetzner {
             image(5, 'ubuntu-24.04', 'ubuntu', '24.04', 'arm'),
             image(6, 'rocky-9', 'rocky', '9'),
         ];
+    }
+
+    private createLoadBalancer(body: PhpArray): FakeResponse {
+        const id = 500 + ++this.loadBalancersMade;
+        const lb: PhpArray = {
+            id,
+            name: strval(body.name ?? 'lb'),
+            public_net: { ipv4: { ip: '198.51.100.' + (id % 250) } },
+            targets: Array.isArray(body.targets) ? [...body.targets] : isPhpArray(body.targets) ? Object.values(body.targets) : [],
+            services: Array.isArray(body.services) ? [...body.services] : isPhpArray(body.services) ? Object.values(body.services) : [],
+            location: { name: strval(body.location ?? 'fsn1') },
+        };
+        this.loadBalancers.set(id, lb);
+
+        return Http.response({ load_balancer: lb }, 201);
+    }
+
+    private loadBalancerAction(id: number, action: string, body: PhpArray): FakeResponse {
+        const lb = this.loadBalancers.get(id);
+        if (lb === undefined) {
+            return Http.response({ error: { code: 'not_found', message: 'load balancer not found' } }, 404);
+        }
+        const list = (value: unknown): PhpArray[] => (Array.isArray(value) ? value : isPhpArray(value) ? Object.values(value) : []) as PhpArray[];
+        let targets = list(lb.targets);
+        if (action === 'add_target') {
+            targets.push(body);
+        } else if (action === 'add_service') {
+            lb.services = [...list(lb.services), body];
+        } else if (action === 'update_service') {
+            lb.services = list(lb.services).map((service) => (intval(service.listen_port ?? 0) === intval(body.listen_port ?? -1) ? { ...service, ...body } : service));
+        } else if (action === 'remove_target') {
+            const dig = (value: unknown, a: string, b: string): unknown => (isPhpArray(value) && isPhpArray(value[a]) ? (value[a] as PhpArray)[b] : undefined);
+            targets = targets.filter((t) => {
+                if ((body.type ?? null) === 'server') {
+                    return (t.type ?? null) !== 'server' || intval(dig(t, 'server', 'id') ?? 0) !== intval(dig(body, 'server', 'id') ?? 0);
+                }
+
+                return (t.type ?? null) !== 'ip' || strval(dig(t, 'ip', 'ip') ?? '') !== strval(dig(body, 'ip', 'ip') ?? '');
+            });
+        }
+        lb.targets = targets;
+
+        return Http.response({ action: { id: 9000 + this.calls.length, status: 'success' } });
+    }
+
+    private deleteLoadBalancer(id: number): FakeResponse {
+        if (!this.loadBalancers.has(id)) {
+            return Http.response({ error: { code: 'not_found', message: 'load balancer not found' } }, 404);
+        }
+        this.loadBalancers.delete(id);
+
+        return Http.response(null, 204);
     }
 }

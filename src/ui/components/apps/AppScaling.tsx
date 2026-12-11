@@ -1,5 +1,9 @@
 /** resources/js/components/apps/AppScaling.vue */
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import AppElasticNodes from '@/ui/components/apps/AppElasticNodes';
+import type { ElasticProps } from '@/ui/components/apps/AppElasticNodes';
+import AppLoadBalancer from '@/ui/components/apps/AppLoadBalancer';
+import type { LoadBalancerProps } from '@/ui/components/apps/AppLoadBalancer';
 import { fieldErrors, sendJson } from '@/ui/components/apps/appTypes';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashTable from '@/ui/components/dash/DashTable';
@@ -10,7 +14,10 @@ import DashTray from '@/ui/components/dash/DashTray';
 import FilterPills from '@/ui/components/dash/FilterPills';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import type { DashStatus } from '@/ui/components/dash/StatusBadge';
+import FilledIcon from '@/ui/components/icons/FilledIcon';
 import SettingsRow from '@/ui/components/machines/settings/SettingsRow';
+import { SelectMenu } from '@/ui/components/ui/select';
+import type { SelectMenuOption } from '@/ui/components/ui/select';
 import { describe, errorMessage } from '@/ui/lib/errors';
 import { useMediaQuery } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
@@ -45,6 +52,15 @@ type Scaling = {
         min: number;
         max: number;
         cpuTarget: number;
+        memoryTarget: number | null;
+        rpsTarget: number | null;
+        p95TargetMs: number | null;
+        upCooldownSecs: number;
+        downCooldownSecs: number;
+        maxStep: number;
+        coordinatedRollout: boolean;
+        sharedStorage: boolean;
+        composeService: string | null;
         nodes: number[];
     };
     running: number;
@@ -54,6 +70,16 @@ type Scaling = {
     fits: number | null;
     perCopyMb: number;
     cpu: number | null;
+    memory: number | null;
+    rps: number | null;
+    p95: number | null;
+    hasVolumes: boolean;
+    readOnlyVolumes: boolean;
+    isCompose: boolean;
+    canScaleCompose: boolean;
+    composeServices: string[];
+    loadBalancer?: LoadBalancerProps;
+    elastic?: ElasticProps;
     max: number;
     events: ScalingEvent[];
     here: number;
@@ -81,19 +107,79 @@ type Props = {
     onLog?: (jobId: string, title: string) => void;
 };
 
-type Form = { mode: Mode; replicas: number; min: number; max: number; cpuTarget: number; nodes: number[] };
+/** A number field that may be left blank: blank ('') is off. */
+type OptionalNumber = number | '';
+
+type Form = {
+    mode: Mode;
+    replicas: number;
+    min: number;
+    max: number;
+    cpuTarget: number;
+    nodes: number[];
+    memoryTarget: OptionalNumber;
+    rpsTarget: OptionalNumber;
+    p95TargetMs: OptionalNumber;
+    upCooldownSecs: number;
+    downCooldownSecs: number;
+    maxStep: number;
+    coordinatedRollout: boolean;
+    sharedStorage: boolean;
+    composeService: string;
+};
+
+// The autoscaler's defaults (Autoscaler::UP_COOLDOWN, DOWN_COOLDOWN and
+// AppScaling::DEFAULT_STEP).
+const UP_COOLDOWN = 60;
+const DOWN_COOLDOWN = 600;
+const MAX_STEP = 4;
+
+const optional = (value: OptionalNumber): number | null => (value === '' || Number.isNaN(value) ? null : value);
+
+// Whether any trigger or timing past the defaults is set.
+const tuned = (s: Scaling['setting']): boolean =>
+    s.memoryTarget !== null || s.rpsTarget !== null || s.p95TargetMs !== null || s.upCooldownSecs !== UP_COOLDOWN || s.downCooldownSecs !== DOWN_COOLDOWN || s.maxStep !== MAX_STEP;
 
 const sameNodes = (a: number[], b: number[]) => a.length === b.length && [...a].sort().every((id, i) => id === [...b].sort()[i]);
+
+// Which of the optional rows show, for the form as it is now.
+const showCompose = (state: Scaling | null, form: Form): boolean => !!state?.isCompose && state.canScaleCompose && form.mode !== 'off';
+const showSharedStorage = (state: Scaling | null, form: Form): boolean => !!state?.hasVolumes && !state.readOnlyVolumes && form.mode !== 'off';
+const showRollout = (form: Form): boolean => form.mode !== 'off' && form.nodes.length > 0;
 
 function isDirty(state: Scaling | null, form: Form): boolean {
     const s = state?.setting;
     if (!s) return false;
     if (form.mode !== s.mode) return true;
-    if (form.mode !== 'off' && state?.nodes && !sameNodes(form.nodes, s.nodes)) return true;
+    if (form.mode === 'off') return false;
+    if (state?.nodes && !sameNodes(form.nodes, s.nodes)) return true;
+    if (showRollout(form) && form.coordinatedRollout !== s.coordinatedRollout) return true;
+    if (showSharedStorage(state, form) && form.sharedStorage !== s.sharedStorage) return true;
+    if (showCompose(state, form) && (form.composeService.trim() || null) !== s.composeService) return true;
     if (form.mode === 'manual') return form.replicas !== s.replicas;
-    if (form.mode === 'auto') return form.min !== s.min || form.max !== s.max || form.cpuTarget !== s.cpuTarget;
 
-    return false;
+    return (
+        form.min !== s.min ||
+        form.max !== s.max ||
+        form.cpuTarget !== s.cpuTarget ||
+        optional(form.memoryTarget) !== s.memoryTarget ||
+        optional(form.rpsTarget) !== s.rpsTarget ||
+        optional(form.p95TargetMs) !== s.p95TargetMs ||
+        form.upCooldownSecs !== s.upCooldownSecs ||
+        form.downCooldownSecs !== s.downCooldownSecs ||
+        form.maxStep !== s.maxStep
+    );
+}
+
+// The app can't be scaled as saved, but the form is fixing what stops it:
+// a Compose service picked, or its volumes marked as shared storage. The
+// panel checks again on save and says if something else still stops it.
+function isFixing(state: Scaling | null, form: Form): boolean {
+    const s = state?.setting;
+    if (!s) return false;
+    const picked = form.composeService.trim();
+
+    return (showCompose(state, form) && !!picked && picked !== s.composeService) || (showSharedStorage(state, form) && form.sharedStorage && !s.sharedStorage);
 }
 
 /** v-model.number: a number when the text parses as one. */
@@ -101,6 +187,14 @@ function numberOf(value: string): number {
     const parsed = parseFloat(value);
 
     return Number.isNaN(parsed) ? (value as unknown as number) : parsed;
+}
+
+/** v-model.number on a field that may be blank: '' when emptied. */
+function optionalNumberOf(value: string): OptionalNumber {
+    if (value.trim() === '') return '';
+    const parsed = parseFloat(value);
+
+    return Number.isNaN(parsed) ? '' : parsed;
 }
 
 export default function AppScaling({ service, workspaceSlug, machineId, machineName, canManage, online, onLog }: Props) {
@@ -114,7 +208,24 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
 
     const [state, setStateValue] = useState<Scaling | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
-    const [form, setFormState] = useState<Form>({ mode: 'off', replicas: 2, min: 1, max: 4, cpuTarget: 70, nodes: [] });
+    const [form, setFormState] = useState<Form>({
+        mode: 'off',
+        replicas: 2,
+        min: 1,
+        max: 4,
+        cpuTarget: 70,
+        nodes: [],
+        memoryTarget: '',
+        rpsTarget: '',
+        p95TargetMs: '',
+        upCooldownSecs: UP_COOLDOWN,
+        downCooldownSecs: DOWN_COOLDOWN,
+        maxStep: MAX_STEP,
+        coordinatedRollout: false,
+        sharedStorage: false,
+        composeService: '',
+    });
+    const [moreOpen, setMoreOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -148,7 +259,18 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
             max: next.setting.max,
             cpuTarget: next.setting.cpuTarget,
             nodes: [...next.setting.nodes],
+            memoryTarget: next.setting.memoryTarget ?? '',
+            rpsTarget: next.setting.rpsTarget ?? '',
+            p95TargetMs: next.setting.p95TargetMs ?? '',
+            upCooldownSecs: next.setting.upCooldownSecs,
+            downCooldownSecs: next.setting.downCooldownSecs,
+            maxStep: next.setting.maxStep,
+            coordinatedRollout: next.setting.coordinatedRollout,
+            sharedStorage: next.setting.sharedStorage,
+            composeService: next.setting.composeService ?? '',
         });
+        // Open when something in it is set, so nothing set is hidden.
+        if (tuned(next.setting)) setMoreOpen(true);
     }
 
     const showUrl = onWorkspace(scalingRoutes.show(args)).url;
@@ -210,7 +332,13 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
 
     const dirty = isDirty(state, form);
 
-    const blocked = !!state?.unavailable && form.mode !== 'off';
+    const composeShown = showCompose(state, form);
+    const sharedStorageShown = showSharedStorage(state, form);
+    const rolloutShown = showRollout(form);
+
+    const blocked = !!state?.unavailable && form.mode !== 'off' && !isFixing(state, form);
+
+    const composeOptions: SelectMenuOption<string>[] = (state?.composeServices ?? []).map((name) => ({ value: name, label: name }));
 
     async function save(): Promise<void> {
         if (!state || saving) return;
@@ -219,11 +347,22 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
         try {
             const body: Record<string, unknown> = { mode: form.mode };
             if (form.mode !== 'off' && state?.nodes) body.nodes = form.nodes;
+            if (form.mode !== 'off') {
+                body.coordinated_rollout = rolloutShown ? form.coordinatedRollout : false;
+                if (sharedStorageShown) body.shared_storage = form.sharedStorage;
+                if (composeShown) body.compose_service = form.composeService.trim() || null;
+            }
             if (form.mode === 'manual') body.replicas = form.replicas;
             if (form.mode === 'auto') {
                 body.min = form.min;
                 body.max = form.max;
                 body.cpu_target = form.cpuTarget;
+                body.memory_target = optional(form.memoryTarget);
+                body.rps_target = optional(form.rpsTarget);
+                body.p95_target_ms = optional(form.p95TargetMs);
+                body.up_cooldown_secs = form.upCooldownSecs;
+                body.down_cooldown_secs = form.downCooldownSecs;
+                body.max_step = form.maxStep;
             }
             const answer = await sendJson(onWorkspace(scalingRoutes.update(args)).url, 'PUT', body);
             if (answer.ok) {
@@ -254,6 +393,20 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
         }
     }
 
+    // The load balancer saved or synced: it answers with the whole tab.
+    function balancerUpdated(body: Record<string, unknown>): void {
+        saves.current++;
+        setLoadError(null);
+        const next = body as unknown as Scaling;
+        if (!isDirty(now.current.state, now.current.form)) fill(next);
+        else setState(next);
+        schedule();
+    }
+
+    const showBalancer = !!state?.loadBalancer && (state.setting.mode !== 'off' || state.loadBalancer.state !== 'idle');
+
+    const showElastic = !!state?.elastic && (state.setting.mode !== 'off' || state.elastic.setting.enabled || state.elastic.nodes.length > 0);
+
     function copies(n: number): string {
         return n === 1 ? trans('1 copy') : trans(':count copies', { count: String(n) });
     }
@@ -282,7 +435,22 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
                       machine: machineName,
                   }),
               ];
-        if (s.cpu !== null) parts.push(trans('Each uses :cpu% of its CPU.', { cpu: String(s.cpu) }));
+        if (s.cpu !== null && s.memory !== null)
+            parts.push(
+                trans('Each uses :cpu% of its CPU and :memory% of its memory.', {
+                    cpu: String(s.cpu),
+                    memory: String(s.memory),
+                }),
+            );
+        else if (s.cpu !== null) parts.push(trans('Each uses :cpu% of its CPU.', { cpu: String(s.cpu) }));
+        else if (s.memory !== null) parts.push(trans('Each uses :memory% of its memory.', { memory: String(s.memory) }));
+        if (s.rps !== null)
+            parts.push(
+                trans('Each serves about :rps requests a second.', {
+                    rps: String(s.rps < 10 ? Math.round(s.rps * 10) / 10 : Math.round(s.rps)),
+                }),
+            );
+        if (s.p95 !== null) parts.push(trans('95% of requests finish within :ms ms.', { ms: String(Math.round(s.p95)) }));
         if (s.fits !== null)
             parts.push(
                 s.fits === 0
@@ -336,7 +504,7 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
                                         ? trans('One copy of the app runs, as usual.')
                                         : form.mode === 'manual'
                                           ? trans('Runs as many copies as you set. The proxy shares requests between them.')
-                                          : trans('Adds copies when CPU is high and takes them away, one at a time, when it’s been low for ten minutes.')
+                                          : trans('Adds copies when usage is high and takes them away, one at a time, after the scale-down wait.')
                                 }
                                 error={errors.scaling}
                                 stack={narrow}
@@ -352,6 +520,54 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
                             </SettingsRow>
 
                             {blocked ? <p className="border-b-[0.5px] border-edge-tabs py-2.5 text-[12.5px]/[18px] text-fg-secondary">{state.unavailable}</p> : null}
+
+                            {composeShown ? (
+                                <SettingsRow
+                                    label={trans('Service to scale')}
+                                    hint={trans('The stateless web or API service in the Compose stack that runs as copies.')}
+                                    labelFor="app-scaling-compose"
+                                    error={errors.compose_service}
+                                    stack={narrow}
+                                >
+                                    {composeOptions.length ? (
+                                        <SelectMenu<string>
+                                            id="app-scaling-compose"
+                                            value={form.composeService}
+                                            options={composeOptions}
+                                            placeholder={trans('Pick a service')}
+                                            disabled={!canManage || saving}
+                                            className="h-[30px] w-[200px] rounded-[7px] border-[0.5px] border-edge-card bg-surface-field pr-[9px] pl-2.5 text-[13px]/5 text-fg-primary shadow-field"
+                                            onValueChange={(composeService) => patch({ composeService })}
+                                        />
+                                    ) : (
+                                        <div className="dash-field w-[200px]">
+                                            <input
+                                                id="app-scaling-compose"
+                                                value={form.composeService}
+                                                onChange={(event) => patch({ composeService: event.target.value })}
+                                                type="text"
+                                                maxLength={63}
+                                                placeholder="web"
+                                                className="font-ui-mono text-[12.5px]"
+                                                spellCheck={false}
+                                                autoComplete="off"
+                                                disabled={!canManage || saving}
+                                            />
+                                        </div>
+                                    )}
+                                </SettingsRow>
+                            ) : null}
+
+                            {state.hasVolumes && state.readOnlyVolumes && form.mode !== 'off' ? (
+                                <p className="border-b-[0.5px] border-edge-tabs py-2.5 text-[12.5px]/[18px] text-fg-muted">{trans('Its volumes are all read-only, so copies can share them safely.')}</p>
+                            ) : sharedStorageShown ? (
+                                <SettingsRow label={trans('Volumes')} hint={trans('Only when every copy reaches the same storage, like NFS.')} error={errors.shared_storage} stack={true}>
+                                    <label className="flex items-center gap-2 text-[12.5px]/[18px] text-fg-primary">
+                                        <input type="checkbox" checked={form.sharedStorage} onChange={(event) => patch({ sharedStorage: event.target.checked })} disabled={!canManage || saving} />
+                                        {trans('Volumes use shared external storage across machines')}
+                                    </label>
+                                </SettingsRow>
+                            ) : null}
 
                             {form.mode === 'manual' ? (
                                 <SettingsRow label={trans('Copies')} hint={trans('Between 1 and :max.', { max: String(state.max) })} labelFor="app-scaling-replicas" error={errors.replicas} stack={narrow}>
@@ -401,13 +617,32 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
                                                     <span className="text-fg-muted">{node.copies ? copies(node.copies) : (node.reason ?? '')}</span>
                                                     {node.state && node.state !== 'serving' ? (
                                                         <span className={cn('text-fg-muted', ['failed', 'lost'].includes(node.state) && 'text-status-down')} title={node.error ?? undefined}>
-                                                            {['failed', 'lost'].includes(node.state) ? trans('not serving') : trans('changing')}
+                                                            {['failed', 'lost'].includes(node.state) ? trans('not serving') : node.state === 'roll_staged' ? trans('staged') : trans('changing')}
                                                         </span>
                                                     ) : null}
                                                 </label>
                                             ))}
                                         </div>
                                     ) : null}
+                                </SettingsRow>
+                            ) : null}
+
+                            {rolloutShown ? (
+                                <SettingsRow
+                                    label={trans('Releases')}
+                                    hint={trans('Each machine starts the new release first, then all switch at once.')}
+                                    error={errors.coordinated_rollout}
+                                    stack={true}
+                                >
+                                    <label className="flex items-center gap-2 text-[12.5px]/[18px] text-fg-primary">
+                                        <input
+                                            type="checkbox"
+                                            checked={form.coordinatedRollout}
+                                            onChange={(event) => patch({ coordinatedRollout: event.target.checked })}
+                                            disabled={!canManage || saving || blocked}
+                                        />
+                                        {trans('Stage new releases on every machine before switching traffic')}
+                                    </label>
                                 </SettingsRow>
                             ) : null}
 
@@ -465,6 +700,125 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
                                             <span className="text-[12.5px] text-fg-muted">%</span>
                                         </div>
                                     </SettingsRow>
+
+                                    <div className="border-b-[0.5px] border-edge-tabs py-2.5">
+                                        <button
+                                            type="button"
+                                            className="flex cursor-pointer items-center gap-1.5 rounded-md text-[12.5px]/[18px] text-fg-secondary hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
+                                            aria-expanded={moreOpen}
+                                            aria-controls="app-scaling-more"
+                                            onClick={() => setMoreOpen(!moreOpen)}
+                                        >
+                                            <FilledIcon name="chevron-right" size={12} className={cn('text-fg-muted transition-transform duration-150', moreOpen && 'rotate-90')} />
+                                            {trans('More triggers and timing')}
+                                        </button>
+                                    </div>
+                                    {moreOpen ? (
+                                        <div id="app-scaling-more">
+                                    <SettingsRow label={trans('Memory to aim for')} hint={trans('Adds copies when memory use passes it too. Blank is off.')} labelFor="app-scaling-memory" error={errors.memory_target} stack={narrow}>
+                                        <div className="flex items-center gap-2">
+                                            <div className="dash-field w-[72px]">
+                                                <input
+                                                    id="app-scaling-memory"
+                                                    value={form.memoryTarget}
+                                                    onChange={(event) => patch({ memoryTarget: optionalNumberOf(event.target.value) })}
+                                                    type="number"
+                                                    min="30"
+                                                    max="95"
+                                                    placeholder={trans('Off')}
+                                                    className="font-ui-mono text-[12.5px]"
+                                                    disabled={!canManage || saving || blocked}
+                                                />
+                                            </div>
+                                            <span className="text-[12.5px] text-fg-muted">%</span>
+                                        </div>
+                                    </SettingsRow>
+                                    <SettingsRow label={trans('Requests per copy')} hint={trans('Requests a second each copy should take. Blank is off.')} labelFor="app-scaling-rps" error={errors.rps_target} stack={narrow}>
+                                        <div className="flex items-center gap-2">
+                                            <div className="dash-field w-[96px]">
+                                                <input
+                                                    id="app-scaling-rps"
+                                                    value={form.rpsTarget}
+                                                    onChange={(event) => patch({ rpsTarget: optionalNumberOf(event.target.value) })}
+                                                    type="number"
+                                                    min="5"
+                                                    max="100000"
+                                                    placeholder={trans('Off')}
+                                                    className="font-ui-mono text-[12.5px]"
+                                                    disabled={!canManage || saving || blocked}
+                                                />
+                                            </div>
+                                            <span className="text-[12.5px] text-fg-muted">{trans('req/s')}</span>
+                                        </div>
+                                    </SettingsRow>
+                                    <SettingsRow label={trans('p95 response time')} hint={trans('Adds copies when 1 in 20 requests is slower than this. Blank is off.')} labelFor="app-scaling-p95" error={errors.p95_target_ms} stack={narrow}>
+                                        <div className="flex items-center gap-2">
+                                            <div className="dash-field w-[96px]">
+                                                <input
+                                                    id="app-scaling-p95"
+                                                    value={form.p95TargetMs}
+                                                    onChange={(event) => patch({ p95TargetMs: optionalNumberOf(event.target.value) })}
+                                                    type="number"
+                                                    min="50"
+                                                    max="30000"
+                                                    placeholder={trans('Off')}
+                                                    className="font-ui-mono text-[12.5px]"
+                                                    disabled={!canManage || saving || blocked}
+                                                />
+                                            </div>
+                                            <span className="text-[12.5px] text-fg-muted">{trans('ms')}</span>
+                                        </div>
+                                    </SettingsRow>
+                                    <SettingsRow label={trans('Wait after adding')} hint={trans('Before it adds more copies. 30 to 600 seconds.')} labelFor="app-scaling-up-cooldown" error={errors.up_cooldown_secs} stack={narrow}>
+                                        <div className="flex items-center gap-2">
+                                            <div className="dash-field w-[96px]">
+                                                <input
+                                                    id="app-scaling-up-cooldown"
+                                                    value={form.upCooldownSecs}
+                                                    onChange={(event) => patch({ upCooldownSecs: numberOf(event.target.value) })}
+                                                    type="number"
+                                                    min="30"
+                                                    max="600"
+                                                    className="font-ui-mono text-[12.5px]"
+                                                    disabled={!canManage || saving || blocked}
+                                                />
+                                            </div>
+                                            <span className="text-[12.5px] text-fg-muted">{trans('seconds')}</span>
+                                        </div>
+                                    </SettingsRow>
+                                    <SettingsRow label={trans('Wait before removing')} hint={trans('How long load stays low before a copy goes. 120 to 3600 seconds.')} labelFor="app-scaling-down-cooldown" error={errors.down_cooldown_secs} stack={narrow}>
+                                        <div className="flex items-center gap-2">
+                                            <div className="dash-field w-[96px]">
+                                                <input
+                                                    id="app-scaling-down-cooldown"
+                                                    value={form.downCooldownSecs}
+                                                    onChange={(event) => patch({ downCooldownSecs: numberOf(event.target.value) })}
+                                                    type="number"
+                                                    min="120"
+                                                    max="3600"
+                                                    className="font-ui-mono text-[12.5px]"
+                                                    disabled={!canManage || saving || blocked}
+                                                />
+                                            </div>
+                                            <span className="text-[12.5px] text-fg-muted">{trans('seconds')}</span>
+                                        </div>
+                                    </SettingsRow>
+                                    <SettingsRow label={trans('Most copies added at once')} hint={trans('Between 1 and 10.')} labelFor="app-scaling-step" error={errors.max_step} stack={narrow}>
+                                        <div className="dash-field w-[72px]">
+                                                <input
+                                                    id="app-scaling-step"
+                                                    value={form.maxStep}
+                                                    onChange={(event) => patch({ maxStep: numberOf(event.target.value) })}
+                                                    type="number"
+                                                    min="1"
+                                                    max="10"
+                                                    className="font-ui-mono text-[12.5px]"
+                                                    disabled={!canManage || saving || blocked}
+                                                />
+                                            </div>
+                                    </SettingsRow>
+                                        </div>
+                                    ) : null}
                                 </>
                             ) : null}
 
@@ -558,6 +912,30 @@ export default function AppScaling({ service, workspaceSlug, machineId, machineN
                         </DashTable>
                     )}
                 </DashTray>
+            ) : null}
+
+            {showBalancer && state?.loadBalancer ? (
+                <AppLoadBalancer
+                    service={service}
+                    workspaceSlug={workspaceSlug}
+                    machineId={machineId}
+                    canManage={canManage}
+                    online={online}
+                    loadBalancer={state.loadBalancer}
+                    onUpdated={balancerUpdated}
+                />
+            ) : null}
+
+            {showElastic && state?.elastic ? (
+                <AppElasticNodes
+                    service={service}
+                    workspaceSlug={workspaceSlug}
+                    machineId={machineId}
+                    canManage={canManage}
+                    online={online}
+                    elastic={state.elastic}
+                    onUpdated={balancerUpdated}
+                />
             ) : null}
         </>
     );

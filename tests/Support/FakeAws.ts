@@ -213,6 +213,23 @@ export class FakeAws {
         return this;
     }
 
+    /** region => arn => load balancer */
+    loadBalancers: Record<string, Record<string, Json>> = {};
+
+    /** region => arn => target group */
+    targetGroups: Record<string, Record<string, Json>> = {};
+
+    /** region => arn => listener */
+    listeners: Record<string, Record<string, Json>> = {};
+
+    /** target group arn => registered targets */
+    registeredTargets: Record<string, { Id: string; Port: number }[]> = {};
+
+    private elbMade = 0;
+
+    /** ELB actions to fail, and how many more times */
+    failElb: Record<string, number> = {};
+
     elasticIp(region: string, ip: string, instanceId: string | null): this {
         const list = bucket(this.addresses, region, () => []);
         list.push({ publicIp: ip, allocationId: 'eipalloc-0fa' + list.length, domain: 'vpc', instanceId });
@@ -256,7 +273,7 @@ export class FakeAws {
         let m: RegExpExecArray | null;
         if ((m = /^api\.pricing\.([a-z0-9-]+)\.amazonaws\.com$/.exec(host)) !== null) {
             [service, region] = ['pricing', m[1]];
-        } else if ((m = /^(ec2|sts|ssm)\.([a-z0-9-]+)\.amazonaws\.com$/.exec(host)) !== null) {
+        } else if ((m = /^(ec2|sts|ssm|elasticloadbalancing)\.([a-z0-9-]+)\.amazonaws\.com$/.exec(host)) !== null) {
             [service, region] = [m[1], m[2]];
         } else {
             return Http.response('Unknown host', 404);
@@ -302,6 +319,8 @@ export class FakeAws {
                 return this.ssm(region, action, params);
             case 'pricing':
                 return this.pricing(action, params);
+            case 'elasticloadbalancing':
+                return this.elb(region, action, params);
             default:
                 return this.ec2(region, action, params);
         }
@@ -937,5 +956,131 @@ export class FakeAws {
         }
 
         return out;
+    }
+
+    private elb(region: string, action: string, params: Params): FakeResponse {
+        const ns = 'http://elasticloadbalancing.amazonaws.com/doc/2015-12-01/';
+        const xmlHeaders = { 'Content-Type': 'text/xml' };
+        const loadBalancers = bucket(this.loadBalancers, region, () => ({}));
+        const targetGroups = bucket(this.targetGroups, region, () => ({}));
+        const listeners = bucket(this.listeners, region, () => ({}));
+        if ((this.failElb[action] ?? 0) > 0) {
+            this.failElb[action]--;
+
+            return this.error('elasticloadbalancing', 400, 'ValidationError', 'Simulated failure of ' + action);
+        }
+        const without = (arn: string, id: string, port: number) => (this.registeredTargets[arn] ?? []).filter((t) => t.Id !== id || t.Port !== port);
+        // The PHP fixture builds ARNs inside a double-quoted string, so `'.self::ACCOUNT.'` is literal text in them; kept as it is.
+        const account = "'.self::ACCOUNT.'";
+
+        if (action === 'CreateTargetGroup') {
+            const name = strval(params.Name ?? 'serveros-tg');
+            const arn = `arn:aws:elasticloadbalancing:${region}:${account}:targetgroup/${name}/` + md5(name + ++this.elbMade).slice(0, 16);
+            targetGroups[arn] = { TargetGroupArn: arn, TargetGroupName: name, TargetType: strval(params.TargetType ?? 'ip'), HealthCheckPath: strval(params.HealthCheckPath ?? '') };
+            this.registeredTargets[arn] = [];
+
+            return Http.response(FakeAws.xml('CreateTargetGroupResponse', { CreateTargetGroupResult: { TargetGroups: { member: targetGroups[arn] } } }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'RegisterTargets') {
+            const arn = strval(params.TargetGroupArn ?? '');
+            if (!Object.hasOwn(targetGroups, arn)) {
+                return this.error('elasticloadbalancing', 400, 'TargetGroupNotFound', 'Target group not found');
+            }
+            for (let i = 1; has(params, `Targets.member.${i}.Id`); i++) {
+                const id = strval(params[`Targets.member.${i}.Id`]);
+                const port = intval(params[`Targets.member.${i}.Port`] ?? 80);
+                this.registeredTargets[arn] = [...without(arn, id, port), { Id: id, Port: port }];
+            }
+
+            return Http.response(FakeAws.xml('RegisterTargetsResponse', { RegisterTargetsResult: [] }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'ModifyTargetGroup') {
+            const arn = strval(params.TargetGroupArn ?? '');
+            if (!Object.hasOwn(targetGroups, arn)) {
+                return this.error('elasticloadbalancing', 400, 'TargetGroupNotFound', 'Target group not found');
+            }
+            targetGroups[arn].HealthCheckPath = strval(params.HealthCheckPath ?? targetGroups[arn].HealthCheckPath);
+
+            return Http.response(FakeAws.xml('ModifyTargetGroupResponse', { ModifyTargetGroupResult: { TargetGroups: { member: targetGroups[arn] } } }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'DeregisterTargets') {
+            const arn = strval(params.TargetGroupArn ?? '');
+            for (let i = 1; has(params, `Targets.member.${i}.Id`); i++) {
+                this.registeredTargets[arn] = without(arn, strval(params[`Targets.member.${i}.Id`]), intval(params[`Targets.member.${i}.Port`] ?? 80));
+            }
+
+            return Http.response(FakeAws.xml('DeregisterTargetsResponse', { DeregisterTargetsResult: [] }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'DescribeTargetHealth') {
+            const arn = strval(params.TargetGroupArn ?? '');
+            if (!Object.hasOwn(targetGroups, arn)) {
+                return this.error('elasticloadbalancing', 400, 'TargetGroupNotFound', 'Target group not found');
+            }
+            let xml = '<?xml version="1.0" encoding="UTF-8"?><DescribeTargetHealthResponse xmlns="' + ns + '"><DescribeTargetHealthResult><TargetHealthDescriptions>';
+            for (const t of this.registeredTargets[arn] ?? []) {
+                xml += '<member><Target><Id>' + xmlEscape(t.Id) + '</Id><Port>' + t.Port + '</Port></Target><TargetHealth><State>healthy</State></TargetHealth></member>';
+            }
+            xml += '</TargetHealthDescriptions></DescribeTargetHealthResult></DescribeTargetHealthResponse>';
+
+            return Http.response(xml, 200, xmlHeaders);
+        }
+
+        if (action === 'CreateLoadBalancer') {
+            const name = strval(params.Name ?? 'serveros-lb');
+            const arn = `arn:aws:elasticloadbalancing:${region}:${account}:loadbalancer/app/${name}/` + md5(name + ++this.elbMade).slice(0, 16);
+            const dns = `${name}-123456.${region}.elb.amazonaws.com`;
+            loadBalancers[arn] = { LoadBalancerArn: arn, LoadBalancerName: name, DNSName: dns, Type: strval(params.Type ?? 'application') };
+
+            return Http.response(FakeAws.xml('CreateLoadBalancerResponse', { CreateLoadBalancerResult: { LoadBalancers: { member: loadBalancers[arn] } } }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'DescribeLoadBalancers') {
+            const arn = strval(params['LoadBalancerArns.member.1'] ?? '');
+            if (arn !== '' && !Object.hasOwn(loadBalancers, arn)) {
+                return this.error('elasticloadbalancing', 400, 'LoadBalancerNotFound', 'Load balancer not found');
+            }
+            const items = arn !== '' ? [loadBalancers[arn]] : Object.values(loadBalancers);
+            let xml = '<?xml version="1.0" encoding="UTF-8"?><DescribeLoadBalancersResponse xmlns="' + ns + '"><DescribeLoadBalancersResult><LoadBalancers>';
+            for (const lb of items) {
+                xml += '<member>' + FakeAws.children(lb) + '</member>';
+            }
+            xml += '</LoadBalancers></DescribeLoadBalancersResult></DescribeLoadBalancersResponse>';
+
+            return Http.response(xml, 200, xmlHeaders);
+        }
+
+        if (action === 'CreateListener') {
+            const lbArn = strval(params.LoadBalancerArn ?? '');
+            const arn = lbArn.replace(':loadbalancer/', ':listener/') + '/' + md5(lbArn + Object.keys(listeners).length).slice(0, 16);
+            listeners[arn] = { ListenerArn: arn, LoadBalancerArn: lbArn };
+
+            return Http.response(FakeAws.xml('CreateListenerResponse', { CreateListenerResult: { Listeners: { member: listeners[arn] } } }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'DeleteListener') {
+            delete listeners[strval(params.ListenerArn ?? '')];
+
+            return Http.response(FakeAws.xml('DeleteListenerResponse', { DeleteListenerResult: [] }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'DeleteLoadBalancer') {
+            delete loadBalancers[strval(params.LoadBalancerArn ?? '')];
+
+            return Http.response(FakeAws.xml('DeleteLoadBalancerResponse', { DeleteLoadBalancerResult: [] }, ns), 200, xmlHeaders);
+        }
+
+        if (action === 'DeleteTargetGroup') {
+            const arn = strval(params.TargetGroupArn ?? '');
+            delete targetGroups[arn];
+            delete this.registeredTargets[arn];
+
+            return Http.response(FakeAws.xml('DeleteTargetGroupResponse', { DeleteTargetGroupResult: [] }, ns), 200, xmlHeaders);
+        }
+
+        return this.error('elasticloadbalancing', 400, 'InvalidAction', 'Unknown ELB action ' + action);
     }
 }

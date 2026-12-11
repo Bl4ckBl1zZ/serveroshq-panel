@@ -47,6 +47,8 @@ export class FakeDigitalOcean {
 
     droplets = new Map<number, PhpArray>();
 
+    loadBalancers = new Map<string, PhpArray>();
+
     actions = new Map<number, FakeDigitalOceanAction>();
 
     snapshots = new Map<number, PhpArray>();
@@ -226,8 +228,56 @@ export class FakeDigitalOcean {
         if (method === 'GET' && path === 'account/keys') {
             return this.page('ssh_keys', [{ id: 512190, fingerprint: '3b:16:bf:e4', public_key: 'ssh-ed25519 AAAA', name: 'sam@laptop' }], query);
         }
+        if (method === 'POST' && path === 'load_balancers') {
+            return this.createLoadBalancer(body);
+        }
+        if (method === 'PUT' && parts[0] === 'load_balancers' && parts.length === 2) {
+            return this.updateLoadBalancer(strval(parts[1]), body);
+        }
+        if (method === 'DELETE' && parts[0] === 'load_balancers' && parts.length === 2) {
+            return this.deleteLoadBalancer(strval(parts[1]));
+        }
 
         return this.notFound();
+    }
+
+    private createLoadBalancer(body: PhpArray): FakeResponse {
+        const id = 'do-lb-' + (this.loadBalancers.size + 1);
+        this.loadBalancers.set(id, {
+            id,
+            name: strval(body.name ?? 'lb'),
+            ip: '198.51.100.' + (10 + this.loadBalancers.size),
+            region: { slug: strval(body.region ?? 'ams3') },
+            droplet_ids: listOf(body.droplet_ids),
+            forwarding_rules: listOf(body.forwarding_rules),
+            health_check: isPhpArray(body.health_check) ? body.health_check : [],
+        });
+
+        return Http.response({ load_balancer: this.loadBalancers.get(id) }, 202);
+    }
+
+    private updateLoadBalancer(id: string, body: PhpArray): FakeResponse {
+        const lb = this.loadBalancers.get(id);
+        if (lb === undefined) {
+            return this.notFound();
+        }
+        this.loadBalancers.set(id, {
+            ...lb,
+            droplet_ids: listOf(body.droplet_ids),
+            forwarding_rules: listOf(body.forwarding_rules),
+            health_check: isPhpArray(body.health_check) ? body.health_check : [],
+        });
+
+        return Http.response({ load_balancer: this.loadBalancers.get(id) });
+    }
+
+    private deleteLoadBalancer(id: string): FakeResponse {
+        if (!this.loadBalancers.has(id)) {
+            return this.notFound();
+        }
+        this.loadBalancers.delete(id);
+
+        return Http.response(null, 204);
     }
 
     private notFound(): FakeResponse {
@@ -496,4 +546,9 @@ export class FakeDigitalOcean {
             image(5, 'fedora-41-x64', 'Fedora', '41 x64'),
         ];
     }
+}
+
+/** array_values((array) $value). */
+function listOf(value: unknown): unknown[] {
+    return (Array.isArray(value) ? [...value] : isPhpArray(value) ? Object.values(value) : value === null || value === undefined ? [] : [value]);
 }

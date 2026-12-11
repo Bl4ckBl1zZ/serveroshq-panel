@@ -1,6 +1,6 @@
 {
     "note": "REST routes under /api/v1 generated from MCP tools (app/Api/ApiRoutes.php); route:list shows them as Closure. Also: GET /api/v1/openapi.json, GET /api/v1/, GET /api/v1/tools, POST /api/v1/tools/{name}. Auth: Bearer sos_ key with audience=api (AuthenticateApiKey).",
-    "count": 174,
+    "count": 181,
     "routes": [
         {
             "method": "GET",
@@ -999,6 +999,69 @@
             "tag": "Apps and deploys",
             "url": "/api/v1/machines/{machine}/apps/{app}/site",
             "tool_class": "App\\Mcp\\Tools\\Deploy\\UpdateSiteSettings",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "machines/{machine}/apps/{app}/scaling",
+            "tool": "get_app_scaling",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/scaling",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\GetAppScaling",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/apps/{app}/scaling",
+            "tool": "update_app_scaling",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/scaling",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\UpdateAppScaling",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/apps/{app}/load-balancer",
+            "tool": "update_app_load_balancer",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/load-balancer",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\UpdateAppLoadBalancer",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/apps/{app}/load-balancer/sync",
+            "tool": "sync_app_load_balancer",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/load-balancer/sync",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\SyncAppLoadBalancer",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "PUT",
+            "path": "machines/{machine}/apps/{app}/elastic",
+            "tool": "update_app_elastic_scaling",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/elastic",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\UpdateAppElasticScaling",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "POST",
+            "path": "machines/{machine}/apps/{app}/elastic/workers",
+            "tool": "provision_elastic_worker",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/elastic/workers",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\ProvisionElasticWorker",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/apps/{app}/elastic/workers/{worker}",
+            "tool": "remove_elastic_worker",
+            "tag": "Apps and deploys",
+            "url": "/api/v1/machines/{machine}/apps/{app}/elastic/workers/{worker}",
+            "tool_class": "App\\Mcp\\Tools\\Deploy\\RemoveElasticWorker",
             "scope": "workspace:write"
         },
         {

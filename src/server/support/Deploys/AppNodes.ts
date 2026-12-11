@@ -35,6 +35,7 @@ import { NotPortedError } from '@/server/models/hooks/notPorted';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import type { ProjectNetwork } from '@/server/support/Projects/ProjectNetwork';
+import type { AppLoadBalancing } from './LoadBalancing/AppLoadBalancing';
 import { AppDeploys } from './AppDeploys';
 import { AppReleases } from './AppReleases';
 import { AppScaling, asPhpArray } from './AppScaling';
@@ -126,6 +127,13 @@ export class AppNodes {
     /** app(AppNodes::class). */
     static make(): AppNodes {
         return app.make<AppNodes>(AppNodes.phpClass, () => new AppNodes());
+    }
+
+    /** app(AppLoadBalancing::class), loaded when first used (it imports this module). */
+    static async loadBalancing(): Promise<AppLoadBalancing> {
+        const { AppLoadBalancing } = await import('./LoadBalancing/AppLoadBalancing');
+
+        return AppLoadBalancing.make();
     }
 
     /** app(ProjectNetwork::class). */
@@ -321,7 +329,10 @@ export class AppNodes {
             let job: DaemonJob;
             let state: string;
             if (have > 0 && row.release_id === live.id) {
-                job = await this.send(node, user, 'scale', { type: 'scale', service: appName, replicas: target, drain_secs: AppScaling.DRAIN_SECS, elsewhere: true }, appName);
+                const sharedStorage = (await AppScaling.setting(entry, appName)).sharedStorage;
+                const cmd: Bag = { type: 'scale', service: appName, replicas: target, drain_secs: AppScaling.DRAIN_SECS, elsewhere: true };
+                if (sharedStorage) cmd.shared_storage = true;
+                job = await this.send(node, user, 'scale', cmd, appName);
                 state = 'starting';
             } else {
                 // A different version there: the new one starts beside it, and the old one goes once the entry has moved over.
@@ -503,6 +514,19 @@ export class AppNodes {
         const machine = await job.related<Machine>('machine');
         const apps = new Map<string, [Machine, string]>();
         const spec = isRecord(job.command) && isRecord(job.command.job) ? job.command.job : {};
+        // Edge/multi-entry upstreams jobs are owned by load balancing, never
+        // entry-proxy replay: they only let an old version waiting on them go.
+        if (job.kind === 'upstreams' && spec.edge === true) {
+            await this.proxiesFinished(job);
+
+            return;
+        }
+        // The app's own machine runs other ports now: edge proxies and load
+        // balancers that send to its copies directly follow, rows or not.
+        if (['deploy', 'rollback', 'scale'].includes(job.kind) && job.state === 'succeeded' && typeof job.service === 'string' && !spec.elsewhere) {
+            const owner = await AppNodes.userFor(job);
+            if (owner !== null) await (await AppNodes.loadBalancing()).syncIfActive(machine, job.service, owner);
+        }
         // The app's own machine deployed, rolled back, or took a list.
         if (['deploy', 'rollback', 'upstreams'].includes(job.kind) && typeof job.service === 'string' && !spec.elsewhere
             && (job.kind === 'upstreams' || (await AppRemote.query().where('machine_id', job.machine_id).where('service', job.service).exists()))) {
@@ -613,6 +637,7 @@ export class AppNodes {
             case 'adding':
                 // The entry sends to them now: they count.
                 await row.forceFill({ state: 'serving', job_id: null }).save();
+                await (await AppNodes.loadBalancing()).syncIfActive(entry, row.service, user);
                 await this.follow(row, user);
                 break;
 
@@ -622,15 +647,23 @@ export class AppNodes {
                 break;
 
             case 'swapping': {
-                // The entry sends to the new version now: the old one goes.
-                const retire = await this.send(node, user, 'retire', { type: 'retire', service: row.service }, row.service);
-                await row.forceFill({ state: 'retiring', job_id: retire.id }).save();
+                // The entry sends to the new version now. Edge proxies and
+                // machines serving the domains themselves may still send to
+                // the old one: they move over first, and it goes once each
+                // has said so (proxiesFinished()).
+                const told = await (await AppNodes.loadBalancing()).routeRoll(entry, row.service, user);
+                if (told.length > 0) {
+                    await row.forceFill({ state: 'unrouting', job_id: told[told.length - 1] }).save();
+                    break;
+                }
+                await this.retire(row, user);
                 break;
             }
 
             case 'retiring':
                 await row.forceFill({ state: 'serving', old_ports: null, job_id: null }).save();
                 await this.offer(project, node, user);
+                await (await AppNodes.loadBalancing()).syncIfActive(entry, row.service, user);
                 await this.follow(row, user);
                 break;
 
@@ -647,6 +680,7 @@ export class AppNodes {
             case 'shrinking':
                 await row.forceFill({ state: 'serving', ports, replicas: ports.length, job_id: null }).save();
                 await this.offer(project, node, user);
+                await (await AppNodes.loadBalancing()).syncIfActive(entry, row.service, user);
                 await this.follow(row, user);
                 break;
 
@@ -655,12 +689,65 @@ export class AppNodes {
                 await row.forceFill({ state: 'failed', job_id: null }).save();
                 await this.stopThere(row, user);
                 await this.offer(project, node, user);
+                await (await AppNodes.loadBalancing()).syncIfActive(entry, row.service, user);
                 break;
 
-            case 'stopping':
+            case 'stopping': {
+                const service = row.service;
                 await row.delete();
                 await this.offer(project, node, user);
+                await (await AppNodes.loadBalancing()).syncIfActive(entry, service, user);
                 break;
+            }
+        }
+    }
+
+    /** The old version of a machine's copies goes: nothing sends to it any more. */
+    private async retire(row: AppRemote, user: User): Promise<void> {
+        const retire = await this.send(await nodeOf(row), user, 'retire', { type: 'retire', service: row.service }, row.service);
+        await row.forceFill({ state: 'retiring', job_id: retire.id }).save();
+    }
+
+    /**
+     * An edge proxy, or a machine serving the app's domains itself, took a new list of copies.
+     * Copies whose old version waits for every such proxy to move over (`unrouting`) are retired
+     * once none is still on its way. A proxy that failed to take it is left to the next sync: the
+     * old version can't be kept forever.
+     */
+    private async proxiesFinished(job: DaemonJob): Promise<void> {
+        const service = job.service;
+        if (typeof service !== 'string') return;
+        const rows = await AppRemote.query().where('service', service).where('state', 'unrouting').with('machine', 'node').get();
+        const seen = new Set<number>();
+        for (const first of rows) {
+            if (seen.has(first.machine_id)) continue;
+            seen.add(first.machine_id);
+            const entry = await entryOf(first);
+            const user = await AppNodes.userFor(job);
+            if (user === null) continue;
+            try {
+                await AppNodes.locked(
+                    entry,
+                    service,
+                    async () => {
+                        const { AppLoadBalancing } = await import('./LoadBalancing/AppLoadBalancing');
+                        if (await AppLoadBalancing.routing(entry, service)) return;
+                        for (const row of await AppRemote.query().where('machine_id', entry.id).where('service', service).where('state', 'unrouting').with('machine', 'node').get()) {
+                            try {
+                                await this.retire(row, user);
+                            } catch (e) {
+                                if (!(e instanceof RuntimeException)) throw e;
+                                await this.fail(row, e.message, user);
+                            }
+                        }
+                    },
+                    Math.min(AppNodes.INGEST_WAIT, AppNodes.lockWait),
+                );
+            } catch (e) {
+                // checkNodes() finds it waiting and retires it.
+                if (!(e instanceof LockTimeoutException)) throw e;
+                report(e);
+            }
         }
     }
 
@@ -681,6 +768,19 @@ export class AppNodes {
 
     private async networkFinishedFor(network: DaemonJob, entry: Machine, appName: string, user: User): Promise<void> {
         const waiting: number[] = [];
+        // Staged first only where every machine's daemon can take a staged
+        // release back (`retire` with `rollback`) if another fails.
+        let coordinated = (await AppScaling.setting(entry, appName)).coordinatedRollout;
+        if (coordinated) {
+            for (const r of await AppNodes.rows(entry, appName)) {
+                if (!DaemonJobQueue.canCoordinateRollout(await nodeOf(r))) {
+                    coordinated = false;
+                    break;
+                }
+            }
+        }
+        const rollReleaseIds = new Set<string>();
+
         for (const row of await AppRemote.query().where('job_id', network.id).where('machine_id', entry.id).where('service', appName)
             .whereIn('state', ['exposing', 'roll_exposing']).with('machine', 'node').get()) {
             if (network.state !== 'succeeded') {
@@ -689,12 +789,34 @@ export class AppNodes {
                 continue;
             }
             const pending = ints(row.pending_ports ?? []);
+            if (row.state === 'roll_exposing' && coordinated) {
+                // Stage this node's new release; traffic switches once every rolling node is ready.
+                await row.forceFill({ state: 'roll_staged', pending_ports: pending, job_id: null }).save();
+                if (typeof row.release_id === 'string' && row.release_id !== '') rollReleaseIds.add(row.release_id);
+                continue;
+            }
             // Both count once the entry's proxy says it sends to them.
             await row.forceFill(row.state === 'exposing'
                 ? { state: 'adding', ports: pending, pending_ports: null }
                 : { state: 'swapping', old_ports: row.serving(), ports: pending, pending_ports: null }).save();
             waiting.push(row.id);
         }
+
+        // If all rolling nodes for a release are now staged (and none failed/aborted), switch traffic together.
+        for (const releaseId of rollReleaseIds) {
+            const ofRelease = () => AppRemote.query().where('machine_id', entry.id).where('service', appName).where('release_id', releaseId);
+            if (await ofRelease().whereIn('state', ['failed', 'evicting', 'lost']).exists()) {
+                await this.abortStagedRollout(entry, appName, releaseId, user, 'another machine failed');
+                continue;
+            }
+            if (await ofRelease().whereIn('state', ['rolling', 'roll_exposing']).exists()) continue;
+            for (const stagedRow of await ofRelease().where('state', 'roll_staged').get()) {
+                const pending = ints(stagedRow.pending_ports ?? []);
+                await stagedRow.forceFill({ state: 'swapping', old_ports: stagedRow.serving(), ports: pending, pending_ports: null }).save();
+                waiting.push(stagedRow.id);
+            }
+        }
+
         if (waiting.length === 0) return;
         try {
             await this.pushUpstreams(entry, appName, user, waiting);
@@ -832,6 +954,7 @@ export class AppNodes {
                     const total = await AppScaling.total(entry, row.service);
                     await AppScaling.record(entry, row.service, 'hold', total, total, why);
                     if (user !== null) {
+                        await (await AppNodes.loadBalancing()).syncIfActive(entry, row.service, user);
                         try {
                             await this.pushUpstreams(entry, row.service, user, [row.id]);
                         } catch (e) {
@@ -844,13 +967,38 @@ export class AppNodes {
                 continue;
             }
             if (row.state === 'replacing') continue;
+            if (row.state === 'roll_staged') {
+                // Never leave staged rows stuck forever if a sibling went lost or timed out.
+                const releaseId = row.release_id;
+                const stillRolling = typeof releaseId === 'string' && releaseId !== '' && (await AppRemote.query()
+                    .where('machine_id', row.machine_id)
+                    .where('service', row.service)
+                    .where('release_id', releaseId)
+                    .whereIn('state', ['rolling', 'roll_exposing'])
+                    .exists());
+                const staleStaged = row.updated_at == null || row.updated_at.lt(now().subMinutes(15));
+                if (user !== null && typeof releaseId === 'string' && releaseId !== '' && (!stillRolling || staleStaged)) {
+                    await this.abortStagedRollout(entry, row.service, releaseId, user, 'staged rollout timed out');
+                    changed++;
+                }
+                continue;
+            }
             // A step whose job is over without a word, or went quiet.
             if (row.busy() && user !== null) {
                 const job = row.job_id === null ? undefined : jobs.get(row.job_id);
                 const stuck = job === undefined
                     ? row.updated_at == null || row.updated_at.lt(now().subMinutes(10))
                     : (!job.isActive() && (job.updated_at?.lt(now().subMinutes(2)) ?? false)) || job.isStale();
-                if (stuck && row.state === 'evicting') {
+                if (stuck && row.state === 'unrouting') {
+                    // A proxy never said it moved over: the old version can't wait forever.
+                    try {
+                        await this.retire(row, user);
+                    } catch (e) {
+                        if (!(e instanceof RuntimeException)) throw e;
+                        await this.fail(row, e.message, user);
+                    }
+                    changed++;
+                } else if (stuck && row.state === 'evicting') {
                     // The proxy may still send to them: they keep running until it says it doesn't.
                     await row.forceFill({ state: 'failed', job_id: null, proxy_owed: true }).save();
                     changed++;
@@ -1079,15 +1227,17 @@ export class AppNodes {
      * sending to them first, then they stop. `unpick` also clears the machines it may use.
      */
     async takeAway(entry: Machine, appName: string, user: User, unpick = false): Promise<void> {
-        if (unpick) {
-            const settings: AppSettings = structuredClone(entry.app_settings ?? {});
-            const current = isRecord(settings[appName]) ? (settings[appName] as Bag) : null;
-            const scaling = current !== null && isRecord(current.scaling) ? current.scaling : null;
-            if (scaling !== null && scaling.nodes !== undefined && scaling.nodes !== null) {
-                delete scaling.nodes;
-                current!.scaling = asPhpArray(scaling);
-                await entry.forceFill({ app_settings: settings }).save();
-            }
+        const current = (entry.app_settings ?? {})[appName];
+        const picked = isRecord(current) && isRecord(current.scaling) ? current.scaling.nodes : undefined;
+        if (unpick && picked !== undefined && picked !== null) {
+            await AppScaling.changeSettings(entry, appName, (settings) => {
+                if (isRecord(settings.scaling)) {
+                    delete settings.scaling.nodes;
+                    settings.scaling = asPhpArray(settings.scaling);
+                }
+
+                return settings;
+            });
         }
         await this.remove(await AppNodes.rows(entry, appName), entry, appName, user);
     }
@@ -1179,26 +1329,30 @@ export class AppNodes {
             report(e);
         }
 
+        // Each app's list is changed under the machine row's lock, so other
+        // settings saved meanwhile (load balancing, cloud workers) stay.
         const unpick = async (owner: Machine, id: number | null) => {
-            const settings: AppSettings = structuredClone(owner.app_settings ?? {});
-            let changed = false;
-            for (const setting of Object.values(settings)) {
+            for (const [appName, setting] of Object.entries((owner.app_settings ?? {}) as AppSettings)) {
                 const scaling = isRecord(setting) ? setting.scaling : null;
-                const nodes = isRecord(scaling) || Array.isArray(scaling) ? (scaling as Bag).nodes : null;
-                if (!isRecord(nodes) && !Array.isArray(nodes)) continue;
-                const left = id === null ? [] : Object.values(nodes).filter((node) => String(node) !== String(id));
-                if (!sameList(left, nodes as unknown[])) {
-                    changed = true;
+                const listed = isRecord(scaling) || Array.isArray(scaling) ? (scaling as Bag).nodes : null;
+                if (!isRecord(listed) && !Array.isArray(listed)) continue;
+                await AppScaling.changeSettings(owner, appName, (settings) => {
+                    const scaling = settings.scaling;
+                    const nodes = isRecord(scaling) || Array.isArray(scaling) ? (scaling as Bag).nodes : null;
+                    if (!isRecord(nodes) && !Array.isArray(nodes)) return settings;
+                    const left = id === null ? [] : Object.values(nodes).filter((node) => String(node) !== String(id));
+                    if (sameList(left, nodes as unknown[])) return settings;
                     if (left.length === 0) {
                         delete (scaling as Bag).nodes;
                         // PHP's emptied array is stored as `[]`, not `{}`.
-                        if (Object.keys(scaling as object).length === 0) (setting as Bag).scaling = [];
+                        if (Object.keys(scaling as object).length === 0) settings.scaling = [];
                     } else {
                         (scaling as Bag).nodes = left;
                     }
-                }
+
+                    return settings;
+                });
             }
-            if (changed) await owner.forceFill({ app_settings: settings }).save();
         };
         // The machines it picked are in the workspace it leaves.
         if (!deleting) await unpick(machine, null);
@@ -1211,6 +1365,8 @@ export class AppNodes {
      * Copies the proxy may still send to (`routed`) are stopped only once it has stopped.
      */
     private async fail(row: AppRemote, why: ScalingReason | string, user: User, routed = false): Promise<void> {
+        const wasRolling = ['rolling', 'roll_exposing', 'roll_staged'].includes(row.state);
+        const failedReleaseId = row.release_id;
         const node = await nodeOf(row);
         const entry = await entryOf(row);
         const sentTo = routed || row.proxy_owed || row.serving().length > 0 || ints(row.old_ports ?? []).length > 0
@@ -1225,6 +1381,11 @@ export class AppNodes {
         }).save();
         const total = await AppScaling.total(entry, row.service);
         await AppScaling.record(entry, row.service, 'refused', total, total, reason);
+
+        // If a coordinated rollout failed on one node, unstage siblings and keep their live release serving.
+        if (wasRolling && typeof failedReleaseId === 'string' && failedReleaseId !== '') {
+            await this.abortStagedRollout(entry, row.service, failedReleaseId, user, node.name);
+        }
         if (sentTo) {
             try {
                 // Taken on with the list as `evicting`, stopped once it's applied.
@@ -1238,6 +1399,41 @@ export class AppNodes {
         }
         await this.stopThere(row, user);
         await this.offer(await AppNodes.project(entry, row.service), node, user);
+    }
+
+    /**
+     * Unstages every sibling staged for a failed or timed-out coordinated rollout, sending `retire`
+     * with `rollback: true` so the daemon stops the newly staged containers and keeps the prior
+     * live release serving without interruption.
+     */
+    private async abortStagedRollout(entry: Machine, appName: string, failedReleaseId: string, user: User, failedNode: string): Promise<void> {
+        const staged = await AppRemote.query()
+            .where('machine_id', entry.id)
+            .where('service', appName)
+            .where('release_id', failedReleaseId)
+            .where('state', 'roll_staged')
+            .with('node')
+            .get();
+        if (staged.length === 0) return;
+        const total = await AppScaling.total(entry, appName);
+        for (const sibling of staged) {
+            await sibling.forceFill({ state: 'serving', release_id: null, pending_ports: null, job_id: null }).save();
+            const node = await nodeOf(sibling);
+            try {
+                await this.send(node, user, 'retire', { type: 'retire', service: sibling.service, rollback: true }, sibling.service);
+            } catch (e) {
+                // Best-effort cleanup of staged release.
+                if (!(e instanceof RuntimeException)) throw e;
+            }
+            await AppScaling.record(
+                entry,
+                appName,
+                'hold',
+                total,
+                total,
+                ScalingReason.of('Coordinated rollout paused on :machine because :failed didn’t stage the new release.', { machine: node.name, failed: failedNode }),
+            );
+        }
     }
 
     /** Stops whatever of the app runs on the row's machine, if it can be asked. */

@@ -70,11 +70,11 @@ describe('signatures', () => {
 });
 
 describe('registry', () => {
-    it('lists the 51 app commands from the manifest, plus framework ones', () => {
-        expect(commandManifest).toHaveLength(50);
+    it('lists the 52 app commands from the manifest, plus framework ones', () => {
+        expect(commandManifest).toHaveLength(51);
         const names = allCommands().map((c) => c.name);
         expect(names).toContain('inspire');
-        expect(names.filter((n) => commandManifest.some((c) => c.name === n)).length + 1).toBe(51);
+        expect(names.filter((n) => commandManifest.some((c) => c.name === n)).length + 1).toBe(52);
         for (const name of ['queue:work', 'queue:retry', 'schedule:run', 'schedule:list', 'model:prune']) expect(names).toContain(name);
     });
 

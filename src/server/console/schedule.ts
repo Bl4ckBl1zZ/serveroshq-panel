@@ -314,6 +314,7 @@ export async function defineSchedule(schedule: Schedule): Promise<void> {
     schedule.command('deploys:release-waiting').everyMinute().withoutOverlapping(5);
     schedule.command('apps:run-schedules').everyMinute().withoutOverlapping(5).onOneServer();
     schedule.command('apps:autoscale').everyMinute().withoutOverlapping(5).onOneServer();
+    schedule.command('apps:cloud-cleanup').everyMinute().withoutOverlapping(10).onOneServer();
     schedule.command('ssh-access:end').everyMinute().withoutOverlapping(5);
 
     if (Edition.selfHosted()) {

@@ -70,6 +70,7 @@ export const commandModules: Record<string, () => Promise<Partial<CommandModule>
     PruneDeploySources: () => import('./commands/PruneDeploySources'),
     RunAppSchedules: () => import('./commands/RunAppSchedules'),
     AutoscaleApps: () => import('./commands/AutoscaleApps'),
+    CleanUpAppCloud: () => import('./commands/CleanUpAppCloud'),
     ReleaseWaitingDeploys: () => import('./commands/ReleaseWaitingDeploys'),
     BackfillAppInstalls: () => import('./commands/BackfillAppInstalls'),
     WatchVulnerabilities: () => import('./commands/WatchVulnerabilities'),

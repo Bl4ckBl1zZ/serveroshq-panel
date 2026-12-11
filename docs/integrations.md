@@ -197,3 +197,9 @@ Step 3 of [#158](https://github.com/serveroshq/panel/issues/158). An app's setti
 - **Cache arrays, not objects.** The cache keeps plain values (JSON in Redis or the `cache` table), so a class instance doesn't come back as one. Cache `toArray()` and rebuild (see `ServerPlans.fromArray()`).
 - **POSTs aren't retried after a server error,** only when the provider turned them away unread (429), so nothing is made twice.
 - **If the catalogue key already has a state** from elsewhere in the panel (Cloudflare tunnels, PagerDuty workflow steps), merge it in `WorkspaceIntegrations.accounts()` instead of replacing it.
+
+## Load balancers and elastic cloud workers
+
+Cloud providers that manage load balancers implement `ManagesLoadBalancers` (`src/server/support/Integrations/LoadBalancers/ManagesLoadBalancers.ts`) and advertise `Capability.LoadBalancers` (Hetzner Cloud, DigitalOcean, Vultr, and AWS ELBv2). Cloudflare also advertises `Capability.LoadBalancers`: it creates a Cloudflare monitor, a weighted origin pool and a zone load balancer when the account and token allow it, and falls back to free proxied multi-origin DNS records when they don't.
+
+Cloud providers that advertise both `Capability.CreateServers` and `Capability.DeleteServers` (and implement `ManagesServers`) appear as elastic cloud worker targets on an app's Scaling tab (`src/server/support/Deploys/ElasticNodes.ts`). Workers are booted through `ServerOperations.create()`, join the app's project WireGuard network on their first daemon check-in (`CloudServers.claim()`), and are drained before they are deleted once idle.
