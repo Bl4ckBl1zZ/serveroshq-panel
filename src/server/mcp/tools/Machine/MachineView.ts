@@ -15,6 +15,7 @@ import type { StatusPage } from '@/server/models/StatusPage';
 import type { WorkspaceStatusPage } from '@/server/models/WorkspaceStatusPage';
 import { report as updatesReport, canPick } from '@/server/http/controllers/MachineUpdatesController';
 import { route } from '@/server/http/router';
+import { BackupRunner } from '@/server/support/Backups/BackupRunner';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { MachineDisks } from '@/server/support/Machines/MachineDisks';
@@ -245,6 +246,7 @@ export const MachineView = {
 
         return {
             schedule: machine.backup_schedule ?? 'off',
+            keep: BackupRunner.keeps(machine),
             destination:
                 destination === null
                     ? null

@@ -337,6 +337,7 @@
             "deploy_build_since": "0.1.1-pre.51",
             "scaling_since": null,
             "multi_server_since": null,
+            "backup_keep_since": null,
             "install_url": "https://serveros.test/install.sh",
             "install_script": null,
             "releases_url": "https://releases.serveros.com",

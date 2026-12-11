@@ -172,9 +172,9 @@ test('pre-deploy snapshots are kept apart from backups when working out what can
         await row.forceFill({ snapshot: `pd-${i}` }).save();
     }
 
-    expect(await BackupRunner.keptOnMachine(machine.id, 'docker:old')).toEqual([backup.id]);
-    expect(await BackupRunner.keptOnMachine(machine.id, 'docker:old', true)).toHaveLength(3);
-    expect(await BackupRunner.keptOnMachine(machine.id, 'docker:old', true)).not.toContain(await Backup.query().where('snapshot', '1760000000-predeploy').value('id'));
+    expect(await BackupRunner.keptOnMachine(machine, 'docker:old')).toEqual([backup.id]);
+    expect(await BackupRunner.keptOnMachine(machine, 'docker:old', true)).toHaveLength(3);
+    expect(await BackupRunner.keptOnMachine(machine, 'docker:old', true)).not.toContain(await Backup.query().where('snapshot', '1760000000-predeploy').value('id'));
 });
 
 test('AI apps roll back with the name typed back', async () => {

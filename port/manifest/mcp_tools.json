@@ -8128,7 +8128,7 @@
         "group": "App\\Mcp\\Tools\\BackupTools",
         "file": "app/Mcp/Tools/Backup/RestoreBackup.php:15",
         "title": "Restore a backup",
-        "description": "Restores a service’s data from one of its backups (list_backups gives the ids, and canRestore says which can be), as the Backups page’s Restore does. Whatever the service has now is replaced: rows written, files changed and uploads since that backup are lost, and databases may be briefly unavailable. Before restoring, the machine takes a snapshot of the data as it is, which shows in list_backups with trigger pre-restore: restoring that one undoes this. Only the newest 7 backups of each service are still on the machine to restore from; older ones are only at the destination, which isn’t supported yet. Tell the person which service, which backup (its time) and that newer data will be replaced, get their go-ahead, then pass confirm set to the service’s name (serviceName) exactly. Runs as a job: pass wait (up to 25 seconds), then follow it with get_job or list_backups (lastRestore).",
+        "description": "Restores a service’s data from one of its backups (list_backups gives the ids, and canRestore says which can be), as the Backups page’s Restore does. Whatever the service has now is replaced: rows written, files changed and uploads since that backup are lost, and databases may be briefly unavailable. Before restoring, the machine takes a snapshot of the data as it is, which shows in list_backups with trigger pre-restore: restoring that one undoes this. Only the newest backups of each service are still on the machine to restore from (its keep: 7 unless update_backup_settings changed it). On a daemon that can’t be told how many to keep, the oldest of those can’t be restored either, since the snapshot taken before a restore would remove it first: 6 can. canRestore and cannotRestore in list_backups say which. Older ones are only at the destination, which isn’t supported yet. Tell the person which service, which backup (its time) and that newer data will be replaced, get their go-ahead, then pass confirm set to the service’s name (serviceName) exactly. Runs as a job: pass wait (up to 25 seconds), then follow it with get_job or list_backups (lastRestore).",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -8167,8 +8167,8 @@
         "class": "App\\Mcp\\Tools\\Backup\\UpdateBackupSettings",
         "group": "App\\Mcp\\Tools\\BackupTools",
         "file": "app/Mcp/Tools/Backup/UpdateBackupSettings.php:16",
-        "title": "Change a machine’s backup schedule or destination",
-        "description": "Sets where a machine’s backups go and how often they run, as the Backups page’s Machines tab does. destination: a backup destination’s id or name (list_backup_destinations shows them), or \"none\" to stop sending backups anywhere (which also turns the schedule off). A machine can’t keep its own backups. schedule: off, daily or weekly; scheduled backups run once a day or week, at the first hourly check after they’re due. A schedule other than off needs a destination. Give either or both; what you leave out stays as it is, except that picking a destination for a machine that had none turns on daily backups unless you pass a schedule, as the page does. Returns the machine’s backup settings afterwards, whether anything changed, and whether it can back up now (a destination still being set up can’t take backups yet). run_backup backs it up straight away.",
+        "title": "Change a machine’s backup schedule, destination or how many it keeps",
+        "description": "Sets where a machine’s backups go and how often they run, as the Backups page’s Machines tab does. destination: a backup destination’s id or name (list_backup_destinations shows them), or \"none\" to stop sending backups anywhere (which also turns the schedule off). A machine can’t keep its own backups. schedule: off, daily or weekly; scheduled backups run once a day or week, at the first hourly check after they’re due. A schedule other than off needs a destination. keep: how many backups of each service the machine keeps to restore from (2 to 90, 7 unless changed). The snapshot taken before a restore (trigger pre-restore) counts toward it once that restore works; a failed restore’s doesn’t. Lowering it removes the oldest from the machine at its next backup or restore. Only a daemon that supports it can keep a number other than 7 (canChooseKeep says), and it can keep fewer only once each service has backed up since its update (cannotKeepFewer says why not). Give any of them; what you leave out stays as it is, except that picking a destination for a machine that had none turns on daily backups unless you pass a schedule, as the page does. Returns the machine’s backup settings afterwards, whether anything changed, and whether it can back up now (a destination still being set up can’t take backups yet). run_backup backs it up straight away.",
         "scope": "workspace:write",
         "permission": "manage-machines",
         "enabled": true,
@@ -8196,6 +8196,12 @@
                         "daily",
                         "weekly"
                     ]
+                },
+                "keep": {
+                    "type": "integer",
+                    "description": "How many backups of each service the machine keeps to restore from.",
+                    "minimum": 2,
+                    "maximum": 90
                 }
             },
             "additionalProperties": false,

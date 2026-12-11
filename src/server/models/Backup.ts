@@ -15,7 +15,11 @@ export interface BackupAttributes {
     service: string;
     service_name: string;
     trigger: string;
+    /** how many the daemon was told to keep when it took this, or null when it wasn't told */
+    keep: number | null;
     state: string;
+    /** a failed run that may have left a snapshot on the machine */
+    failed_after_snapshot: boolean;
     bytes: number | null;
     location: string | null;
     error: string | null;
@@ -35,10 +39,12 @@ export interface Backup extends BackupAttributes {}
 export class Backup extends Model {
     static override table = 'backups';
     static override phpClass = 'App\\Models\\Backup';
-    static override fillable = ['backup_destination_id', 'daemon_job_id', 'service', 'service_name', 'trigger', 'state'];
+    static override fillable = ['backup_destination_id', 'daemon_job_id', 'service', 'service_name', 'trigger', 'keep', 'state'];
     static override casts = {
         finished_at: 'datetime',
         restored_at: 'datetime',
+        keep: 'integer',
+        failed_after_snapshot: 'boolean',
     } as const;
 
     machine(): BelongsTo<Machine> {

@@ -281,6 +281,8 @@ export interface BackupsTable {
     restore_state: string | null;
     restore_error: string | null;
     restored_at: Timestamp | null;
+    keep: number | null;
+    failed_after_snapshot: Generated<Bool>;
 }
 
 export interface LogEntriesTable {
@@ -1910,6 +1912,8 @@ export interface MachinesTable {
     other_processes: string | null;
     backup_destination_id: number | null;
     backup_schedule: Generated<string>;
+    backup_keep: Generated<number>;
+    backup_kept_from: string | null;
     disks: string | null;
     disk_percent: number | null;
     alert_state: string | null;

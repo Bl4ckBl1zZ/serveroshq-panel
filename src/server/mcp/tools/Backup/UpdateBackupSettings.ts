@@ -1,5 +1,5 @@
 /** App\Mcp\Tools\Backup\UpdateBackupSettings (update_backup_settings). */
-import { SCHEDULES } from '@/server/http/controllers/BackupController';
+import { SCHEDULES, cannotChooseKeep, keepAsked, keepChange } from '@/server/http/controllers/BackupController';
 import { Rule } from '@/server/laravel/validation';
 import type { BackupDestination } from '@/server/models/BackupDestination';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
@@ -23,7 +23,7 @@ export class UpdateBackupSettings extends Tool {
     }
 
     title(): string {
-        return 'Change a machine’s backup schedule or destination';
+        return 'Change a machine’s backup schedule, destination or how many it keeps';
     }
 
     description(): string {
@@ -33,7 +33,16 @@ export class UpdateBackupSettings extends Tool {
             UpdateBackupSettings.NONE +
             '" to stop sending backups anywhere (which also turns the schedule off). A machine can’t keep its own backups. ' +
             'schedule: off, daily or weekly; scheduled backups run once a day or week, at the first hourly check after they’re due. A schedule other than off needs a destination. ' +
-            'Give either or both; what you leave out stays as it is, except that picking a destination for a machine that had none turns on daily backups unless you pass a schedule, as the page does. ' +
+            'keep: how many backups of each service the machine keeps to restore from (' +
+            BackupRunner.FEWEST_KEPT +
+            ' to ' +
+            BackupRunner.MOST_KEPT +
+            ', ' +
+            BackupRunner.KEPT_ON_MACHINE +
+            ' unless changed). The snapshot taken before a restore (trigger pre-restore) counts toward it once that restore works; a failed restore’s doesn’t. Lowering it removes the oldest from the machine at its next backup or restore. Only a daemon that supports it can keep a number other than ' +
+            BackupRunner.KEPT_ON_MACHINE +
+            ' (canChooseKeep says), and it can keep fewer only once each service has backed up since its update (cannotKeepFewer says why not). ' +
+            'Give any of them; what you leave out stays as it is, except that picking a destination for a machine that had none turns on daily backups unless you pass a schedule, as the page does. ' +
             'Returns the machine’s backup settings afterwards, whether anything changed, and whether it can back up now (a destination still being set up can’t take backups yet). run_backup backs it up straight away.'
         );
     }
@@ -44,6 +53,7 @@ export class UpdateBackupSettings extends Tool {
                 machine: Schema.machine('The machine whose backups to set: its id or name.'),
                 destination: Schema.string('The backup destination: its id or name, or "' + UpdateBackupSettings.NONE + '" for none.', null, 120),
                 schedule: Schema.string('How often to back up on their own: off, daily or weekly.', SCHEDULES),
+                keep: Schema.integer('How many backups of each service the machine keeps to restore from.', BackupRunner.FEWEST_KEPT, BackupRunner.MOST_KEPT),
             },
             ['machine'],
         );
@@ -62,10 +72,11 @@ export class UpdateBackupSettings extends Tool {
             machine: ['required', 'max:120', BackupView.reference()],
             destination: ['nullable', 'max:120', BackupView.reference()],
             schedule: ['nullable', 'string', Rule.in(SCHEDULES)],
+            keep: ['nullable', 'integer', `between:${BackupRunner.FEWEST_KEPT},${BackupRunner.MOST_KEPT}`],
         } as never);
         const isSet = (key: string) => data[key] !== null && data[key] !== undefined;
-        if (!isSet('destination') && !isSet('schedule')) {
-            throw new ToolError('Say what to change: a destination, a schedule, or both.');
+        if (!isSet('destination') && !isSet('schedule') && !isSet('keep')) {
+            throw new ToolError('Say what to change: a destination, a schedule, how many to keep, or more than one.');
         }
 
         const machine = await context.machine(data.machine);
@@ -85,15 +96,27 @@ export class UpdateBackupSettings extends Tool {
         if (destination === null && schedule !== 'off') {
             throw new ToolError('Choose where its backups go first.');
         }
+        const keep = keepAsked(machine, data.keep ?? null);
+        if (keep === false) {
+            throw new ToolError(cannotChooseKeep(machine));
+        }
+        if (keep !== null && keep < BackupRunner.keeps(machine)) {
+            const why = await BackupRunner.cannotKeepFewer(machine);
+            if (why !== null) throw new ToolError(why);
+        }
+        const keptBefore = BackupRunner.keeps(machine);
 
         machine.forceFill({
             backup_destination_id: destination?.id ?? null,
             backup_schedule: schedule,
         });
-        const changed = machine.isDirty(['backup_destination_id', 'backup_schedule']);
+        if (keep !== null) {
+            await BackupRunner.keep(machine, keep);
+        }
+        const changed = machine.isDirty(['backup_destination_id', 'backup_schedule', 'backup_keep']);
         await machine.save();
         if (changed) {
-            await context.record('backups.schedule', machine.name, machine, { schedule, destination: destination?.name ?? null });
+            await context.record('backups.schedule', machine.name, machine, { schedule, destination: destination?.name ?? null, ...keepChange(keptBefore, keep) });
         } else {
             AuditContext.nothingChanged();
         }

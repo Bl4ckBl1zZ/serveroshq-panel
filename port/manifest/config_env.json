@@ -492,6 +492,12 @@
         "file": "config/daemon.php:62"
     },
     {
+        "env": "DAEMON_BACKUP_KEEP_SINCE",
+        "default": null,
+        "config": "daemon.backup_keep_since",
+        "file": "config/daemon.php:72"
+    },
+    {
         "env": "DAEMON_INSTALL_URL",
         "default": "rtrim((string) env('APP_URL', ''), '/').'/install.sh'",
         "config": "daemon.install_url",

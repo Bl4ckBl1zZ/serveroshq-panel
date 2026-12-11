@@ -684,6 +684,7 @@
             "service",
             "service_name",
             "trigger",
+            "keep",
             "state"
         ],
         "guarded": [
@@ -695,12 +696,16 @@
         "casts": {
             "id": "int",
             "finished_at": "datetime",
-            "restored_at": "datetime"
+            "restored_at": "datetime",
+            "keep": "integer",
+            "failed_after_snapshot": "boolean"
         },
         "sensitive_casts": {},
         "custom_casts": {
             "finished_at": "datetime",
-            "restored_at": "datetime"
+            "restored_at": "datetime",
+            "keep": "integer",
+            "failed_after_snapshot": "boolean"
         },
         "lifecycle_hooks": [],
         "traits": [
@@ -2558,6 +2563,8 @@
             "id": "int",
             "environment": "App\\Enums\\MachineEnvironment",
             "last_backup_at": "datetime",
+            "backup_keep": "integer",
+            "backup_kept_from": "array",
             "last_seen_at": "datetime",
             "connected_at": "datetime",
             "disconnected_at": "datetime",
@@ -2605,6 +2612,8 @@
         "custom_casts": {
             "environment": "App\\Enums\\MachineEnvironment",
             "last_backup_at": "datetime",
+            "backup_keep": "integer",
+            "backup_kept_from": "array",
             "last_seen_at": "datetime",
             "connected_at": "datetime",
             "disconnected_at": "datetime",

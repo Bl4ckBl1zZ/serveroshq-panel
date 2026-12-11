@@ -22,6 +22,10 @@ import { addCeilingToWorkspaceSsoConnections } from '@/server/db/migrations/2027
 import { addProvedTrustToWorkspaceSsoConnections } from '@/server/db/migrations/2027_01_06_001600_add_proved_trust_to_workspace_sso_connections';
 import { createScimProvisioning } from '@/server/db/migrations/2027_01_06_002000_create_scim_provisioning';
 import { addCeilingToWorkspaceScimTokens } from '@/server/db/migrations/2027_01_06_002100_add_ceiling_to_workspace_scim_tokens';
+import { addBackupKeepToMachines } from '@/server/db/migrations/2027_01_07_000000_add_backup_keep_to_machines';
+import { addBackupKeptFromToMachines } from '@/server/db/migrations/2027_01_07_000100_add_backup_kept_from_to_machines';
+import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
+import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
 import { columnListing, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
@@ -498,6 +502,42 @@ describe('migrations after the baseline', () => {
         const { db: bare } = memoryDb();
         await addCeilingToWorkspaceScimTokens.up(bare);
         expect(await hasTable(bare, 'workspace_scim_tokens')).toBe(false);
+    });
+
+    it('adds how many backups are kept to machines and backups once, and takes them out again', async () => {
+        const added: [typeof addBackupKeepToMachines, string, string][] = [
+            [addBackupKeepToMachines, 'machines', 'backup_keep'],
+            [addBackupKeptFromToMachines, 'machines', 'backup_kept_from'],
+            [addKeepToBackups, 'backups', 'keep'],
+            [addFailedAfterSnapshotToBackups, 'backups', 'failed_after_snapshot'],
+        ];
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+
+        for (const [migration, table, column] of added) {
+            expect(await columnListing(db, table)).not.toContain(column);
+            await migration.up(db);
+            // An install that ran the PHP migration: nothing to do.
+            await migration.up(db);
+            expect((await columnListing(db, table)).filter((c) => c === column)).toEqual([column]);
+        }
+
+        const stamp = '2026-12-01 10:00:00';
+        await sql`insert into users (id, name, email, password, created_at, updated_at) values (1, 'Owner', 'owner@example.test', 'x', ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into workspaces (id, name, slug, owner_id, created_at, updated_at) values (3, 'Acme', 'acme', 1, ${stamp}, ${stamp})`.execute(db);
+        await sql`insert into machines (id, workspace_id, name, ip_address, provider, environment) values (5, 3, 'game-box', '203.0.113.5', 'hetzner', 'production')`.execute(db);
+        expect((await sql<{ backup_keep: number; backup_kept_from: string | null }>`select backup_keep, backup_kept_from from machines`.execute(db)).rows).toEqual([{ backup_keep: 7, backup_kept_from: null }]);
+
+        for (const [migration, table, column] of [...added].reverse()) {
+            await migration.down!(db);
+            expect(await columnListing(db, table)).not.toContain(column);
+        }
+
+        const { db: bare } = memoryDb();
+        for (const [migration, table] of added) {
+            await migration.up(bare);
+            expect(await hasTable(bare, table)).toBe(false);
+        }
     });
 });
 

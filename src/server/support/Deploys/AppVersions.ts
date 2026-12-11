@@ -95,7 +95,7 @@ export class AppVersions {
                 .where('service', snapshot.service)
                 .where('snapshot', snapshot.snapshot)
                 .first();
-            if (row === null || !(await BackupRunner.keptOnMachine(machine.id, String(row.service), true)).includes(row.id)) return [];
+            if (row === null || !(await BackupRunner.keptOnMachine(machine, String(row.service), true)).includes(row.id)) return [];
             restore.push({ service: await BackupRunner.currentKey(row), snapshot: String(snapshot.snapshot) });
         }
 

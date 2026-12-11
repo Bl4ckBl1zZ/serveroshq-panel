@@ -498,7 +498,9 @@ CREATE TABLE public.backups (
     restore_job_id uuid,
     restore_state character varying(16),
     restore_error character varying(1000),
-    restored_at timestamp(0) without time zone
+    restored_at timestamp(0) without time zone,
+    keep smallint,
+    failed_after_snapshot boolean DEFAULT false NOT NULL
 );
 
 
@@ -2131,6 +2133,8 @@ CREATE TABLE public.machines (
     telemetry_ts bigint,
     restarts json,
     other_processes json,
+    backup_keep smallint DEFAULT '7'::smallint NOT NULL,
+    backup_kept_from json,
     protected_services json
 );
 

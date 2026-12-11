@@ -606,6 +606,18 @@ export class DaemonJobQueue {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.resolve_ref_since')));
     }
 
+    /** Whether any daemon release can keep a number of backups other than 7 (DAEMON_BACKUP_KEEP_SINCE is set). */
+    static backupKeepReleased(): boolean {
+        const since = config('daemon.backup_keep_since');
+
+        return typeof since === 'string' && since !== '';
+    }
+
+    /** Whether the daemon keeps as many backups of each service as the machine's backup_keep says, not always 7. */
+    static canChooseBackupKeep(machine: Machine): boolean {
+        return DaemonJobQueue.backupKeepReleased() && DaemonJobQueue.atLeast(machine, strval(config('daemon.backup_keep_since')));
+    }
+
     static canLimitResources(machine: Machine): boolean {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.resource_limits_since')));
     }

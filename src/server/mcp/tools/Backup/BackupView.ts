@@ -3,7 +3,8 @@ import { sql } from 'kysely';
 import type { Backup } from '@/server/models/Backup';
 import type { BackupDestination } from '@/server/models/BackupDestination';
 import type { Machine } from '@/server/models/Machine';
-import type { BackupRunner } from '@/server/support/Backups/BackupRunner';
+import { BackupRunner } from '@/server/support/Backups/BackupRunner';
+import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
 import type { McpContext } from '../../McpContext';
 import { Present } from '../../Present';
@@ -73,6 +74,9 @@ export const BackupView = {
             name: machine.name,
             status: Present.connection(machine),
             schedule: machine.backup_schedule ?? 'off',
+            keep: BackupRunner.keeps(machine),
+            canChooseKeep: DaemonJobQueue.canChooseBackupKeep(machine),
+            cannotKeepFewer: DaemonJobQueue.canChooseBackupKeep(machine) ? await BackupRunner.cannotKeepFewer(machine) : null,
             destination: destination === null ? null : { id: destination.id, name: destination.name, type: destination.type, status: destination.status },
             lastBackupAt: machine.last_backup_at?.toIso8601String() ?? null,
             backupableServices: machine.backupableServices().length,

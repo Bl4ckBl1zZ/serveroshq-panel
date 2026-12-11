@@ -9,6 +9,7 @@
 import { __, transChoice, type Replace } from '@/server/laravel/translator';
 import { Carbon } from '@/server/laravel/carbon';
 import { boolval, intval, floatval, rtrim, strval, trim } from '@/server/laravel/php';
+import { isNumeric } from '@/server/laravel/validation/support';
 import type { Activity } from '@/server/models/Activity';
 import type { ImpersonationSession } from '@/server/models/ImpersonationSession';
 import type { Machine } from '@/server/models/Machine';
@@ -66,6 +67,17 @@ const LEADS = [
     'panel.update_failed', 'panel.certificate_expiring', 'email_domain.unverified', 'cloud.suspend', 'cloud.resume', 'cloud.end', 'cloud.throttle',
     'machine.ssh_access.failed', 'machine.ssh_access.end',
 ];
+
+/**
+ * A backup schedule's change, already translated, with how many the
+ * machine now keeps when that changed too.
+ */
+function keeping(t: (text: string, values?: Replace) => string, meta: Record<string, unknown>, change: string | null): string | null {
+    if (!isNumeric(meta.keep ?? null)) return change;
+    const kept = t('keeping the last :count', { count: String(intval(meta.keep)) });
+
+    return change === null ? kept : t(':change, :keeping', { change, keeping: kept });
+}
 
 function billed(meta: Record<string, unknown>): string | null {
     if (meta.interval === 'monthly') return '(billed monthly)';
@@ -354,11 +366,15 @@ export const ActivityLine = {
                 const schedule = meta.schedule ?? null;
                 set(
                     'set backups for',
-                    schedule === 'off'
-                        ? 'to manual only'
-                        : schedule === null
-                          ? null
-                          : t(has('destination') ? 'to :schedule to :destination' : 'to :schedule', { schedule: t(strval(schedule)), destination: s('destination') }),
+                    keeping(
+                        t,
+                        meta,
+                        schedule === 'off'
+                            ? t('to manual only')
+                            : schedule === null
+                              ? null
+                              : t(has('destination') ? 'to :schedule to :destination' : 'to :schedule', { schedule: t(strval(schedule)), destination: s('destination') }),
+                    ),
                 );
                 break;
             }

@@ -68,6 +68,10 @@ export interface MachineAttributes {
     backup_destination_id: number | null;
     /** off, daily or weekly */
     backup_schedule: string;
+    /** how many backups of each service it keeps to restore from */
+    backup_keep: number;
+    /** per service, the oldest backup id still on it when backup_keep last went up */
+    backup_kept_from: Record<string, number> | null;
     disks: { mount: string; used: number; total: number }[] | null;
     disk_percent: number | null;
     alert_state: Record<string, number> | null;
@@ -163,6 +167,8 @@ export class Machine extends Model {
     static override casts = {
         environment: enumCast(MachineEnvironment),
         last_backup_at: 'datetime',
+        backup_keep: 'integer',
+        backup_kept_from: 'array',
         last_seen_at: 'datetime',
         connected_at: 'datetime',
         disconnected_at: 'datetime',

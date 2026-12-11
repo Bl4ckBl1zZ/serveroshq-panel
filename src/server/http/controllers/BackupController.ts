@@ -12,6 +12,7 @@ import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { BackupRunner } from '@/server/support/Backups/BackupRunner';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { phpRound } from '@/server/support/Integrations/cloud';
 import { BackupStorage } from '@/server/support/Integrations/Storage/BackupStorage';
@@ -79,6 +80,9 @@ export const index: Handler = async (req) => {
             connection: MachineResource.connection(machine),
             destinationId: machine.backup_destination_id,
             schedule: machine.backup_schedule,
+            keep: BackupRunner.keeps(machine),
+            canChooseKeep: DaemonJobQueue.canChooseBackupKeep(machine),
+            cannotKeepFewer: DaemonJobQueue.canChooseBackupKeep(machine) ? await BackupRunner.cannotKeepFewer(machine) : null,
             lastBackup: machine.last_backup_at?.toIso8601String() ?? null,
             services: machine.backupableServices().length,
             serviceList,
@@ -104,6 +108,7 @@ export const index: Handler = async (req) => {
         machines: machineRows,
         destinations: destinationRows,
         storage: (await Gate.allows('manageMachines', workspace)) ? await BackupStorage.shortcuts(workspace) : [],
+        keepReleased: DaemonJobQueue.backupKeepReleased(),
         summary: await summary(machines, recent, Math.trunc([...stored.values()].reduce((a, b) => a + b, 0)), labels),
         history: async () => {
             const backups = await Backup.query().whereIn('machine_id', ids).with('machine', 'destination').latest('id').limit(100).get();
@@ -251,6 +256,7 @@ export const update: Handler = async (req) => {
     const data = await req.validate({
         destination_id: ['nullable', 'integer', Rule.exists('backup_destinations', 'id').where('workspace_id', workspace.id)],
         schedule: ['required', Rule.in(SCHEDULES)],
+        keep: ['sometimes', 'integer', `between:${BackupRunner.FEWEST_KEPT},${BackupRunner.MOST_KEPT}`],
     });
 
     const destination = data.destination_id !== null && data.destination_id !== undefined ? await BackupDestination.query().whereKey(data.destination_id).first() : null;
@@ -260,13 +266,29 @@ export const update: Handler = async (req) => {
     if (destination === null && data.schedule !== 'off') {
         throw ValidationException.withMessages({ schedule: 'Choose where its backups go first.' });
     }
+    const keep = keepAsked(machine, data.keep ?? null);
+    if (keep === false) {
+        throw ValidationException.withMessages({ keep: cannotChooseKeep(machine) });
+    }
+    if (keep !== null && keep < BackupRunner.keeps(machine)) {
+        const why = await BackupRunner.cannotKeepFewer(machine);
+        if (why !== null) throw ValidationException.withMessages({ keep: why });
+    }
+    const keptBefore = BackupRunner.keeps(machine);
 
     machine.forceFill({
         backup_destination_id: destination?.id ?? null,
         backup_schedule: data.schedule,
     });
-    if (machine.isDirty(['backup_destination_id', 'backup_schedule'])) {
-        await Activity.record(workspace, 'backups.schedule', machine.name, machine, null, { schedule: data.schedule, destination: destination?.name ?? null });
+    if (keep !== null) {
+        await BackupRunner.keep(machine, keep);
+    }
+    if (machine.isDirty(['backup_destination_id', 'backup_schedule', 'backup_keep'])) {
+        await Activity.record(workspace, 'backups.schedule', machine.name, machine, null, {
+            schedule: data.schedule,
+            destination: destination?.name ?? null,
+            ...keepChange(keptBefore, keep),
+        });
     } else {
         AuditContext.nothingChanged();
     }
@@ -274,6 +296,30 @@ export const update: Handler = async (req) => {
 
     return back();
 };
+
+/**
+ * The number of backups to keep that was asked for: null when it's the
+ * number in force already (or none was asked), false when the machine's
+ * daemon can't keep another.
+ */
+export function keepAsked(machine: Machine, asked: unknown): number | false | null {
+    if (asked === null || asked === undefined || Math.trunc(Number(asked)) === BackupRunner.keeps(machine)) {
+        return null;
+    }
+
+    return DaemonJobQueue.canChooseBackupKeep(machine) ? Math.trunc(Number(asked)) : false;
+}
+
+/** For the activity: how many are kept now and before, when that changed. */
+export function keepChange(before: number, keep: number | null): { keep?: number; keptBefore?: number } {
+    return keep === null ? {} : { keep, keptBefore: before };
+}
+
+export function cannotChooseKeep(machine: Machine): string {
+    return DaemonJobQueue.backupKeepReleased()
+        ? `${machine.name} keeps the last ${BackupRunner.KEPT_ON_MACHINE} backups of each service. Update its daemon to choose a different number.`
+        : `${machine.name} keeps the last ${BackupRunner.KEPT_ON_MACHINE} backups of each service. The number can’t be chosen yet.`;
+}
 
 export const run: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
