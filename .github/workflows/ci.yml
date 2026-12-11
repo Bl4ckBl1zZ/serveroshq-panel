@@ -145,6 +145,8 @@ jobs:
         with:
           name: playwright-results
           path: e2e/.results
+          # .results starts with a dot: upload-artifact skips hidden folders unless asked.
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
 

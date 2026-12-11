@@ -371,10 +371,24 @@ test('workflow editor: canvas, inspector, add, drag, undo, list view', async ({ 
     // Drag a node, then undo twice: back to the three saved steps where they were.
     const restart = canvas.locator('[data-node="restart"]');
     const before = await restart.evaluate((el) => (el as HTMLElement).style.translate);
-    const box = (await restart.boundingBox())!;
-    await page.mouse.move(box.x + 60, box.y + 40, { steps: 4 });
+    // Press where the node itself is on top: the step picker or the canvas toolbar can cover part of it on a small screen.
+    const grip = await restart.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        for (const fy of [0.3, 0.5, 0.7, 0.15, 0.85]) {
+            for (const fx of [0.3, 0.5, 0.7, 0.15, 0.85]) {
+                const x = r.left + r.width * fx;
+                const y = r.top + r.height * fy;
+                const hit = document.elementFromPoint(x, y);
+                if (hit && el.contains(hit) && !hit.closest('button, input, a, [data-port]')) return { x, y };
+            }
+        }
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { x: -1, y: -1, covered: hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 80)}` : 'nothing' };
+    });
+    expect(grip.x, `the restart node is covered by ${'covered' in grip ? grip.covered : ''}`).toBeGreaterThanOrEqual(0);
+    await page.mouse.move(grip.x, grip.y, { steps: 4 });
     await page.mouse.down();
-    await page.mouse.move(box.x + 160, box.y + 90, { steps: 8 });
+    await page.mouse.move(grip.x + 100, grip.y + 50, { steps: 8 });
     await page.mouse.up();
     await expect.poll(() => restart.evaluate((el) => (el as HTMLElement).style.translate)).not.toBe(before);
     await page.locator('body').click({ position: { x: 5, y: 300 } });
