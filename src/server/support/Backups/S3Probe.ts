@@ -7,10 +7,11 @@
  */
 import { ConnectionException, CURLOPT_RESOLVE, Http } from '@/server/httpClient';
 import { app } from '@/server/laravel/container';
-import { hash, hashHmac } from '@/server/laravel/hmac';
+import { hash } from '@/server/laravel/hmac';
 import { rawurlencode } from '@/server/support/Integrations/cloud';
 import { parseUrl } from '@/server/support/Integrations/php';
 import { hostResolver } from '@/server/support/Monitors/HostResolver';
+import { S3Bucket } from './S3Bucket';
 
 export interface S3Settings {
     endpoint: string;
@@ -67,41 +68,10 @@ export class S3Probe {
 
         if (response.successful()) return null;
 
-        const match = /<Code>([A-Za-z]{1,64})<\/Code>/.exec(response.body());
-        const code = match ? match[1] : null;
-
-        switch (code) {
-            case 'NoSuchBucket':
-                return `There's no bucket called ${s.bucket} there.`;
-            case 'InvalidAccessKeyId':
-            case 'SignatureDoesNotMatch':
-                return 'Those keys were turned down. Check the access key and secret.';
-            case 'AccessDenied':
-                return `The keys can't write to ${s.bucket}.`;
-            case 'AuthorizationHeaderMalformed':
-            case 'IllegalLocationConstraintException':
-                return 'The region looks wrong for this bucket.';
-            default:
-                return `The storage answered HTTP ${response.status()}` + (code ? ` (${code})` : '') + '.';
-        }
+        return S3Bucket.explain(response, s.bucket);
     }
 
     sign(s: { region: string; access_key: string; secret_key: string }, host: string, path: string, body: string, timestamp: string): Record<string, string> {
-        const date = timestamp.slice(0, 8);
-        const bodyHash = hash('sha256', body);
-        const canonical = `PUT\n${path}\n\nhost:${host}\nx-amz-content-sha256:${bodyHash}\nx-amz-date:${timestamp}\n\nhost;x-amz-content-sha256;x-amz-date\n${bodyHash}`;
-        const scope = `${date}/${s.region}/s3/aws4_request`;
-        const toSign = `AWS4-HMAC-SHA256\n${timestamp}\n${scope}\n` + hash('sha256', canonical);
-
-        let key = hashHmac('sha256', date, 'AWS4' + s.secret_key, true);
-        key = hashHmac('sha256', s.region, key, true);
-        key = hashHmac('sha256', 's3', key, true);
-        key = hashHmac('sha256', 'aws4_request', key, true);
-
-        return {
-            'x-amz-date': timestamp,
-            'x-amz-content-sha256': bodyHash,
-            Authorization: `AWS4-HMAC-SHA256 Credential=${s.access_key}/${scope}, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=` + hashHmac('sha256', toSign, key),
-        };
+        return S3Bucket.sign(s, 'PUT', host, path, {}, hash('sha256', body), timestamp);
     }
 }

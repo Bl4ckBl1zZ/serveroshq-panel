@@ -52,14 +52,16 @@ export class BackupDestinations {
             prefix: ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9._\\/-]*$/'],
         }).validate();
 
-        const endpoint = String(data.endpoint)
+        const typed = String(data.endpoint)
             .trim()
             .replace(/\/+$/, '')
             .replace(/^https?:\/\//i, '')
             .toLowerCase();
-        if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?$/.test(endpoint)) {
+        if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?$/.test(typed)) {
             throw ValidationException.withMessages({ endpoint: "Use the storage endpoint's host, like s3.eu-west-2.amazonaws.com." });
         }
+        // The Host header never carries the default port, so the signature mustn't either.
+        const endpoint = typed.replace(/:443$/, '');
 
         const settings: S3Settings = {
             endpoint,
