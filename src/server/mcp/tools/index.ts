@@ -24,11 +24,19 @@ export const toolGroupModules: Record<string, () => Promise<Record<string, unkno
     'App\\Mcp\\Tools\\AgentTools': () => import('./AgentTools'),
 };
 
+// Reuse the imported module just as ESM does. Each registry still constructs fresh
+// tools for the configured groups and checks the current user's access.
+const modules = new WeakMap<() => Promise<Record<string, unknown>>, Record<string, unknown>>();
+
 /** The group for a PHP class name, or null when it isn't ported. */
 export async function loadToolGroup(phpClass: string): Promise<ToolGroup | null> {
     const load = toolGroupModules[phpClass];
     if (!load) return null;
-    const mod = await load();
+    let mod = modules.get(load);
+    if (!mod) {
+        mod = await load();
+        modules.set(load, mod);
+    }
     const group = mod[phpClass.split('\\').pop() as string] as ToolGroup | undefined;
     return group ?? null;
 }

@@ -4,7 +4,6 @@
  * asking them to approve each change in the panel. The chat lives in the cache for six
  * hours; every step goes to the browser as an NDJSON event through `emit`.
  */
-import { config } from '@/server/laravel/config';
 import { now } from '@/server/laravel/clock';
 import { Cache } from '@/server/laravel/cache';
 import { decrypt, DecryptException, encrypt } from '@/server/laravel/encrypter';
@@ -19,7 +18,6 @@ import { Scopes } from '@/server/mcp/Scopes';
 import type { Tool } from '@/server/mcp/Tool';
 import { ToolError } from '@/server/mcp/ToolError';
 import { type ToolRegistry, toolRegistry } from '@/server/mcp/ToolRegistry';
-import { loadToolGroup } from '@/server/mcp/tools';
 import { ServiceView } from '@/server/mcp/tools/Service/ServiceView';
 import { ServiceWork } from '@/server/mcp/tools/Service/ServiceWork';
 import { Activity } from '@/server/models/Activity';
@@ -112,6 +110,7 @@ export class AssistantAgent {
     private deadline = 0;
     private changed = false;
     private nudged = false;
+    private suggested: string[] = [];
 
     constructor(
         private readonly model: AgentChat = AgentChat.make(),
@@ -220,7 +219,8 @@ export class AssistantAgent {
                 instructions ??= await this.instructions();
                 // A theme is a whole stylesheet in one tool call, longer than an answer usually is.
                 const maxTokens = this.chat.loaded.includes('update_dashboard_theme') ? 6000 : 1600;
-                const answer = await this.model.turn(ai, instructions, this.withImages(AiProviders.seesImages(ai)), await this.toolDefinitions(), maxTokens);
+                const tools = await this.toolDefinitions();
+                const answer = await this.model.turn(ai, instructions, this.withImages(AiProviders.seesImages(ai)), tools, maxTokens);
 
                 if (answer.text !== '') await this.emit({ type: 'text', text: answer.text });
                 if (ai.provider !== 'openai') {
@@ -239,7 +239,7 @@ export class AssistantAgent {
                         this.chat.messages.push({ role: 'user', content: '(ServerOS: you described a change but didn’t make it, so nothing has happened yet. If you know what to do, call the tool now; the person approves it in the panel. If something is missing, ask for exactly that. Don’t say it’s started.)' });
                         continue;
                     }
-                    const named = this.nudged ? null : await this.namesTool(answer.text);
+                    const named = this.nudged ? null : await this.namesTool(answer.text, tools);
                     if (!this.nudged && named !== null) {
                         this.nudged = true;
                         this.chat.messages.push({ role: 'user', content: `(ServerOS: you wrote about ${named} instead of calling it. If it’s part of what they asked for, call it now; nobody else will.)` });
@@ -435,9 +435,16 @@ export class AssistantAgent {
         return /\b(I['’]ll (deploy|create|set up|install|restart|start|configure|add|run)|I will (deploy|create|set up|install|restart|start|configure|add|run)|(deploy|deployment|install|workflow|rollout)\s+(has\s+)?(started|queued|is running|is under way)|is being (deployed|installed|created)|I['’]ve (deployed|started|created|installed|set up|queued))/iu.test(text);
     }
 
-    private async namesTool(text: string): Promise<string | null> {
-        for (const tool of await this.toolDefinitions()) {
-            if (new RegExp('\\b' + tool.name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\b').test(text)) return tool.name;
+    private async namesTool(text: string, tools: ChatTool[]): Promise<string | null> {
+        // A model may name a core tool from the catalogue before loading its schema.
+        for (const name of new Set([...AssistantAgent.CORE, ...tools.map((tool) => tool.name)])) {
+            if (!text.includes(name) || !new RegExp('\\b' + name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\b').test(text)) continue;
+            if (tools.some((tool) => tool.name === name)) return name;
+            const tool = await this.registry.find(name);
+            if (tool && await this.usable(tool)) {
+                this.loadTool(tool);
+                return name;
+            }
         }
 
         return null;
@@ -505,7 +512,7 @@ export class AssistantAgent {
     }
 
     private isLoaded(tool: Tool): boolean {
-        return [...AssistantAgent.CORE, ...this.chat.loaded].includes(tool.name());
+        return this.suggested.includes(tool.name()) || this.chat.loaded.includes(tool.name());
     }
 
     private loadTool(tool: Tool): void {
@@ -579,16 +586,17 @@ export class AssistantAgent {
 
     private async toolDefinitions(): Promise<ChatTool[]> {
         const tools: ChatTool[] = [];
-        for (const name of [...new Set([...AssistantAgent.CORE, ...this.chat.loaded])]) {
+        for (const name of [...new Set([...this.suggested, ...this.chat.loaded])]) {
             const tool = await this.registry.find(name);
             if (tool !== null && (await this.usable(tool))) {
-                tools.push({ name: tool.name(), description: tool.description(), schema: tool.inputSchema() as Record<string, unknown> });
+                const summary = tool.phpClass().startsWith('App\\Mcp\\Tools\\') ? SUMMARIES[name] : null;
+                tools.push({ name, description: summary ?? tool.description(), schema: tool.inputSchema() as Record<string, unknown> });
             }
         }
 
         tools.push({
             name: 'load_tools',
-            description: 'Load more tools by name, from the list of every tool in your instructions. They can be called from your next step. Load only what you need, up to 8 at a time.',
+            description: 'Load up to eight listed tools by name for the next step.',
             schema: { type: 'object', properties: { names: { type: 'array', items: { type: 'string' }, maxItems: 8, description: 'Tool names, exactly as listed.' } }, required: ['names'], additionalProperties: false },
         });
         if ((this.chat.images ?? []).length > 0 && (await this.context.can(WorkspacePermission.ManageSettings))) {
@@ -626,13 +634,51 @@ export class AssistantAgent {
         return tools;
     }
 
+    /** Prefer read tools named by this question. Everything else remains loadable by name. */
+    private async catalogue(question: string): Promise<string> {
+        const words = new Set(question.toLowerCase().match(/[a-z0-9]+/g));
+        const groups: { title: string; names: string[]; score: number }[] = [];
+        const scores = new Map<string, number>();
+        const matches: string[] = [];
+        const byScore = (a: string, b: string) => scores.get(b)! - scores.get(a)!;
+
+        for (const group of await this.registry.grouped()) {
+            const names: string[] = [];
+            for (const tool of group.tools) {
+                if (!(await this.usable(tool))) continue;
+                const name = tool.name();
+                const parts = name.split('_');
+                const terms = parts.length > 1 ? parts.slice(1) : parts;
+                const hits = terms.filter((part) => words.has(part) || (part.endsWith('s') && words.has(part.slice(0, -1)))).length;
+                scores.set(name, hits + hits / terms.length);
+                if (hits === terms.length && tool.scope() === Scopes.READ &&
+                    (AssistantAgent.CORE.includes(name) || (parts[0] === 'list' && terms.every((part) => words.has(part))))) {
+                    matches.push(name);
+                }
+                names.push(name);
+            }
+            if (!names.length) continue;
+            const title = group.phpClass.split('\\').pop()!.replace(/Tools$/, '');
+            names.sort(byScore);
+            groups.push({ title, names, score: scores.get(names[0])! });
+        }
+
+        // Include the workspace, service library and name lookup even on follow-up questions.
+        this.suggested = [...matches.sort(byScore).slice(0, 3), 'get_workspace', 'list_templates', 'search'];
+        return groups.sort((a, b) => b.score - a.score).flatMap(({ title, names }) => {
+            const other = names.filter((name) => !this.suggested.includes(name));
+            return other.length ? [title + ': ' + other.join(', ')] : [];
+        }).join('\n');
+    }
+
     private async instructions(): Promise<string> {
         const workspace = this.context.workspace;
         const user = this.context.user;
         const actions = ProjectActions.make();
         const lines: string[] = [];
-        for (const m of await workspace.machines().orderBy('name').limit(25).get()) {
-            const deployed = (await actions.deployed(m))
+        for (const m of await workspace.machines().select('id', 'name', 'environment', 'services_count', 'last_seen_at', 'inventory').orderBy('name').limit(25).get()) {
+            // ProjectActions.status can only find deploys in the machine's service inventory.
+            const deployed = (m.inventory?.services == null ? [] : await actions.deployed(m))
                 .slice(0, 15)
                 .map((d) => `${d.name} (${d.kind})`)
                 .join(', ');
@@ -677,24 +723,8 @@ export class AssistantAgent {
         }
         const role = (await this.context.can(WorkspacePermission.ManageMachines)) ? 'They can make changes.' : 'Their role can only look, not change things: say so if they ask for a change.';
 
-        const groups: string[] = [];
-        for (const entry of (config<unknown[]>('mcp.groups') ?? []) as (string | { phpClass: string; tools(): (new () => Tool)[] })[]) {
-            const group = typeof entry === 'string' ? await loadToolGroup(entry) : entry;
-            if (group === null) continue;
-            const names: string[] = [];
-            for (const cls of group.tools()) {
-                const tool = await this.registry.find(new cls().name());
-                if (tool !== null && (await this.usable(tool)) && !AssistantAgent.CORE.includes(tool.name())) names.push(tool.name());
-            }
-            if (names.length > 0) {
-                const basename = (typeof entry === 'string' ? entry : group.phpClass).split('\\').pop() as string;
-                const at = basename.lastIndexOf('Tools');
-                groups.push((at === -1 ? basename : basename.slice(0, at)) + ': ' + names.join(', '));
-            }
-        }
-        const catalogue = groups.join('\n');
-
         const asked = this.chat.messages.filter((m) => m.role === 'user');
+        const catalogue = await this.catalogue(toStr(asked.at(-1)?.content));
         const question = asked
             .slice(-2)
             .map((m) => toStr(m.content))
@@ -920,6 +950,20 @@ ${catalogue}${docsBlock}`;
         return 'Done';
     }
 }
+
+/** Assistant summaries only. MCP clients still get the tools' full descriptions. */
+const SUMMARIES: Record<string, string> = {
+    get_workspace: 'Workspace details, plan, usage, access, resource counts, items needing attention and panel URL.',
+    list_machines: 'Machine IDs, state, tags, maintenance, usage and last reading. Page with offset while more is true. Look up a machine for details.',
+    list_services: 'Latest scan, live releases only. Use machine ID and service key in other tools. Check stale machines and hidden counts before concluding a service is missing.',
+    get_service: 'One service, its controls, warnings, recent jobs, usage and deployed code. Find its key in the service list.',
+    get_service_logs: 'Latest lines from an online machine for an adopted service, oldest first. If pending, check the job. For collected history look for the Logs tools.',
+    list_deploys: 'Recent deploys, newest first, with job IDs, live status, source, commit, domains, errors and next steps. Filter by app only with a machine.',
+    list_templates: 'Deployable service templates. Stacks are ready to run. Apps build a repository. Detect its settings first. Pass a template key for all settings, needs and secrets. Never accept a licence for the person.',
+    list_workflow_templates: 'Workflow automation templates. Choose a starting point for a new workflow.',
+    get_job: 'Job state, progress, result, errors and log tail by job ID. Wait up to 25 seconds. Check whether stale.',
+    search: 'Find matching workspace resources and their panel links by text.',
+};
 
 const PROMPT_RULES = `- Never say something doesn't exist, or isn't there, without having looked it up with a tool or seeing it below.
 - Look before you act, and use the ids and keys tools return. Never invent ids, templates, features or results.
