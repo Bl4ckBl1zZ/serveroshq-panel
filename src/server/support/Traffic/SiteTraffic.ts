@@ -1,7 +1,7 @@
 /**
  * App\Support\Traffic\SiteTraffic (app/Support/Traffic/SiteTraffic.php): an app's traffic over
  * a range, as the Traffic tab, get_site_traffic and the API show it: totals, a series of points,
- * and the top paths and referrers. 24 hours come from the minutes, longer ranges from the hours.
+ * and the top paths and referrers. The last hour and day use minutes, longer ranges use hours.
  *
  * PHP sums each slot in SQL (selectRaw ... groupBy slot); here the rows are summed per slot in
  * memory, which gives the same numbers.
@@ -81,6 +81,7 @@ interface Slot {
 
 export class SiteTraffic {
     static readonly RANGES: Record<string, { window: number; step: number; source: number }> = {
+        '1h': { window: 3600, step: 60, source: TrafficRollup.MINUTE },
         '24h': { window: 86400, step: 900, source: TrafficRollup.MINUTE },
         '7d': { window: 604800, step: 3600, source: TrafficRollup.HOUR },
         '30d': { window: 2592000, step: 21600, source: TrafficRollup.HOUR },
@@ -119,7 +120,8 @@ export class SiteTraffic {
         const at = now().getTimestamp();
         const first = Math.floor((at - window) / step) * step + step;
 
-        const rows = await TrafficRollup.query().where('machine_id', machine.id).where('site', site).where('seconds', source).where('bucket', '>=', first).get();
+        // Ingest tolerates a machine clock a little ahead of ours. Only count buckets on the chart.
+        const rows = await TrafficRollup.query().where('machine_id', machine.id).where('site', site).where('seconds', source).whereBetween('bucket', [first, at]).get();
 
         const slots = new Map<number, Slot>();
         for (const row of rows) {

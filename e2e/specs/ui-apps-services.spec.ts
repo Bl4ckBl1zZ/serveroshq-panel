@@ -1,7 +1,8 @@
 /**
  * The services list and a service's page (ui-apps-services).
  *
- * The pages are rendered from fixtures: the Inertia visit to their URL is
+ * The traffic test uses the seeded nginx service on web-01. The other
+ * pages are rendered from fixtures: the Inertia visit to their URL is
  * answered with the shared props of the live app plus the props PHP sends for
  * them (tests/fixtures/ui-apps-services/*.json, written by
  * port/oracle/probes/AppsServicesProbeTest.php). Their loaders
@@ -17,6 +18,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import Database from 'better-sqlite3';
 import { expect, test, type Page, type Request, type Route, type TestInfo } from '@playwright/test';
 import { shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
@@ -242,6 +244,55 @@ test('a systemd service', async ({ page }, info) => {
     await shot(page, info, '07-systemd-overview');
 
     expect(problems).toEqual([]);
+});
+
+test('the last hour of traffic refreshes more often and shows requests per minute', async ({ page }, info) => {
+    const problems = watchConsole(page, info);
+    const db = new Database(process.env.E2E_DATABASE ?? path.resolve(import.meta.dirname, '../.results/e2e.sqlite'));
+    const original = db.prepare('select id, daemon_version, traffic, traffic_sites from machines where id = ?').get(MACHINE);
+    const site = 'nginx.traffic.test';
+    const minute = Math.floor(Date.now() / 60_000) * 60;
+    try {
+        const sites = [{ site, server: 'nginx', names: ['traffic.test'], logs: ['/var/log/nginx/access.log'], timed: true }];
+        db.prepare('update machines set daemon_version = ?, traffic = ?, traffic_sites = ? where id = ?')
+            .run('0.1.1-pre.48', JSON.stringify({ enabled: true }), JSON.stringify({ sites }), MACHINE);
+        const add = db.prepare('insert into traffic_rollups (machine_id, site, bucket, seconds, requests) values (?, ?, ?, 60, ?)');
+        add.run(MACHINE, site, minute - 7200, 100);
+        add.run(MACHINE, site, minute - 120, 12);
+
+        await page.clock.install();
+        await page.goto(`${machineUrl}/services/systemd:nginx.service/traffic?site=${site}`);
+        const ranges = page.getByRole('group', { name: 'Time range' });
+        const summary = page.getByRole('list', { name: 'Summary' });
+        await expect(ranges.getByRole('button', { name: '24h' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(summary.getByText('112', { exact: true })).toBeVisible();
+        await ranges.getByRole('button', { name: '1h' }).click();
+        await expect(summary.getByText('in the last hour')).toBeVisible();
+        await expect(summary.getByText('12', { exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Requests per minute' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Bandwidth per minute' })).toBeVisible();
+
+        add.run(MACHINE, site, minute - 60, 3);
+        await page.clock.fastForward(15_000);
+        await expect(summary.getByText('15', { exact: true })).toBeVisible();
+        await ranges.getByRole('button', { name: '24h' }).click();
+        await expect(summary.getByText('115', { exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Requests per 15 minutes' })).toBeVisible();
+
+        const polls: string[] = [];
+        page.on('request', (request) => {
+            if (request.url().includes('/traffic?range=')) polls.push(new URL(request.url()).search);
+        });
+        await page.clock.fastForward(30_000);
+        expect(polls).toEqual([]);
+        await page.clock.fastForward(30_000);
+        await expect.poll(() => polls).toEqual(['?range=24h']);
+        expect(problems).toEqual([]);
+    } finally {
+        db.prepare('delete from traffic_rollups where machine_id = ? and site = ?').run(MACHINE, site);
+        db.prepare('update machines set daemon_version = @daemon_version, traffic = @traffic, traffic_sites = @traffic_sites where id = @id').run(original);
+        db.close();
+    }
 });
 
 test('an app whose first deploy failed: deploys and settings', async ({ page }, info) => {

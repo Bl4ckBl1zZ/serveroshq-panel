@@ -195,6 +195,12 @@ test('a web server’s page lists its sites with their last day, and each one op
         .assertJsonPath('domain', 'shop.example.com')
         .assertJsonPath('summary.requests', 400)
         .assertJsonPath('summary.p95', null);
+    (await actingAs(viewer).getJson(base + `/machines/${machine.id}/sites/nginx.shop.example.com/traffic?range=1h`))
+        .assertOk()
+        .assertJsonPath('range', '1h')
+        .assertJsonPath('step', 60)
+        .assertJsonPath('series.57.requests', 200)
+        .assertJsonPath('series.58.requests', 200);
     (await actingAs(viewer).getJson(base + `/machines/${machine.id}/sites/nginx.nope.example.com/traffic`)).assertNotFound();
 
     const other = await WorkspaceFactory.new().create();

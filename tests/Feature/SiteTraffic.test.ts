@@ -215,6 +215,26 @@ test('the report adds up a range, with points, top pages and referrers', async (
     expect((await SiteTraffic.report(machine, 'my.shop', '30d')).step).toBe(21600);
 });
 
+test('the last hour shows one point per minute and counts only the minutes on the chart', async () => {
+    const [workspace, machine, base] = await trafficApp();
+    await sendTraffic(machine, [
+        rollupOf('shop', minuteAgo(60), { paths: [['/old', 120]] }),
+        rollupOf('shop', minuteAgo(59)),
+        rollupOf('shop', minuteAgo(1)),
+        rollupOf('shop', minuteAgo(0)),
+        rollupOf('shop', minuteAgo(-1), { paths: [['/future', 120]] }),
+    ]);
+
+    const report = (await actingAs(await ownerOf(workspace)).getJson(`${base}/machines/${machine.id}/apps/shop/traffic?range=1h`)).assertOk();
+    report.assertJsonPath('range', '1h').assertJsonPath('step', 60).assertJsonPath('summary.requests', 360);
+    expect(report.json('series')).toHaveLength(60);
+    expect(report.json('series.0')).toMatchObject({ ts: minuteAgo(59), requests: 120 });
+    expect(report.json('series.1.requests')).toBe(0);
+    expect(report.json('series.58')).toMatchObject({ ts: minuteAgo(1), requests: 120 });
+    expect(report.json('series.59')).toMatchObject({ ts: minuteAgo(0), requests: 120 });
+    expect(report.json('paths')).toMatchObject([{ name: '/', requests: 150 }, { name: '/pricing', requests: 60 }]);
+});
+
 test('the Traffic tab reads its numbers from its own endpoint, for anyone in the workspace', async () => {
     const [workspace, machine, base] = await trafficApp();
     const viewer = await UserFactory.new().create();
@@ -315,6 +335,11 @@ test('get_site_traffic and the API show the same numbers as the tab', async () =
     expect(bad.error).toBe(true);
 
     const [, secret] = await McpToken.issueKey(workspace, await ownerOf(workspace), 'CI', [Scopes.READ], McpToken.API);
+    (await withHeader('Authorization', `Bearer ${secret}`).getJson(`/api/v1/machines/${machine.id}/apps/shop/traffic?range=1h`))
+        .assertOk()
+        .assertJsonPath('data.range', '1h')
+        .assertJsonPath('data.step', 60)
+        .assertJsonPath('data.summary.requests', 120);
     (await withHeader('Authorization', `Bearer ${secret}`).getJson(`/api/v1/machines/${machine.id}/apps/shop/traffic?range=7d`))
         .assertOk()
         .assertJsonPath('data.range', '7d')
