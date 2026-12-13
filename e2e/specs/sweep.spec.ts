@@ -92,27 +92,7 @@ const USERS: Record<Exclude<SweepUser, 'guest'>, { email: string; password: stri
 
 const contexts = new Map<string, BrowserContext>();
 
-/**
- * The assistant's model list is rate limited (throttle:30,1, per user) and every signed-in page
- * asks for it. A sweep without the oracle loads pages faster than a person, so Next's requests
- * for it are held back to PER_MINUTE per user (the request is delayed, never answered here), and
- * the sweep ends with the window passed, so the specs after it start with a full allowance.
- */
-const PER_MINUTE = 24;
-const throttled = new Map<string, number[]>();
-
-async function pace(user: string): Promise<void> {
-    for (;;) {
-        const now = Date.now();
-        const recent = (throttled.get(user) ?? []).filter((t) => now - t < 61_000);
-        throttled.set(user, recent);
-        if (recent.length < PER_MINUTE) {
-            recent.push(now);
-            return;
-        }
-        await new Promise((resolve) => setTimeout(resolve, recent[0] + 61_000 - now));
-    }
-}
+let modelRequests = 0;
 
 function stamp(ms: number): string {
     return new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
@@ -172,10 +152,8 @@ async function contextFor(browser: Browser, app: App, as: SweepUser, fresh = fal
     await cached?.close();
     const context = await browser.newContext({ baseURL: baseOf(app, fresh), viewport: { width: 1440, height: 900 }, storageState: { cookies: [], origins: [] } });
     if (app === 'next' && as !== 'guest') {
-        const email = USERS[as].email;
-        await context.route(/\/assistant\/models/, async (route) => {
-            await pace(email);
-            await route.continue().catch(() => {}); // the page may be gone by then
+        context.on('request', (request) => {
+            if (new URL(request.url()).pathname.endsWith('/assistant/models')) modelRequests++;
         });
     }
     if (as !== 'guest') {
@@ -461,6 +439,9 @@ for (const visitAsListed of visits()) {
             // A page answered with its own error status logs that status once: expected.
             const own = (p: string) => (v.status !== undefined && p.includes(`status of ${v.status}`) && p.includes(v.url)) || (v.allow !== undefined && v.allow.test(p));
             if (next.problems.some((p) => !own(p))) failures.push(...next.problems.filter((p) => !own(p)).map((p) => `${step}: ${p}`));
+            for (const problem of shots.laravel?.problems ?? []) {
+                if (problem.startsWith('[sweep]')) failures.push(`${step}: Laravel ${problem}`);
+            }
             if (shots.laravel && shots.laravel.status !== null && next.status !== null && shots.laravel.status !== next.status) failures.push(`${step}: answered ${next.status}, Laravel ${shots.laravel.status}`);
             if (v.status !== undefined && next.status !== null && next.status !== v.status) failures.push(`${step}: answered ${next.status}, expected ${v.status}`);
             if (next.component !== v.component) failures.push(`${step}: rendered ${next.component} at ${next.url}, expected ${v.component}`);
@@ -516,6 +497,15 @@ async function ownerPage(browser: Browser): Promise<{ page: Page; problems: stri
     return { page, problems: watch(page) };
 }
 
+// Inputs are editable in the server HTML before React can record changes.
+// A reload can keep the previous history entry. Also wait for this document's boot.
+async function openForWrite(page: Page, url?: string): Promise<void> {
+    if (url) await page.goto(url);
+    else await page.reload();
+    await page.waitForFunction(() => '__inertiaRouter' in window && window.history.state?.page?.component);
+    await painted(page);
+}
+
 test.describe('write flows on Next', () => {
     test.beforeEach(({}, info) => {
         test.skip(info.project.name !== 'next', 'Next only: the writes make the two databases differ');
@@ -524,7 +514,7 @@ test.describe('write flows on Next', () => {
 
     test('write: tags are created, renamed and deleted', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/settings/tags');
+        await openForWrite(page, '/acme/settings/tags');
         await page.getByRole('button', { name: 'New tag' }).first().click();
         await page.locator('#tag-name').fill('sweep-written');
         await page.getByRole('button', { name: 'Create tag' }).click();
@@ -547,7 +537,7 @@ test.describe('write flows on Next', () => {
 
     test('write: a project is created, then deleted', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/projects');
+        await openForWrite(page, '/acme/projects');
         await page.getByRole('button', { name: 'New project' }).first().click();
         await page.getByRole('textbox', { name: 'Project name' }).fill('Sweep written');
         await page.getByRole('button', { name: 'Create project' }).click();
@@ -556,7 +546,7 @@ test.describe('write flows on Next', () => {
         const project = row<{ id: number; uid: string }>("select id, uid from projects where name = 'Sweep written'");
         expect(project).toBeTruthy();
 
-        await page.goto('/acme/projects');
+        await openForWrite(page, '/acme/projects');
         const line = page.locator('tr', { hasText: 'Sweep written' });
         await line.getByRole('checkbox').first().check();
         await page.getByRole('button', { name: 'Delete' }).first().click();
@@ -568,7 +558,7 @@ test.describe('write flows on Next', () => {
 
     test('write: an API key is made, then revoked', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/settings/api');
+        await openForWrite(page, '/acme/settings/api');
         await page.getByRole('button', { name: 'New API key' }).first().click();
         await page.locator('#api-key-name').fill('Sweep written key');
         await page.getByRole('dialog').getByRole('button', { name: /^(Create|Make)/ }).click();
@@ -585,7 +575,7 @@ test.describe('write flows on Next', () => {
 
     test('write: an invitation is sent, then revoked', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/settings/members');
+        await openForWrite(page, '/acme/settings/members');
         await page.locator('#invite-email').fill('sweep-written@example.com');
         await page.getByRole('button', { name: 'Send invite' }).click();
         await expect(page.locator('#invites').getByText('sweep-written@example.com')).toBeVisible();
@@ -601,7 +591,7 @@ test.describe('write flows on Next', () => {
 
     test('write: a machine policy is created, then deleted', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/settings/machine-policies');
+        await openForWrite(page, '/acme/settings/machine-policies');
         await page.getByRole('button', { name: 'New policy' }).first().click();
         const name = `Sweep policy ${Date.now()}`;
         await page.locator('#policy-name').fill(name);
@@ -621,7 +611,7 @@ test.describe('write flows on Next', () => {
 
     test('write: a monitor is added, then deleted', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/monitors');
+        await openForWrite(page, '/acme/monitors');
         await page.getByRole('button', { name: 'New monitor' }).first().click();
         await page.locator('#monitor-name').fill('Sweep monitor');
         await page.locator('#monitor-url').fill('https://example.com/health');
@@ -630,7 +620,7 @@ test.describe('write flows on Next', () => {
         const monitor = row<{ id: number }>("select id from monitors where name = 'Sweep monitor'");
         expect(monitor).toBeTruthy();
 
-        await page.goto(`/acme/monitors/${monitor!.id}`);
+        await openForWrite(page, `/acme/monitors/${monitor!.id}`);
         await page.getByRole('button', { name: 'More actions' }).first().click();
         await page.getByRole('menuitem', { name: 'Delete monitor' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Delete monitor' }).click();
@@ -641,11 +631,11 @@ test.describe('write flows on Next', () => {
 
     test('write: the profile name is changed and kept', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/settings/profile');
+        await openForWrite(page, '/settings/profile');
         await page.locator('#name').fill('Test Sweeper');
         await page.getByRole('button', { name: 'Save' }).first().click();
         await expect.poll(() => row<{ name: string }>('select name from users where id = 1')?.name).toBe('Test Sweeper');
-        await page.reload();
+        await openForWrite(page);
         await expect(page.locator('#name')).toHaveValue('Test Sweeper');
         await page.locator('#name').fill('Test User');
         await page.getByRole('button', { name: 'Save' }).first().click();
@@ -656,11 +646,15 @@ test.describe('write flows on Next', () => {
     test('write: a machine is renamed, then named back', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
         const id = SWEEP.machines.pending;
-        await page.goto(`/acme/machines/${id}/settings`);
+        // The name field is server-rendered. The collected data only arrives after the settings form mounts.
+        const collected = page.getByRole('region', { name: 'Collected data' }).getByText(/\d+ found services?$/);
+        await openForWrite(page, `/acme/machines/${id}/settings`);
+        await expect(collected).toBeVisible();
         await page.locator('#machine-name').fill('dev-renamed');
         await page.locator('#machine-name').blur();
         await expect.poll(() => row<{ name: string }>('select name from machines where id = ?', id)?.name).toBe('dev-renamed');
-        await page.reload();
+        await openForWrite(page);
+        await expect(collected).toBeVisible();
         await expect(page.locator('#machine-name')).toHaveValue('dev-renamed');
         await page.locator('#machine-name').fill('dev-01');
         await page.locator('#machine-name').blur();
@@ -670,20 +664,21 @@ test.describe('write flows on Next', () => {
 
     test('write: the workspace is renamed, then named back', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/settings/general');
+        await openForWrite(page, '/acme/settings/general');
         // Waits for the answer itself: one save took 6 s once, with both sweeps on the machine.
-        const save = async () => {
-            const answer = page.waitForResponse((r) => r.request().method() !== 'GET' && new URL(r.url()).pathname === '/acme/settings/general', { timeout: 30_000 });
+        const save = async (name: string) => {
+            await page.locator('#workspace-name').fill(name);
+            const answer = page.waitForResponse((r) => r.request().method() === 'PATCH' && new URL(r.url()).pathname === '/acme/settings/general', { timeout: 30_000 });
             await page.locator('button[form="workspace-form"]').click();
-            expect((await answer).status()).toBeLessThan(400);
+            const response = await answer;
+            expect(response.request().postDataJSON()).toMatchObject({ name });
+            expect(response.status()).toBeLessThan(400);
         };
-        await page.locator('#workspace-name').fill('Acme Sweep');
-        await save();
+        await save('Acme Sweep');
         expect(row<{ name: string }>('select name from workspaces where id = 1')?.name).toBe('Acme Sweep');
-        await page.reload();
+        await openForWrite(page);
         await expect(page.locator('#workspace-name')).toHaveValue('Acme Sweep');
-        await page.locator('#workspace-name').fill('Acme');
-        await save();
+        await save('Acme');
         expect(row<{ name: string }>('select name from workspaces where id = 1')?.name).toBe('Acme');
         expect(problems).toEqual([]);
     });
@@ -694,7 +689,7 @@ test.describe('write flows on Next', () => {
         // (it takes workspace monitors only; Laravel refuses them too), so the flow clears them first.
         const monitors = row<{ monitors: string | null }>('select monitors from workspace_status_pages where workspace_id = 1')?.monitors ?? null;
         write('update workspace_status_pages set monitors = ? where workspace_id = 1', '[]');
-        await page.goto('/acme/settings/status-page');
+        await openForWrite(page, '/acme/settings/status-page');
         const before = row<{ title: string | null }>('select title from workspace_status_pages where workspace_id = 1')?.title ?? null;
         const save = page.locator('#fleet-status-page').getByRole('button', { name: 'Save' });
         await page.locator('#fleet-title').fill('Acme status, swept');
@@ -719,7 +714,7 @@ test.describe('write flows on Next', () => {
 
     test('write: a workflow is made from scratch, then deleted', async ({ browser }) => {
         const { page, problems } = await ownerPage(browser);
-        await page.goto('/acme/workflows');
+        await openForWrite(page, '/acme/workflows');
         await page.getByRole('button', { name: 'New workflow' }).first().click();
         await page.getByRole('dialog').getByRole('button', { name: /Start from scratch/ }).click();
         await page.waitForURL(/\/acme\/workflows\/\d+/);
@@ -737,8 +732,16 @@ test.describe('write flows on Next', () => {
     test('write: an account page whose token the provider turns down marks the account failing', async ({ browser }) => {
         const { page } = await ownerPage(browser);
         const id = SWEEP.integration.hetzner;
-        await page.goto(`/acme/integrations/${id}`);
-        await page.waitForLoadState('networkidle').catch(() => {});
+        const url = `/acme/integrations/${id}`;
+        // Earlier screenshot visits can leave this field populated. Require a fresh deferred sync.
+        write('update integrations set last_error = null where id = ?', id);
+        const sync = page.waitForResponse((response) =>
+            new URL(response.url()).pathname === url && !!response.request().headers()['x-inertia-partial-data']?.split(',').includes('servers'),
+        );
+        await openForWrite(page, url);
+        const response = await sync;
+        expect(response.status()).toBe(200);
+        expect((await response.json()).props.servers.error).toBeTruthy();
         // CloudServers::failed always records the error, whether Hetzner answered 401 or wasn't reachable.
         await expect.poll(() => row<{ last_error: string | null }>('select last_error from integrations where id = ?', id)?.last_error ?? null, { timeout: 20_000 }).not.toBeNull();
     });
@@ -755,14 +758,12 @@ test.describe('write flows on Next', () => {
     });
 });
 
-/** Takes the sweep's rows out of the e2e database again, so specs run after it see the usual data (SWEEP_KEEP=1 keeps them). */
-test('the rate limit window of the sweep has passed', async ({}, info) => {
+test('the sweep leaves the assistant rate limit untouched', ({}, info) => {
     test.skip(info.project.name !== 'next' || !!oracle, 'only the shared e2e server is used by the specs after this one');
-    test.setTimeout(120_000);
-    const last = Math.max(0, ...[...throttled.values()].flat());
-    const wait = last + 61_000 - Date.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    expect(modelRequests).toBe(0);
 });
+
+/** Takes the sweep's rows out of the e2e database again, so specs run after it see the usual data (SWEEP_KEEP=1 keeps them). */
 
 test('clean up the sweep rows', ({}, info) => {
     test.skip(info.project.name !== 'next' || process.env.SWEEP_KEEP === '1' || process.env.SWEEP_SEED === '0', 'kept');
