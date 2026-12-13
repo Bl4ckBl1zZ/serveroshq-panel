@@ -66,7 +66,6 @@ test('the services table filters, searches and opens the group dialog', async ({
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
-    await page.waitForTimeout(300);
     await shot(page, info, '04-new-group');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

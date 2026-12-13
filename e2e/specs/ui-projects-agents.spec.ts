@@ -43,10 +43,9 @@ function ownProps(page: InertiaPage): Record<string, unknown> {
 async function shot(page: Page, info: TestInfo, step: string): Promise<void> {
     await page.waitForLoadState('networkidle').catch(() => {});
     // The layout's loading skeleton (a visit that took a while) fades out over the page.
-    await page.waitForFunction(() => !document.querySelector('main > .absolute.inset-0.z-10'), null, { timeout: 5000 }).catch(() => {});
-    await page.waitForTimeout(250);
+    await expect(page.locator('main > .absolute.inset-0.z-10')).toHaveCount(0);
     // `next dev` puts its badge over the sidebar's avatar; the Laravel shots have none.
-    await page.screenshot({ path: path.join(shots, `${info.project.name}-${step}.png`), style: 'nextjs-portal{display:none}' });
+    await page.screenshot({ animations: 'disabled', path: path.join(shots, `${info.project.name}-${step}.png`), style: 'nextjs-portal{display:none}' });
 }
 
 async function signIn(page: Page): Promise<void> {
@@ -213,7 +212,7 @@ test('projects: the empty list from the ported loader', async ({ page }, info) =
     // "New project" opens the dialog.
     await page.getByRole('button', { name: 'New project' }).first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await page.waitForTimeout(500); // the dialog's open animation
+    await page.getByRole('dialog').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     await shot(page, info, '02-projects-new');
     await page.keyboard.press('Escape');
 
@@ -415,7 +414,7 @@ test('workflow editor: canvas, inspector, add, drag, undo, list view', async ({ 
     await shot(page, info, '43-workflow-list');
     await page.evaluate(() => localStorage.removeItem('serveros:workflow-view'));
 
-    // Save sends the graph.
+    // No action in this journey should send the graph.
     expect(writes).toEqual([]);
 
     expect(own(problems)).toEqual([]);

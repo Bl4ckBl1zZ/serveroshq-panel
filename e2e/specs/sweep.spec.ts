@@ -28,7 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import sharp from 'sharp';
-import { expect, test, type Browser, type BrowserContext, type Page, type Response } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page, type Request, type Response } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { remove as removeObservability, seed as seedObservability } from '../observabilityData';
 import { remove as removeSweep, SWEEP } from '../sweepData';
@@ -207,11 +207,11 @@ function watch(page: Page): string[] {
     return problems;
 }
 
-async function settle(page: Page): Promise<void> {
-    await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
-    // The layout's loading skeleton (a visit that took a while) fades out over the page.
-    await page.waitForFunction(() => !document.querySelector('main > .absolute.inset-0.z-10'), null, { timeout: 5000 }).catch(() => {});
-    await page.waitForTimeout(400);
+async function painted(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
 }
 
 async function component(page: Page): Promise<string | null> {
@@ -240,6 +240,23 @@ async function visit(browser: Browser, app: App, v: Visit, theme: Theme, dialog:
     const context = await contextFor(browser, app, v.as, v.fresh);
     const page = await context.newPage();
     const problems = watch(page);
+    // Include data and lazy chunks requested during hydration or by opening a dialog.
+    const pending = new Set<Request>();
+    page.on('request', (request) => {
+        if (['xhr', 'fetch', 'script'].includes(request.resourceType())) pending.add(request);
+    });
+    page.on('requestfinished', (request) => pending.delete(request));
+    page.on('requestfailed', (request) => pending.delete(request));
+    const settle = async () => {
+        if (app === 'next') await page.waitForFunction(() => window.history.state?.page?.component);
+        else await page.waitForLoadState('networkidle', { timeout: 15_000 });
+        await painted(page);
+        while (pending.size) {
+            await Promise.all([...pending].map(async (request) => (await request.response())?.finished()));
+            await painted(page);
+        }
+        await expect(page.locator('main > .absolute.inset-0.z-10')).toHaveCount(0);
+    };
     // The app shell scrolls inside a container, not the window: grow the viewport to that
     // container's content (up to MAX_HEIGHT), so the whole page is in the shot.
     const shoot = async () => {
@@ -248,7 +265,7 @@ async function visit(browser: Browser, app: App, v: Visit, theme: Theme, dialog:
             .catch(() => 0);
         if (extra > 0) {
             await page.setViewportSize({ width: 1440, height: Math.min(MAX_HEIGHT, 900 + extra) });
-            await page.waitForTimeout(300);
+            await painted(page);
         }
         const png = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', style: 'nextjs-portal{display:none}' });
         if (extra > 0) await page.setViewportSize({ width: 1440, height: 900 });
@@ -264,12 +281,12 @@ async function visit(browser: Browser, app: App, v: Visit, theme: Theme, dialog:
             await page.waitForURL((url) => url.pathname !== '/user/confirm-password');
             response = null;
         }
-        await settle(page);
+        await settle();
         const name = await component(page);
         if (dialog && v.dialog) {
             await page.getByRole('button', { name: v.dialog }).first().click({ timeout: 5000 });
             await page.getByRole('dialog').first().waitFor({ timeout: 5000 });
-            await settle(page);
+            await settle();
         }
         const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
         const png = await shoot();

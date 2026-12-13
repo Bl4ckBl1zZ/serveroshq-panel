@@ -111,10 +111,9 @@ async function shot(page: Page, info: TestInfo, step: string): Promise<void> {
 }
 
 /** Waits for a dialog's open animation, so the screenshot shows it settled. */
-async function settle(page: Page, dialog: Locator): Promise<void> {
+async function settle(dialog: Locator): Promise<void> {
     await expect(dialog).toBeVisible();
     await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
-    await page.waitForTimeout(250);
 }
 
 async function signIn(page: Page): Promise<void> {
@@ -157,13 +156,13 @@ test('help and the setup guide render, and the MCP dialog opens', async ({ page 
     // McpDialog: the terms step, then accept and move on to the setup step.
     await page.getByRole('button', { name: /MCP/ }).first().click();
     const dialog = page.getByRole('dialog');
-    await settle(page, dialog);
+    await settle(dialog);
     await expect(dialog.getByText('It acts as you')).toBeVisible();
     await shot(page, info, '09-mcp-terms');
     await dialog.getByText('I understand MCP is experimental').click();
     await dialog.getByRole('button', { name: 'Accept and continue' }).click();
     await expect(dialog.getByText('Server URL')).toBeVisible();
-    await settle(page, dialog);
+    await settle(dialog);
     await shot(page, info, '10-mcp-setup');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
@@ -181,7 +180,7 @@ test('the integrations list, its connect dialog and the Slack link page render',
     // ConnectDialog for a token provider.
     await page.getByRole('button', { name: 'Connect Cloudflare', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await settle(page, dialog);
+    await settle(dialog);
     await expect(dialog.getByText('Connect Cloudflare')).toBeVisible();
     await shot(page, info, '11-connect-cloudflare');
     await page.keyboard.press('Escape');
