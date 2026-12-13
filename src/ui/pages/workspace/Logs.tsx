@@ -43,15 +43,50 @@ type Filters = {
     range: string | null;
 };
 
+const MAX_SEARCH = 200;
+
+// Scan from the edges. A pasted line can contain a long run of internal spaces.
+function trimEdges(value: string, match: RegExp): string {
+    let start = 0;
+    let end = value.length;
+    while (start < end && match.test(value[start])) start++;
+    while (start < end && match.test(value[end - 1])) end--;
+    return value.slice(start, end);
+}
+
+// Match TrimStrings and LogController.readFilters, including invisible marks from pasted text.
+function searchText(value: string): string {
+    return trimEdges(trimEdges(value, /[\s\u200B\u200E]/u), /[ \t\n\r\0\x0B]/);
+}
+
+function tooLong(value: string): boolean {
+    // At most two UTF-16 code units per code point.
+    return value.length > 2 * MAX_SEARCH || (value.length > MAX_SEARCH && [...value].length > MAX_SEARCH);
+}
+
+/** A new visit can cancel the one carrying the typed search or selected machine. */
+export function nextLogFilters(current: Filters, search: string, changes: Partial<Filters>): Filters {
+    const text = searchText(search);
+    const next = { ...current, q: tooLong(text) ? current.q : text || null, ...changes };
+    if (changes.machine !== undefined && changes.service === undefined) next.service = null;
+    return next;
+}
+
+export function needsLiteralConfirmation(filters: Filters, ids: number[]): boolean {
+    // An explicit selection ignores the text matcher in both controller versions.
+    return ids.length === 0 && /[%_\\]/.test(filters.q ?? '');
+}
+
 type Props = {
     workspace: Workspace;
     machines: { id: number; name: string }[];
     services: { machineId: number; name: string; label: string }[];
-    filters: Filters;
+    filters: Filters & { literalSearch?: boolean };
     lines: LogLine[];
     hasOlder: boolean;
     retentionDays: number;
     canDelete: boolean;
+    canDeleteLiteral?: boolean;
     shipping: boolean;
     histogram: Histogram;
     quota: {
@@ -77,6 +112,8 @@ type Structured = {
 
 type Deleting = {
     mode: 'matching' | 'picked';
+    filters: Filters;
+    literal?: boolean;
     count: number;
     upTo: number;
     since: number | null;
@@ -176,6 +213,18 @@ function useLive<T>(initial: T): [T, (value: T) => void, { current: T }] {
     return [value, set, liveRef];
 }
 
+export function LogServiceTrigger({ name, disabled }: { name: string; disabled: boolean }) {
+    return (
+        <DropdownMenuTrigger asChild disabled={disabled}>
+            <button type="button" className={cn('ds-raised-button cursor-pointer text-[13px]! disabled:cursor-default disabled:opacity-50', focusRing)}>
+                <span className="text-(--ds-text-muted)">{trans('Service')}</span>
+                <span className="max-w-36 truncate font-medium">{name}</span>
+                <ChevronDown className="size-2.5 text-(--ds-text-muted)" strokeWidth={2} />
+            </button>
+        </DropdownMenuTrigger>
+    );
+}
+
 function Highlighted({ parts }: { parts: { text: string; match: boolean }[] }) {
     return (
         <>
@@ -192,7 +241,23 @@ function Highlighted({ parts }: { parts: { text: string; match: boolean }[] }) {
     );
 }
 
-export default function Logs({ workspace, machines, services, filters, lines: initialLines, hasOlder, retentionDays, canDelete, shipping, histogram, quota, logStore }: Props) {
+export default function Logs(props: Props) {
+    // An older server may share the same Inertia asset version across a rollback.
+    const { literalSearch, ...filters } = props.filters;
+    if (/[%_\\]/.test(filters.q ?? '') && !literalSearch) {
+        return (
+            <WorkspacePage title={trans('Logs')}>
+                <p role="alert">{trans('This page was open too long. Reload it and try again.')}</p>
+            </WorkspacePage>
+        );
+    }
+
+    // Older compatible tabs requested the filters without the new permission.
+    const canDelete = literalSearch ? (props.canDeleteLiteral ?? props.canDelete) : props.canDelete;
+    return <LogViewer {...props} filters={filters} canDelete={canDelete} />;
+}
+
+function LogViewer({ workspace, machines, services, filters, lines: initialLines, hasOlder, retentionDays, canDelete, shipping, histogram, quota, logStore }: Props) {
     const selfHosted = useSelfHosted();
     // Times are in the viewer's time zone, which only the browser knows.
     const mounted = useMounted();
@@ -219,6 +284,8 @@ export default function Logs({ workspace, machines, services, filters, lines: in
     })();
 
     const [search, setSearch] = useState(filters.q ?? '');
+    const queryText = searchText(search);
+    const invalidSearch = tooLong(queryText);
 
     const levels = [
         { value: null, label: trans('All levels'), title: undefined },
@@ -275,20 +342,38 @@ export default function Logs({ workspace, machines, services, filters, lines: in
     const scroller = useRef<HTMLDivElement>(null);
     const [atBottom, setAtBottom, atBottomRef] = useLive(true);
 
+    const [feedOutdated, setFeedOutdated] = useState(false);
     const filtersRef = useRef(filters);
     useEffect(() => {
         filtersRef.current = filters;
     });
 
+    const preview = useRef(0);
+    const [deleting, setDeleting] = useState<Deleting | null>(null);
+    const [confirmOpen, setConfirmOpen, confirmOpenRef] = useLive(false);
+
+    function discardPreview(): void {
+        preview.current++;
+        setConfirmOpen(false);
+        setDeleting(null);
+    }
+
+    useWatch(JSON.stringify(filters), discardPreview);
+
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const [requested, setRequested, requestedRef] = useLive<Filters | null>(null);
+    const filtersPending = requested !== null || queryText !== (filters.q ?? '');
+
     // Bumped when the filters change, so follow and loadOlder drop answers for the old ones.
     const generation = useRef(0);
 
     function apply(changes: Partial<Filters>): void {
+        discardPreview();
+        setFeedOutdated(false);
+        clearTimeout(searchTimer.current);
         generation.current++;
-        const next = { ...filtersRef.current, ...changes };
-        if (changes.machine !== undefined && changes.service === undefined) {
-            next.service = null;
-        }
+        const next = nextLogFilters(requestedRef.current ?? filtersRef.current, search, changes);
+        setRequested(next);
 
         const query: Record<string, string | number> = {};
         for (const [key, value] of Object.entries(next)) {
@@ -300,15 +385,20 @@ export default function Logs({ workspace, machines, services, filters, lines: in
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: ['lines', 'hasOlder', 'filters', 'histogram'],
+            only: ['lines', 'hasOlder', 'filters', 'histogram', 'canDelete', 'canDeleteLiteral'],
+            onFinish: () => {
+                if (requestedRef.current === next) setRequested(null);
+            },
         });
     }
 
-    const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     function onSearch(value: string): void {
+        discardPreview();
         setSearch(value);
         clearTimeout(searchTimer.current);
-        searchTimer.current = setTimeout(() => apply({ q: value.trim() === '' ? null : value.trim() }), 300);
+        const text = searchText(value);
+        if (tooLong(text)) return;
+        searchTimer.current = setTimeout(() => apply({ q: text || null }), 300);
     }
 
     const toBottom = useCallback((): void => {
@@ -336,13 +426,25 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         if (bottom) setUnseen(0);
     }
 
-    function feedQuery(extra: Record<string, number>): string {
+    async function readFeed<T>(extra: Record<string, number>): Promise<T | null> {
+        const asked = generation.current;
         const params = new URLSearchParams();
+        const literal = /[%_\\]/.test(filtersRef.current.q ?? '');
+        if (literal) params.set('literal', '1');
         for (const [key, value] of Object.entries({ ...filtersRef.current, ...extra })) {
             if (value !== null && value !== '') params.set(key, String(value));
         }
 
-        return `${onWorkspace(logsRoutes.feed(workspace.slug)).url}?${params}`;
+        const result = await getJson<T & { literal?: true }>(`${onWorkspace(logsRoutes.feed(workspace.slug)).url}?${params}`);
+        if (!result || asked !== generation.current) return null;
+        // A tab can outlive a rollback. A plain JSON fetch has no Inertia version check.
+        if (literal && !result.literal) {
+            setLive(false);
+            setFeedOutdated(true);
+            return null;
+        }
+        setFeedOutdated(false);
+        return result;
     }
 
     const following = useRef(false);
@@ -352,12 +454,11 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         if (document.visibilityState !== 'visible') return;
         following.current = true;
 
-        const asked = generation.current;
         const after = linesRef.current.at(-1)?.id ?? 0;
-        const result = await getJson<{ lines: LogLine[]; skipped: boolean }>(feedQuery({ after }));
+        const result = await readFeed<{ lines: LogLine[]; skipped: boolean }>({ after });
         following.current = false;
 
-        if (!result || result.lines.length === 0 || contextRef.current !== null || asked !== generation.current) return;
+        if (!result || result.lines.length === 0 || contextRef.current !== null) return;
 
         const stick = atBottomRef.current;
         if (result.skipped) {
@@ -386,10 +487,9 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         if (!first || loadingOlder) return;
         setLoadingOlder(true);
 
-        const asked = generation.current;
-        const result = await getJson<{ lines: LogLine[]; hasOlder: boolean }>(feedQuery({ before: first }));
+        const result = await readFeed<{ lines: LogLine[]; hasOlder: boolean }>({ before: first });
         setLoadingOlder(false);
-        if (!result || asked !== generation.current) return;
+        if (!result) return;
 
         const el = scroller.current;
         const from = el ? el.scrollHeight - el.scrollTop : 0;
@@ -474,6 +574,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
     const canDeleteMatching = filters.range !== null || filters.service !== null;
 
     function startPicking(): void {
+        discardPreview();
         setContext(null);
         setLive(false);
         setPicked(new Set());
@@ -481,25 +582,25 @@ export default function Logs({ workspace, machines, services, filters, lines: in
     }
 
     function stopPicking(): void {
+        discardPreview();
         setPicking(false);
         setPicked(new Set());
     }
 
     function togglePicked(id: number): void {
+        discardPreview();
         const next = new Set(picked);
         if (next.has(id)) next.delete(id);
         else next.add(id);
         setPicked(next);
     }
 
-    const [deleting, setDeleting] = useState<Deleting | null>(null);
-    const [confirmOpen, setConfirmOpen, confirmOpenRef] = useLive(false);
     const [deleteBusy, setDeleteBusy] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [deleteNote, setDeleteNote] = useState<string | null>(null);
 
     function deleteParams(ids: number[]): URLSearchParams {
-        const params = new URLSearchParams();
+        const params = new URLSearchParams({ literal: '1' });
         for (const [key, value] of Object.entries(filters)) {
             if (value !== null && value !== '') params.set(key, String(value));
         }
@@ -509,27 +610,33 @@ export default function Logs({ workspace, machines, services, filters, lines: in
     }
 
     async function askToDelete(mode: 'matching' | 'picked'): Promise<void> {
+        if (filtersPending) return;
+        const request = ++preview.current;
         const ids = mode === 'picked' ? [...picked] : [];
         setDeleteError(null);
         setDeleteNote(null);
-        const result = await getJson<{ count: number; upTo: number; since: number | null }>(`${onWorkspace(logsRoutes.deletion(workspace.slug)).url}?${deleteParams(ids)}`);
-        if (!result) {
+        const params = deleteParams(ids);
+        const literal = needsLiteralConfirmation(filters, ids);
+        const result = await getJson<Pick<Deleting, 'count' | 'upTo' | 'since' | 'literal'>>(`${onWorkspace(logsRoutes.deletion(workspace.slug)).url}?${params}`);
+        if (request !== preview.current) return;
+        if (!result || (literal && !result.literal)) {
             setDeleteNote(trans('Couldn’t count the lines. Try again.'));
             return;
         }
 
-        setDeleting({ mode, ids, ...result });
+        setDeleting({ mode, ids, filters, ...result, literal });
         setConfirmOpen(true);
     }
 
     async function confirmDelete(): Promise<void> {
         const pending = deleting;
-        if (!pending || deleteBusy) return;
+        if (!pending || deleteBusy || filtersPending) return;
         setDeleteBusy(true);
         setDeleteError(null);
 
-        const body: Record<string, unknown> = { up_to: pending.upTo, since: pending.since, ids: pending.ids };
-        for (const [key, value] of Object.entries(filters)) {
+        const cursor = pending.literal ? { literal_up_to: pending.upTo, literal: true } : { up_to: pending.upTo };
+        const body: Record<string, unknown> = { ...cursor, since: pending.since, ids: pending.ids };
+        for (const [key, value] of Object.entries(pending.filters)) {
             if (value !== null && value !== '') body[key] = value;
         }
 
@@ -555,7 +662,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
             if (data?.queued) {
                 setDeleteNote(trans('Deleting :count lines in the background. They’ll be gone in a few minutes.', { count: (data.deleted ?? 0).toLocaleString() }));
             }
-            router.reload({ only: ['lines', 'hasOlder', 'histogram'] });
+            router.reload({ only: ['lines', 'hasOlder', 'filters', 'histogram', 'canDelete', 'canDeleteLiteral'] });
         } catch (cause) {
             setDeleteError(errorMessage(cause));
         } finally {
@@ -661,6 +768,8 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                 <span className="sr-only">{trans('Search lines')}</span>
                                 <input
                                     ref={searchInput}
+                                    aria-invalid={invalidSearch || undefined}
+                                    aria-describedby={invalidSearch ? 'log-search-error' : undefined}
                                     value={search}
                                     onChange={(e) => onSearch(e.target.value)}
                                     type="search"
@@ -697,13 +806,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                             ) : null}
 
                             <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <button type="button" className={cn('ds-raised-button cursor-pointer text-[13px]!', focusRing)}>
-                                        <span className="text-(--ds-text-muted)">{trans('Service')}</span>
-                                        <span className="max-w-36 truncate font-medium">{serviceName}</span>
-                                        <ChevronDown className="size-2.5 text-(--ds-text-muted)" strokeWidth={2} />
-                                    </button>
-                                </DropdownMenuTrigger>
+                                <LogServiceTrigger name={serviceName} disabled={requested !== null && requested.machine !== filters.machine} />
                                 <DropdownMenuContent className="ds-modal max-h-80 min-w-48 overflow-y-auto font-ui" align="end">
                                     <DropdownMenuItem onSelect={() => apply({ service: null })}>
                                         {' ' + trans('All')}
@@ -754,7 +857,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent className="ds-modal min-w-56 font-ui" align="end">
                                         <DropdownMenuItem onSelect={startPicking}>{' ' + trans('Pick lines to delete')}</DropdownMenuItem>
-                                        <DropdownMenuItem disabled={!canDeleteMatching} onSelect={() => void askToDelete('matching')}>
+                                        <DropdownMenuItem disabled={!canDeleteMatching || filtersPending} onSelect={() => void askToDelete('matching')}>
                                             <span className="flex flex-col">
                                                 <span>{trans('Delete what these filters match')}</span>
                                                 {!canDeleteMatching ? <span className="text-xs text-(--ds-text-muted)">{trans('Pick a time range or a service first')}</span> : null}
@@ -808,6 +911,18 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                 ' '}
                         </p>
                     </div>
+                ) : null}
+
+                {feedOutdated ? (
+                    <p role="status" className="mb-4 text-[13px]/5 text-(--ds-text-secondary)">
+                        {trans('This page was open too long. Reload it and try again.')}
+                    </p>
+                ) : null}
+
+                {invalidSearch ? (
+                    <p id="log-search-error" role="alert" className="mb-4 text-[13px]/5 text-(--ds-red)">
+                        {trans('Use :maxLength characters or fewer.', { maxLength: String(MAX_SEARCH) })}
+                    </p>
                 ) : null}
 
                 {deleteNote ? (
@@ -872,7 +987,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                     <AppButton size="sm" onClick={stopPicking}>
                                         {' ' + trans('Cancel') + ' '}
                                     </AppButton>
-                                    <AppButton size="sm" disabled={picked.size === 0} onClick={() => void askToDelete('picked')}>
+                                    <AppButton size="sm" disabled={picked.size === 0 || filtersPending} onClick={() => void askToDelete('picked')}>
                                         {' ' + trans('Delete') + ' '}
                                     </AppButton>
                                 </span>
@@ -924,7 +1039,6 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                             className={cn('mt-4 cursor-pointer text-[13px] font-medium text-(--ds-blue) hover:underline hover:underline-offset-4', focusRing)}
                                             onClick={() => {
                                                 setSearch('');
-                                                clearTimeout(searchTimer.current);
                                                 apply({ machine: null, service: null, level: null, q: null, range: null });
                                             }}
                                         >

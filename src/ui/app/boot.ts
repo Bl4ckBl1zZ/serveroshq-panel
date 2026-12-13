@@ -17,6 +17,13 @@ import { keepNextHistoryState } from './history';
 
 let booted = false;
 
+// Log visits also originate in the command palette and unrelated partial reloads.
+export function markLogVisit(visit: { method: string; url: URL; headers: Record<string, string> }, origin: string): void {
+    if (visit.method === 'get' && visit.url.origin === origin && /\/logs\/?$/.test(visit.url.pathname)) {
+        visit.headers = { ...visit.headers, 'X-Log-Literal': '1' };
+    }
+}
+
 export function boot(initialProps: Record<string, unknown>): void {
     if (booted || typeof window === 'undefined') return;
     booted = true;
@@ -32,6 +39,8 @@ export function boot(initialProps: Record<string, unknown>): void {
     initializeTheme();
     initializeFlashToast();
     initializeCelebrate();
+
+    router.on('before', (event) => markLogVisit(event.detail.visit, window.location.origin));
 
     // Sidebar and tab links prefetch on hover and keep the page for 30 seconds.
     // Anything that changes data makes those copies stale, so drop them.

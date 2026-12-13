@@ -69,6 +69,16 @@ const field =
 const select =
     'flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-[8px] border-[0.5px] border-edge-control bg-[#f7f7f7] pr-2.5 pl-3 text-[13px]/5 font-medium tracking-[-0.005em] whitespace-nowrap text-fg-secondary shadow-card hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring) data-[state=open]:text-fg-primary dark:bg-[#1c1c1c]';
 
+export function serviceLogCursor(lines: Pick<Line, 'id'>[], failed: string | null): number | null {
+    // A replacement may have failed under a different filter. Retry it before polling.
+    return failed !== null ? null : lines.at(-1)?.id ?? 0;
+}
+
+export function serviceLogPage(ok: boolean, body: { lines?: Line[]; message?: string } | null) {
+    if (!ok || !Array.isArray(body?.lines)) return { lines: [], failed: body?.message || trans('The lines couldn’t be loaded.') };
+    return { lines: body.lines, failed: null };
+}
+
 function clock(at: number): string {
     return new Intl.DateTimeFormat(undefined, {
         hour: '2-digit',
@@ -101,12 +111,23 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
     const viewer = useRef<HTMLDivElement>(null);
 
     // What the timer and late answers read.
-    const latest = useRef({ fromStore, count, range, query, live, loading, lines });
+    const latest = useRef({ fromStore, count, range, query, live, loading, lines, failed });
     useEffect(() => {
-        latest.current = { fromStore, count, range, query, live, loading, lines };
+        latest.current = { fromStore, count, range, query, live, loading, lines, failed };
     });
 
     const rangeLabel = RANGES.find((option) => option.value === range)?.label ?? '';
+
+    function needsLiteralSearch(): boolean {
+        return /[%_\\]/.test(latest.current.query);
+    }
+
+    function compatible(body: { literal?: boolean }): boolean {
+        if (!needsLiteralSearch() || body.literal) return true;
+        setLive(false);
+        setFailed(trans('This page was open too long. Reload it and try again.'));
+        return false;
+    }
 
     function url(extra: Record<string, string | number>): string {
         const now = latest.current;
@@ -114,6 +135,7 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
             lines: now.count,
             ...(now.range !== 'all' ? { range: now.range } : {}),
             ...(now.query.trim() ? { q: now.query.trim() } : {}),
+            ...(needsLiteralSearch() ? { literal: 1 } : {}),
             ...extra,
         };
 
@@ -151,26 +173,34 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
         reloading.current = false;
         setLoading(true);
         latest.current.loading = true;
-        setFailed(null);
+        // Leave the previous error in place while a retry is in flight.
         try {
             const response = await fetch(url({}), {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
             });
-            const body = await response.json().catch(() => ({}));
+            const body = await response.json().catch(() => null);
             if (ticket !== asked.current) return;
-            if (!response.ok) {
-                setFailed(body.message ?? trans('The lines couldn’t be loaded.'));
-
+            const page = serviceLogPage(response.ok, body);
+            if (!page.failed && !compatible(body)) {
+                latest.current.lines = [];
+                setLines([]);
                 return;
             }
-            setLines(body.lines);
-            latest.current.lines = body.lines;
+            latest.current.lines = page.lines;
+            latest.current.failed = page.failed;
+            setLines(page.lines);
+            setFailed(page.failed);
+            if (page.failed) return;
             setToday((current) => body.today ?? current);
             toBottom();
         } catch {
             if (ticket === asked.current) {
-                setFailed(trans('The lines couldn’t be loaded.'));
+                const error = trans('The lines couldn’t be loaded.');
+                latest.current.lines = [];
+                latest.current.failed = error;
+                setLines([]);
+                setFailed(error);
             }
         } finally {
             if (ticket === asked.current) {
@@ -184,7 +214,8 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
         const now = latest.current;
         if (!now.fromStore || !now.live || now.loading || following.current || reloading.current) return;
         if (document.visibilityState !== 'visible') return;
-        const last = now.lines[now.lines.length - 1]?.id ?? 0;
+        const last = serviceLogCursor(now.lines, now.failed);
+        if (last == null) return load();
         const ticket = asked.current;
         following.current = true;
         try {
@@ -196,7 +227,9 @@ export default function ServiceLogs({ workspaceSlug, machineId, serviceKey, summ
             const body = (await response.json()) as {
                 lines: Line[];
                 today: number | null;
+                literal?: boolean;
             };
+            if (ticket !== asked.current || !compatible(body)) return;
             setToday((current) => body.today ?? current);
             const newest = latest.current.lines[latest.current.lines.length - 1]?.id ?? 0;
             const fresh = body.lines.filter((line) => line.id > newest);
