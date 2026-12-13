@@ -63,7 +63,8 @@ type Point = {
 
 type Ranked = { name: string; requests: number; share: number };
 
-type Range = '24h' | '7d' | '30d';
+const ranges = ['1h', '24h', '7d', '30d'] as const;
+type Range = (typeof ranges)[number];
 
 type Report = SiteTrafficState & {
     range: Range;
@@ -92,12 +93,6 @@ type Props = {
     canManage: boolean;
     onChanged?: () => void;
 };
-
-const ranges: { value: Range; label: string }[] = [
-    { value: '24h', label: '24h' },
-    { value: '7d', label: '7d' },
-    { value: '30d', label: '30d' },
-];
 
 function compact(value: number): string {
     if (value >= 1e9) return `${fixed(value / 1e9, 1)}B`;
@@ -209,6 +204,7 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
                 signal: own.signal,
             });
             const body = await response.json().catch(() => ({}));
+            if (own.signal.aborted) return;
             if (!response.ok) throw new Error(describe(response.status, body));
             setReport(body as Report);
             setError(null);
@@ -218,8 +214,8 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
         } finally {
             if (controller.current === own) setLoading(false);
         }
-        // New minutes come in about once a minute.
-        refresh.current = setTimeout(() => void load(true), 60_000);
+        // Pick up each new minute promptly when watching the last hour.
+        refresh.current = setTimeout(() => void load(true), now.range === '1h' ? 15_000 : 60_000);
     }
 
     const start = useEffectEvent(() => void load());
@@ -244,6 +240,7 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
     });
 
     const spans: Record<Range, string> = {
+        '1h': trans('in the last hour'),
         '24h': trans('in the last 24 hours'),
         '7d': trans('in the last 7 days'),
         '30d': trans('in the last 30 days'),
@@ -251,6 +248,7 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
     const per =
         (
             {
+                60: trans('per minute'),
                 900: trans('per 15 minutes'),
                 3600: trans('per hour'),
                 21600: trans('per 6 hours'),
@@ -319,15 +317,15 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
     })();
 
     const tiles = (() => {
-        const s = report?.summary;
-        if (!s) return [];
+        if (!report?.summary) return [];
+        const s = report.summary;
         const rate = s.errorRate ?? 0;
 
         return [
             {
                 label: trans('Requests'),
                 value: compact(s.requests),
-                note: spans[range],
+                note: spans[report.range],
                 tone: '',
             },
             {
@@ -652,8 +650,8 @@ export default function SiteTraffic({ machineId, machineName, app, state, canMan
                     {ready ? (
                         <div className="ds-segments ds-segments--sm" role="group" aria-label={trans('Time range')}>
                             {ranges.map((option) => (
-                                <button key={option.value} type="button" className="cursor-pointer" aria-pressed={range === option.value} onClick={() => setRange(option.value)}>
-                                    {option.label}
+                                <button key={option} type="button" className="cursor-pointer" aria-pressed={range === option} onClick={() => setRange(option)}>
+                                    {option}
                                 </button>
                             ))}
                         </div>
