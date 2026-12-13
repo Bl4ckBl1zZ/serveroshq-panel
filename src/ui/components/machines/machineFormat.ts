@@ -4,6 +4,16 @@ import type { Machine } from '@/ui/components/machines/machines';
 
 const GB = 1024 ** 3;
 
+/** On the server and before the first tick only a missing backup is stale. */
+export function staleBackup(lastBackupAt: Machine['lastBackupAt'], now: number | null): boolean {
+    return !lastBackupAt || (now !== null && now - Date.parse(lastBackupAt) > 48 * 3600 * 1000);
+}
+
+export function updatedAgo(updatedAt: number | null, now: number | null): string {
+    const seconds = now === null || updatedAt === null ? 0 : Math.max(0, Math.round((now - updatedAt) / 1000));
+    return seconds < 60 ? `${seconds}s` : `${Math.round(seconds / 60)}m`;
+}
+
 export type Load = 'calm' | 'busy' | 'high';
 
 export function loadOf(percent: number | null | undefined): Load {

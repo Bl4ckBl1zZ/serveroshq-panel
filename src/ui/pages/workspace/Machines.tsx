@@ -1,7 +1,7 @@
 /** resources/js/pages/workspace/Machines.vue */
 import { Check, Ellipsis, X } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEvent } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashCheckbox from '@/ui/components/dash/DashCheckbox';
@@ -25,7 +25,7 @@ import ClearDataDialog from '@/ui/components/machines/ClearDataDialog';
 import MachineLogoStack from '@/ui/components/machines/MachineLogoStack';
 import ServiceLogo from '@/ui/components/machines/ServiceLogo';
 import UsageMeter from '@/ui/components/machines/UsageMeter';
-import { diskOf, memoryOf, reporting, sizePair } from '@/ui/components/machines/machineFormat';
+import { diskOf, memoryOf, reporting, sizePair, staleBackup, updatedAgo } from '@/ui/components/machines/machineFormat';
 import { environmentLabels } from '@/ui/components/machines/machines';
 import type { Environment, Machine } from '@/ui/components/machines/machines';
 import TagChip from '@/ui/components/tags/TagChip';
@@ -160,12 +160,6 @@ function hasBackup(machine: Machine): boolean {
     return !!machine.lastBackupAt;
 }
 
-function staleBackup(machine: Machine, now: number): boolean {
-    if (!machine.lastBackupAt) return true;
-
-    return now - Date.parse(machine.lastBackupAt) > 48 * 3600 * 1000;
-}
-
 function summarize(list: Machine[]): Summary {
     const live = list.filter((m) => reporting(m) && !settingUp(m));
     const cpus = live.map((m) => m.cpu).filter((cpu): cpu is number => cpu !== null);
@@ -242,6 +236,37 @@ export function selectedOnScreen(visible: Machine[], selected: number[]): Machin
 /** Date.now() out of render's sight: only timers and handlers call it. */
 function clockNow(): number {
     return Date.now();
+}
+
+// Only the age label and backup indicators need to render on each tick.
+const LastTick = createContext<number | null>(null);
+
+function MachineClock({ updatedAt, children }: { updatedAt: number | null; children: ReactNode }) {
+    const [tick, setTick] = useState<number | null>(null);
+    useEffect(() => {
+        const clock = setInterval(() => setTick(clockNow()), 1000);
+        return () => clearInterval(clock);
+    }, []);
+
+    return <LastTick value={tick ?? updatedAt}>{children}</LastTick>;
+}
+
+function LiveLabel({ updatedAt }: { updatedAt: number | null }) {
+    const ago = updatedAgo(updatedAt, useContext(LastTick));
+
+    return <span suppressHydrationWarning>{trans('Live · updated :ago ago', { ago })}</span>;
+}
+
+function BackupStatus({ machine, showTitle }: { machine: Machine; showTitle: boolean }) {
+    const stale = staleBackup(machine.lastBackupAt, useContext(LastTick));
+    return (
+        <>
+            <span className={cn('size-1.5 shrink-0 rounded-full', stale ? 'bg-[#f5a833]' : 'bg-status-live')} />
+            <span className={stale ? 'text-[#f5a833]' : ''} title={showTitle && machine.lastBackupAt ? new Date(machine.lastBackupAt).toLocaleString() : undefined}>
+                {machine.lastBackup}
+            </span>
+        </>
+    );
 }
 
 export default function Machines({ workspace, machines, tags, fleetStatus }: Props) {
@@ -519,15 +544,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
         securing: trans('Securing'),
     };
 
-    // "Live · updated 4s ago": the seconds come from a timer, so render stays pure.
-    const updatedAt = useRef(0);
-    const [ago, setAgo] = useState(0);
-    const seconds = Math.max(0, ago);
-    const updatedLabel = trans('Live · updated :ago ago', {
-        ago: seconds < 60 ? `${seconds}s` : `${Math.round(seconds / 60)}m`,
-    });
-    // Stale backups compare with the time of the last tick, not the clock during render.
-    const [now, setNow] = useState<number | null>(null);
+    const [updatedAt, setUpdatedAt] = useState<number | null>(null);
 
     async function copyIp(machine: Machine): Promise<void> {
         try {
@@ -713,10 +730,8 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
         let stopped = false;
         let setupTimer: ReturnType<typeof setTimeout> | undefined;
 
-        function tick(): void {
-            const at = clockNow();
-            setAgo(Math.round((at - updatedAt.current) / 1000));
-            setNow(at);
+        function markUpdated(): void {
+            setUpdatedAt(clockNow());
         }
 
         function pollSetup(): void {
@@ -728,10 +743,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                     whenVisible(() =>
                         router.reload({
                             only: ['machines'],
-                            onSuccess: () => {
-                                updatedAt.current = clockNow();
-                                tick();
-                            },
+                            onSuccess: markUpdated,
                             onFinish: pollSetup,
                         }),
                     ),
@@ -739,11 +751,9 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
             );
         }
 
-        updatedAt.current = clockNow();
-        tick();
+        markUpdated();
         window.addEventListener('keydown', onKeydown);
         pollSetup();
-        const clock = setInterval(tick, 1000);
 
         const url = new URL(window.location.href);
         if (url.searchParams.get('connect') === '1') {
@@ -761,14 +771,13 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
             stopped = true;
             window.removeEventListener('keydown', onKeydown);
             clearTimeout(setupTimer);
-            clearInterval(clock);
         };
     }, [whenVisible]);
 
     const groupHeight = 51.5;
 
     return (
-        <>
+        <MachineClock updatedAt={updatedAt}>
             <Head title={trans('Machines')} />
 
             <DashHeader
@@ -918,7 +927,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                         <span className="grow" />
                         <span className="flex items-center gap-2 text-[12px]/4 whitespace-nowrap text-fg-muted max-md:hidden">
                             <span className="size-1.5 rounded-full bg-status-live" aria-hidden="true" />
-                            <span suppressHydrationWarning>{updatedLabel}</span>
+                            <LiveLabel updatedAt={updatedAt} />
                         </span>
                     </div>
 
@@ -1076,7 +1085,6 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                                     onSelectedChange={(value) => setMachineSelected(row.machine, value)}
                                     href={row.machine.id ? machineUrl(row.machine) : null}
                                     canManage={canManage}
-                                    now={now}
                                     showTitle={mounted}
                                     setupLabels={setupLabels}
                                     onOpen={(event) => open(row.machine, event)}
@@ -1488,7 +1496,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                     </DialogContent>
                 ) : null}
             </Dialog>
-        </>
+        </MachineClock>
     );
 }
 
@@ -1499,7 +1507,6 @@ function MachineRow({
     onSelectedChange,
     href,
     canManage,
-    now,
     showTitle,
     setupLabels,
     onOpen,
@@ -1513,7 +1520,6 @@ function MachineRow({
     onSelectedChange: (value: boolean) => void;
     href: string | null;
     canManage: boolean;
-    now: number | null;
     showTitle: boolean;
     setupLabels: Record<'connecting' | 'discovering' | 'securing', string>;
     onOpen: (event?: MouseEvent) => void;
@@ -1529,8 +1535,6 @@ function MachineRow({
     const memory = memoryOf(machine);
     const disk = diskOf(machine);
     const logos = logosOf(machine);
-    // Before the first tick (and on the server) a backup counts as fresh unless it is missing.
-    const stale = now === null ? !machine.lastBackupAt : staleBackup(machine, now);
 
     return (
         <DashTr selected={selected} clickable={!!machine.id} onClick={(event) => onOpen(event)}>
@@ -1646,16 +1650,7 @@ function MachineRow({
                 )}
             </DashTd>
             <DashTd height={51.5}>
-                {machine.setup ? (
-                    <span className="text-fg-faint">–</span>
-                ) : (
-                    <>
-                        <span className={cn('size-1.5 shrink-0 rounded-full', stale ? 'bg-[#f5a833]' : 'bg-status-live')} />
-                        <span className={stale ? 'text-[#f5a833]' : ''} title={showTitle && machine.lastBackupAt ? new Date(machine.lastBackupAt).toLocaleString() : undefined}>
-                            {machine.lastBackup}
-                        </span>
-                    </>
-                )}
+                {machine.setup ? <span className="text-fg-faint">–</span> : <BackupStatus machine={machine} showTitle={showTitle} />}
             </DashTd>
             <DashTd height={51.5} className="border-r-0!">
                 <span className="ml-auto flex items-center gap-0.5">
