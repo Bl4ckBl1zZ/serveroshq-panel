@@ -1,11 +1,13 @@
 /** tests/Feature/MachineIndexTest.php */
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 import { MachineEnvironment } from '@/server/enums/MachineEnvironment';
 import { now } from '@/server/laravel/clock';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs } from '@tests/harness';
+import { actingAs, travelTo } from '@tests/harness';
+import { withQueryLog } from '@tests/Support/logs/queryLog';
 
 test('the machines page lists only the workspace machines', async () => {
     const workspace = await WorkspaceFactory.new().create();
@@ -107,4 +109,39 @@ test('outsiders cannot list a workspace machines', async () => {
     const workspace = await WorkspaceFactory.new().create();
 
     (await actingAs(await UserFactory.new().create()).get(`${workspace.url()}/machines`)).assertForbidden();
+});
+
+test('the first update scan determines setup, including ties, stale scans and missing jobs', async () => {
+    travelTo(new Date('2026-01-01T10:00:00Z'));
+    const workspace = await WorkspaceFactory.new().create();
+    const owner = (await workspace.related<User>('owner'))!;
+    for (let i = 1; i <= 5; i++) {
+        const machine = await MachineFactory.new().for(workspace).create({
+            name: 'web-' + i, last_seen_at: now(), inventory: { services: [] }, uid: 'uid-' + i,
+        });
+        if (i === 5) continue;
+        for (const n of [2, 1]) {
+            const created = now().subMinutes(i === 1 ? 1 : 50 - n);
+            const state = n === 1 && i <= 2 ? 'running' : 'succeeded';
+            await DaemonJob.query().create({
+                id: '00000000-0000-4000-8000-0000000000' + i + n,
+                machine_id: machine.id, kind: 'package_updates', state, log: [],
+                created_at: created, updated_at: i === 3 ? now() : created,
+            });
+        }
+    }
+
+    const { result, queries } = await withQueryLog(() => actingAs(owner).get(workspace.url('machines')));
+    result.assertOk().assertInertia((page) => page.has('machines', 5)
+        .where('machines.0.setup', 'securing').where('machines.1.setup', null)
+        .where('machines.2.setupFindings', (n: unknown) => typeof n === 'number')
+        .where('machines.3.setupFindings', null).where('machines.4.setupFindings', null));
+    expect(queries.filter((q) => q.includes('daemon_jobs'))).toHaveLength(1);
+
+    const { result: partial, queries: skipped } = await withQueryLog(() => actingAs(owner).withHeaders({
+        'X-Inertia': 'true', 'X-Inertia-Version': String(result.inertiaPage().version ?? ''),
+        'X-Inertia-Partial-Component': 'workspace/Machines', 'X-Inertia-Partial-Data': 'tags',
+    }).get(workspace.url('machines')));
+    partial.assertOk().assertJsonPath('props.tags', []).assertJsonMissingPath('props.machines');
+    expect(skipped.some((q) => q.includes('daemon_jobs'))).toBe(false);
 });

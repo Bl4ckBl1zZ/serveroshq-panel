@@ -10,7 +10,9 @@ import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Notification } from '@/server/notifications';
+import { AppReleases } from '@/server/support/Deploys/AppReleases';
 import { MachineWatcher } from '@/server/support/Health/MachineWatcher';
+import { withQueryLog } from '@tests/Support/logs/queryLog';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, config, Storage, travel, UploadedFile } from '@tests/harness';
 
@@ -167,3 +169,64 @@ test(
         expect((await machine.fresh())!.service_icons).toBeNull();
     },
 );
+
+test('the list looks past invalid recent jobs to the same live release as the detail page', async () => {
+    const [workspace, machine, base] = await shopMachine();
+    const owner = await ownerOf(workspace);
+    const at = now();
+    for (let i = 9; i >= 0; i--) {
+        await DaemonJob.query().create({
+            id: '00000000-0000-4000-8000-00000000000' + i,
+            machine_id: machine.id, service: 'shop', kind: i > 1 && i % 2 ? 'deploy' : 'rollback',
+            state: 'succeeded', log: [], created_at: at,
+            result: i > 1 ? {} : { commit: (i ? 'a' : 'b').repeat(40) },
+            command: { job: { type: 'deploy', service: 'shop' } },
+        });
+    }
+    const other = await MachineFactory.new().for(workspace).create({ name: 'web-2' });
+    await shopInventory(other, 'running');
+    const page = await actingAs(owner).get(base + '/machines');
+    page.assertOk().assertInertia((p) => p.has('machines.0.inventory.services', 2)
+        .where('machines.0.inventory.services.0.name', '/serveros-shop-aaaaaaaaaaaa')
+        .where('machines.0.inventory.services.0.app', 'shop')
+        .has('machines.1.inventory.services', 3).missing('machines.1.inventory.services.0.app'));
+    (await actingAs(owner).get(base + '/machines/' + machine.id)).assertOk().assertInertia((p) =>
+        p.where('machine.inventory.services.0.name', '/serveros-shop-aaaaaaaaaaaa'));
+});
+
+test('the list only searches older jobs for releases reported by that machine', async () => {
+    const [workspace, machine] = await shopMachine();
+    const other = await MachineFactory.new().for(workspace).create();
+    for (let i = 0; i < 101; i++) {
+        await DaemonJob.query().create({
+            id: crypto.randomUUID(), machine_id: other.id, service: 'shop', state: 'succeeded',
+            kind: 'deploy', command: { job: { type: 'deploy', service: 'shop' } },
+        });
+    }
+    const inventories = new Map([
+        [machine.id, machine.inventory],
+        [other.id, { services: [{ name: 'serveros-api-cccccccccccc' }] }],
+    ]);
+    const { result, queries } = await withQueryLog(() => AppReleases.forList(inventories));
+    expect(result.get(machine.id)).toEqual({ shop: 'bbbbbbbbbbbb' });
+    expect(result.get(other.id)).toEqual({});
+    expect(queries).toHaveLength(1);
+
+    // All the jobs match now, but none is an app. Walk back in progressively larger batches.
+    inventories.set(other.id, machine.inventory);
+    const fallback = await withQueryLog(() => AppReleases.forList(inventories));
+    expect(fallback.result.get(other.id)).toEqual({});
+    expect(fallback.queries.length).toBeLessThanOrEqual(3);
+});
+
+test('seven large inventories do not overflow the SQLite parameter limit', async () => {
+    const inventories = new Map<number, Machine['inventory']>();
+    for (let id = 1; id <= 7; id++) {
+        inventories.set(id, {
+            services: Array.from({ length: 5000 }, (_, i) => ({ name: `serveros-site-${id}-${i}-aaaaaaaaaaaa` })),
+        });
+    }
+    const live = await AppReleases.forList(inventories);
+    expect([...live.keys()]).toEqual([...inventories.keys()]);
+    for (const releases of live.values()) expect(releases).toEqual({});
+});

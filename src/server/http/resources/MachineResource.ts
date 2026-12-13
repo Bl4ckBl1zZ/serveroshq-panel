@@ -8,6 +8,7 @@
  *
  * Every nullable attribute is sent as null (an undefined value would vanish from the JSON).
  */
+import { sql } from 'kysely';
 import { now } from '@/server/laravel/clock';
 import { __ } from '@/server/laravel/translator';
 import { DaemonJob } from '@/server/models/DaemonJob';
@@ -38,10 +39,34 @@ function numberFormat1(n: number): string {
 }
 
 export class MachineResource {
-    constructor(readonly resource: Machine) {}
+    constructor(
+        readonly resource: Machine,
+        private readonly list?: { scan: DaemonJob | null; inventory: Machine['inventory']; live?: Record<string, string> },
+    ) {}
 
     static collection(machines: Machine[]): { resolve(): Promise<MachineProps[]> } {
-        return { resolve: () => Promise.all(machines.map((machine) => new MachineResource(machine).resolve())) };
+        return {
+            async resolve() {
+                const inventories = new Map(machines.map((m) => [m.id, m.inventory]));
+                const ids = machines.filter((m) => m.uid != null && m.last_seen_at != null && inventories.get(m.id) != null).map((m) => m.id);
+                const scans = ids.length ? await DaemonJob.query()
+                    .whereRaw(sql`id in (
+                        select id from (
+                            select id, row_number() over (partition by machine_id order by created_at, id) as position_in_machine
+                            from daemon_jobs where machine_id in (${sql.join(ids)}) and kind = 'package_updates'
+                        ) as scans where position_in_machine = 1
+                    )`)
+                    .select('machine_id', 'id', 'kind', 'state', 'updated_at', 'held', 'finished_at', 'result', 'error', 'command')
+                    .get() : [];
+                const first = new Map(scans.map((scan) => [scan.machine_id, scan]));
+                const live = await AppReleases.forList(inventories);
+                return Promise.all(machines.map((machine) => new MachineResource(machine, {
+                    scan: first.get(machine.id) ?? null,
+                    inventory: inventories.get(machine.id) ?? null,
+                    live: live.get(machine.id),
+                }).resolve()));
+            },
+        };
     }
 
     resolve(): Promise<MachineProps> {
@@ -53,6 +78,7 @@ export class MachineResource {
         const isNow = machine.isReporting();
         await machine.loadMissing('tags');
         const facts = machine.facts ?? null;
+        const inventory = this.list ? this.list.inventory : machine.inventory;
 
         return {
             id: machine.id,
@@ -76,14 +102,17 @@ export class MachineResource {
             connection: MachineResource.connection(machine),
             daemonVersion: machine.daemon_version ?? null,
             lastSeen: machine.last_seen_at?.diffForHumans({ short: true }) ?? null,
-            inventory: machine.inventory == null ? null : { ...machine.inventory, services: await AppReleases.visible(machine) },
+            inventory: inventory == null ? null : {
+                ...inventory,
+                services: await AppReleases.visible(machine, isRecord(inventory.services) ? Object.values(inventory.services) : [], this.list?.live),
+            },
             facts: isRecord(facts) && isRecord(facts.disks) ? { ...facts, disks: MachineDisks.facts(facts) } : facts,
             disks: machine.volumes(),
             diskPercent: machine.fullestDisk(),
             maintenance: machine.inMaintenance()
                 ? { until: machine.maintenance_until!.toIso8601String(), reason: machine.maintenance_reason ?? null, public: machine.maintenance_public }
                 : null,
-            ...(await this.setup()),
+            ...(await this.setup(inventory)),
         };
     }
 
@@ -109,16 +138,17 @@ export class MachineResource {
         return machine.last_seen_at.lt(now().subSeconds(30)) ? 'degraded' : 'online';
     }
 
-    private async setup(): Promise<{ setup: string | null; setupFindings: number | null }> {
+    private async setup(inventory: Machine['inventory']): Promise<{ setup: string | null; setupFindings: number | null }> {
         const machine = this.resource;
         if (machine.uid == null) return { setup: null, setupFindings: null };
         if (machine.last_seen_at == null) return { setup: 'connecting', setupFindings: null };
-        if (machine.inventory == null) return { setup: 'discovering', setupFindings: null };
+        if (inventory == null) return { setup: 'discovering', setupFindings: null };
 
-        const scan = await DaemonJob.query()
+        const scan = this.list ? this.list.scan : await DaemonJob.query()
             .where('machine_id', machine.id)
             .where('kind', 'package_updates')
             .oldest()
+            .orderBy('id')
             .select('id', 'kind', 'state', 'updated_at', 'held', 'finished_at', 'result', 'error', 'command')
             .first();
 
