@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { travel } from '@/server/laravel/clock';
+import { freezeTime, travel } from '@/server/laravel/clock';
 import { Browser, bodyJson, webRoute } from './support';
 
 describe('throttle (ThrottlePerRoute)', () => {
     it('limits per route with X-RateLimit headers and a 429 carrying Retry-After', async () => {
+        // The three requests must share a second for an exact 60-second Retry-After.
+        freezeTime();
         webRoute('POST', 't/limited', () => 'ok', ['web', 'throttle:2,1'], { name: 't.limited' });
         webRoute('POST', 't/other', () => 'ok', ['web', 'throttle:2,1'], { name: 't.other' });
         const browser = new Browser();
