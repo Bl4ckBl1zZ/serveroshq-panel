@@ -14,7 +14,7 @@ import { Spinner } from '@/ui/components/ui/spinner';
 import { appButtonClasses } from '@/ui/lib/appButton';
 import { trans } from '@/ui/lib/i18n';
 import { Form, Head } from '@/ui/lib/inertia';
-import { SolarKeyRound as KeyRound } from '@/ui/lib/solarIcons';
+import { SolarKeyRound as KeyRound } from '@/ui/lib/solarAuthIcons';
 import { login } from '@/ui/routes';
 import { request } from '@/ui/routes/password';
 import { code as linkCode, passkey as linkPasskey, passkeyOptions as linkPasskeyOptions, password as linkPassword } from '@/ui/routes/sso/link';

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { ComponentProps, Ref } from 'react';
 import { Input } from '@/ui/components/ui/input';
 import { trans } from '@/ui/lib/i18n';
-import { SolarEye as Eye, SolarEyeOff as EyeOff } from '@/ui/lib/solarIcons';
+import { SolarEye as Eye, SolarEyeOff as EyeOff } from '@/ui/lib/solarAuthIcons';
 import { cn } from '@/ui/lib/utils';
 
 type Props = Omit<ComponentProps<'input'>, 'type' | 'ref'> & {

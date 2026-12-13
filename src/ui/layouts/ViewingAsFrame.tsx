@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { appButtonClasses } from '@/ui/lib/appButton';
 import { trans } from '@/ui/lib/i18n';
 import { router, usePage } from '@/ui/lib/inertia';
-import { SolarEye as Eye } from '@/ui/lib/solarIcons';
+import { SolarEye as Eye } from '@/ui/lib/solarAuthIcons';
 
 export default function ViewingAsFrame({ children }: { children?: ReactNode; [prop: string]: unknown }) {
     const page = usePage<{

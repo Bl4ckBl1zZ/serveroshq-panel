@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 // The repository root is the project root (lang/*.json, resources/, the .env).
 const repoRoot = import.meta.dirname;
+// Give the deploy catalogue its own module instance, so the shared chunk only contains shared logos.
+const iconModule = 'node_modules/simple-icons/index.mjs';
 
 const nextConfig: NextConfig = {
     // Native drivers and node-only packages stay out of the server bundle.
@@ -18,7 +20,13 @@ const nextConfig: NextConfig = {
     // `npm run typecheck` is the type gate; NEXT_SKIP_TYPECHECK=1 builds while other files are mid-port.
     typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === '1' },
     // @inertiajs/core's optional axios adapter: point it at a stub (Inertia uses its own XHR client).
-    turbopack: { root: repoRoot, resolveAlias: { axios: './src/ui/lib/noAxios.ts' } },
+    turbopack: {
+        root: repoRoot,
+        resolveAlias: {
+            axios: './src/ui/lib/noAxios.ts',
+            '@/ui/components/workspace/templateMarks': `./${iconModule}?templates`,
+        },
+    },
     outputFileTracingRoot: repoRoot,
 };
 
