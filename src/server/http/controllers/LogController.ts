@@ -12,7 +12,7 @@
  */
 import { sql } from 'kysely';
 import { Gate } from '@/server/auth/gate';
-import { connectionDb } from '@/server/db/connections';
+import { connectionDb, connectionDriver } from '@/server/db/connections';
 import { now } from '@/server/laravel/clock';
 import { Rule } from '@/server/laravel/validation';
 import { ValidationException } from '@/server/laravel/validation/ValidationException';
@@ -21,17 +21,16 @@ import { LogEntry } from '@/server/models/LogEntry';
 import type { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
 import { WorkspaceLogStore } from '@/server/models/WorkspaceLogStore';
-import type { Builder } from '@/server/orm/Builder';
-import { DeleteLogLines } from '@/server/jobs/DeleteLogLines';
+import { DeleteLiteralLogLines, DeleteLogLines } from '@/server/jobs/DeleteLogLines';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { spaceship } from '@/server/support/Integrations/cloud';
 import { LogCounts, type Histogram } from '@/server/support/Logs/LogCounts';
-import { escapeLike, LogDeletion, type Scope } from '@/server/support/Logs/LogDeletion';
+import { LogDeletion, whereMessageContains, type Scope } from '@/server/support/Logs/LogDeletion';
 import { LogQuota } from '@/server/support/Logs/LogQuota';
 import { LogStore } from '@/server/support/Logs/LogStore';
 import { StatusReport } from '@/server/support/StatusPages/StatusReport';
-import { inertia } from '../inertia';
+import { Inertia, inertia } from '../inertia';
 import { abort, HttpException, HttpResponseException, json, type JsonResponse } from '../responses';
 import type { Handler } from '../types';
 import type { Request } from '../Request';
@@ -66,10 +65,17 @@ const phpTrim = (s: string) => s.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g,
 
 export const index: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
-    const machines = await workspace.machines().orderBy('name').get();
+    const machines = await workspace.machines().select('machines.id', 'machines.name', 'machines.inventory').orderBy('name').get();
     const filters = await readFilters(req, machines);
     const connection = await LogStore.connection(workspace);
     const external = await LogStore.isExternal(workspace);
+
+    // Older tabs cannot switch matchers in place, even when ASSET_URL hasn't changed.
+    const literalSearch = /[%_\\]/.test(filters.q ?? '');
+    const incompatible = literalSearch && connectionDriver(connection) === 'sqlite';
+    if (incompatible && req.inertia() && req.header('X-Log-Literal') !== '1') {
+        return Inertia.location(req.fullUrl());
+    }
 
     let read: Promise<{ lines: LogEntry[]; services: ServiceOption[]; shipping: boolean; store: StoreState }> | null = null;
     const load = () =>
@@ -79,7 +85,9 @@ export const index: Handler = async (req) => {
             let services: ServiceOption[];
             let shipping: boolean;
             try {
-                lines = await newest(connection, machines, filters, PAGE + 1);
+                // Start at the same cursor as follow. The ID bound also lets SQLite
+                // seek by machine and ID instead of sorting the entire time index.
+                lines = await newest(connection, machines, filters, PAGE + 1, null, 0);
                 services = await servicesOf(machines, connection);
                 shipping = await LogEntry.query()
                     .onConnection(connection)
@@ -97,11 +105,14 @@ export const index: Handler = async (req) => {
             return { lines, services, shipping, store };
         })());
 
+    let permission: Promise<boolean> | undefined;
+    const canDelete = () => (permission ??= Gate.allows('manageMachines', workspace));
     return inertia('workspace/Logs', {
-        workspace: await workspace.toPageProps(),
+        workspace: () => workspace.toPageProps(),
         machines: machines.map((machine) => ({ id: machine.id, name: machine.name })),
         services: async () => (await load()).services,
-        filters,
+        // Keep the matcher with the replaced filters. A partial visit can retain unrelated props.
+        filters: literalSearch ? { ...filters, literalSearch: true } : filters,
         lines: async () =>
             (await load()).lines
                 .slice(0, PAGE)
@@ -109,8 +120,11 @@ export const index: Handler = async (req) => {
                 .map((line) => line.toPageProps()),
         hasOlder: async () => (await load()).lines.length > PAGE,
         retentionDays: workspace.logRetentionDays(),
-        quota: await LogQuota.today(workspace),
-        canDelete: await Gate.allows('manageMachines', workspace),
+        quota: () => LogQuota.today(workspace),
+        // Back after a rollback can restore this page under the old bundle. Also
+        // clear the old permission on partial visits that replace the filters.
+        canDelete: incompatible ? Inertia.always(false) : canDelete,
+        ...(literalSearch && { canDeleteLiteral: canDelete }),
         shipping: async () => (await load()).shipping,
         logStore: async () => (await load()).store,
         histogram: async () => histogram(workspace, connection, machines, filters, !external || (await load()).store.status === 'ok'),
@@ -128,20 +142,23 @@ export const feed: Handler = async (req) => {
     const filters = cursor.around !== undefined && cursor.around !== null ? null : await readFilters(req, machines);
 
     try {
-        return await lines(workspace, machines, cursor, filters);
+        return await lines(workspace, machines, cursor, filters, req.boolean('literal') ? true : undefined);
     } catch (e) {
         if (!isDatabaseError(e)) throw e;
         return unavailable(workspace, e);
     }
 };
 
-async function lines(workspace: Workspace, machines: Machine[], cursor: Record<string, unknown>, filters: Filters | null): Promise<JsonResponse> {
+async function lines(workspace: Workspace, machines: Machine[], cursor: Record<string, unknown>, filters: Filters | null, literal?: true): Promise<JsonResponse> {
     const connection = await LogStore.connection(workspace);
 
     if (filters === null) return around(connection, machines, Math.trunc(Number(cursor.around)));
 
+    // A standalone search starts fresh. A cursor resumes the predicate of the client that issued it.
+    // Pre-upgrade tabs always send before or after, including after=0 on an empty page.
+    const search = { ...filters, legacyCursor: !literal && (cursor.before != null || cursor.after != null) };
     if (cursor.before !== undefined && cursor.before !== null) {
-        const found = await newest(connection, machines, filters, PAGE + 1, Math.trunc(Number(cursor.before)));
+        const found = await newest(connection, machines, search, PAGE + 1, Math.trunc(Number(cursor.before)));
 
         return json({
             lines: found
@@ -149,10 +166,11 @@ async function lines(workspace: Workspace, machines: Machine[], cursor: Record<s
                 .reverse()
                 .map((line) => line.toPageProps()),
             hasOlder: found.length > PAGE,
+            literal,
         });
     }
 
-    const found = await newest(connection, machines, filters, FOLLOW_LIMIT + 1, null, Math.trunc(Number(cursor.after ?? 0)));
+    const found = await newest(connection, machines, search, FOLLOW_LIMIT + 1, null, Math.trunc(Number(cursor.after ?? 0)));
 
     return json({
         lines: found
@@ -160,7 +178,12 @@ async function lines(workspace: Workspace, machines: Machine[], cursor: Record<s
             .reverse()
             .map((line) => line.toPageProps()),
         skipped: found.length > FOLLOW_LIMIT,
+        literal,
     });
+}
+
+function needsLiteralEscape(scope: Scope, connection: string): boolean {
+    return scope.ids === null && scope.q !== null && /[%_\\]/.test(scope.q) && connectionDriver(connection) === 'sqlite';
 }
 
 export const deletion: Handler = async (req) => {
@@ -172,6 +195,12 @@ export const deletion: Handler = async (req) => {
     const [machineIds, scope] = await deletionScope(req, machines, filters, since);
     const connection = await LogStore.connection(workspace);
 
+    // An unversioned request does not identify which search produced the displayed rows.
+    // Keep existing confirmations valid, but never offer it a new count for a different set of rows.
+    if (!scope.literal && needsLiteralEscape(scope, connection)) {
+        return json({ message: 'Reload the page before deleting matching lines.' }, 409);
+    }
+
     let upTo: number;
     let count: number;
     try {
@@ -182,7 +211,7 @@ export const deletion: Handler = async (req) => {
         return unavailable(workspace, e);
     }
 
-    return json({ count, upTo, since });
+    return json({ count, upTo, since, literal: scope.literal });
 };
 
 export const destroy: Handler = async (req) => {
@@ -190,12 +219,14 @@ export const destroy: Handler = async (req) => {
     await Gate.authorize('manageMachines', workspace);
     const machines = await workspace.machines().get();
     const filters = await readFilters(req, machines);
+    // A previous controller must reject the new confirmation, even during rollback.
+    const cursor = req.boolean('literal') ? 'literal_up_to' : 'up_to';
     const pinned = await req.validate({
-        up_to: ['required', 'integer', 'min:0'],
+        [cursor]: ['required', 'integer', 'min:0'],
         since: [Rule.requiredIf(filters.range !== null), 'nullable', 'integer', 'min:0'],
     });
     const [machineIds, scope] = await deletionScope(req, machines, filters, filters.range !== null ? Math.trunc(Number(pinned.since)) : null);
-    const upTo = Math.trunc(Number(pinned.up_to));
+    const upTo = Math.trunc(Number(pinned[cursor]));
     const connection = await LogStore.connection(workspace);
 
     let count: number;
@@ -210,7 +241,8 @@ export const destroy: Handler = async (req) => {
 
         queued = count > LogDeletion.SYNC_LIMIT;
         if (queued) {
-            await DeleteLogLines.dispatch(workspace.id, machineIds, scope, upTo);
+            const job = scope.literal && needsLiteralEscape(scope, connection) ? DeleteLiteralLogLines : DeleteLogLines;
+            await job.dispatch(workspace.id, machineIds, scope, upTo);
         } else {
             await LogDeletion.run(machineIds, scope, upTo, connection);
         }
@@ -263,6 +295,8 @@ async function deletionScope(req: Request, machines: Machine[], filters: Filters
             service: filters.service,
             level: filters.level,
             q: filters.q,
+            // A confirmation opened before the upgrade must keep its original LIKE predicate.
+            literal: req.boolean('literal') ? true : undefined,
             since,
             ids: ids.length === 0 ? null : ids,
         },
@@ -304,39 +338,55 @@ export async function readFilters(req: Request, machines: Machine[]): Promise<Fi
     };
 }
 
-async function newest(connection: string, machines: Machine[], filters: Filters, limit: number, before: number | null = null, after: number | null = null): Promise<LogEntry[]> {
+async function newest(connection: string, machines: Machine[], filters: Filters & { legacyCursor?: boolean }, limit: number, before: number | null = null, after: number | null = null): Promise<LogEntry[]> {
     const ids = filters.machine !== null ? [filters.machine] : machines.map((machine) => machine.id);
-    const found: LogEntry[] = [];
-    for (const id of ids) {
-        const query = queryFor(connection, id, filters);
-        if (before !== null) query.where('id', '<', before);
-        if (after !== null) query.where('id', '>', after);
-        found.push(...(await query.orderByDesc('id').limit(limit).get()));
-    }
+    if (!ids.length) return [];
 
-    return found.sort((a, b) => b.id - a.id).slice(0, limit);
-}
-
-function queryFor(connection: string, machineId: number, filters: Filters): Builder<LogEntry> {
-    const query = LogEntry.query().onConnection(connection).where('machine_id', machineId);
+    // Limit across the workspace, including the extra row used to detect overflow.
+    const query = LogEntry.query().onConnection(connection).whereIn('machine_id', ids);
+    if (before !== null) query.where('id', '<', before);
+    if (after !== null) query.where('id', '>', after);
     if (filters.service) query.where('service', filters.service);
     if (filters.level) query.whereIn('level', filters.level === 'error' ? ['error'] : ['error', 'warn']);
     if (filters.range) query.where('logged_at', '>=', now().subMinutes(RANGES[filters.range]).getTimestampMs());
-    if (filters.q) query.whereLike('message', `%${escapeLike(filters.q)}%`);
+    if (filters.q) whereMessageContains(query, filters.q, !filters.legacyCursor);
 
-    return query;
+    return query.orderByDesc('id').limit(limit).get();
 }
 
-async function loggedServices(connection: string, machineId: number): Promise<string[]> {
-    const result = await sql<{ service: unknown }>`with recursive found(service, depth) as (
-                select min(service), 1 from log_entries where machine_id = ${machineId}
-                union all
-                select (select min(service) from log_entries where machine_id = ${machineId} and service > found.service), depth + 1
-                from found where found.service is not null and depth < 500
-            )
-            select service from found where service is not null`.execute(connectionDb(connection));
+type LoggedService = { machine_id: number; service: string };
 
-    return result.rows.map((row) => String(row.service ?? ''));
+async function loggedServices(connection: string, ids: number[]): Promise<LoggedService[]> {
+    if (!ids.length) return [];
+    const db = connectionDb(connection);
+    const driver = connectionDriver(connection);
+
+    if (driver === 'mysql' || driver === 'mariadb') {
+        // MySQL can skip to each distinct pair on the machine/service/id index.
+        const result = await sql<LoggedService>`
+            select machine_id, service from (
+                select machine_id, service, row_number() over (partition by machine_id order by service) as position_in_machine
+                from (
+                    select distinct machine_id, service from log_entries
+                    where machine_id in (${sql.join(ids)}) and service is not null
+                ) as pairs
+            ) as ranked where position_in_machine <= 500`.execute(db);
+        return result.rows;
+    }
+
+    // One index seek per service, starting a separate chain for each machine.
+    const wanted = ids.map((id) => sql`(cast(${id} as bigint))`);
+    const result = await sql<LoggedService>`
+        with recursive wanted(machine_id) as (values ${sql.join(wanted)}),
+        found(machine_id, service, depth) as (
+            select w.machine_id, (select min(service) from log_entries where machine_id = w.machine_id), 1
+            from wanted w
+            union all
+            select f.machine_id, (select min(service) from log_entries where machine_id = f.machine_id and service > f.service), f.depth + 1
+            from found f where f.service is not null and f.depth < 500
+        )
+        select machine_id, service from found where service is not null`.execute(db);
+    return result.rows;
 }
 
 export interface ServiceOption {
@@ -357,8 +407,11 @@ async function servicesOf(machines: Machine[], connection: string | null): Promi
         }
     }
 
-    for (const machine of connection === null ? [] : machines) {
-        for (const service of await loggedServices(connection!, machine.id)) services.set(`${machine.id}|${service}`, [machine.id, service]);
+    if (connection !== null) {
+        for (const row of await loggedServices(connection, machines.map((machine) => machine.id))) {
+            const id = Number(row.machine_id);
+            services.set(`${id}|${row.service}`, [id, row.service]);
+        }
     }
 
     const list = [...services.values()].map(([machineId, name]) => ({ machineId, name, label: StatusReport.friendlyName(name) }));

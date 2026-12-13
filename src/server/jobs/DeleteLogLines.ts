@@ -26,3 +26,8 @@ export class DeleteLogLines extends Job {
         await LogDeletion.run(this.machineIds, this.scope, this.upTo, await LogStore.connection(this.workspaceId));
     }
 }
+
+/** Old workers must fail to load this job instead of applying the old SQLite predicate. */
+export class DeleteLiteralLogLines extends DeleteLogLines {
+    static override phpClass = 'App\\Jobs\\DeleteLiteralLogLines';
+}

@@ -60,7 +60,7 @@ import { phpRound } from '@/server/support/Integrations/cloud';
 import { DockerHubApps } from '@/server/support/Integrations/DockerHub/DockerHubApps';
 import { parseUrl } from '@/server/support/Integrations/php';
 import { SentryReleases } from '@/server/support/Integrations/Sentry/SentryReleases';
-import { escapeLike } from '@/server/support/Logs/LogDeletion';
+import { whereMessageContains } from '@/server/support/Logs/LogDeletion';
 import { LogStore } from '@/server/support/Logs/LogStore';
 import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { ServiceClones } from '@/server/support/Machines/ServiceClones';
@@ -658,7 +658,8 @@ export const logLines: Handler = async (req) => {
         const query = (await LogStore.entries(workspace)).where('machine_id', machine.id).whereIn('service', names);
         const range = typeof data.range === 'string' && data.range !== '' ? data.range : null;
         if (range !== null) query.where('logged_at', '>=', now().subMinutes(LOG_RANGES[range]).getTimestampMs());
-        if (text !== '') query.whereLike('message', `%${escapeLike(text)}%`);
+        // An older service viewer never sent a matcher version, even on its first page.
+        if (text !== '') whereMessageContains(query, text, req.boolean('literal'));
         if (data.after !== null && data.after !== undefined) query.where('id', '>', Math.trunc(Number(data.after)));
         lines = await query.orderByDesc('id').limit(limit + 1).get();
     } catch (e) {
@@ -676,6 +677,7 @@ export const logLines: Handler = async (req) => {
             message: line.message,
         })),
         more: lines.length > limit,
+        literal: req.boolean('literal') ? true : undefined,
         today: await logsToday(workspace, machine, found),
     });
 };

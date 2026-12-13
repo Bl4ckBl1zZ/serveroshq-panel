@@ -3,7 +3,8 @@
  * scope picks (service, level, text, since, or ids), up to a line id, in chunks, keeping
  * `log_counts` in step.
  */
-import { connectionTransaction } from '@/server/db/connections';
+import { sql } from 'kysely';
+import { connectionDriver, connectionTransaction } from '@/server/db/connections';
 import { LogEntry } from '@/server/models/LogEntry';
 import type { Builder } from '@/server/orm/Builder';
 import { LogCounts } from './LogCounts';
@@ -13,12 +14,21 @@ export interface Scope {
     service: string | null;
     level: string | null;
     q: string | null;
+    /** Absent on queued deletes counted before SQLite used an explicit LIKE escape. */
+    literal?: true;
     since: number | null;
     ids: number[] | null;
 }
 
 /** addcslashes($text, '%_\\'). */
 export const escapeLike = (text: string): string => text.replace(/[%_\\]/g, (c) => `\\${c}`);
+
+/** Log filters match literal text. SQLite has no default LIKE escape character. */
+export function whereMessageContains(query: Builder<LogEntry>, text: string, literal = true): void {
+    const pattern = `%${escapeLike(text)}%`;
+    if (literal && connectionDriver(query.getConnectionName()) === 'sqlite') query.whereRaw(sql`message like ${pattern} escape '\\'`);
+    else query.whereLike('message', pattern);
+}
 
 export class LogDeletion {
     static readonly CHUNK = 2000;
@@ -32,7 +42,7 @@ export class LogDeletion {
         if (scope.service) query.where('service', scope.service);
         if (scope.level) query.whereIn('level', scope.level === 'error' ? ['error'] : ['error', 'warn']);
         if (scope.since) query.where('logged_at', '>=', scope.since);
-        if (scope.q) query.whereLike('message', `%${escapeLike(scope.q)}%`);
+        if (scope.q) whereMessageContains(query, scope.q, !!scope.literal);
 
         return query;
     }

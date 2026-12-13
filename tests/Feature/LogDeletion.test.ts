@@ -1,6 +1,7 @@
 /** tests/Feature/LogDeletionTest.php */
 import crypto from 'node:crypto';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
+import * as connections from '@/server/db/connections';
 import { db } from '@/server/db';
 import { Plan } from '@/server/enums/Plan';
 import { now } from '@/server/laravel/clock';
@@ -11,6 +12,7 @@ import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Queue } from '@/server/queue';
+import { serializeObject, unserializeObject } from '@/server/queue/serialize';
 import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { LogDeletion } from '@/server/support/Logs/LogDeletion';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
@@ -90,6 +92,52 @@ test('the count matches what the filters show, and the delete takes exactly thos
     expect(await ActivityLine.sentence(activity)).toContain('deleted log lines from Web One');
 });
 
+test('a queued SQLite deletion keeps the matching rules used when it was confirmed', async () => {
+    const [workspace, machine] = await delMachine();
+    await delShip(machine, [delLine('one\\slash'), delLine('two\\\\slashes'), delLine('keep')]);
+    const filters = { service: 'umami-umami-1', q: '\\' };
+    const upTo = Number(await LogEntry.query().max('id'));
+
+    // A worker can load an older job with no matching version in its scope.
+    await new DeleteLogLines(workspace.id, [machine.id], { ...filters, ids: null, level: null, since: null }, upTo).handle();
+    expect((await LogEntry.query().pluck<string>('message')).sort()).toEqual(['keep', 'one\\slash']);
+
+    const owner = await ownerOf(workspace);
+    (await actingAs(owner).getJson(delUrl(workspace, '/logs/deletion?' + query(filters) + '&literal=1'))).assertJsonPath('count', 1);
+    (await actingAs(owner).deleteJson(delUrl(workspace), { ...filters, literal_up_to: upTo, literal: true })).assertJson({ deleted: 1 });
+    expect(await LogEntry.query().pluck('message')).toEqual(['keep']);
+});
+
+test('old and new SQLite deletion dialogs confirm the exact text predicate they previewed', async () => {
+    const [workspace, machine] = await delMachine();
+    await delShip(machine, [delLine('legacy\\path'), delLine('50% off'), delLine('keep')]);
+    const filters = { service: 'umami-umami-1', q: '%' };
+    const owner = await ownerOf(workspace);
+    const preview = delUrl(workspace, '/logs/deletion?' + query(filters));
+    const legacy = { upTo: Number(await LogEntry.query().max('id')) };
+    expect(await LogDeletion.count([machine.id], { ...filters, ids: null, level: null, since: null }, legacy.upTo)).toBe(1);
+
+    // A standalone search uses literal text. Unversioned confirmation requests cannot assume that.
+    (await actingAs(owner).getJson(delUrl(workspace, '/logs/feed?' + query(filters)))).assertJsonCount(1, 'lines').assertJsonPath('lines.0.message', '50% off');
+    for (const q of ['%', '_', '\\']) {
+        (await actingAs(owner).getJson(delUrl(workspace, '/logs/deletion?' + query({ ...filters, q })))).assertConflict();
+    }
+    (await actingAs(owner).getJson(preview + '&ids[]=' + legacy.upTo)).assertOk().assertJsonPath('count', 1);
+    const current = (await actingAs(owner).getJson(preview + '&literal=1')).assertOk()
+        .assertJsonPath('count', 1).assertJsonPath('literal', true).json() as { upTo: number; literal: boolean };
+    expect(current.upTo).toBe(legacy.upTo);
+
+    // A literal confirmation cannot also be understood as an unversioned one.
+    (await actingAs(owner).deleteJson(delUrl(workspace), { ...filters, up_to: current.upTo, literal: true })).assertUnprocessable().assertJsonValidationErrors('literal_up_to');
+    (await actingAs(owner).deleteJson(delUrl(workspace), { ...filters, literal_up_to: current.upTo })).assertUnprocessable().assertJsonValidationErrors('up_to');
+
+    // Both dialogs have the same count and cursor, but refer to different rows.
+    (await actingAs(owner).deleteJson(delUrl(workspace), { ...filters, up_to: legacy.upTo })).assertJson({ deleted: 1 });
+    expect((await LogEntry.query().pluck<string>('message')).sort()).toEqual(['50% off', 'keep']);
+    (await actingAs(owner).deleteJson(delUrl(workspace), { ...filters, literal_up_to: current.upTo, literal: current.literal })).assertJson({ deleted: 1 });
+    expect(await LogEntry.query().pluck('message')).toEqual(['keep']);
+});
+
 test('picked lines go, and a minute left empty leaves the chart', async () => {
     const [workspace, machine] = await delMachine();
     const minute = now().subMinutes(5).startOfMinute().getTimestampMs();
@@ -138,6 +186,9 @@ test('only people who manage machines can delete, or see the button', async () =
 
     (await actingAs(viewer).get(delUrl(workspace))).assertInertia((page) => page.where('canDelete', false));
     (await actingAs(owner).get(delUrl(workspace))).assertInertia((page) => page.where('canDelete', true));
+    const literal = delUrl(workspace, '/logs?q=%25');
+    (await actingAs(viewer).get(literal)).assertInertia((page) => page.where('canDelete', false).where('canDeleteLiteral', false));
+    (await actingAs(owner).get(literal)).assertInertia((page) => page.where('canDelete', false).where('canDeleteLiteral', true));
     (await actingAs(viewer).getJson(delUrl(workspace, '/logs/deletion?range=1h'))).assertForbidden();
     (await actingAs(viewer).deleteJson(delUrl(workspace), { range: '1h', since: 0, up_to: 999 })).assertForbidden();
     expect(await LogEntry.query().count()).toBe(1);
@@ -163,4 +214,77 @@ test('a big delete runs in the background, in chunks', async () => {
     Queue.assertPushed(DeleteLogLines);
     for (const job of Queue.pushed(DeleteLogLines)) await job.handle();
     expect(await LogEntry.query().count()).toBe(0);
+});
+
+test('a literal SQLite job cannot be mistaken for an older delete by a previous worker', async () => {
+    const [workspace, machine] = await delMachine();
+    const filters = { service: 'umami-umami-1', q: '%' };
+    const row = { machine_id: machine.id, service_key: 'docker:aaa', service: filters.service, logged_at: now().getTimestampMs(), level: 'info', stream: 'stdout' };
+    const count = LogDeletion.SYNC_LIMIT + 1;
+    const matches = Array.from({ length: count }, (_, i) => ({ ...row, message: '50% off ' + i }));
+    for (let i = 0; i < count; i += 1000) await LogEntry.query().insert(matches.slice(i, i + 1000));
+    await LogEntry.query().insert({ ...row, message: 'legacy\\path' });
+    Queue.fake();
+    const owner = await ownerOf(workspace);
+    const preview = (await actingAs(owner).getJson(delUrl(workspace, '/logs/deletion?' + query(filters) + '&literal=1')))
+        .assertJsonPath('count', count).json() as { upTo: number };
+    (await actingAs(owner).deleteJson(delUrl(workspace), { ...filters, literal: true, literal_up_to: preview.upTo })).assertJson({ deleted: count, queued: true });
+
+    Queue.assertNotPushed(DeleteLogLines);
+    const name = 'App\\Jobs\\DeleteLiteralLogLines';
+    Queue.assertPushed(name, 1);
+    const queued = serializeObject(Queue.pushed(name)[0]);
+    expect(queued.class).toBe(name);
+    await (await unserializeObject<DeleteLogLines>(queued)).handle();
+    expect(await LogEntry.query().pluck('message')).toEqual(['legacy\\path']);
+});
+
+test('an original tab cannot switch its SQLite cursor predicate between upgrade and rollback', async () => {
+    const [workspace, machine] = await delMachine();
+    await delShip(machine, [delLine('50% off'), delLine('legacy\\path')]);
+    const owner = await ownerOf(workspace);
+    const filters = { service: 'umami-umami-1', q: '%' };
+    const feed = delUrl(workspace, '/logs/feed?' + query(filters));
+    for (const cursor of ['after=0', 'before=99999']) {
+        (await actingAs(owner).getJson(feed + '&' + cursor)).assertOk().assertJsonCount(1, 'lines')
+            .assertJsonPath('lines.0.message', 'legacy\\path').assertJsonMissingPath('literal');
+        (await actingAs(owner).getJson(feed + '&' + cursor + '&literal=1')).assertOk().assertJsonCount(1, 'lines')
+            .assertJsonPath('lines.0.message', '50% off').assertJsonPath('literal', true);
+    }
+    const upTo = Number(await LogEntry.query().max('id'));
+    // The old release can only execute an unversioned confirmation.
+    (await actingAs(owner).deleteJson(delUrl(workspace), { ...filters, up_to: upTo })).assertJson({ deleted: 1 });
+    expect(await LogEntry.query().pluck('message')).toEqual(['50% off']);
+});
+
+test('unmarked Inertia visits with an ambiguous search reload the matching assets', async () => {
+    const [workspace, machine] = await delMachine();
+    await delShip(machine, [delLine('50% off'), delLine('legacy\\path')]);
+    const owner = await ownerOf(workspace);
+    const url = delUrl(workspace, '/logs?q=%25');
+    const version = (await actingAs(owner).get(url)).inertiaPage().version;
+    const headers = { 'X-Inertia': 'true', 'X-Inertia-Version': String(version ?? '') };
+    for (const partial of [{}, { 'X-Inertia-Partial-Component': 'workspace/Logs', 'X-Inertia-Partial-Data': 'lines,filters' }] as Record<string, string>[]) {
+        (await actingAs(owner).get(url, { ...headers, ...partial })).assertConflict().assertHeader('X-Inertia-Location');
+        (await actingAs(owner).get(url, { ...headers, ...partial, 'X-Log-Literal': '1' })).assertOk()
+            .assertJsonCount(1, 'props.lines').assertJsonPath('props.lines.0.message', '50% off').assertJsonPath('props.filters.literalSearch', true)
+            .assertJsonPath('props.canDelete', false);
+    }
+});
+
+test.each(['pgsql', 'mysql'] as const)('original %s tabs keep deletion on compatible filters', async (driver) => {
+    const [workspace] = await delMachine();
+    const owner = await ownerOf(workspace);
+    const url = delUrl(workspace, '/logs?q=request_id');
+    const version = (await actingAs(owner).get(url)).inertiaPage().version;
+    // Only request the flags. No log SQL should run against the simulated driver.
+    const active = vi.spyOn(connections, 'connectionDriver').mockReturnValue(driver);
+    try {
+        (await actingAs(owner).get(url, {
+            'X-Inertia': 'true', 'X-Inertia-Version': String(version ?? ''),
+            'X-Inertia-Partial-Component': 'workspace/Logs', 'X-Inertia-Partial-Data': 'canDelete,canDeleteLiteral',
+        })).assertOk().assertJsonPath('props.canDelete', true).assertJsonPath('props.canDeleteLiteral', true).assertJsonMissingPath('props.lines');
+    } finally {
+        active.mockRestore();
+    }
 });
