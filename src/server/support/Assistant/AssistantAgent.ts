@@ -253,7 +253,8 @@ export class AssistantAgent {
                     break;
                 }
 
-                this.chat.pending = answer.calls;
+                // Draining or approving calls must leave the assistant's history intact.
+                this.chat.pending = [...answer.calls];
                 if (!(await this.drain())) {
                     await this.save();
 
