@@ -60,6 +60,14 @@ describe('inertia', () => {
         expect(full.props).not.toHaveProperty('c');
     });
 
+    it('keeps scalar values and resolves nested functions and promises in list props', async () => {
+        webRoute('GET', 't/page', () => inertia('test/Page', {
+            entries: [{ empty: '', missing: null, active: false, count: 0, tags: [() => 'first', Promise.resolve('second')], details: async () => ({ value: () => 3 }) }],
+        }));
+        const page = await bodyJson<InertiaPage>(await new Browser().get('/t/page', { headers: X }));
+        expect(page.props.entries).toStrictEqual([{ empty: '', missing: null, active: false, count: 0, tags: ['first', 'second'], details: { value: 3 } }]);
+    });
+
     it('defers props to a second request', async () => {
         webRoute('GET', 't/page', () => inertia('test/Page', { slow: Inertia.defer(() => 'later', 'stats') }));
         const page = await bodyJson<InertiaPage>(await new Browser().get('/t/page', { headers: X }));

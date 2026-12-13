@@ -134,7 +134,10 @@ async function resolveValue(value: unknown): Promise<unknown> {
     if (Array.isArray(v)) return Promise.all(v.map(resolveValue));
     if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
         const out: Record<string, unknown> = {};
-        for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = await resolveValue(x);
+        for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+            // Scalar props are already resolved. Large lists can contain many thousands of them.
+            out[k] = x !== null && (typeof x === 'object' || typeof x === 'function') ? await resolveValue(x) : x;
+        }
         return out;
     }
     return v;

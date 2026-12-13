@@ -390,7 +390,10 @@ void CreateWorkspace;
 
 test('a package’s model casts apply to the workspace, under the model’s own', async () => {
     const workspace = await WorkspaceFactory.new().create({ name: '["a","b"]' });
-    extensions().addModelCasts('App\\Models\\Workspace', { name: 'array', plan: 'string' });
+    expect(workspace.getAttribute('name')).toBe('["a","b"]');
+    extensions().addModelCasts('App\\Models\\Workspace', { name: 'array', plan: 'string', id: 'string' });
+    expect(workspace.getAttribute('name')).toEqual(['a', 'b']);
+    expect(typeof workspace.getAttribute('id')).toBe('number');
     const fresh = (await Workspace.query().find(workspace.id))!;
     expect(fresh.getCasts().name).toBe('array');
     expect(fresh.getAttribute('name')).toEqual(['a', 'b']);
