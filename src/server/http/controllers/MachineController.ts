@@ -49,14 +49,14 @@ export const index: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
 
     return inertia('workspace/Machines', {
-        workspace: await workspace.toPageProps(),
+        workspace: () => workspace.toPageProps(),
         // ServerOS's agent machines live on the Agents side.
-        machines: (await MachineResource.collection(await workspace.countedMachines().with('tags').orderBy('name').get()).resolve()).map((machine) => ({
+        machines: async () => (await MachineResource.collection(await workspace.countedMachines().with('tags').orderBy('name').get()).resolve()).map((machine) => ({
             ...machine,
             inventory: MachineResource.listInventory(machine.inventory as Record<string, unknown> | null),
         })),
-        tags: await Tags.forPage(workspace),
-        fleetStatus: { live: Boolean(await (await workspace.related<WorkspaceStatusPage | null>('fleetStatusPage'))?.live()) },
+        tags: () => Tags.forPage(workspace),
+        fleetStatus: async () => ({ live: Boolean(await (await workspace.related<WorkspaceStatusPage | null>('fleetStatusPage'))?.live()) }),
     });
 };
 

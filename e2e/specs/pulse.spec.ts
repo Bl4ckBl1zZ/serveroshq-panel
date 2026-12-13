@@ -45,6 +45,8 @@ test.beforeAll(() => {
 test('staff see the Pulse cards, switch the period and sort a card', async ({ page }, info) => {
     test.skip(info.project.name !== 'next', 'Needs the e2e pulse rows, which only the Next database has.');
     test.setTimeout(240_000);
+    // Keep the avatar request local on offline runners.
+    await page.route('https://gravatar.com/avatar/**', (route) => route.fulfill({ path: path.join(root, 'public/favicon-local.png') }));
     const problems = watchConsole(page, info);
 
     await page.goto('/login');

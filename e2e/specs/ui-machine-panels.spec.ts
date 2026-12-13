@@ -252,7 +252,8 @@ test('machine settings: general, autosave and the status page', async ({ page },
     const problems = watchConsole(page, info);
     const patches: Record<string, unknown>[] = [];
     const puts: Record<string, unknown>[] = [];
-    let delay = 0;
+    let finishSave!: () => void;
+    const delayed = new Promise<void>((resolve) => { finishSave = resolve; });
     const current = await serve(page, `${machineUrl}/settings`, 'machine-settings', {
         partial: 'machine-settings-partial',
         patch: (props) => ({ ...props, machine: { ...(props.machine as Record<string, unknown>), id: MACHINE } }),
@@ -264,7 +265,7 @@ test('machine settings: general, autosave and the status page', async ({ page },
             const request = route.request();
             if (request.method() !== 'POST' && request.method() !== 'PATCH') return route.continue();
             patches.push(request.postDataJSON() as Record<string, unknown>);
-            if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+            if (patches.length === 4) await delayed;
 
             return inertiaJson(route, current()!);
         },
@@ -296,11 +297,12 @@ test('machine settings: general, autosave and the status page', async ({ page },
     // A blur with nothing changed sends nothing.
     await page.locator('#machine-region').focus();
     await page.locator('#machine-region').blur();
-    await page.waitForTimeout(300);
+    await expect(page.locator('#machine-region')).not.toBeFocused();
+    await page.getByRole('button', { name: 'Environment' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Staging' })).toBeVisible();
     expect(patches).toHaveLength(1);
 
     // Picking another environment saves at once.
-    await page.getByRole('button', { name: 'Environment' }).click();
     await page.getByRole('menuitem', { name: 'Staging' }).click();
     await expect.poll(() => patches.length).toBe(2);
     expect(patches[1]).toMatchObject({ name: 'web-1-renamed', environment: 'staging' });
@@ -310,7 +312,7 @@ test('machine settings: general, autosave and the status page', async ({ page },
     await page.getByRole('menuitem', { name: 'Type a name…' }).click();
     const providerField = page.getByRole('textbox', { name: 'Provider' });
     await expect(providerField).toBeFocused();
-    await page.waitForTimeout(200);
+    await expect(page.locator('[role="menu"]')).toHaveCount(0);
     await expect(providerField).toBeFocused();
     await providerField.fill('Hetzner Cloud');
     await providerField.press('Enter');
@@ -319,19 +321,25 @@ test('machine settings: general, autosave and the status page', async ({ page },
     await expect(providerField).toHaveCount(0);
 
     // A change while a save is on its way waits for it, then goes in one more save.
-    delay = 1200;
     await page.locator('#machine-name').fill('web-1-b');
     await page.locator('#machine-name').press('Enter');
     await expect.poll(() => patches.length).toBe(4);
     await page.getByRole('button', { name: 'Environment' }).click();
     await page.getByRole('menuitem', { name: 'Development' }).click();
-    await page.waitForTimeout(400);
+    await expect(page.getByRole('button', { name: 'Environment' })).toHaveText('Development');
+    await expect(page.locator('[role="menu"]')).toHaveCount(0);
     expect(patches).toHaveLength(4);
+    const queuedSave = page.waitForResponse((response) =>
+        new URL(response.url()).pathname === machineUrl &&
+        ['POST', 'PATCH'].includes(response.request().method()) &&
+        response.request().postDataJSON().environment === 'development',
+    );
+    finishSave();
     await expect.poll(() => patches.length, { timeout: 5000 }).toBe(5);
     expect(patches[4]).toMatchObject({ name: 'web-1-b', environment: 'development' });
-    await page.waitForTimeout(1500);
+    expect(await (await queuedSave).finished()).toBeNull();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
     expect(patches).toHaveLength(5);
-    delay = 0;
 
     // The remove dialog asks for the name.
     await page.getByRole('button', { name: 'Remove', exact: true }).click();
@@ -369,6 +377,9 @@ test('machine settings: general, autosave and the status page', async ({ page },
     await expect(page).toHaveURL(new RegExp(`${machineUrl}/settings$`));
     await expect(page.getByRole('heading', { name: 'Where it runs' })).toBeVisible();
 
+    // Keep counting through the remove dialog, status update and return navigation.
+    expect(patches).toHaveLength(5);
+    expect(puts).toHaveLength(1);
     expect(problems).toEqual([]);
 });
 

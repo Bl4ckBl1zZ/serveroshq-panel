@@ -420,6 +420,16 @@ export class Model {
         return { ...casts, ...cls.casts };
     }
 
+    /** Read one cast without rebuilding the complete map for every attribute. */
+    private castFor(key: string): CastType | undefined {
+        if (this.getCasts !== Model.prototype.getCasts) return this.getCasts()[key];
+        const cls = this.cls;
+        if (Object.hasOwn(cls.casts, key)) return cls.casts[key];
+        if (cls.timestamps && key && (key === cls.CREATED_AT || key === cls.UPDATED_AT)) return 'datetime';
+        if (cls.incrementing && cls.keyType === 'int' && key === cls.primaryKey) return 'int';
+        return currentExtensions()?.modelCasts(cls.phpClass || `App\\Models\\${cls.name}`)[key] as CastType | undefined;
+    }
+
     hasCast(key: string): boolean {
         return key in this.getCasts();
     }
@@ -433,7 +443,7 @@ export class Model {
         const cls = this.cls;
         if (key in cls.accessors) return cls.accessors[key](this);
         if (key in this.attributes) {
-            const cast = this.getCasts()[key];
+            const cast = this.castFor(key);
             const raw = this.attributes[key];
             return cast === undefined ? raw : castGet(this, key, cast, raw, this.attributes, this.decryptCache);
         }

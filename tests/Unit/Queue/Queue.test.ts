@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { baseDb, db, transaction } from '@/server/db';
 import { setConfig } from '@/server/laravel/config';
 import { Cache } from '@/server/laravel/cache';
-import { time, travel } from '@/server/laravel/clock';
+import { freezeTime, time, travel } from '@/server/laravel/clock';
 import { Model, registerModels } from '@/server/orm/Model';
 import { Bus, dispatch, dispatchSync, Job, Queue, Worker, calculateBackoff, createPayload } from '@/server/queue';
 import { UniqueLock } from '@/server/queue/UniqueLock';
@@ -191,6 +191,7 @@ describe('database connection', () => {
 
     it('releases a failing job with its backoff, then fails it for good after its tries', async () => {
         await database();
+        freezeTime();
         await Boom.dispatch('db');
         const worker = new Worker();
         const options = { maxTries: 1, backoff: 0 };
@@ -238,6 +239,7 @@ describe('database connection', () => {
 
     it('keeps a released job with its attempts, and fails it once it has been attempted too often', async () => {
         await database();
+        freezeTime();
         await Releaser.dispatch();
         const worker = new Worker();
         await worker.runNextJob('database', 'default');

@@ -42,6 +42,23 @@ describe('models', () => {
         }
     });
 
+    it('reads casts with the same precedence as the public map and honours overrides', () => {
+        class Sample extends Model {
+            static override casts = { id: 'string', updated_at: 'int' } as const;
+        }
+        class Custom extends Sample {
+            override getCasts() {
+                return { ...super.getCasts(), value: 'bool' as const };
+            }
+        }
+        const attrs = { id: '07', updated_at: '99', value: '0' };
+        const sample = new Sample().setRawAttributes(attrs);
+        expect(sample.getAttribute('id')).toBe('07');
+        expect(sample.getAttribute('updated_at')).toBe(99);
+        expect(sample.getAttribute('value')).toBe('0');
+        expect(new Custom().setRawAttributes(attrs).getAttribute('value')).toBe(false);
+    });
+
     it('maps the morph aliases like AppServiceProvider', () => {
         expect(resolveMorph('machine')).toBe(Machine);
         expect(resolveMorph('project')).toBe(Project);

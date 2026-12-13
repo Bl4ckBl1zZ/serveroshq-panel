@@ -59,7 +59,12 @@ async function open(page: Page, slug: string): Promise<void> {
 
 async function setAppearance(page: Page, value: 'light' | 'dark'): Promise<void> {
     await page.goto('/settings/appearance');
+    // The server-rendered buttons can be visible while their click handlers are still downloading.
+    if (test.info().project.name === 'next') {
+        await page.waitForFunction(() => '__inertiaRouter' in window && window.history.state?.page?.component === 'settings/Appearance');
+    }
     await page.getByRole('button', { name: value === 'dark' ? 'Dark' : 'Light', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('appearance'))).toBe(value);
 }
 
 test.describe.configure({ mode: 'serial' });

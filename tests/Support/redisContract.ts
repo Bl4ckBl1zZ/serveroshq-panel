@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { baseDb } from '@/server/db';
 import { Cache } from '@/server/laravel/cache';
 import { setConfig } from '@/server/laravel/config';
-import { time, travel } from '@/server/laravel/clock';
+import { freezeTime, time, travel } from '@/server/laravel/clock';
 import { RateLimiterService } from '@/server/laravel/rateLimiter';
 import { Redis } from '@/server/laravel/redis';
 import { flushSessionHandlers, sessionHandler } from '@/server/http/sessionHandlers';
@@ -297,6 +297,7 @@ export function redisContract(probe: () => RedisProbe): void {
             let restarted = false;
             const running = worker.daemon('redis', 'default', { sleep: 0.05 }, () => restarted);
             await new Promise((r) => setTimeout(r, 120));
+            freezeTime();
             const result = await runCommand('queue:restart', []);
             expect(result.exitCode).toBe(0);
             expect(result.output).toContain('Broadcasting queue restart signal.');

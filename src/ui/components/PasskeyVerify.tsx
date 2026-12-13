@@ -9,7 +9,7 @@ import { Spinner } from '@/ui/components/ui/spinner';
 import { appButtonClasses } from '@/ui/lib/appButton';
 import { trans } from '@/ui/lib/i18n';
 import { router } from '@/ui/lib/inertia';
-import { SolarKeyRound as KeyRound } from '@/ui/lib/solarIcons';
+import { SolarKeyRound as KeyRound } from '@/ui/lib/solarAuthIcons';
 
 type UrlMethodPair = { url: string; method: string };
 
