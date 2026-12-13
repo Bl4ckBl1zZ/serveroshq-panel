@@ -22,6 +22,17 @@ describe('history entries shared by Inertia and the Next router', () => {
         });
     });
 
+    it('revalidates cached literal log entries without altering the live page version', () => {
+        const literal = { ...page, component: 'workspace/Logs', props: { filters: { literalSearch: true } } };
+        const written = historyState({ page: literal }, null, false) as { page: typeof literal };
+        expect(written.page.version).not.toBe(literal.version);
+        expect(literal.version).toBeNull();
+        expect(historyState({ __NA: true }, written, true)).toEqual(written);
+        for (const other of [{ ...literal, props: { filters: { q: 'plain' } } }, { ...literal, component: 'workspace/Machines' }]) {
+            expect(historyState({ page: other }, null, false)).toEqual({ page: other, __NA: true });
+        }
+    });
+
     it('leaves the router’s own entries alone', () => {
         const own = { __NA: true, [TREE]: { tree: ['', {}] } };
         expect(historyState(own, null, true)).toEqual(own);

@@ -44,6 +44,13 @@ export function historyState(data: unknown, current: unknown, replacing: boolean
     if (!('page' in next)) return next;
     const { [NEXT_TREE]: _tree, ...rest } = next;
     void _tree;
+    const page = rest.page;
+    // An older bundle may share this build's asset version but continue
+    // literal results using a different cursor predicate. Have Inertia fetch
+    // a consistent window on Back. Leave the live page version untouched.
+    if (isState(page) && page.component === 'workspace/Logs' && isState(page.props) && isState(page.props.filters) && page.props.filters.literalSearch === true) {
+        rest.page = { ...page, version: 'refetch-log-window' };
+    }
     return { ...rest, __NA: true };
 }
 

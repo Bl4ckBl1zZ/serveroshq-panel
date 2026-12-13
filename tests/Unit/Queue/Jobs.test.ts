@@ -21,6 +21,13 @@ describe('the registry', () => {
         expect(await resolvePhpClass('App\\Jobs\\SendNtfy')).toBe(SendNtfy);
     });
 
+    it('resolves the new literal delete separately from the ported delete on a cold worker', async () => {
+        const name = 'App\\Jobs\\DeleteLiteralLogLines';
+        const cls = await resolvePhpClass(name);
+        expect(cls.phpClass).toBe(name);
+        expect(cls).not.toBe(await resolvePhpClass('App\\Jobs\\DeleteLogLines'));
+    });
+
     it('keeps each ported job’s tries and backoff from the manifest', () => {
         const entry = jobManifest.find((j) => j.class === 'App\\Jobs\\SendNtfy')!;
         const payload = createPayload(new SendNtfy('t', 'm'));

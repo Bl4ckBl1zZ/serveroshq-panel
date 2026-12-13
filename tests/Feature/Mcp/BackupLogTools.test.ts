@@ -636,6 +636,14 @@ test('search_logs reads JSON lines by their message and cuts long ones', async (
     expect(long).not.toHaveProperty('truncated');
 });
 
+test('search_logs reads the first literal matches after the cursor', async () => {
+    const [workspace, machine, key] = await backupLogSetup();
+    for (const message of ['50%_off first', '50xxoff', '50%_off last']) await backupLogLine(machine, message);
+    const found = data(await mcpCall(workspace, key, 'search_logs', { q: '50%_off', after: 0, limit: 1 }));
+    expect(found.entries.map((e: Row) => e.message)).toEqual(['50%_off first']);
+    expect(found.more).toBe(true);
+});
+
 test('search_logs pages back, follows forward and opens a line in context', async () => {
     const [workspace, machine, key] = await backupLogSetup();
     for (let i = 1; i <= 7; i++) {

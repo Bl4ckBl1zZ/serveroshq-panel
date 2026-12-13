@@ -1,6 +1,6 @@
 /** tests/Feature/LogsTest.php */
 import crypto from 'node:crypto';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { artisan } from '@/server/console/kernel';
 import { db } from '@/server/db';
 import { Plan } from '@/server/enums/Plan';
@@ -217,6 +217,56 @@ test('with several machines the newest lines come back in order, across machines
         .assertJsonCount(4, 'lines');
 });
 
+test('the workspace keeps the last 500 matching lines and bounds historical services per machine', async () => {
+    const [workspace, web] = await logsMachine();
+    const dbMachine = await MachineFactory.new().for(workspace).create();
+    const [, neighbor] = await logsMachine();
+    const owner = await ownerOf(workspace);
+    const line = (machine: Machine, service: string) => ({
+        machine_id: machine.id, service_key: 'docker:' + service, service,
+        logged_at: now().getTimestampMs(), level: 'info', stream: 'stdout', message: service,
+    });
+    const batch = Array.from({ length: 501 }, (_, i) => line(web, 'worker-' + String(i).padStart(3, '0')));
+    await LogEntry.query().insert([...batch, line(dbMachine, 'worker-500'), line(neighbor, 'outside')]);
+
+    const { result: feed, queries } = await withQueryLog(() => actingAs(owner).getJson(logsUrl(workspace, '/logs/feed?after=0')));
+    feed.assertOk().assertJsonCount(500, 'lines').assertJsonPath('skipped', true)
+        .assertJsonPath('lines.0.message', 'worker-002').assertJsonPath('lines.499.machineId', dbMachine.id);
+    expect(queries.filter((q) => /from "log_entries".*order by/i.test(q))).toHaveLength(1);
+
+    const visit = await withQueryLog(() => actingAs(owner).get(logsUrl(workspace)));
+    visit.result.assertInertia((page) => page.has('lines', 200).where('hasOlder', true)
+        .where('services', (services: { machineId: number; name: string }[]) => {
+            const workers = services.filter((s) => s.name.startsWith('worker-'));
+            return workers.length === 501 && workers.filter((s) => s.name === 'worker-500').length === 1 &&
+                workers.some((s) => s.name === 'worker-500' && s.machineId === dbMachine.id) &&
+                services.every((s) => s.machineId !== neighbor.id);
+        }));
+    expect(visit.queries.filter((q) => /with recursive/i.test(q))).toHaveLength(1);
+});
+
+test('literal log search agrees with the service view and deletion preview', async () => {
+    const [workspace, machine] = await logsMachine();
+    const owner = await ownerOf(workspace);
+    const match = '50%_off\\today';
+    await shipLogs(machine, [logLine(match), logLine('50xxoff\\today'), logLine('50%_offtoday')]);
+    const q = '?q=' + encodeURIComponent(match);
+    (await actingAs(owner).get(logsUrl(workspace, '/logs' + q))).assertOk().assertInertia((page) => page
+        .where('filters.q', match).where('filters.literalSearch', true).has('lines', 1).where('lines.0.message', match));
+    (await actingAs(owner).getJson(logsUrl(workspace, '/logs/feed' + q))).assertOk().assertJsonCount(1, 'lines').assertJsonPath('lines.0.message', match);
+    // The original service viewer uses an unmarked request even on its first page.
+    (await actingAs(owner).getJson(logsUrl(workspace, `/machines/${machine.id}/services/docker:aaa/log-lines` + q))).assertOk().assertJsonCount(0, 'lines');
+    for (const cursor of ['', '&after=0']) {
+        (await actingAs(owner).getJson(logsUrl(workspace, `/machines/${machine.id}/services/docker:aaa/log-lines` + q + '&literal=1' + cursor)))
+            .assertOk().assertJsonPath('literal', true).assertJsonCount(1, 'lines').assertJsonPath('lines.0.message', match);
+    }
+    for (const cursor of ['after=0', 'before=9999']) {
+        (await actingAs(owner).getJson(logsUrl(workspace, '/logs/feed' + q + '&literal=1&' + cursor)))
+            .assertOk().assertJsonPath('literal', true).assertJsonCount(1, 'lines').assertJsonPath('lines.0.message', match);
+    }
+    (await actingAs(owner).getJson(logsUrl(workspace, '/logs/deletion' + q + '&service=umami-umami-1&literal=1'))).assertOk().assertJsonPath('count', 1);
+});
+
 test('the service filter offers every service a machine has logged under', async () => {
     const [workspace, machine] = await logsMachine();
     await shipLogs(machine, [
@@ -229,6 +279,24 @@ test('the service filter offers every service a machine has logged under', async
     (await actingAs(await ownerOf(workspace)).get(logsUrl(workspace))).assertInertia((page) =>
         page.where('services', (services: { name: string }[]) => services.some((s) => s.name === 'old-worker-1') && services.some((s) => s.name === 'cron.service')),
     );
+});
+
+test('a chart reload skips lines, service discovery and quota reads', async ({ onTestFinished }) => {
+    const [workspace, machine] = await logsMachine();
+    await shipLogs(machine, [logLine('new line')]);
+    const owner = await ownerOf(workspace);
+    const url = logsUrl(workspace);
+    const version = (await actingAs(owner).get(url)).inertiaPage().version;
+    const quota = vi.spyOn(LogQuota, 'today');
+    onTestFinished(() => { quota.mockRestore(); });
+
+    const { result, queries } = await withQueryLog(() => actingAs(owner).withHeaders({
+        'X-Inertia': 'true', 'X-Inertia-Version': String(version ?? ''),
+        'X-Inertia-Partial-Component': 'workspace/Logs', 'X-Inertia-Partial-Data': 'histogram',
+    }).get(url));
+    result.assertOk().assertJsonCount(60, 'props.histogram.buckets').assertJsonMissingPath('props.lines');
+    expect(queries.some((q) => /log_entries/i.test(q))).toBe(false);
+    expect(quota).not.toHaveBeenCalled();
 });
 
 test('the chart counts lines per minute as they arrive, by level', async () => {
@@ -390,4 +458,26 @@ test('logs:relevel moves journald lines stored as info to the level they show', 
 
     expect(await LogEntry.query().orderBy('id').pluck('level')).toEqual(['error', 'info']);
     expect(await countsByLevel({ minute: at })).toEqual({ info: 1, error: 1 });
+});
+
+test('original SQLite service windows use the same matcher when following from an empty page', async () => {
+    const [workspace, machine] = await logsMachine();
+    const owner = await ownerOf(workspace);
+    await shipLogs(machine, [logLine('50% off'), logLine('legacy\\path')]);
+    const url = logsUrl(workspace, `/machines/${machine.id}/services/docker:aaa/log-lines?q=%25`);
+    for (const window of ['', '&lines=300', '&lines=1000&after=0']) {
+        (await actingAs(owner).getJson(url + window)).assertOk().assertJsonCount(1, 'lines')
+            .assertJsonPath('lines.0.message', 'legacy\\path').assertJsonMissingPath('literal');
+    }
+});
+
+test('current SQLite service windows select only literal matches on initial load and follow', async () => {
+    const [workspace, machine] = await logsMachine();
+    const owner = await ownerOf(workspace);
+    await shipLogs(machine, [logLine('50% off'), logLine('legacy\\path')]);
+    const url = logsUrl(workspace, `/machines/${machine.id}/services/docker:aaa/log-lines?q=%25&literal=1`);
+    for (const window of ['', '&lines=300', '&lines=1000&after=0']) {
+        (await actingAs(owner).getJson(url + window)).assertOk().assertJsonCount(1, 'lines')
+            .assertJsonPath('lines.0.message', '50% off').assertJsonPath('literal', true);
+    }
 });

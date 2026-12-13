@@ -62,6 +62,7 @@ export const jobModules: Record<string, () => Promise<Record<string, unknown>>> 
     'App\\Jobs\\CheckMachineUpdates': () => import('./CheckMachineUpdates'),
     'App\\Jobs\\ClearMachineData': () => import('./ClearMachineData'),
     'App\\Jobs\\DeleteLogLines': () => import('./DeleteLogLines'),
+    'App\\Jobs\\DeleteLiteralLogLines': () => import('./DeleteLogLines'),
     'App\\Jobs\\DeliverIntegrationEvent': () => import('./DeliverIntegrationEvent'),
     'App\\Jobs\\DiagnoseFix': () => import('./DiagnoseFix'),
     'App\\Jobs\\FinishAppCopiesStep': () => import('./FinishAppCopiesStep'),
@@ -99,4 +100,5 @@ export async function isJobPorted(phpClass: string): Promise<boolean> {
     return (await loadJobClass(phpClass)) !== null;
 }
 
-registerPhpClassLoaders(Object.fromEntries(jobManifest.map((j) => [j.class, async () => (await loadJobClass(j.class)) ?? undefined])));
+// The PHP manifest is historical. Register the panel's newer jobs as well.
+registerPhpClassLoaders(Object.fromEntries(Object.keys(jobModules).map((name) => [name, async () => (await loadJobClass(name)) ?? undefined])));

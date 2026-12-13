@@ -11,7 +11,7 @@ import type { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
 import type { Builder } from '@/server/orm/Builder';
 import { isDatabaseError } from '@/server/http/controllers/LogController';
-import { escapeLike } from '@/server/support/Logs/LogDeletion';
+import { whereMessageContains } from '@/server/support/Logs/LogDeletion';
 import { LogStore } from '@/server/support/Logs/LogStore';
 import { StatusReport } from '@/server/support/StatusPages/StatusReport';
 import type { McpContext } from '../../McpContext';
@@ -134,7 +134,7 @@ export class LogQuery {
         if (this.levels && this.levels.length > 0) query.whereIn('level', this.levels);
         if (this.since) query.where('logged_at', '>=', this.since.getTimestampMs());
         if (this.until) query.where('logged_at', '<=', this.until.getTimestampMs());
-        if (this.text) query.whereLike('message', `%${escapeLike(this.text)}%`);
+        if (this.text) whereMessageContains(query, this.text);
 
         return query;
     }
