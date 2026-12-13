@@ -488,3 +488,23 @@ test('keys saved before integrations had accounts get one, keep their dates, and
     await integration.refresh();
     expect(only(integration, ['status', 'last_error'])).toEqual({ status: 'failing', last_error: 'Anthropic didn’t accept that key.' });
 });
+
+test.each([
+    ['ollama', 'qwen3-coder:30b', '/v1/chat/completions'],
+    ['openrouter', 'qwen/qwen3-coder', '/api/v1/chat/completions'],
+])('Ask AI accepts the %s model selected in the picker', async (provider, model, path) => {
+    const fake = FakeAiProviders.install();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const owner = await ownerOf(workspace);
+    await aipKey(workspace, 'ollama', '', FakeAiProviders.OLLAMA, 'llama3.3:latest');
+    await aipKey(workspace, 'openrouter', FakeAiProviders.OPENROUTER);
+    const url = workspace.url('/assistant');
+    const options = (await actingAs(owner).getJson(url + '/models')).assertOk().json('options') as { provider: string; models: { id: string }[] }[];
+    expect(options.find(option => option.provider === provider)?.models.map(item => item.id)).toContain(model);
+
+    const response = await actingAs(owner).postJson(url, { message: 'Hi', model: provider + ':' + model });
+    response.assertOk();
+    expect(fake.callsTo(provider, path).map(call => call.body.model)).toEqual([model]);
+    expect(only(await WorkspaceAiUsage.query().sole(), ['provider', 'model', 'feature'])).toEqual({ provider, model, feature: 'assistant' });
+    (await actingAs(owner).postJson(url, { message: 'Hi', model: 'unknown:' + model })).assertUnprocessable().assertJsonValidationErrors('model');
+});

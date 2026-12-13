@@ -5,6 +5,7 @@
  */
 import type { ResolvedComponent } from '@inertiajs/react';
 import { packagePage } from '@/ui/extensions';
+import { defaultLayout } from '@/ui/layouts/pickLayout';
 import { pages } from './index';
 
 type PageComponent = ResolvedComponent;
@@ -22,16 +23,20 @@ function NotPorted(props: Record<string, unknown>) {
 const loaded = new Map<string, Promise<PageComponent>>();
 
 /** One cached promise per page (React `use()` needs a stable one). */
-export function loadPage(name: string): Promise<PageComponent> {
-    let p = loaded.get(name);
+export function loadPage(name: string, target: { props?: Record<string, unknown> } = {}): Promise<PageComponent> {
+    const layouts = defaultLayout(name, target) ?? [];
+    // The same package page can be a settings item in only some workspaces.
+    const key = layouts.length + ':' + name;
+    let p = loaded.get(key);
     if (!p) {
         const loader = pages[name] ?? packagePage(name);
-        p = loader ? loader().then((m) => m.default as unknown as PageComponent) : Promise.resolve(notPortedFor(name));
-        loaded.set(name, p);
+        const page = loader ? loader().then((m) => m.default as unknown as PageComponent) : Promise.resolve(notPortedFor(name));
+        p = Promise.all([page, ...layouts.map((layout) => layout.preload())]).then(([component]) => component);
+        loaded.set(key, p);
         // A failed chunk load is not kept, so the next visit tries again.
         const pending = p;
         pending.catch(() => {
-            if (loaded.get(name) === pending) loaded.delete(name);
+            if (loaded.get(key) === pending) loaded.delete(key);
         });
     }
     return p;

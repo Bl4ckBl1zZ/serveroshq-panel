@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- a person's avatar and locale flags, as in the Vue component */
 /** resources/js/components/workspace/AccountMenu.vue */
 import { DropdownMenu as Menu } from 'radix-ui';
+import { useRef } from 'react';
 import DashAvatar from '@/ui/components/dash/DashAvatar';
 import serverosMark from '@/ui/components/dash/assets/serveros-mark.svg';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
@@ -89,6 +90,7 @@ export default function AccountMenu({ display = 'full', side = 'top', align = 's
     const { appearance, updateAppearance } = useAppearance();
     const whatsNew = useWhatsNew();
     const assistant = useAssistant();
+    const openAssistant = useRef(false);
 
     const themes = [
         { value: 'light', label: trans('Light') },
@@ -201,7 +203,20 @@ export default function AccountMenu({ display = 'full', side = 'top', align = 's
             )}
 
             <Menu.Portal>
-                <Menu.Content className={content} side={side} align={align} sideOffset={6} alignOffset={display === 'sidebar' ? 8 : 0} collisionPadding={8}>
+                <Menu.Content
+                    className={content}
+                    side={side}
+                    align={align}
+                    sideOffset={6}
+                    alignOffset={display === 'sidebar' ? 8 : 0}
+                    collisionPadding={8}
+                    onCloseAutoFocus={(event) => {
+                        if (!openAssistant.current) return;
+                        openAssistant.current = false;
+                        event.preventDefault();
+                        assistant.setOpen(true);
+                    }}
+                >
                     <div className="flex items-center gap-2 px-3.5 py-3">
                         <span className="flex h-3.5 w-[12.39px] shrink-0 text-fg-primary [&>svg]:size-full" aria-hidden="true" dangerouslySetInnerHTML={{ __html: serverosMark }} />
                         <span className="text-[13px]/5 font-medium tracking-[-0.005em] text-fg-primary">{page.props.name}</span>
@@ -279,7 +294,13 @@ export default function AccountMenu({ display = 'full', side = 'top', align = 's
                             <Menu.Portal>
                                 <Menu.SubContent className={subContent} sideOffset={6}>
                                     {page.props.workspace ? (
-                                        <Menu.Item className={subRow} onSelect={() => assistant.toggle()}>
+                                        <Menu.Item
+                                            className={subRow}
+                                            onSelect={() => {
+                                                if (assistant.open) assistant.setOpen(false);
+                                                else openAssistant.current = true;
+                                            }}
+                                        >
                                             <span className="flex-1">{trans('Ask AI')}</span>
                                             <kbd className={shortcut}>⌘J</kbd>
                                         </Menu.Item>

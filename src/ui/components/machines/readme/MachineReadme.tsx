@@ -174,8 +174,7 @@ export default function MachineReadme({ readme, externals, machineId, machineNam
 
     function ask(): void {
         const text = question.trim() || placeholder;
-        setQuestion('');
-        void assistant.askAbout(text);
+        void assistant.askAbout(text, () => setQuestion((current) => current === question ? '' : current));
     }
 
     function askRisk(risk: ReadmeRisk): void {

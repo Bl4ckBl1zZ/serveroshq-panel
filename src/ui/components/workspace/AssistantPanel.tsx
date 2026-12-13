@@ -23,6 +23,13 @@ type Props = {
 
 const MAX_IMAGES = 4;
 
+type Attachment = { url: string };
+
+export function unsentImages(current: Attachment[], submitted: Attachment[]): Attachment[] {
+    // The same screenshot may have been attached again while the picker was loading.
+    return current.filter((image) => !submitted.includes(image));
+}
+
 const glows = {
     working: 'rgb(0 229 214 / 0.22)',
     waiting: 'rgb(245 158 11 / 0.2)',
@@ -77,7 +84,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
     /** Whether the chat was scrolled to (near) its end before the last change. */
     const atBottom = useRef(true);
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const [attachments, setAttachments] = useState<string[]>([]);
+    const [attachments, setAttachments] = useState<Attachment[]>([]);
     const [attachNote, setAttachNote] = useState<string | null>(null);
     const [dropping, setDropping] = useState(false);
     const [copied, setCopied] = useState<number | null>(null);
@@ -116,11 +123,12 @@ export default function AssistantPanel({ onClose, ref }: Props) {
 
     function ask(text = draft) {
         if ((!text.trim() && attachments.length === 0) || streaming) return;
-        void send(text, attachments);
-        setDraft('');
-        setAttachments([]);
-        setAttachNote(null);
-        requestAnimationFrame(resize);
+        void send(text, attachments.map((image) => image.url), (currentDraft) => {
+            if (currentDraft === draft) setDraft('');
+            setAttachments((current) => unsentImages(current, attachments));
+            setAttachNote(null);
+            requestAnimationFrame(resize);
+        });
     }
 
     // Reference images: picked, pasted or dropped, shrunk to what a model reads.
@@ -141,7 +149,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                 const image = await imageForAi(file);
                 count++;
                 // Another paste or drop may have filled the list while this one was shrinking.
-                setAttachments((list) => (list.length >= MAX_IMAGES ? list : [...list, image]));
+                setAttachments((list) => (list.length >= MAX_IMAGES ? list : [...list, { url: image }]));
             } catch {
                 setAttachNote(trans('That image couldn’t be read.'));
             }
@@ -479,7 +487,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                         {attachments.map((image, n) => (
                             <div key={n} className="group relative">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={image} alt={trans('Image :n', { n: String(n + 1) })} className="size-14 rounded-[8px] object-cover shadow-[0_0_0_1px_var(--ds-border)]" />
+                                <img src={image.url} alt={trans('Image :n', { n: String(n + 1) })} className="size-14 rounded-[8px] object-cover shadow-[0_0_0_1px_var(--ds-border)]" />
                                 <button
                                     type="button"
                                     className={cn(
@@ -537,7 +545,11 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                             className={cn('assistant-key flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px]', focusRing)}
                             aria-label={trans('Stop')}
                             title={trans('Stop')}
-                            onClick={stop}
+                            onClick={(event) => {
+                                // This button can become Send before the browser runs the click's default action.
+                                event.preventDefault();
+                                stop();
+                            }}
                         >
                             <Square className="size-3" fill="currentColor" />
                         </button>

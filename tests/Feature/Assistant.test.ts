@@ -1,6 +1,6 @@
 /** tests/Feature/AssistantTest.php */
 import { expect, test } from 'vitest';
-import { UserFactory, WorkspaceFactory } from '@tests/factories';
+import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, config, matchArray } from '@tests/harness';
 import { type ClientRequest, Http } from '@/server/httpClient';
 import { Cache } from '@/server/laravel/cache';
@@ -11,10 +11,12 @@ import { McpServer } from '@/server/mcp/McpServer';
 import { Scopes } from '@/server/mcp/Scopes';
 import { toolRegistry } from '@/server/mcp/ToolRegistry';
 import { BackupDestination } from '@/server/models/BackupDestination';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { WorkspaceAiKey } from '@/server/models/WorkspaceAiKey';
 import { AssistantAgent } from '@/server/support/Assistant/AssistantAgent';
+import { extensions } from '@/server/support/Extensions/Extensions';
 import { NoDocs } from '@/server/support/Extensions/DocsSource';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 
@@ -89,6 +91,142 @@ test('Ask AI answers from matching docs, with its tools, and streams what it doe
             data(request).messages[1].content === 'How do I point my domain at an app?'
         );
     });
+});
+
+test('draining a batch keeps each assistant call and its matching result in the next request', async () => {
+    useGroq();
+    Http.preventStrayRequests();
+    Http.fake({
+        'api.groq.com/*': Http.sequence()
+            .push(groqTurn('', [['list_machines', { limit: 3 }], ['get_workspace', {}]]))
+            .push(groqTurn('All checked.')),
+    });
+    const workspace = await WorkspaceFactory.new().create({ mcp_call_limit_override: -1 });
+    const events = await ask(await ownerOf(workspace), workspace.url() + '/assistant', { message: 'List three machines and check the workspace.' });
+    const ids = events.filter((event) => event.type === 'step').map((event) => event.id);
+    expect(new Set(ids).size).toBe(2);
+
+    Http.assertSent((request: ClientRequest) => {
+        const [assistant, first, second] = data(request).messages.slice(-3);
+        if (!assistant?.tool_calls) return false;
+        expect(assistant.tool_calls.map((call: Event) => [call.id, call.function.name, JSON.parse(call.function.arguments)])).toEqual([
+            [ids[0], 'list_machines', { limit: 3 }],
+            [ids[1], 'get_workspace', {}],
+        ]);
+        expect([first.tool_call_id, second.tool_call_id]).toEqual(ids);
+        return true;
+    });
+});
+
+test('Ask AI orders matching reads, keeps other names loadable, and checks guards for each person', async () => {
+    useGroq();
+    Http.preventStrayRequests();
+    Http.fake({ 'api.groq.com/*': Http.response(groqTurn('All checked.')) });
+    const workspace = await WorkspaceFactory.new().create();
+    const owner = await ownerOf(workspace);
+    const viewer = await UserFactory.new().create();
+    await workspace.members().attach(viewer, { role: 'viewer' });
+    extensions().addToolGuard((tool, context) =>
+        context.user.id === viewer.id && tool.name() === 'list_workflow_templates' ? 'Unavailable.' : null,
+    );
+    const message = 'Which workflow templates are available?';
+    for (const user of [owner, viewer, owner]) {
+        const events = await ask(user, workspace.url() + '/assistant', { message });
+        expect(events.map((event) => event.type)).toEqual(['chat', 'text', 'done']);
+    }
+    const requests = Http.recorded().map(([request]) => request);
+    expect(requests).toHaveLength(3);
+    const catalogue = (request: ClientRequest) => String(data(request).messages[0].content).split('Every other tool, by group')[1];
+    const names = toolNames(requests[0]);
+    expect(names[0]).toBe('list_workflow_templates');
+    expect(names).toContain('list_templates');
+    expect(names).not.toContain('list_services');
+    expect(catalogue(requests[0])).toContain('list_services');
+    expect(catalogue(requests[0])).toContain('create_tag');
+    expect(toolNames(requests[1])).not.toContain('list_workflow_templates');
+    expect(catalogue(requests[1])).not.toContain('list_workflow_templates');
+    expect(catalogue(requests[1])).not.toContain('create_tag');
+    expect(toolNames(requests[2])).toEqual(names);
+});
+
+test('a live log read does not recommend an unavailable history tool', async () => {
+    useGroq();
+    Http.preventStrayRequests();
+    Http.fake({ 'api.groq.com/*': Http.response(groqTurn('All checked.')) });
+    const workspace = await WorkspaceFactory.new().create();
+    extensions().addToolGuard((tool) => tool.name() === 'search_logs' ? 'Unavailable.' : null);
+    await ask(await ownerOf(workspace), workspace.url() + '/assistant', { message: 'Show service logs' });
+    const request = data(Http.recorded()[0][0]);
+    const read = request.tools.find((item: Event) => item.function.name === 'get_service_logs');
+    expect(read.function.description).not.toContain('search_logs');
+});
+
+test('tool groups use their registry instances and honor changed configuration on the next request', async () => {
+    const registry = toolRegistry();
+    const groups = await registry.grouped();
+    const machines = await registry.find('list_machines');
+    expect(machines).not.toBeNull();
+    expect(groups.flatMap((group) => group.tools).some((tool) => tool === machines)).toBe(true);
+    expect(await toolRegistry().find('list_machines')).not.toBe(machines);
+    config({ 'mcp.groups': [] });
+    expect(await toolRegistry().grouped()).toEqual([]);
+});
+
+test('a core tool named in prose still gets one nudge when its schema is in the catalogue', async () => {
+    useGroq();
+    Http.preventStrayRequests();
+    Http.fake({ 'api.groq.com/*': Http.sequence().push(groqTurn('Use list_services to check.')).push(groqTurn('Which machine?')) });
+    const workspace = await WorkspaceFactory.new().create();
+    const events = await ask(await ownerOf(workspace), workspace.url() + '/assistant', { message: 'What is running?' });
+    expect(events.map((event) => event.type)).toEqual(['chat', 'text', 'text', 'done']);
+    expect(toolNames(Http.recorded()[0][0])).not.toContain('list_services');
+    expect(data(Http.recorded()[1][0]).messages.at(-1).content).toContain('you wrote about list_services');
+    expect(toolNames(Http.recorded()[1][0])).toContain('list_services');
+});
+
+test('Groq recovery offers the schema of a called core tool on the next step', async () => {
+    useGroq();
+    Http.preventStrayRequests();
+    Http.fake({
+        'api.groq.com/*': Http.sequence()
+            .push({
+                error: {
+                    message: "Tool call validation failed: attempted to call tool 'list_machines' which was not in request.tools",
+                    code: 'tool_use_failed',
+                    failed_generation: '{"name":"list_machines","arguments":{}}',
+                },
+            }, 400)
+            .push(groqTurn('None yet.')),
+    });
+    const workspace = await WorkspaceFactory.new().create();
+    const events = await ask(await ownerOf(workspace), workspace.url() + '/assistant', { message: 'What is running?' });
+    expect(events.map((event) => event.type)).toEqual(['chat', 'step', 'result', 'text', 'done']);
+    expect(events[2].ok).toBe(true);
+    expect(toolNames(Http.recorded()[0][0])).not.toContain('list_machines');
+    expect(toolNames(Http.recorded()[1][0])).toContain('list_machines');
+});
+
+test('the assistant only describes deployments still in the machine inventory', async () => {
+    useGroq();
+    Http.preventStrayRequests();
+    Http.fake({ 'api.groq.com/*': Http.response(groqTurn('All checked.')) });
+    const workspace = await WorkspaceFactory.new().create();
+    for (const service of ['present', 'gone']) {
+        const machine = await MachineFactory.new().for(workspace).create({
+            name: 'host-' + service,
+            inventory: service === 'gone' ? null : { services: [{ name: 'serveros-present-aaaaaaaaaaaa', status: 'running' }] },
+        });
+        await DaemonJob.query().create({
+            id: '00000000-0000-4000-8000-' + String(machine.id).padStart(12, '0'),
+            machine_id: machine.id, kind: 'deploy', state: 'succeeded', service, log: [],
+            command: { job: { type: 'deploy', service, repo: 'https://code.example.invalid/app', commit: 'a'.repeat(40) } },
+        });
+    }
+    await ask(await ownerOf(workspace), workspace.url() + '/assistant', { message: 'What is running?' });
+    const instructions = data(Http.recorded()[0][0]).messages[0].content;
+    expect(instructions).toContain('host-gone');
+    expect(instructions).toContain('ServerOS deployed: present (app)');
+    expect(instructions).not.toContain('gone (app)');
 });
 
 test('a change Ask AI wants to make waits for approval, then runs', async () => {

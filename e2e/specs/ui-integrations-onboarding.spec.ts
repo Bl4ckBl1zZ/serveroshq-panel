@@ -162,6 +162,8 @@ test('help and the setup guide render, and the MCP dialog opens', async ({ page 
     await dialog.getByText('I understand MCP is experimental').click();
     await dialog.getByRole('button', { name: 'Accept and continue' }).click();
     await expect(dialog.getByText('Server URL')).toBeVisible();
+    // The setup step is attached before its enter animation starts.
+    await expect(dialog.locator('.ds-step-enter-active')).toHaveCount(0);
     await settle(dialog);
     await shot(page, info, '10-mcp-setup');
     await page.keyboard.press('Escape');

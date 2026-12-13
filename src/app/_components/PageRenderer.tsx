@@ -33,7 +33,7 @@ export function PageRenderer({ page, routing, clientEnv }: { page: InertiaPage; 
         if (clientEnv) setClientEnv(clientEnv);
         configureRoutes(routes);
     }
-    const component = use(loadPage(page.component));
+    const component = use(loadPage(page.component, page));
     const locale = typeof page.props.locale === 'string' ? page.props.locale : 'en';
 
     // Before <App> renders: router.init() fires the first `navigate`/`flash`
@@ -47,7 +47,7 @@ export function PageRenderer({ page, routing, clientEnv }: { page: InertiaPage; 
                     // Inertia types its page loosely; ours carries the same fields.
                     initialPage={page as never}
                     initialComponent={component}
-                    resolveComponent={(name: string) => loadPage(name)}
+                    resolveComponent={loadPage}
                     defaultLayout={defaultLayout as never}
                 />
             </LanguageScope>

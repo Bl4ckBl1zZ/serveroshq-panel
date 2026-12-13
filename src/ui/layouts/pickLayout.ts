@@ -3,18 +3,39 @@
  * by its component name, inside ViewingAsFrame. Inertia keeps a layout mounted
  * while pages that share it change, as in the Vue app.
  */
-import type { ComponentType } from 'react';
-import AccountLayout from './AccountLayout';
-import AdminLayout from './AdminLayout';
-import AppLayout from './AppLayout';
-import AuthLayout from './AuthLayout';
-import SettingsLayout from './settings/Layout';
-import ViewingAsFrame from './ViewingAsFrame';
-import WorkspaceLayout from './WorkspaceLayout';
-import WorkspaceSettingsLayout from './workspace/WorkspaceSettingsLayout';
+import { createElement, use, type ComponentType } from 'react';
+
+const AccountLayout = layout(() => import('./AccountLayout'));
+const AdminLayout = layout(() => import('./AdminLayout'));
+const AppLayout = layout(() => import('./AppLayout'));
+const AuthLayout = layout(() => import('./AuthLayout'));
+const SettingsLayout = layout(() => import('./settings/Layout'));
+const ViewingAsFrame = layout(() => import('./ViewingAsFrame'));
+const WorkspaceLayout = layout(() => import('./WorkspaceLayout'));
+const WorkspaceSettingsLayout = layout(() => import('./workspace/WorkspaceSettingsLayout'));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Layout = ComponentType<any>;
+type Component = ComponentType<any>;
+type Layout = ReturnType<typeof layout>;
+
+/** Keep the wrapper mounted between visits. A rejected chunk can be requested again. */
+function layout(load: () => Promise<{ default: Component }>) {
+    let ready: Component | undefined;
+    let pending: Promise<Component> | undefined;
+    function preload() {
+        return pending ??= load().then((module) => {
+            ready = module.default;
+            return ready;
+        }, (error) => {
+            pending = undefined;
+            throw error;
+        });
+    }
+    function PersistentLayout(props: Record<string, unknown>) {
+        return createElement(ready ?? use(preload()), props);
+    }
+    return Object.assign(PersistentLayout, { preload });
+}
 
 function isSettingsItem(name: string, props: Record<string, unknown>): boolean {
     const extensions = props.extensions as { settings?: { component: string }[] } | null | undefined;
@@ -23,6 +44,10 @@ function isSettingsItem(name: string, props: Record<string, unknown>): boolean {
 
 export function pickLayout(name: string, props: Record<string, unknown>): Layout | Layout[] | null {
     switch (true) {
+        // These pages supply their own layout. They must load without either shell.
+        case name === 'admin/Pulse':
+        case name === 'workspace/SlackLink':
+        case name === 'workspace/SshAccessApproval':
         case name.startsWith('errors/'):
         case name.startsWith('status/'):
         case name.startsWith('themes/'):

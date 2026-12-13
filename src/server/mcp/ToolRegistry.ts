@@ -20,22 +20,34 @@ export class ToolRegistry {
     static phpClass = 'App\\Mcp\\ToolRegistry';
 
     private tools: Map<string, Tool> | null = null;
+    private groups: { phpClass: string; tools: Tool[] }[] = [];
 
     async all(): Promise<Map<string, Tool>> {
         if (this.tools !== null) return this.tools;
 
         const tools = new Map<string, Tool>();
+        const groups = [];
         for (const entry of (config<unknown[]>('mcp.groups') ?? []) as (string | ToolGroup)[]) {
             const group = typeof entry === 'string' ? await loadToolGroup(entry) : entry;
             if (group === null) continue;
+            const members: Tool[] = [];
             for (const cls of group.tools()) {
                 const tool = new cls();
                 if (tools.has(tool.name())) throw new LogicException(`Two MCP tools are called ${tool.name()}.`);
                 tools.set(tool.name(), tool);
+                members.push(tool);
             }
+            groups.push({ phpClass: group.phpClass, tools: members });
         }
 
+        this.groups = groups;
         return (this.tools = tools);
+    }
+
+    /** The same instances in configuration order. Callers still check access for their context. */
+    async grouped(): Promise<readonly { phpClass: string; tools: readonly Tool[] }[]> {
+        await this.all();
+        return this.groups;
     }
 
     async find(name: string): Promise<Tool | null> {
