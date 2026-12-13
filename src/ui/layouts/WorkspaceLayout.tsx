@@ -1,7 +1,7 @@
 'use client';
 
 /** resources/js/layouts/WorkspaceLayout.vue (its <style scoped> is in styles/components.css). */
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import AgentsSidebar from '@/ui/components/agents/AgentsSidebar';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/ui/components/ui/sheet';
@@ -13,7 +13,7 @@ import AppSidebar from '@/ui/components/workspace/shell/AppSidebar';
 import SubscriptionBanner from '@/ui/components/workspace/SubscriptionBanner';
 import ThemeDraftBar from '@/ui/components/workspace/ThemeDraftBar';
 import WorkspacePageSkeleton from '@/ui/components/workspace/WorkspacePageSkeleton';
-import { useAssistant } from '@/ui/composables/useAssistant';
+import { loadAssistantPanel, useAssistant } from '@/ui/composables/useAssistant';
 import { useCommandPalette } from '@/ui/composables/useCommandPalette';
 import { useDashShell } from '@/ui/composables/useDashShell';
 import { usePageLoading } from '@/ui/composables/usePageLoading';
@@ -23,10 +23,15 @@ import { useWorkspaceSwitch } from '@/ui/composables/useWorkspaceSwitch';
 import { useMediaQuery, useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { usePage } from '@/ui/lib/inertia';
+import { toast } from '@/ui/lib/toast';
 import { Transition } from '@/ui/lib/transition';
 import { cn } from '@/ui/lib/utils';
 
-const AssistantPanel = lazy(() => import('@/ui/components/workspace/AssistantPanel'));
+// A cold chunk may arrive after the opening transition. Focus when the input is mounted.
+function focusAssistant(panel: AssistantPanelHandle | null): void {
+    panel?.focus();
+}
+
 const CommandPalette = lazy(() => import('@/ui/components/workspace/CommandPalette'));
 const WhatsNewDialog = lazy(() => import('@/ui/components/workspace/WhatsNewDialog'));
 
@@ -91,8 +96,23 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
     const { open: assistantOpen, setOpen: setAssistantOpen, expanded: assistantExpanded, toggle: toggleAssistant, activity: assistantActivity } = useAssistant();
 
     const isDesktop = useMediaQuery('(min-width: 64rem)');
-    const assistantPanel = useRef<AssistantPanelHandle | null>(null);
-    const assistantSheet = useRef<AssistantPanelHandle | null>(null);
+    // Keep an opened desktop panel mounted so closing it preserves unsent attachments.
+    const [AssistantPanel, setAssistantPanel] = useState<typeof import('@/ui/components/workspace/AssistantPanel').default | null>(null);
+    useEffect(() => {
+        if (!assistantOpen || AssistantPanel) return;
+        let active = true;
+        void loadAssistantPanel().then(
+            (module) => {
+                if (active) setAssistantPanel(() => module.default);
+            },
+            () => {
+                if (!active) return;
+                setAssistantOpen(false);
+                toast.error(trans('Something went wrong. Please try again.'));
+            },
+        );
+        return () => { active = false; };
+    }, [assistantOpen, AssistantPanel, setAssistantOpen]);
 
     useEffect(() => {
         function onShortcut(event: KeyboardEvent): void {
@@ -107,14 +127,7 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
     }, [toggleAssistant]);
 
     useWatch(assistantOpen, (open) => {
-        if (open) {
-            setMobileOpen(false);
-            const timer = setTimeout(() => {
-                assistantPanel.current?.focus();
-                assistantSheet.current?.focus();
-            }, 220);
-            return () => clearTimeout(timer);
-        }
+        if (open) setMobileOpen(false);
     });
 
     useWatch(searching, (open) => {
@@ -201,9 +214,7 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                         }}
                     >
                         <div className={cn('h-full overflow-hidden border-l-[0.5px] border-edge bg-surface-main', assistantExpanded ? 'w-full min-w-[400px]' : 'w-[400px]')}>
-                            <Suspense fallback={null}>
-                                <AssistantPanel ref={assistantPanel} onClose={() => setAssistantOpen(false)} />
-                            </Suspense>
+                            {AssistantPanel ? <AssistantPanel ref={assistantOpen ? focusAssistant : undefined} onClose={() => setAssistantOpen(false)} /> : null}
                         </div>
                     </div>
                 ) : null}
@@ -223,9 +234,7 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                     <SheetContent side="right" data-assistant-sheet className="w-full gap-0 border-edge bg-surface-main p-0 sm:max-w-[420px] [&>button]:hidden">
                         <SheetTitle className="sr-only">{trans('Ask AI')}</SheetTitle>
                         <SheetDescription className="sr-only">{' ' + trans('Ask questions and get things done in your workspace') + ' '}</SheetDescription>
-                        <Suspense fallback={null}>
-                            <AssistantPanel ref={assistantSheet} onClose={() => setAssistantOpen(false)} />
-                        </Suspense>
+                        {AssistantPanel ? <AssistantPanel ref={focusAssistant} onClose={() => setAssistantOpen(false)} /> : null}
                     </SheetContent>
                 </Sheet>
 

@@ -8,6 +8,8 @@
  *   const { open, setOpen, items, send, ... } = useAssistant();
  */
 import { useSyncExternalStore } from 'react';
+import { PATH_TAB_CHANGE } from '@/ui/composables/usePathTab';
+import { onWorkspaceSwitch } from '@/ui/composables/useWorkspaceSwitch';
 import { errorMessage, reasonIn, statusMessage } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
 import { currentPage, router } from '@/ui/lib/inertia';
@@ -167,6 +169,13 @@ let state: State = initialState();
 const listeners = new Set<() => void>();
 let controller: AbortController | null = null;
 let stoppedByUser = false;
+let quickAction = 0;
+let pendingQuickLookup: AbortController | null = null;
+
+function cancelQuickAction(): void {
+    quickAction++;
+    pendingQuickLookup?.abort();
+}
 
 function subscribe(listener: () => void): () => void {
     listeners.add(listener);
@@ -178,6 +187,7 @@ function set(patch: Partial<State>): void {
     const before = state;
     state = { ...state, ...patch };
 
+    if (before.open && !state.open) cancelQuickAction();
     if (state.open !== before.open) write(() => localStorage, OPEN_KEY, state.open);
     if (state.expanded !== before.expanded) write(() => localStorage, EXPANDED_KEY, state.expanded);
     if (state.model !== before.model) write(() => localStorage, MODEL_KEY, state.model);
@@ -316,13 +326,26 @@ function handle(event: AgentEvent): void {
     }
 }
 
-async function post(url: string, body: Record<string, unknown>): Promise<void> {
+async function post(url: string, body: Record<string, unknown>, onSending?: () => void, stillCurrent?: () => boolean): Promise<void> {
     set({ streaming: true });
     controller = new AbortController();
     stoppedByUser = false;
     let finished = false;
 
     try {
+        // A quick action can run before the lazy model picker has mounted.
+        if ('message' in body && state.model && !state.modelOptions) {
+            const { signal } = controller;
+            if (stillCurrent) pendingQuickLookup = controller;
+            // Stop cancels this message without cancelling the picker's shared request.
+            const stopped = new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
+            await Promise.race([loadModels(), stopped]);
+            pendingQuickLookup = null;
+            if (signal.aborted) return;
+            body.model = chosenModel();
+        }
+        if (stillCurrent && !stillCurrent()) return;
+        onSending?.();
         const response = await fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
@@ -405,18 +428,16 @@ function workspaceSlug(): string {
     return (currentPage().props as { workspace: { slug: string } }).workspace.slug;
 }
 
-async function send(text: string, images: string[] = []): Promise<void> {
+async function send(text: string, images: string[] = [], onSending?: (composer: string) => void, stillCurrent?: () => boolean): Promise<void> {
     const message = text.trim();
     if ((!message && images.length === 0) || state.streaming) return;
-    updateSteps((item) => (item.state === 'waiting' ? { ...item, state: 'skipped', summary: trans('Skipped') } : item));
-    push({ kind: 'user', text: message, images });
-    await post(onWorkspace(assistant(workspaceSlug())).url, {
-        chat: state.chatId,
-        message,
-        images,
-        path: window.location.pathname,
-        model: chosenModel(),
-    });
+    const body = { chat: state.chatId, message, images, path: window.location.pathname, model: chosenModel() };
+    await post(onWorkspace(assistant(workspaceSlug())).url, body, () => {
+        // Stop during model lookup leaves both the draft and the server's pending approval intact.
+        onSending?.(state.composer);
+        updateSteps((item) => (item.state === 'waiting' ? { ...item, state: 'skipped', summary: trans('Skipped') } : item));
+        push({ kind: 'user', text: message, images });
+    }, stillCurrent);
 }
 
 async function decide(item: AssistantStep, approve: boolean, always = false): Promise<void> {
@@ -467,14 +488,36 @@ function loadModels(force = false): Promise<void> {
     return loading;
 }
 
-async function askAbout(text: string): Promise<void> {
+export const loadAssistantPanel = () => import('@/ui/components/workspace/AssistantPanel');
+
+async function askAbout(text: string, onSending?: () => void): Promise<void> {
     set({ open: true });
     if (state.streaming) return;
-    await Promise.resolve();
-    await send(text);
+    const action = ++quickAction;
+    const path = window.location.pathname;
+    const slug = workspaceSlug();
+    const stillCurrent = () => action === quickAction && state.open && window.location.pathname === path && workspaceSlug() === slug;
+    const checkPage = () => {
+        if (action === quickAction && !stillCurrent()) cancelQuickAction();
+    };
+    const unlisten = router.on('navigate', checkPage);
+    const unwatch = onWorkspaceSwitch(cancelQuickAction);
+    window.addEventListener(PATH_TAB_CHANGE, checkPage);
+    window.addEventListener('popstate', checkPage);
+    try {
+        // WorkspaceLayout reports download failures. No request has been sent.
+        if (!(await loadAssistantPanel().catch(() => null))) return;
+        if (stillCurrent()) await send(text, [], onSending, stillCurrent);
+    } finally {
+        unwatch();
+        unlisten();
+        window.removeEventListener(PATH_TAB_CHANGE, checkPage);
+        window.removeEventListener('popstate', checkPage);
+    }
 }
 
 function stop(): void {
+    cancelQuickAction();
     stoppedByUser = true;
     controller?.abort();
 }
@@ -502,8 +545,8 @@ export type UseAssistant = {
     streaming: boolean;
     activity: AssistantActivity;
     allowance: AssistantAllowance | null;
-    send: (text: string, images?: string[]) => Promise<void>;
-    askAbout: (text: string) => Promise<void>;
+    send: typeof send;
+    askAbout: (text: string, onSending?: () => void) => Promise<void>;
     composer: string;
     setComposer: (value: string) => void;
     model: string | null;

@@ -20,6 +20,13 @@ function subscribe(listener: () => void): () => void {
     return () => listeners.delete(listener);
 }
 
+/** Notify pending page actions before the skeleton's delayed visit. */
+export function onWorkspaceSwitch(listener: () => void): () => void {
+    return subscribe(() => {
+        if (switchingTo) listener();
+    });
+}
+
 export function switchTo(workspace: WorkspaceSummary): void {
     setSwitchingTo(workspace);
     const sameHost = new URL(workspace.switchUrl, window.location.href).origin === window.location.origin;

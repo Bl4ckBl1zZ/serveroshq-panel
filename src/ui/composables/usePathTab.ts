@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@/ui/lib/inertia';
 
+export const PATH_TAB_CHANGE = 'serveros:path-tab';
+
 function clean(path: string): string {
     return path.replace(/\/+$/, '');
 }
@@ -74,6 +76,8 @@ export function usePathTab<T extends string>(base: string, values: readonly T[],
         // Without Next's own keys (__NA...), so the App Router takes the new URL
         // as its own instead of putting the old one back on its next commit.
         history.replaceState(withoutNextKeys(history.state), '', path + window.location.search + window.location.hash);
+        // Replacing a tab does not trigger an Inertia navigation or popstate.
+        window.dispatchEvent(new Event(PATH_TAB_CHANGE));
     }, []);
 
     const latest = useRef(tab);
