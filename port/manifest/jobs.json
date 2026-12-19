@@ -356,6 +356,29 @@
         ]
     },
     {
+        "class": "App\\Jobs\\RecordQueueHeartbeat",
+        "file": "app/Jobs/RecordQueueHeartbeat.php:10",
+        "interfaces": [
+            "ShouldBeUnique",
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": true,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": null,
+        "timeout": null,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": 1800,
+        "has_middleware": false,
+        "constructor": []
+    },
+    {
         "class": "App\\Jobs\\RedeployImageApp",
         "file": "app/Jobs/RedeployImageApp.php:17",
         "interfaces": [

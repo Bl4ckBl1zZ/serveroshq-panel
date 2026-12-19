@@ -8,7 +8,9 @@
  * props here; issues and security are built once and shared, as PHP's `??=` does.
  * `railway` (the services imported from Railway, and what they cost) is new in the port.
  */
+import { sql } from 'kysely';
 import { Gate } from '@/server/auth/gate';
+import { db } from '@/server/db';
 import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
 import { parseUrlHost } from '@/server/laravel/php';
@@ -17,6 +19,7 @@ import { Activity } from '@/server/models/Activity';
 import { AgentFix } from '@/server/models/AgentFix';
 import { Backup } from '@/server/models/Backup';
 import { BackupDestination } from '@/server/models/BackupDestination';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import { ExternalService } from '@/server/models/ExternalService';
 import { Integration } from '@/server/models/Integration';
 import { IntegrationIncident } from '@/server/models/IntegrationIncident';
@@ -32,6 +35,8 @@ import { WorkflowRun } from '@/server/models/WorkflowRun';
 import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
+import { AppDeploys } from '@/server/support/Deploys/AppDeploys';
+import { AppReleases } from '@/server/support/Deploys/AppReleases';
 import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { Edition } from '@/server/support/Edition';
 import { extensions } from '@/server/support/Extensions/Extensions';
@@ -42,6 +47,7 @@ import { RailwayPrices } from '@/server/support/Integrations/Railway/RailwayPric
 import { RailwaySync } from '@/server/support/Integrations/Railway/RailwaySync';
 import { SupportAsk } from '@/server/support/Licensing/SupportAsk';
 import { compareStrings } from '@/server/support/Machines/PackageUpdates';
+import { Placement } from '@/server/support/Projects/Placement';
 import { PanelUpdates } from '@/server/support/Updates/PanelUpdates';
 import { AgentRuns } from '@/server/support/Workflows/AgentRuns';
 import { inertia } from '../inertia';
@@ -185,6 +191,7 @@ export const __invoke: Handler = async (req) => {
         workspace: await workspace.toPageProps(),
         overview: async () => overview(workspace, machines, await issuesOf()),
         issues: issuesOf,
+        recentDeploys: () => recentDeploys(machines),
         busiest: () => busiest(machines),
         security: securityOf,
         backups: () => backups(machines),
@@ -194,6 +201,42 @@ export const __invoke: Handler = async (req) => {
         ...(await extensions().pagePropsFor('workspace/Home', req, workspace)),
     });
 };
+
+async function recentDeploys(machines: Machine[]) {
+    if (!machines.length) return [];
+    const byId = new Map(machines.map((machine) => [machine.id, machine]));
+    const jobs = await DaemonJob.query()
+        .whereIn('machine_id', [...byId.keys()]).whereIn('kind', DaemonJob.LONG_KINDS).whereNotNull('service')
+        .with({ user: (query) => query.select('id', 'name') })
+        .latest().orderByDesc('id').limit(5)
+        .select('id', 'machine_id', 'user_id', 'impersonation_session_id', 'kind', 'service', 'state', 'held', 'phase', 'progress', 'trigger', 'command', 'created_at', 'updated_at')
+        .get();
+    if (!jobs.length) return [];
+
+    // Each app has its own removal cutoff and candidate limit. Check all five in one query.
+    const key = (job: DaemonJob) => `${job.machine_id}|${job.service}`;
+    const unique = new Map(jobs.map((job) => [key(job), job]));
+    const queries = [...unique.values()].map((job) => {
+        const query = AppDeploys.currentCandidates(byId.get(job.machine_id)!, job.service!).select('machine_id', 'service', 'command');
+        return sql`select * from (${query.toKysely()}) as candidates`;
+    });
+    const candidates = await sql<Record<string, unknown>>`${sql.join(queries, sql` union all `)}`.execute(db());
+    const apps = new Set(DaemonJob.hydrate(candidates.rows).filter((job) => AppDeploys.isApp(job.command?.job)).map(key));
+    return Promise.all(jobs.map(async (job) => {
+        const machine = byId.get(job.machine_id)!;
+        const app = job.service!;
+        let serviceKey: string | null = null;
+        if (apps.has(key(job))) {
+            const container = await AppReleases.find(machine, app) ?? Placement.containers(machine, app)[0];
+            serviceKey = container ? await AppReleases.routeKey(machine, container) : `app:${app}`;
+        }
+        return {
+            id: job.id, name: machine.service_labels?.['app:' + app] ?? app, machine: machine.name, machineId: machine.id, serviceKey,
+            kind: job.kind, state: job.isStale() ? 'stale' : job.state, phase: job.phase, progress: job.progress,
+            trigger: AppDeploys.trigger(job), by: await job.startedByName(), createdAt: job.created_at?.toIso8601String() ?? null,
+        };
+    }));
+}
 
 async function overview(workspace: Workspace, machines: Machine[], issues: HomeIssue[]) {
     const connections = new Map(machines.map((machine) => [machine.id, MachineResource.connection(machine)]));

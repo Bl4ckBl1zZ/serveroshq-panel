@@ -1,8 +1,8 @@
 /**
  * App\Support\Integrations\OpenBao\OpenBaoProvider: OpenBao, one you run yourself. A
  * workspace connects it with an AppRole or a token whose policy reads one key-value mount.
- * Connecting only signs in and checks the sign-in can see the mount: nothing reads a
- * secret from it yet.
+ * Connecting signs in and checks the sign-in can see the mount. Deploys request wrapped
+ * secrets, and scheduled checks read metadata.
  */
 import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
@@ -170,6 +170,14 @@ export class OpenBaoProvider extends Provider {
         );
     }
 
+    static plainHttp(integration: Integration): boolean {
+        return !String(integration.meta?.address ?? integration.credential('url')).startsWith('https://');
+    }
+
+    override attention(integration: Integration): string | null {
+        return OpenBaoProvider.plainHttp(integration) ? Provider.t('Needs an https address') : null;
+    }
+
     override async summary(integration: Integration): Promise<string> {
         return Provider.t(':mount on :host', {
             mount: String(integration.meta?.mount ?? OpenBaoProvider.DEFAULT_MOUNT),
@@ -200,8 +208,13 @@ export class OpenBaoProvider extends Provider {
         }
         const apps = new Set(recent.map((read) => (copies.get(read.machine_id + '|' + read.subject) ?? read.machine_id) + '|' + read.subject)).size;
         const machine = await last.related<Machine | null>('machine');
+        const { SecretRotation } = await import('./SecretRotation');
+        const waiting = await SecretRotation.waiting(integration);
 
         return [
+            ...waiting.map((app) => Provider.t(':app on :machine was deployed with an older version of :secrets. Deploy it again to pick up the change.', {
+                app: app.service, machine: app.machine, secrets: app.secrets.join(', '),
+            })),
             apps === 1 ? Provider.t('1 app read its settings from it in the last 30 days.') : Provider.t(':count apps read their settings from it in the last 30 days.', { count: apps }),
             Provider.t('Last: :app on :machine, :when. The activity log has every read, and OpenBao’s own audit log shows the machine unwrapping it.', {
                 app: String(last.subject ?? ''),

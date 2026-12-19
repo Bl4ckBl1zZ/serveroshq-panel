@@ -134,6 +134,12 @@ export async function rebuildSqliteTable(db: AnyDb, shape: TableSpec, without: s
     const spec: TableSpec = later.length > 0 ? { ...shape, columns: [...shape.columns, ...later] } : shape;
     const temp = `__temp__${spec.name}`;
     const [create, ...indexes] = compileTable(spec, 'sqlite');
+    // A tags rollback rebuilds machines from the baseline after the lookup indexes have been installed.
+    if (shape.name === 'machines') {
+        const added = await sql<{ sql: string }>`select sql from sqlite_master where type = 'index' and tbl_name = 'machines'
+            and name in ('machines_workspace_id_index', 'machines_machine_policy_id_index', 'machines_backup_destination_id_index')`.execute(db);
+        indexes.push(...added.rows.map((row) => row.sql));
+    }
     const shared = spec.columns.map((c) => c.name).filter((name) => existing.has(name));
     const list = shared.map((name) => wrap(name, 'sqlite')).join(', ');
     await run(db, [

@@ -17,7 +17,7 @@ import { Edition } from './Edition';
 export const InstallPing = {
     DEFAULT_URL: 'https://serveros.com/api/installs/ping',
 
-    FIELDS: ['install_id', 'version', 'edition', 'licensed', 'workspaces', 'users', 'machines', 'active_machines'] as readonly string[],
+    FIELDS: ['install_id', 'version', 'edition', 'licensed', 'workspaces', 'users', 'machines', 'active_machines', 'apps'] as readonly string[],
 
     PACKAGE_FIELDS: ['licensed'] as readonly string[],
 
@@ -61,7 +61,15 @@ export const InstallPing = {
         return version !== '' ? Str.limit(version, 40, '') : 'dev';
     },
 
-    async payload(): Promise<Record<string, string | number | boolean>> {
+    async apps() {
+        const { ServiceTemplateCatalog } = await import('./ServiceTemplates/ServiceTemplateCatalog');
+        const catalog = ServiceTemplateCatalog.make().all();
+        const rows = await db().selectFrom('app_installs').select('template').select((eb) => eb.fn.countAll().as('installs'))
+            .groupBy('template').orderBy('template').execute();
+        return Object.fromEntries(rows.filter((row) => catalog.has(row.template)).map((row) => [row.template, Number(row.installs)]));
+    },
+
+    async payload(): Promise<Record<string, string | number | boolean | Record<string, number>>> {
         const count = async (table: 'workspaces' | 'users' | 'machines', since?: string) => {
             let q = db().selectFrom(table).select((eb) => eb.fn.countAll<number>().as('n'));
             if (since !== undefined) q = q.where('last_seen_at' as never, '>=', since as never);
@@ -77,6 +85,7 @@ export const InstallPing = {
             users: await count('users'),
             machines: await count('machines'),
             active_machines: await count('machines', fromDateTime(now().subDays(7)) ?? undefined),
+            apps: await InstallPing.apps(),
             ...(await extensions().installStats()),
         };
     },

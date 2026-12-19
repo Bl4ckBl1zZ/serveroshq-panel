@@ -27,12 +27,13 @@ import { Cache } from '@/server/laravel/cache';
 import { config } from '@/server/laravel/config';
 import { nowMs, time } from '@/server/laravel/clock';
 import { Edition } from '@/server/support/Edition';
+import { Heartbeat } from '@/server/support/Heartbeat';
 import { Log, report } from '@/server/log';
 import { currentExtensions } from '@/server/support/Extensions/bridge';
 import { CommandNotPortedException, isCommandPorted, runCommand } from './kernel';
 
 /** App\Support\SchedulerHeartbeat::KEY. */
-export const SCHEDULER_HEARTBEAT_KEY = 'system:scheduler-heartbeat';
+export const SCHEDULER_HEARTBEAT_KEY = Heartbeat.Scheduler.key;
 
 export type EventCallback = () => unknown;
 
@@ -280,11 +281,19 @@ export function setInstallPingSchedule(provider: InstallPingSchedule): void {
 
 /** routes/console.php, line for line. */
 export async function defineSchedule(schedule: Schedule): Promise<void> {
-    schedule.call(() => Cache.forever(SCHEDULER_HEARTBEAT_KEY, time())).everyMinute().name('scheduler-heartbeat');
+    schedule.call(() => Heartbeat.Scheduler.record()).everyMinute().name('scheduler-heartbeat');
+    if (Edition.selfHosted() && Heartbeat.queueNeedsWorker()) {
+        schedule.call(async () => {
+            const { RecordQueueHeartbeat } = await import('@/server/jobs/RecordQueueHeartbeat');
+            await Cache.add(Heartbeat.Worker.key + ':started', time());
+            await RecordQueueHeartbeat.dispatch();
+        }).everyMinute().name('queue-heartbeat');
+    }
 
     schedule.command('backups:run-due').hourly().withoutOverlapping();
     schedule.command('projects:tick').everyMinute().withoutOverlapping(5);
     schedule.command('logs:prune').hourly().withoutOverlapping();
+    schedule.command('logs:roll-up-counts').everyFiveMinutes().withoutOverlapping(30);
     schedule.command('traffic:roll-up').everyTenMinutes().withoutOverlapping(10);
     schedule.command('logs:flush-buffers').everyMinute().withoutOverlapping(5);
     schedule.command('view-as:close-stale').everyFiveMinutes().withoutOverlapping();
@@ -300,6 +309,7 @@ export async function defineSchedule(schedule: Schedule): Promise<void> {
     schedule.command('updates:check-due').hourlyAt(23).withoutOverlapping(30);
     schedule.command('updates:tick').everyMinute().withoutOverlapping(5);
     // The CVE watcher: free feeds (OSV, CISA KEV, NVD, EPSS) against every connected machine's waiting updates, emails and the Discord feed.
+    schedule.command('secrets:check').everyFifteenMinutes().withoutOverlapping(30).runInBackground();
     schedule.command('images:check').everyFifteenMinutes().withoutOverlapping(30).runInBackground();
     schedule.command('security:cves').everyFifteenMinutes().withoutOverlapping(30).runInBackground();
     schedule.command('domains:check').everyMinute().withoutOverlapping(5);
@@ -318,7 +328,7 @@ export async function defineSchedule(schedule: Schedule): Promise<void> {
     schedule.command('ssh-access:end').everyMinute().withoutOverlapping(5);
 
     if (Edition.selfHosted()) {
-        schedule.command('daemon:sync-releases').hourlyAt(29).withoutOverlapping();
+        schedule.command('daemon:sync-releases').hourlyAt(daemonReleaseMinute()).withoutOverlapping();
         schedule.command('panel:check-updates').hourlyAt(41).withoutOverlapping();
         schedule.command('panel:check-health').hourlyAt(47).withoutOverlapping();
     }
@@ -333,7 +343,7 @@ export async function defineSchedule(schedule: Schedule): Promise<void> {
  * command is; the callback entries (the heartbeat) are defined above with real bodies.
  */
 export async function isEntryPorted(entry: { command: string | null; description: string | null }): Promise<boolean> {
-    if (entry.command === null) return entry.description === 'scheduler-heartbeat';
+    if (entry.command === null) return entry.description === 'scheduler-heartbeat' || entry.description === 'queue-heartbeat';
     const name = entry.command.replace(/^artisan\s+/, '').split(/\s+/)[0];
     return isCommandPorted(name);
 }
@@ -461,4 +471,9 @@ export class ScheduleRunner {
         outcomes.push(...(await Promise.all(background)));
         return outcomes;
     }
+}
+
+// Spread self-hosted installs across the hour without moving their check after a restart.
+export function daemonReleaseMinute() {
+    return crypto.createHash('sha256').update('daemon-releases:' + (config('app.key') ?? '')).digest().readUInt32BE() % 60;
 }

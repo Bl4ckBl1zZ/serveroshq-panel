@@ -10,6 +10,7 @@ import { now } from '@/server/laravel/clock';
 import { report } from '@/server/log';
 import { MachineEnvironment } from '@/server/enums/MachineEnvironment';
 import { Activity } from '@/server/models/Activity';
+import { MachineSample } from '@/server/models/MachineSample';
 import { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
 import { MonitorAlerts } from '@/server/support/Monitors/MonitorAlerts';
@@ -17,7 +18,7 @@ import { incidentRouter, monitorAlerts, type AlertSender } from './alerts';
 import { ServiceWatcher, type ServiceState } from './ServiceWatcher';
 import { WorkspaceHealth } from './WorkspaceHealth';
 
-type State = Record<string, unknown> & { offline?: number; disk?: number; memory?: number; memory_high?: number; services?: ServiceState };
+type State = Record<string, unknown> & { offline?: number; disk?: number; memory?: number; memory_high?: number; cpu?: number; cpu_high?: number; services?: ServiceState };
 
 export class MachineWatcher {
     static readonly phpClass = 'App\\Support\\Health\\MachineWatcher';
@@ -33,6 +34,10 @@ export class MachineWatcher {
     static readonly MEMORY_ALERT_MINUTES = 10;
 
     static readonly MEMORY_CLEAR = 85;
+
+    static readonly CPU_ALERT = 90;
+    static readonly CPU_ALERT_MINUTES = 10;
+    static readonly CPU_CLEAR = 80;
 
     constructor(
         private readonly alerts: AlertSender = monitorAlerts(),
@@ -124,6 +129,7 @@ export class MachineWatcher {
             }
         }
 
+        sent += await this.cpu(machine, workspace, state, online && !maintenance, url);
         sent += await this.memory(machine, workspace, state, online && !maintenance, url);
 
         if (online) {
@@ -146,6 +152,38 @@ export class MachineWatcher {
         }
 
         return sent;
+    }
+
+    private async cpu(machine: Machine, workspace: Workspace, state: State, watch: boolean, url: string): Promise<number> {
+        const percent = machine.cpu_percent;
+        if (!watch || percent == null) {
+            delete state.cpu_high;
+            return 0;
+        }
+        const extra = { machine: { id: machine.id, name: machine.name, cpu_percent: percent } };
+        if (percent >= MachineWatcher.CPU_ALERT) {
+            const time = now().getTimestamp();
+            state.cpu_high ??= time;
+            if (state.cpu !== undefined) return 0;
+
+            // A minute average can catch a dip between the watcher's readings.
+            const dipped = await MachineSample.query().where('machine_id', machine.id)
+                .where('ts', '>=', Math.floor(state.cpu_high / 60) * 60).where('cpu', '<', MachineWatcher.CPU_ALERT).exists();
+            if (dipped) state.cpu_high = time;
+            const seconds = time - state.cpu_high;
+            if (seconds < MachineWatcher.CPU_ALERT_MINUTES * 60) return 0;
+            state.cpu = time;
+            await this.alerts.notify(workspace, 'machine.cpu', `${machine.name}’s CPU usage is at ${percent}%`, [
+                `CPU usage has stayed at or above ${MachineWatcher.CPU_ALERT}% for ${MonitorAlerts.duration(seconds)}.`,
+                'Check which services are using the most CPU on the machine page.',
+            ], url, true, 'Open the machine', extra);
+            return 1;
+        }
+        delete state.cpu_high;
+        if (percent >= MachineWatcher.CPU_CLEAR || state.cpu === undefined) return 0;
+        delete state.cpu;
+        await this.alerts.notify(workspace, 'machine.cpu_ok', `${machine.name}’s CPU usage is back to normal`, [`It’s at ${percent}% now.`], url, false, 'Open the machine', extra);
+        return 1;
     }
 
     private async memory(machine: Machine, workspace: Workspace, state: State, watch: boolean, url: string): Promise<number> {

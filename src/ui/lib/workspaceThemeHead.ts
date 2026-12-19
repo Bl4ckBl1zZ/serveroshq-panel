@@ -3,8 +3,10 @@
  * `workspaceTheme` prop: the mode a theme made for one mode forces (`data-theme-appearance`,
  * and the dark class), and the `<style id="workspace-theme">` text with `<` escaped so the
  * CSS can't close the tag. The root layout renders it; tests/Feature/DashboardTheme checks it.
- * No imports: the server layout and the tests load it.
+ * The server layout and the tests both load it.
  */
+import { forcedAppearance } from '@/appearance';
+
 export interface WorkspaceThemeHead {
     /** The theme's `--theme-appearance`, when it sets one. */
     appearance: 'dark' | 'light' | null;
@@ -14,9 +16,8 @@ export interface WorkspaceThemeHead {
 
 export function workspaceThemeHead(workspaceTheme: unknown): WorkspaceThemeHead {
     const css = String((workspaceTheme as { css?: string | null } | null | undefined)?.css ?? '');
-    const match = /--theme-appearance\s*:\s*(dark|light)\b/i.exec(css);
     return {
-        appearance: match ? (match[1].toLowerCase() as 'dark' | 'light') : null,
+        appearance: forcedAppearance(css),
         style: css ? css.replace(/</g, '\\3c ') : null,
     };
 }

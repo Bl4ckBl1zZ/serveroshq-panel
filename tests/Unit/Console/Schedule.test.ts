@@ -12,6 +12,7 @@ import { time, travelTo } from '@/server/laravel/clock';
 import { Artisan, commandModules } from '@/server/console/kernel';
 import {
     buildSchedule,
+    daemonReleaseMinute,
     defaultInstallPing,
     runEvent,
     Schedule,
@@ -41,18 +42,19 @@ describe('entries', () => {
     it('match schedule.json on cloud', async () => {
         setConfig({ 'serveros.edition': 'cloud' });
         const events = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(events).toHaveLength(34);
+        expect(events).toHaveLength(36);
         expect(events).toEqual(manifest.by_edition.cloud);
     });
 
     it('match schedule.json on self-hosted, install:ping included when telemetry is on', async () => {
         setConfig({ 'serveros.edition': 'self-hosted', 'serveros.telemetry.enabled': true });
         const events = (await buildSchedule()).events().map((e) => e.toJSON());
-        expect(events).toHaveLength(38);
+        expect(events).toHaveLength(40);
         const expected = manifest.by_edition['self-hosted'];
-        // install:ping's minute is derived from the install id; compare the rest.
-        expect(events.map((e) => (e.command === 'artisan install:ping' ? { ...e, expression: '' } : e))).toEqual(
-            expected.map((e) => (e.command === 'artisan install:ping' ? { ...e, expression: '' } : e)),
+        // These minutes depend on the install id and the app key.
+        const variable = ['artisan install:ping', 'artisan daemon:sync-releases'];
+        expect(events.map((e) => (variable.includes(e.command ?? '') ? { ...e, expression: '' } : e))).toEqual(
+            expected.map((e) => (variable.includes(e.command ?? '') ? { ...e, expression: '' } : e)),
         );
         expect(events.at(-1)?.expression).toMatch(/^\d{1,2} \d{1,2} \* \* \*$/);
     });
@@ -60,7 +62,7 @@ describe('entries', () => {
     it('leave install:ping out without telemetry', async () => {
         setConfig({ 'serveros.edition': 'self-hosted', 'serveros.telemetry.enabled': false });
         const events = (await buildSchedule()).events();
-        expect(events).toHaveLength(37);
+        expect(events).toHaveLength(39);
         expect(events.map((e) => e.command)).not.toContain('artisan install:ping');
     });
 
@@ -110,10 +112,12 @@ describe('due events', () => {
         for (const c of [
             'backups:run-due',
             'logs:prune',
+            'logs:roll-up-counts',
             'traffic:roll-up',
             'view-as:close-stale',
             'imports:tidy',
             'integrations:railway',
+            'secrets:check',
             'images:check',
             'security:cves',
             'plans:expire-manual',
@@ -121,7 +125,7 @@ describe('due events', () => {
             'deploy-sources:prune',
         ])
             expect(due).toContain(`artisan ${c}`);
-        expect(due).toHaveLength(28);
+        expect(due).toHaveLength(30);
         expect(await commandsDue('2026-12-08T10:05:00Z')).toContain('artisan integrations:railway');
         expect(await commandsDue('2026-12-08T10:07:00Z')).not.toContain('artisan integrations:railway');
     });
@@ -130,7 +134,8 @@ describe('due events', () => {
         setConfig({ 'serveros.edition': 'self-hosted', 'serveros.telemetry.enabled': false });
         expect(await commandsDue('2026-12-08T03:17:00Z')).toContain('artisan monitors:run --prune');
         expect(await commandsDue('2026-12-08T03:23:00Z')).toContain('artisan workflows:tick --prune');
-        expect(await commandsDue('2026-12-08T03:29:00Z')).toEqual(expect.arrayContaining(["artisan model:prune --model='App\\Models\\ChatPost'", 'artisan daemon:sync-releases']));
+        expect(await commandsDue('2026-12-08T03:29:00Z')).toEqual(expect.arrayContaining(["artisan model:prune --model='App\\Models\\ChatPost'"]));
+        expect(await commandsDue(`2026-12-08T03:${String(daemonReleaseMinute()).padStart(2, '0')}:00Z`)).toContain('artisan daemon:sync-releases');
         expect(await commandsDue('2026-12-08T04:19:00Z')).toContain('artisan email-domains:recheck');
         expect(await commandsDue('2026-12-08T10:23:00Z')).toContain('artisan updates:check-due');
         expect(await commandsDue('2026-12-08T10:41:00Z')).toContain('artisan panel:check-updates');

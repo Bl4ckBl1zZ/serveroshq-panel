@@ -171,7 +171,7 @@ test('the empty and the self-hosted home have the props PHP gives them', async (
     config({ 'serveros.edition': 'self-hosted', 'serveros.updates.version_file': version });
     await workspace.forceFill({ created_at: now().subDays(10) }).save();
     await Machine.query().forceCreate({ workspace_id: workspace.id, name: 'one', ip_address: '198.51.100.1', provider: 'Hetzner', environment: 'production', services_count: 0, cpu_percent: 3 });
-    await Cache.forever(PanelUpdates.LATEST, { release: { version: 'v1.10.0', url: 'https://example.com/r', publishedAt: null }, checkedAt: now().getTimestamp(), reached: true });
+    await Cache.forever(PanelUpdates.LATEST, { release: { version: '1.10.0', url: 'https://example.com/r', publishedAt: null }, checkedAt: now().getTimestamp(), reached: true });
     const response = await actingAs(owner).get(workspace.url());
     expect({ ...(pageProps(response, HOME_KEYS) as object), status: response.status }).toStrictEqual(fixture('self-hosted'));
 });

@@ -11,6 +11,7 @@ import type { Machine } from '@/server/models/Machine';
 import type { ProjectNode } from '@/server/models/ProjectNode';
 import type { User } from '@/server/models/User';
 import { AppDeploys } from '@/server/support/Deploys/AppDeploys';
+import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { DeployRequest } from '@/server/support/Deploys/DeployRequest';
 import { isNumeric } from './ProjectLinks';
 import { Placement } from './Placement';
@@ -27,11 +28,13 @@ function encodeFiles(files: Record<string, string>): string {
 }
 
 export interface NodeFacts {
+    service: string | null;
     state: string;
     running: string | null;
     failed: boolean;
     kind: { slug: string; name: string } | null;
     image: string | null;
+    icon: string | null;
     domain: string | null;
     port: number | null;
     by: { name: string; avatar: string | null } | null;
@@ -43,11 +46,12 @@ export interface EnvironmentSummary {
     app: number | null;
     kind: { slug: string; name: string } | null;
     image: string | null;
+    icon: string | null;
     machine: { id: number; name: string; provider: string | null } | null;
     domain: string | null;
     by: { name: string; avatar: string | null } | null;
     at: string | null;
-    stack: { name: string; kind: string; template: string | null; label: string | null }[];
+    stack: { name: string; kind: string; template: string | null; label: string | null; image: string | null; icon: string | null }[];
 }
 
 /** PHP's sortBy on [a, b] keys (ascending, stable). */
@@ -96,6 +100,8 @@ export class ProjectFacts {
             kind: node.kind,
             template: node.template ?? facts[node.id]?.kind?.slug ?? null,
             label: facts[node.id]?.kind?.name ?? null,
+            image: facts[node.id]?.image ?? null,
+            icon: facts[node.id]?.icon ?? null,
         }));
         const machine = main === null ? null : await main.related<Machine>('machine');
 
@@ -104,6 +110,7 @@ export class ProjectFacts {
             app: main?.id ?? null,
             kind: fact?.kind ?? null,
             image: fact?.image ?? null,
+            icon: fact?.icon ?? null,
             machine: main === null || machine === null ? null : { id: main.machine_id, name: machine.name, provider: machine.provider || null },
             domain: fact?.domain ?? null,
             by: latest?.by ?? null,
@@ -143,7 +150,8 @@ export class ProjectFacts {
 
     /** @param jobs newest first */
     private async node(node: ProjectNode, jobs: DaemonJob[]): Promise<NodeFacts> {
-        const containers = Placement.containers(await node.related<Machine>('machine'), node.name);
+        const machine = await node.related<Machine>('machine');
+        const containers = Placement.containers(machine, node.name);
         const running = containers.length === 0 ? null : containers.some((c) => (c.status ?? null) === 'running') ? 'running' : 'stopped';
         const latest = jobs[0] ?? null;
         const jobOf = (job: DaemonJob | null) => (isRecord(job?.command) ? (job.command as Record<string, unknown>).job : null) ?? null;
@@ -156,7 +164,12 @@ export class ProjectFacts {
         const job = isRecord(jobOf(spec)) ? (jobOf(spec) as Record<string, unknown>) : {};
         const env = isRecord(job.env) ? job.env : {};
         const port = job.port ?? env.PORT ?? null;
-        const image = containers
+        // A Compose worker can precede the web container in the inventory.
+        const live = jobOf(jobs.find((job) => job.state === 'succeeded') ?? null);
+        const web = containers.length > 1 ? Placement.composeWeb(containers, node.name, live) : undefined;
+        const container = web ?? containers[0];
+        const source = container ?? (node.isApp() && AppDeploys.isApp(job) ? { key: `app:${node.name}` } : null);
+        const image = (web ? [web] : containers)
             .map((c) => (isRecord(c.details) ? c.details.image : null) ?? null)
             .find((value) => typeof value === 'string' && value !== '');
         const rawDomains = job.domains;
@@ -175,6 +188,8 @@ export class ProjectFacts {
             running,
             failed,
             kind: template !== null ? { slug: template.slug, name: template.name } : this.kindOf(spec),
+            service: typeof container?.key === 'string' ? container.key : null,
+            icon: source ? ServiceLabels.iconUrl(machine, source) : null,
             image: typeof image === 'string' ? image : null,
             domain: typeof domains[0] === 'string' ? domains[0] : null,
             port: isNumeric(port) ? Math.trunc(Number(port)) : null,

@@ -1,5 +1,11 @@
 /** resources/js/composables/useAppearance.ts */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { validAppearance } from '@/appearance';
+import { trans } from '@/ui/lib/i18n';
+import { router, useSharedPage } from '@/ui/lib/inertia';
+import { savedAppearanceSync } from '@/ui/lib/savedAppearance';
+import { toast } from '@/ui/lib/toast';
+import { update } from '@/ui/routes/appearance-mode';
 import type { Appearance, ResolvedAppearance } from '@/ui/types';
 
 export type { Appearance, ResolvedAppearance };
@@ -39,9 +45,9 @@ const mediaQuery = () => (typeof window === 'undefined' ? null : window.matchMed
 export const getStoredAppearance = (): Appearance | null => {
     if (typeof window === 'undefined') return null;
     try {
-        return localStorage.getItem('appearance') as Appearance | null;
+        return validAppearance(localStorage.getItem('appearance')) ?? appearance;
     } catch {
-        return null;
+        return appearance;
     }
 };
 
@@ -49,12 +55,21 @@ const prefersDark = (): boolean => (typeof window === 'undefined' ? false : wind
 
 const handleSystemThemeChange = () => updateTheme(getStoredAppearance() || 'system');
 
-let initialized = false;
+let saving = 0;
 
-export function initializeTheme(): void {
-    if (typeof window === 'undefined' || initialized) return;
-    initialized = true;
-    updateTheme(getStoredAppearance() || 'system');
+export function initializeTheme(initial: Record<string, unknown>): void {
+    appearance = validAppearance(document.documentElement.dataset.appearance) ?? 'system';
+    appearance = getStoredAppearance() ?? appearance;
+    let starting = true;
+    const sync = savedAppearanceSync((mode) => {
+        if (!saving && (starting || mode !== appearance)) applyAppearance(mode);
+    });
+    const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    sync(initial, navigation?.type !== 'back_forward');
+    starting = false;
+    updateTheme(appearance);
+    router.on('navigate', (event) => sync(event.detail.page.props));
+    router.on('success', (event) => sync(event.detail.page.props));
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
@@ -66,29 +81,34 @@ const subscribe = (l: () => void) => {
     return () => listeners.delete(l);
 };
 
+function applyAppearance(value: Appearance) {
+    appearance = value;
+    listeners.forEach((l) => l());
+    try {
+        localStorage.setItem('appearance', value);
+    } catch {
+        // Private mode: the cookie still carries it.
+    }
+    setCookie('appearance', value);
+    updateTheme(value);
+}
+
 export function useAppearance(): UseAppearanceReturn {
+    const { props } = useSharedPage();
     const current = useSyncExternalStore(subscribe, () => appearance, () => 'system' as Appearance);
-
-    useEffect(() => {
-        const saved = getStoredAppearance();
-        if (saved && saved !== appearance) {
-            appearance = saved;
-            queueMicrotask(() => listeners.forEach((l) => l()));
-        }
-    }, []);
-
     const resolvedAppearance: ResolvedAppearance = current === 'system' ? (prefersDark() ? 'dark' : 'light') : current;
 
     function updateAppearance(value: Appearance) {
-        appearance = value;
-        listeners.forEach((l) => l());
-        try {
-            localStorage.setItem('appearance', value);
-        } catch {
-            // private mode: the cookie still carries it
-        }
-        setCookie('appearance', value);
-        updateTheme(value);
+        applyAppearance(value);
+        if (!props.auth?.user || props.viewingAs) return;
+        saving++;
+        router.put(update.url(), { mode: value }, {
+            only: ['auth'],
+            preserveScroll: true,
+            preserveState: true,
+            onError: () => toast.error(trans('Couldn’t save that. Try again.')),
+            onFinish: () => { saving--; },
+        });
     }
 
     return { appearance: current, resolvedAppearance, updateAppearance };

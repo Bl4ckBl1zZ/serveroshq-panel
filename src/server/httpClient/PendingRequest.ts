@@ -438,6 +438,8 @@ export class PendingRequest {
     }
 
     private async sendWithRetries(method: string, url: string, options: Options): Promise<Response> {
+        const delay = options.delay ?? this.options.delay;
+        if (delay > 0) await sleepMilliseconds(delay);
         let shouldRetry: boolean | null = null;
         const backoff = Array.isArray(this.tries) ? this.tries : [];
         let times = Array.isArray(this.tries) ? this.tries.length + 1 : (this.tries ?? 1);

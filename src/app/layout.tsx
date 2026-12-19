@@ -5,9 +5,11 @@
  */
 import { createElement, type ReactNode } from 'react';
 import { cookies } from 'next/headers';
+import { validAppearance } from '@/appearance';
 import { server } from '@/serverRuntime';
 import { currentPage } from './_server/requirePage';
 import { packageRootView } from '@/ui/extensions';
+import { savedAppearance } from '@/ui/lib/savedAppearance';
 import { workspaceThemeHead } from '@/ui/lib/workspaceThemeHead';
 import { HeadTags } from './_components/HeadTags';
 import '@/ui/styles/app.css';
@@ -28,8 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // (A registered component looked up by name, not one made here: createElement says so.)
     if (SiteRoot && page) return createElement(SiteRoot, { page, csrfToken: parked?.csrfToken ?? null }, children);
     const jar = await cookies();
-    const raw = jar.get('appearance')?.value;
-    const appearance = raw === 'dark' || raw === 'light' ? raw : 'system';
+    const appearance = savedAppearance(page?.props ?? {}) ?? validAppearance(jar.get('appearance')?.value) ?? 'system';
     const { appearance: themeAppearance, style: themeStyle } = workspaceThemeHead(page?.props.workspaceTheme);
     const dark = themeAppearance !== null ? themeAppearance === 'dark' : appearance === 'dark';
     const locale = String(page?.props.locale ?? config('app.locale') ?? 'en').replace('_', '-');

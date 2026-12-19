@@ -19,6 +19,8 @@ import { Notification } from '@/server/notifications';
 import { MonitorAlert } from '@/server/notifications/MonitorAlert';
 import { MachineWatcher } from '@/server/support/Health/MachineWatcher';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
+import { MonitorProbe } from '@/server/support/Monitors/MonitorProbe';
+import { Sleep } from '@/server/laravel/sleep';
 import { MonitorRunner } from '@/server/support/Monitors/MonitorRunner';
 import { filterIp } from '@/server/laravel/ip';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
@@ -161,6 +163,19 @@ test('two failures in a row take it down and alert; the next pass brings it back
     expect(monitor.uptime(1)).toBe(25.0);
     Notification.assertSentTo(owner, MonitorAlert, (n: MonitorAlert) => n.subject === 'Shop is back up');
     expect(await MonitorCheck.query().count()).toBe(4);
+});
+
+test('only valid HTTPS checks are staggered before the request timeout starts', async () => {
+    const workspace = await monitorWorkspace();
+    const urls = ['https://first.example.com/', 'https://127.0.0.1/', 'http://plain.example.com/', 'https://second.example.com/', 'https://third.example.com/'];
+    const monitors = await Promise.all(urls.map((url) => makeMonitor(workspace, { url, timeout_seconds: 2 })));
+    Sleep.fake();
+    Http.fake({ '*': Http.response('ok') });
+    const results = await MonitorProbe.make().check(monitors);
+    Sleep.assertSequence([25, 50]);
+    expect(results[monitors[1].id].ok).toBe(false);
+    expect(results[monitors[4].id].ok).toBe(true);
+    Http.assertSentCount(4);
 });
 
 test('a keyword or an exact status can be required', async () => {

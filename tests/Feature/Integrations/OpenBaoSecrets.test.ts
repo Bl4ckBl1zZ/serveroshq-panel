@@ -1,6 +1,7 @@
 /** tests/Feature/Integrations/OpenBaoSecretsTest.php */
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { artisan } from '@/server/console/kernel';
 import { Plan } from '@/server/enums/Plan';
 import { Http, type Request as HttpRequest } from '@/server/httpClient';
 import { now, travel as travelMs } from '@/server/laravel/clock';
@@ -316,6 +317,74 @@ test('a deploy notes each secret’s version, and the app keeps the ones its liv
     expect((await appsOf(account))[machine.id + ':shop']).toMatchObject({ job: second.id, versions: { 'secret/shop': 4 } });
 });
 
+test('the scheduled check reads metadata once per shared path, revokes its login and reports only new changes', async () => {
+    const bao = secretsBao();
+    const path = 'secret/metadata/shop';
+    bao.versions[path] = 3;
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace, APPROLE);
+    const machine = await secretsMachine(workspace);
+    const env = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' };
+    await secretsSucceeded(await secretsDeploy(machine, env));
+    await secretsSucceeded(await secretsDeploy(machine, env, { service: 'api' }));
+    expect(Http.recorded().some(([r]) => r.url().endsWith('/secret/data/shop?version=3'))).toBe(true);
+
+    bao.versions[path] = 4;
+    bao.calls = [];
+    await artisan('secrets:check').expectsOutput('checked 1 OpenBao accounts, 2 apps with a newer secret').assertSuccessful();
+    expect(bao.called()).toEqual(['POST auth/approle/login', 'GET secret/metadata/shop', 'POST auth/token/revoke-self']);
+    expect(await SecretRotation.check(await account.refresh())).toBe(2);
+    expect(await Activity.query().where('action', 'secret.changed').count()).toBe(2);
+    expect((await new OpenBaoProvider().usage(account)).join(' ')).toContain('shop on web-1 was deployed with an older version of secret/shop');
+    await secretsSucceeded(await secretsDeploy(machine, env));
+    expect(await SecretRotation.waiting(await account.refresh())).toEqual([{ service: 'api', machine: 'web-1', secrets: ['secret/shop'] }]);
+});
+
+test('a recreated secret starts at version one and a deleted version cannot be deployed', async () => {
+    const bao = secretsBao();
+    const path = 'secret/metadata/shop';
+    bao.versions[path] = 3;
+    bao.created[path] = '2026-01-01T10:00:00Z';
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const env = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' };
+    await secretsSucceeded(await secretsDeploy(machine, env));
+
+    const check = async () => SecretRotation.check(await account.refresh());
+    bao.versions[path] = 1;
+    expect(await check()).toBe(0);
+    bao.created[path] = '2026-02-01T10:00:00Z';
+    expect(await check()).toBe(1);
+    bao.destroyed = [path];
+    expect(await check()).toBe(0);
+    expect(await check()).toBe(0);
+    expect(await Activity.query().where('action', 'secret.unreadable').count()).toBe(1);
+    await expect(secretsDeploy(machine, env)).rejects.toThrow('was deleted or destroyed');
+    expect(bao.wrapped).toHaveLength(1);
+    bao.destroyed = [];
+    delete bao.versions[path];
+    expect(await check()).toBe(0);
+    expect((await appsOf(account))[machine.id + ':shop'].gone).toEqual({ 'secret/shop': 0 });
+});
+
+test('inaccessible metadata leaves a pending change intact and reports the gap only once a day', async () => {
+    const bao = secretsBao();
+    const path = 'secret/metadata/shop';
+    bao.versions[path] = 3;
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await secretsSucceeded(await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' }));
+    bao.versions[path] = 4;
+    expect(await SecretRotation.check(await account.refresh())).toBe(1);
+    bao.unreadable = [path];
+    expect(await SecretRotation.check(await account.refresh())).toBe(1);
+    expect(await SecretRotation.check(await account.refresh())).toBe(1);
+    expect(await Activity.query().where('action', 'secret.unchecked').count()).toBe(1);
+    expect((await appsOf(account))[machine.id + ':shop'].newer).toEqual({ 'secret/shop': 4 });
+});
+
 test('a deploy whose versions can’t be kept is still reported as finished, and the rest of the report runs', async () => {
     secretsBao().versions = { 'secret/metadata/shop': 3 };
     Exceptions.fake();
@@ -402,7 +471,7 @@ test('a newer deploy that reads from another OpenBao takes the app off the first
     expect((await appsOf(second))[machine.id + ':shop']).toMatchObject({ job: job!.id, versions: { 'kv/shop': 7 }, newer: {} });
 });
 
-test('a deploy no account knows the app from locks no account', async () => {
+test('a deploy checks every account under its lock', async () => {
     const bao = secretsBao();
     bao.versions = { 'secret/metadata/shop': 3 };
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
@@ -416,18 +485,19 @@ test('a deploy no account knows the app from locks no account', async () => {
         await plain.forceFill({ state: 'succeeded', finished_at: now() }).save();
         locks.mockClear();
         await SecretRotation.deployed(plain);
-        expect(locks).toHaveBeenCalledTimes(0);
+        expect(locks).toHaveBeenCalledTimes(2);
 
-        // One that reads from the first account locks that one only, and the next plain deploy only that one again.
+        // A later plain deploy clears the entry.
         const live = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
         await live.forceFill({ state: 'succeeded', finished_at: now() }).save();
         locks.mockClear();
         await SecretRotation.deployed(live);
-        expect(locks).toHaveBeenCalledTimes(1);
+        expect(locks).toHaveBeenCalledTimes(2);
         expect(await appsOf(account)).toHaveProperty([machine.id + ':shop']);
         locks.mockClear();
+        await plain.forceFill({ finished_at: now().addSeconds(1) }).save();
         await SecretRotation.deployed(plain);
-        expect(locks).toHaveBeenCalledTimes(1);
+        expect(locks).toHaveBeenCalledTimes(2);
         expect(await appsOf(account)).toEqual({});
     } finally {
         locks.mockRestore();
@@ -460,12 +530,7 @@ test('an older deploy that reports while a newer one is deciding which accounts 
         Integration.flushEventListeners();
     }
 
-    // The same as the newer deploy being handled first: the account keeps the older deploy's versions.
-    expect((await appsOf(account))[machine.id + ':shop'].job).toBe(older.id);
-
-    // The app's next deploy clears it.
-    await secretsSucceeded(await secretsDeploy(machine, { DB_PASSWORD: 'a-plain-value' }));
-    expect(await appsOf(account)).toEqual({});
+    expect((await appsOf(account)) ?? {}).toEqual({});
 });
 
 test('a deploy that is refused leaves no read in the activity log', async () => {
@@ -476,6 +541,49 @@ test('a deploy that is refused leaves no read in the activity log', async () => 
     await expect(secretsDeploy(await secretsMachine(workspace), { API_KEY: 'bao://secret/missing#key' })).rejects.toThrow();
 
     expect(await Activity.query().where('action', 'secret.read').exists()).toBe(false);
+});
+
+test('a deploy may reach the machine even when the gateway never answers', async () => {
+    const bao = FakeOpenBao.install();
+    bao.secrets = { 'secret/data/shop': { DB_PASSWORD: 'value-the-panel-never-sees' } };
+    bao.versions = { 'secret/metadata/shop': 3 };
+    Http.fake({ '127.0.0.1:8090/*/control': Http.response({ ok: true }), '127.0.0.1:8090/*/commands': Http.failedConnection('cURL error 28: Operation timed out') });
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const job = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+    expect(job.state).toBe('queued');
+    expect(job.log?.join(' ')).toContain('gateway didn’t answer');
+    expect((await Activity.query().where('action', 'secret.read').sole()).meta).toMatchObject({ unconfirmed: true });
+    (await postJson('/api/gateway/machines/' + machine.uid + '/ingest', {
+        envelopes: [{ v: 1, kind: 'job_update', payload: { job_id: job.id, state: 'succeeded' } }],
+    }, { 'X-Gateway-Secret': 'test-gateway-secret' })).assertOk();
+    expect((await job.refresh()).acknowledged_at).not.toBeNull();
+    expect((await appsOf(account))[machine.id + ':shop'].versions).toEqual({ 'secret/shop': 3 });
+});
+
+test.each(['accepted', 'succeeded'])('a machine reporting %s before the gateway refuses the job keeps its read', async (state) => {
+    const bao = FakeOpenBao.install();
+    bao.secrets = { 'secret/data/shop': { DB_PASSWORD: 'value-the-panel-never-sees' } };
+    bao.versions = { 'secret/metadata/shop': 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    Http.fake({
+        '127.0.0.1:8090/*/control': Http.response({ ok: true }),
+        '127.0.0.1:8090/*/commands': async (request: HttpRequest) => {
+            const job = (request.data() as Bag).id;
+            (await postJson('/api/gateway/machines/' + machine.uid + '/ingest', {
+                envelopes: [{ v: 1, kind: 'job_update', payload: { job_id: job, state } }],
+            }, { 'X-Gateway-Secret': 'test-gateway-secret' })).assertOk();
+            return Http.response({ error: 'busy' }, 500);
+        },
+    });
+    const job = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' });
+    expect(job.state).toBe(state === 'accepted' ? 'queued' : 'succeeded');
+    expect(job.acknowledged_at).not.toBeNull();
+    expect(await Activity.query().where('action', 'secret.read').count()).toBe(1);
+    if (state === 'succeeded') expect((await appsOf(account))[machine.id + ':shop'].versions).toEqual({ 'secret/shop': 3 });
 });
 
 test('a deploy the gateway turns down leaves no read in the activity log', async () => {

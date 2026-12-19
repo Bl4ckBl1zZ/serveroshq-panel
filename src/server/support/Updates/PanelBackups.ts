@@ -7,6 +7,8 @@
 import { db } from '@/server/db';
 import { now } from '@/server/laravel/clock';
 import { Str } from '@/server/laravel/str';
+import { BackupDestination } from '@/server/models/BackupDestination';
+import { PanelBackupCipher } from './PanelBackupCipher';
 import { PanelUpdates } from './PanelUpdates';
 
 export interface BackupSettings {
@@ -41,7 +43,7 @@ export const PanelBackups = {
         };
     },
 
-    async save(settings: { frequency: string; time: string; weekday?: number | null; keep: number }): Promise<void> {
+    async ensureRow() {
         const exists = await db().selectFrom('install_identity').select('id').where('id', '=', 1).executeTakeFirst();
         if (exists === undefined) {
             await db()
@@ -50,6 +52,10 @@ export const PanelBackups = {
                 .execute()
                 .catch(() => undefined);
         }
+    },
+
+    async save(settings: { frequency: string; time: string; weekday?: number | null; keep: number }): Promise<void> {
+        await PanelBackups.ensureRow();
         await db()
             .updateTable('install_identity')
             .set({
@@ -69,7 +75,57 @@ export const PanelBackups = {
         return `${minute} ${hour} ${settings.frequency === 'weekly' ? String(settings.weekday) : '*'} ${settings.keep}`;
     },
 
-    async props(): Promise<BackupSettings & { updater: boolean }> {
-        return { ...(await PanelBackups.settings()), updater: await PanelUpdates.updaterSeen() };
+    async offsite() {
+        const row = await db().selectFrom('install_identity').selectAll().where('id', '=', 1).executeTakeFirst();
+        const chosen = row?.backup_destination_id ?? null;
+        let destination: BackupDestination | null = null;
+        if (chosen !== null) {
+            const first = db().selectFrom('users').select((eb) => eb.fn.min('id').as('first'));
+            const allowed = await db().selectFrom('backup_destinations as d')
+                .innerJoin('workspaces as w', 'w.id', 'd.workspace_id')
+                .innerJoin('users as u', 'u.id', 'w.owner_id')
+                .where('d.id', '=', chosen).where('d.type', '=', 's3')
+                .where((eb) => eb.or([eb('u.is_admin', '=', true), eb('u.id', '=', first)]))
+                .select('d.workspace_id').executeTakeFirst();
+            if (allowed) destination = await BackupDestination.query().where('workspace_id', allowed.workspace_id).where('type', 's3').find(chosen);
+        }
+        return {
+            destination, chosen, missing: chosen !== null && !destination,
+            keep: Math.max(1, Math.min(365, Number(row?.backup_offsite_keep ?? PanelBackups.KEEP))),
+            public_key: row?.backup_public_key || null,
+            pending_key: row?.backup_public_key_pending || null,
+            since: row?.backup_offsite_since ?? null,
+            sent_at: row?.backup_offsite_at ?? null,
+            failed_at: row?.backup_offsite_failed_at ?? null,
+            error: row?.backup_offsite_error || null,
+        };
+    },
+
+    async savePendingKey(value: string) {
+        await PanelBackups.ensureRow();
+        await db().updateTable('install_identity').set({ backup_public_key_pending: value }).where('id', '=', 1).execute();
+    },
+
+    async confirmKey(value: string) {
+        const result = await db().updateTable('install_identity')
+            .set({ backup_public_key: value, backup_public_key_pending: null })
+            .where('id', '=', 1).where('backup_public_key_pending', '=', value).executeTakeFirst();
+        return result.numUpdatedRows === 1n;
+    },
+
+    async props() {
+        const offsite = await PanelBackups.offsite();
+        function fingerprint(value: string | null) {
+            try {
+                return value ? PanelBackupCipher.fingerprint(value) : null;
+            } catch {
+                return null;
+            }
+        }
+        return {
+            ...(await PanelBackups.settings()),
+            updater: await PanelUpdates.updaterSeen(),
+            offsite: { key: fingerprint(offsite.public_key), pendingKey: fingerprint(offsite.pending_key) },
+        };
     },
 };

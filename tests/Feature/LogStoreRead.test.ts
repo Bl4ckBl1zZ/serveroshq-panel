@@ -19,6 +19,7 @@ import { LogStore } from '@/server/support/Logs/LogStore';
 import { LogVolume } from '@/server/support/Logs/LogVolume';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, mcpCall, mcpKey, ownLogStore } from '@tests/harness';
+import { reloadOnly } from './Projects.helpers';
 
 beforeEach(async () => {
     for (const name of openedConnections()) {
@@ -83,9 +84,11 @@ test("the Logs page reads lines, services and the chart from the workspace's own
                 .where('lines.0.message', 'from their database')
                 .where('lines.1.message', 'their nginx failed')
                 .where('services', (services: { name: string }[]) => JSON.stringify(services.map((s) => s.name).sort()) === JSON.stringify(['nginx.service', 'umami-umami-1']))
-                .where('histogram.buckets.59.lines', 2)
-                .where('histogram.buckets.59.error', 1),
+                .missing('histogram'),
         );
+    (await reloadOnly(owner, lsrUrl(workspace), 'workspace/Logs', 'histogram')).assertInertia((page) =>
+        page.where('histogram.buckets.59.lines', 2).where('histogram.buckets.59.error', 1),
+    );
 
     (await actingAs(owner).get(`${lsrUrl(workspace)}?q=nginx`)).assertInertia((page) => page.has('lines', 1).where('lines.0.message', 'their nginx failed'));
 });
@@ -160,8 +163,11 @@ test("an own store that doesn't answer still opens the page, empty, and says why
                 .where('logStore.status', 'unreachable')
                 .where('logStore.error', (error: string | null) => error !== null && error !== '')
                 .has('lines', 0)
-                .where('histogram.buckets', (buckets: { lines: number }[]) => buckets.reduce((t, b) => t + b.lines, 0) === 0),
+                .missing('histogram'),
         );
+    (await reloadOnly(owner, lsrUrl(workspace), 'workspace/Logs', 'histogram')).assertInertia((page) =>
+        page.where('histogram.buckets', (buckets: { lines: number }[]) => buckets.reduce((t, b) => t + b.lines, 0) === 0),
+    );
 
     expect((await store.fresh())!.status).toBe('unreachable');
     expect((await store.fresh())!.last_error).not.toBeNull();

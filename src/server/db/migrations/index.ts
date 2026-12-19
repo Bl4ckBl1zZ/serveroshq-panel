@@ -43,6 +43,12 @@ import { addFailedAfterSnapshotToBackups } from './2027_01_07_000300_add_failed_
 import { addUpdateRestartsAndProtectedServices } from './2027_01_07_001100_add_update_restarts_and_protected_services';
 import { createImportItemsTable } from './2027_01_07_004950_create_import_items_table';
 import { addDataToImportItems } from './2027_01_07_005100_add_data_to_import_items';
+import { addOffsiteToInstallIdentity } from './2027_01_08_000000_add_offsite_to_install_identity';
+import { addAcknowledgedAtToDaemonJobs } from './2027_01_09_000000_add_acknowledged_at_to_daemon_jobs';
+import { addRunAtToPanelUpdates } from './2027_01_10_000000_add_run_at_to_panel_updates';
+import { addAppearanceToUsers } from './2027_01_11_000000_add_appearance_to_users_table';
+import { addLookupIndexes } from './2027_01_11_000001_add_lookup_indexes';
+import { addLogCountHours } from './2027_01_11_000002_add_log_count_hours';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -79,4 +85,10 @@ export const migrations: Record<string, Migration> = {
     '2027_01_07_001100_add_update_restarts_and_protected_services': addUpdateRestartsAndProtectedServices,
     '2027_01_07_004950_create_import_items_table': createImportItemsTable,
     '2027_01_07_005100_add_data_to_import_items': addDataToImportItems,
+    '2027_01_08_000000_add_offsite_to_install_identity': addOffsiteToInstallIdentity,
+    '2027_01_09_000000_add_acknowledged_at_to_daemon_jobs': addAcknowledgedAtToDaemonJobs,
+    '2027_01_10_000000_add_run_at_to_panel_updates': addRunAtToPanelUpdates,
+    '2027_01_11_000000_add_appearance_to_users_table': addAppearanceToUsers,
+    '2027_01_11_000001_add_lookup_indexes': addLookupIndexes,
+    '2027_01_11_000002_add_log_count_hours': addLogCountHours,
 };

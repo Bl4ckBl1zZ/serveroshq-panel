@@ -94,7 +94,9 @@ async function runPending(db: AnyDb, packaged: Record<string, LaravelMigration>)
     const migrator = createMigrator(db);
     const ran: string[] = [];
     const upTo = async (name: string) => {
-        const { error, results = [] } = await migrator.migrateTo(name);
+        // PostgreSQL builds large indexes concurrently outside a transaction, under the install migration lock.
+        const concurrent = name === '2027_01_11_000001_add_lookup_indexes' && dialectOf(db) === 'pgsql' && !db.isTransaction;
+        const { error, results = [] } = await migrator.migrateTo(name, { disableTransactions: concurrent });
         throwOnError(error, results);
         ran.push(...results.filter((r) => r.direction === 'Up' && r.status === 'Success').map((r) => r.migrationName));
     };

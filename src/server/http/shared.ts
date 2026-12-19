@@ -18,6 +18,7 @@ import { config } from '@/server/laravel/config';
 import { decryptString } from '@/server/laravel/encrypter';
 import { basePath } from '@/server/laravel/paths';
 import { getLocale } from '@/server/laravel/translator';
+import { PanelReleases } from '@/server/mcp/Install/PanelReleases';
 import { Edition } from '@/server/support/Edition';
 import { Dashboard } from '@/server/support/Workspaces/Dashboard';
 import { rolePermissions, roleOf } from '@/server/policies/workspaceAccess';
@@ -167,12 +168,16 @@ export async function sharedProps(req: Request): Promise<Props> {
         if (!req.routeIs('workspace.*') || !isWorkspaceModel(ws) || u === null) return Promise.resolve(null);
         return (setup ??= SetupGuide.sidebar(ws as unknown as Workspace, u as unknown as User));
     };
+    const appUrl = rtrimSlash(String(config('app.url') ?? ''));
     const shared: Props = {
         errors: Inertia.always(resolveValidationErrors(req)),
         name: config('app.name'),
         celebrate: () =>
             req.routeIs('workspace.*') && !req.routeIs('workspace.welcome.*') && hasVerifiedEmail(user()) ? Boolean(req.session().pull('celebrate_trial', false)) : false,
-        appUrl: rtrimSlash(String(config('app.url') ?? '')),
+        appUrl,
+        changelogLinks: Edition.selfHosted()
+            ? { page: `${PanelReleases.PAGE}/latest`, feed: `${PanelReleases.PAGE}.atom` }
+            : { page: `${appUrl}/changelog`, feed: `${appUrl}/changelog/rss` },
         dashboardUrl: Dashboard.root(),
         siteOrigin: siteOrigin(req),
         openSource: Boolean(config('serveros.open_source', true)),
@@ -238,6 +243,14 @@ export async function sharedProps(req: Request): Promise<Props> {
     };
     const extra = await sharedPropsFor(req);
     for (const [k, v] of Object.entries(extra)) if (!(k in shared)) shared[k] = v;
+    if (Edition.selfHosted() && !('changelog' in shared)) {
+        shared.changelog = async () => {
+            if (!user()) return null;
+            const { PanelUpdates } = await import('@/server/support/Updates/PanelUpdates');
+            const latest = await PanelUpdates.whatsNew();
+            return latest.length ? { unread: 0, latest } : null;
+        };
+    }
     return shared;
 }
 

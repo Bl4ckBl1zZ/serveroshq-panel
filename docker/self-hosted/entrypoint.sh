@@ -129,6 +129,7 @@ case "$role" in
         (artisan daemon:sync-releases --no-interaction >/dev/null 2>&1 || true) &
         # Not set up yet: the setup code the installer asks for, in the log.
         artisan install:code --banner --no-interaction >&2 || true
+        touch storage/framework/panel-started || log "Could not record the panel start time. Continuing startup."
         serve
         ;;
     queue)

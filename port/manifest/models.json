@@ -1303,6 +1303,7 @@
             "result": "array",
             "error": "array",
             "then": "array",
+            "acknowledged_at": "datetime",
             "finished_at": "datetime",
             "held": "boolean"
         },
@@ -1310,6 +1311,7 @@
             "command": "encrypted:array"
         },
         "custom_casts": {
+            "acknowledged_at": "datetime",
             "finished_at": "datetime"
         },
         "lifecycle_hooks": [],
@@ -4275,11 +4277,13 @@
         "with": [],
         "casts": {
             "id": "int",
+            "run_at": "datetime",
             "started_at": "datetime",
             "finished_at": "datetime"
         },
         "sensitive_casts": {},
         "custom_casts": {
+            "run_at": "datetime",
             "started_at": "datetime",
             "finished_at": "datetime"
         },
@@ -5654,7 +5658,8 @@
             "is_admin": "boolean",
             "suspended_at": "datetime",
             "signup_source": "array",
-            "sessions_ended_at": "integer"
+            "sessions_ended_at": "integer",
+            "appearance_version": "integer"
         },
         "sensitive_casts": {
             "password": "hashed",
@@ -5670,7 +5675,8 @@
             "trial_used_at": "datetime",
             "changelog_seen_at": "datetime",
             "suspended_at": "datetime",
-            "sessions_ended_at": "integer"
+            "sessions_ended_at": "integer",
+            "appearance_version": "integer"
         },
         "lifecycle_hooks": [],
         "traits": [

@@ -36,8 +36,8 @@ import {
 } from './responses';
 import type { Middleware, Next } from './types';
 
-/** Input never flashed back on validation errors (Handler::$dontFlash, plus bootstrap/app.php's import and storage credentials: api_key, passphrase, access_key and secret_key). */
-const DONT_FLASH = ['current_password', 'password', 'password_confirmation', 'api_key', 'passphrase', 'access_key', 'secret_key'];
+/** Keep credentials out of validation redirects, including the whole integration credentials object. */
+const DONT_FLASH = ['current_password', 'password', 'password_confirmation', 'api_key', 'passphrase', 'access_key', 'secret_key', 'secret', 'credentials', 'token', 'key', 'client_secret', 'private_key', 'webhook_secret', 'telegram_token', 'webhook'];
 
 /** Extension point: exception renderers tried before the defaults (ErrorPage, extensions). */
 export type ExceptionRenderer = (req: Request, error: unknown) => Promise<HttpResponse | null> | HttpResponse | null;

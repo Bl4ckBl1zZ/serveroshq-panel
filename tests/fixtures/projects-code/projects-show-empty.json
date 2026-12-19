@@ -208,6 +208,7 @@
             "app": null,
             "kind": null,
             "image": null,
+            "icon": null,
             "machine": null,
             "domain": null,
             "by": null,

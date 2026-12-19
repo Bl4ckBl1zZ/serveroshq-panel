@@ -189,14 +189,45 @@ pestTest(
     },
 );
 
+test('moving an HTTP OpenBao account requires a fresh secret and keeps allowed paths without carrying over versions', async () => {
+    const bao = FakeOpenBao.install();
+    const workspace = await WorkspaceFactory.new().create();
+    const credentials = { url: 'http://old.example.com:8200', secret: 'old-token-not-for-the-new-host', mount: 'secret' };
+    const integration = await workspace.integrations().create({
+        label: 'old.example.com', provider: 'openbao', credentials, fingerprint: Integration.fingerprintOf('openbao', credentials),
+        status: Integration.FAILING, meta: { address: credentials.url, mount: 'secret', kv: 2 },
+        settings: { paths: ['secret/apps'], apps: { stale: {} } },
+    });
+    const url = workspace.url('/integrations/' + integration.id);
+    const user = await owner(workspace);
+    const move = (secret: string, address = 'https://bao.example.com:8200') => actingAs(user).from(url).put(url + '/openbao-address', { url: address, secret });
+    (await actingAs(user).get(url)).assertInertia((page) => page.where('integration.attention', true));
+    (await move('', credentials.url)).assertSessionHasErrors('secret');
+    (await move(FakeOpenBao.TOKEN, credentials.url)).assertSessionHasErrors('url');
+    (await move(FakeOpenBao.TOKEN, 'https://bao.example.com:8200/wrong')).assertSessionHasErrors('url');
+    Http.assertNothingSent();
+    (await move('wrong-new-token')).assertSessionHasErrors('secret');
+    (await move(FakeOpenBao.TOKEN)).assertSessionHasNoErrors();
+    expect(JSON.stringify(bao.calls)).not.toContain(credentials.secret);
+    await integration.refresh();
+    expect(integration.credential('url')).toBe('https://bao.example.com:8200');
+    expect(integration.settings).toEqual({ paths: ['secret/apps'] });
+    expect(integration.status).toBe(Integration.CONNECTED);
+    expect(integration.label).toBe('bao.example.com');
+    expect(await Activity.query().where('action', 'integration.openbao_address').count()).toBe(1);
+    (await move(FakeOpenBao.TOKEN)).assertNotFound();
+});
+
 test('a self-hosted panel can reach its own OpenBao on a private address when it allows that', async () => {
     config({ 'serveros.edition': 'self-hosted', 'monitors.allow_private': true });
     const bao = FakeOpenBao.install();
     const workspace = await WorkspaceFactory.new().create();
 
-    (await openBaoConnect(workspace, { url: 'http://10.0.0.7:8200' })).assertSessionHasNoErrors();
+    (await openBaoConnect(workspace, { url: 'http://10.0.0.7:8200' })).assertSessionHasErrors('credentials.url');
+    Http.assertNothingSent();
+    (await openBaoConnect(workspace, { url: 'https://10.0.0.7:8200' })).assertSessionHasNoErrors();
 
-    expect((await Integration.query().sole()).credential('url')).toBe('http://10.0.0.7:8200');
+    expect((await Integration.query().sole()).credential('url')).toBe('https://10.0.0.7:8200');
     expect(bao.calls[0].host).toBe('10.0.0.7');
 });
 

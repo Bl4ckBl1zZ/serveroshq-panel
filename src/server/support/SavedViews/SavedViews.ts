@@ -12,6 +12,20 @@ import type { Workspace } from '@/server/models/Workspace';
 type Field = { type: 'text'; max: number } | { type: 'list'; in: string[] | null; max: number } | { type: 'choice'; in: string[]; default: string };
 
 const PAGES: Record<string, { route: string; filters: Record<string, Field> }> = {
+    machines: {
+        route: 'workspace.machines.index',
+        filters: {
+            q: { type: 'text', max: 200 },
+            env: { type: 'choice', in: ['all', 'production', 'staging', 'development'], default: 'all' },
+            provider: { type: 'text', max: 255 },
+            region: { type: 'text', max: 255 },
+            tier: { type: 'text', max: 255 },
+            tags: { type: 'list', in: null, max: 20 },
+            match: { type: 'choice', in: ['any', 'all'], default: 'any' },
+            group: { type: 'text', max: 106 },
+            sort: { type: 'choice', in: ['cpu', 'memory', 'name'], default: 'cpu' },
+        },
+    },
     projects: {
         route: 'workspace.projects.index',
         filters: {
@@ -44,7 +58,7 @@ export const SavedViews = {
         return Object.keys(PAGES);
     },
 
-    rules(page: string, required = true): Record<string, unknown[]> {
+    rules(workspace: Workspace, page: string, required = true): Record<string, unknown[]> {
         const fields = PAGES[page].filters;
         const rules: Record<string, unknown[]> = { filters: [required ? 'present' : 'sometimes', `array:${Object.keys(fields).join(',')}`] };
 
@@ -55,6 +69,11 @@ export const SavedViews = {
             if (field.type === 'list') {
                 rules[`filters.${key}.*`] = ['string', `max:${field.max}`, ...(field.in === null ? [] : [Rule.in(field.in)])];
             }
+        }
+
+        if (page === 'machines') {
+            rules['filters.tags.*'] = ['bail', 'string', 'regex:/^[1-9][0-9]{0,17}$/', Rule.exists('tags', 'id').where('workspace_id', workspace.id)];
+            rules['filters.group'].push('regex:/^(provider|region|tier|scope:[^:]+)$/');
         }
 
         return rules;

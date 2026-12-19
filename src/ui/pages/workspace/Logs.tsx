@@ -50,10 +50,11 @@ type Props = {
     filters: Filters;
     lines: LogLine[];
     hasOlder: boolean;
+    searchedTo: number | null;
     retentionDays: number;
     canDelete: boolean;
     shipping: boolean;
-    histogram: Histogram;
+    histogram?: Histogram;
     quota: {
         limit: number;
         kept: number;
@@ -192,7 +193,7 @@ function Highlighted({ parts }: { parts: { text: string; match: boolean }[] }) {
     );
 }
 
-export default function Logs({ workspace, machines, services, filters, lines: initialLines, hasOlder, retentionDays, canDelete, shipping, histogram, quota, logStore }: Props) {
+export default function Logs({ workspace, machines, services, filters, lines: initialLines, hasOlder, searchedTo, retentionDays, canDelete, shipping, histogram, quota, logStore }: Props) {
     const selfHosted = useSelfHosted();
     // Times are in the viewer's time zone, which only the browser knows.
     const mounted = useMounted();
@@ -267,6 +268,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
 
     const [lines, setLines, linesRef] = useLive<LogLine[]>([...initialLines]);
     const [older, setOlder] = useState(hasOlder);
+    const [searchFrom, setSearchFrom, searchFromRef] = useLive(searchedTo);
     const [live, setLive, liveRef] = useLive(true);
     const [unseen, setUnseen] = useState(0);
     const [skipped, setSkipped] = useState(false);
@@ -300,7 +302,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: ['lines', 'hasOlder', 'filters', 'histogram'],
+            only: ['lines', 'hasOlder', 'searchedTo', 'filters', 'histogram'],
         });
     }
 
@@ -323,6 +325,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         generation.current++;
         setLines([...fresh]);
         setOlder(hasOlder);
+        setSearchFrom(searchedTo);
         setUnseen(0);
         setSkipped(false);
         requestAnimationFrame(toBottom);
@@ -353,7 +356,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         following.current = true;
 
         const asked = generation.current;
-        const after = linesRef.current.at(-1)?.id ?? 0;
+        const after = linesRef.current.at(-1)?.id ?? searchFromRef.current ?? 0;
         const result = await getJson<{ lines: LogLine[]; skipped: boolean }>(feedQuery({ after }));
         following.current = false;
 
@@ -362,12 +365,14 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         const stick = atBottomRef.current;
         if (result.skipped) {
             setLines(result.lines);
+            setSearchFrom(null);
             setOlder(true);
             setSkipped(true);
         } else {
             let next = [...linesRef.current, ...result.lines];
             if (next.length > KEEP) {
                 next = next.slice(-KEEP);
+                setSearchFrom(null);
                 setOlder(true);
             }
             setLines(next);
@@ -382,12 +387,12 @@ export default function Logs({ workspace, machines, services, filters, lines: in
     const [loadingOlder, setLoadingOlder] = useState(false);
 
     async function loadOlder(): Promise<void> {
-        const first = linesRef.current[0]?.id;
+        const first = searchFrom ?? linesRef.current[0]?.id;
         if (!first || loadingOlder) return;
         setLoadingOlder(true);
 
         const asked = generation.current;
-        const result = await getJson<{ lines: LogLine[]; hasOlder: boolean }>(feedQuery({ before: first }));
+        const result = await getJson<{ lines: LogLine[]; hasOlder: boolean; searchedTo: number | null }>(feedQuery({ before: first }));
         setLoadingOlder(false);
         if (!result || asked !== generation.current) return;
 
@@ -395,6 +400,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         const from = el ? el.scrollHeight - el.scrollTop : 0;
         setLines([...result.lines, ...linesRef.current]);
         setOlder(result.hasOlder);
+        setSearchFrom(result.searchedTo);
         requestAnimationFrame(() => {
             if (el) el.scrollTop = el.scrollHeight - from;
         });
@@ -555,7 +561,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
             if (data?.queued) {
                 setDeleteNote(trans('Deleting :count lines in the background. They’ll be gone in a few minutes.', { count: (data.deleted ?? 0).toLocaleString() }));
             }
-            router.reload({ only: ['lines', 'hasOlder', 'histogram'] });
+            router.reload({ only: ['lines', 'hasOlder', 'searchedTo', 'histogram'] });
         } catch (cause) {
             setDeleteError(errorMessage(cause));
         } finally {
@@ -889,7 +895,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                             aria-live={live && !context ? 'polite' : 'off'}
                             onScroll={onScroll}
                         >
-                            {!context && older ? (
+                            {!context && older && shown.length > 0 ? (
                                 <div className="flex justify-center border-b border-(--ds-divider) py-2">
                                     <button
                                         type="button"
@@ -913,22 +919,24 @@ export default function Logs({ workspace, machines, services, filters, lines: in
 
                             {shown.length === 0 ? (
                                 <div className="flex h-full flex-col items-center justify-center px-6 text-center font-ui">
-                                    <h2 className="text-sm/6 font-semibold">{filtered ? trans('No lines match') : trans('Quiet so far')}</h2>
+                                    <h2 className="text-sm/6 font-semibold">{searchFrom ? trans('No matches so far') : filtered ? trans('No lines match') : trans('Quiet so far')}</h2>
                                     <p className="mt-1 max-w-sm text-[13px]/5 text-pretty text-(--ds-text-muted)">
-                                        {filtered ? trans('Nothing kept matches these filters.') : trans('New lines appear here as your services write them.')}
-                                        {filtered && live ? ' ' + trans('New ones that do will appear here.') + ' ' : null}
+                                        {searchFrom ? trans('The search looks through the newest lines first. Keep going to search older ones.') : filtered ? trans('Nothing kept matches these filters.') : trans('New lines appear here as your services write them.')}
+                                        {filtered && live && !searchFrom ? ' ' + trans('New ones that do will appear here.') + ' ' : null}
                                     </p>
                                     {filtered ? (
                                         <button
                                             type="button"
                                             className={cn('mt-4 cursor-pointer text-[13px] font-medium text-(--ds-blue) hover:underline hover:underline-offset-4', focusRing)}
+                                            disabled={loadingOlder}
                                             onClick={() => {
+                                                if (searchFrom) return void loadOlder();
                                                 setSearch('');
                                                 clearTimeout(searchTimer.current);
                                                 apply({ machine: null, service: null, level: null, q: null, range: null });
                                             }}
                                         >
-                                            {' ' + trans('Clear filters') + ' '}
+                                            {searchFrom ? (loadingOlder ? trans('Loading…') : trans('Search older lines')) : trans('Clear filters')}
                                         </button>
                                     ) : null}
                                 </div>

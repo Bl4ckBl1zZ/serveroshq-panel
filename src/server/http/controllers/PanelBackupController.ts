@@ -6,21 +6,22 @@
  */
 import { config } from '@/server/laravel/config';
 import { __ } from '@/server/laravel/translator';
-import { Rule } from '@/server/laravel/validation';
+import { Rule, ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { Edition } from '@/server/support/Edition';
+import { PanelBackupCipher } from '@/server/support/Updates/PanelBackupCipher';
 import { PanelBackups } from '@/server/support/Updates/PanelBackups';
 import { Inertia } from '../inertia';
 import { back } from '../redirect';
 import type { Request } from '../Request';
-import { abortUnless } from '../responses';
+import { abortUnless, json } from '../responses';
 import type { Handler } from '../types';
 
-export const audit: ControllerAudit = { update: Audited };
+export const audit: ControllerAudit = { update: Audited, key: Audited, confirmKey: Audited };
 
 export async function visible(req: Request, workspace: Workspace): Promise<boolean> {
     return Boolean(config('serveros.install.docker')) && (await Edition.installAdmin(req.user<User>(), workspace));
@@ -54,4 +55,30 @@ export const update: Handler = async (req) => {
     return back();
 };
 
-export const PanelBackupController = { visible, update };
+export const key: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    abortUnless(await visible(req, workspace), 404);
+    const made = await PanelBackupCipher.makeKey();
+    await PanelBackups.savePendingKey(made.public);
+    const fingerprint = PanelBackupCipher.fingerprint(made.public);
+    await Activity.record(workspace, 'panel.backup_key_made', 'ServerOS', null, null, { key: fingerprint });
+    return json({ key: made.key, fingerprint }, 200, { 'Cache-Control': 'no-store' });
+};
+
+export const confirmKey: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    // A failed form validation would flash the recovery key into the session.
+    abortUnless(req.expectsJson() && await visible(req, workspace), 404);
+    const data = await req.validate({ key: ['required', 'string', 'max:200'] });
+    const offsite = await PanelBackups.offsite();
+    if (!offsite.pending_key) throw ValidationException.withMessages({ key: __('There’s no new key to confirm. Make one first.') });
+    const value = await PanelBackupCipher.publicKeyOf(String(data.key)).catch(() => null);
+    if (!value || value !== offsite.pending_key || !(await PanelBackups.confirmKey(value))) {
+        throw ValidationException.withMessages({ key: __('That isn’t the key that was just made. Paste the one shown when you made it.') });
+    }
+    const fingerprint = PanelBackupCipher.fingerprint(value);
+    await Activity.record(workspace, 'panel.backup_key', 'ServerOS', null, null, { key: fingerprint, replaced: offsite.public_key !== null });
+    return json({ fingerprint }, 200, { 'Cache-Control': 'no-store' });
+};
+
+export const PanelBackupController = { visible, update, key, confirmKey };

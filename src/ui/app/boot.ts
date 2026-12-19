@@ -29,7 +29,7 @@ export function boot(initialProps: Record<string, unknown>): void {
     initializeWorkspaceTheme(initialProps);
     installFieldErrors();
     initErrorTracking();
-    initializeTheme();
+    initializeTheme(initialProps);
     initializeFlashToast();
     initializeCelebrate();
 

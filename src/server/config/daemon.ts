@@ -8,6 +8,7 @@ const daemonConfig = (): Cfg => ({
     ca_cert: env('DAEMON_CA_CERT', storagePath('app/private/daemon-ca.crt')),
     ca_key: env('DAEMON_CA_KEY', storagePath('app/private/daemon-ca.key')),
     gateway_host: env('DAEMON_GATEWAY_HOST', parseUrlHost(strval(env('APP_URL', '')))),
+    gateway_probe_host: env('DAEMON_GATEWAY_PROBE_HOST'),
     gateway_secret: env('DAEMON_GATEWAY_SECRET'),
     gateway_internal_url: env('DAEMON_GATEWAY_INTERNAL_URL'),
     commands_enabled: boolval(env('DAEMON_COMMANDS_ENABLED', false)),

@@ -382,6 +382,19 @@ test('backing up sends each managed service with the destination, and results la
     );
 });
 
+test('a failed backup includes the dump tool error after the exit code', async () => {
+    const [workspace, machine, base] = await backupWorkspace();
+    await machine.forceFill({ backup_destination_id: (await s3Destination(workspace)).id }).save();
+    (await actingAs(await owner(workspace)).postJson(base + `/machines/${machine.id}/backups/run`)).assertAccepted();
+    const backup = await Backup.query().sole();
+    const line = 'pg_dumpall: error: connection failed: FATAL: role "root" does not exist';
+    await ingestJob(machine, await DaemonJob.query().findOrFail(backup.daemon_job_id), {
+        state: 'failed',
+        error: { phase: 'dump', message: 'pg_dumpall exited 1', output_tail: ['pg_dumpall: warning: something minor', line] },
+    });
+    expect((await fresh(backup)).error).toBe('pg_dumpall exited 1: ' + line);
+});
+
 test('a container with nothing outside it is skipped, not failed', async () => {
     const [workspace, machine, base] = await backupWorkspace();
     await machine.forceFill({ backup_destination_id: (await s3Destination(workspace)).id, last_backup_at: null }).save();

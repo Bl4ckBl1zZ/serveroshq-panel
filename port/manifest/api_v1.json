@@ -1,6 +1,6 @@
 {
     "note": "REST routes under /api/v1 generated from MCP tools (app/Api/ApiRoutes.php); route:list shows them as Closure. Also: GET /api/v1/openapi.json, GET /api/v1/, GET /api/v1/tools, POST /api/v1/tools/{name}. Auth: Bearer sos_ key with audience=api (AuthenticateApiKey).",
-    "count": 181,
+    "count": 183,
     "routes": [
         {
             "method": "GET",
@@ -99,6 +99,24 @@
             "tag": "Workspace",
             "url": "/api/v1/theme/publish",
             "tool_class": "App\\Mcp\\Tools\\Theme\\PublishDashboardTheme",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "me/appearance",
+            "tool": "get_appearance_mode",
+            "tag": "Workspace",
+            "url": "/api/v1/me/appearance",
+            "tool_class": "App\\Mcp\\Tools\\Theme\\GetAppearanceMode",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "PUT",
+            "path": "me/appearance",
+            "tool": "set_appearance_mode",
+            "tag": "Workspace",
+            "url": "/api/v1/me/appearance",
+            "tool_class": "App\\Mcp\\Tools\\Theme\\SetAppearanceMode",
             "scope": "workspace:write"
         },
         {

@@ -49,6 +49,8 @@ export interface UsersTable {
     nav_layout: string | null;
     integrations_promo_seen_at: Timestamp | null;
     sessions_ended_at: number | null;
+    appearance: string | null;
+    appearance_version: Generated<number>;
 }
 
 export interface PasswordResetTokensTable {
@@ -748,6 +750,14 @@ export interface LogCountsTable {
     n: number;
 }
 
+export interface LogCountHoursTable {
+    machine_id: number;
+    hour: number;
+    service: string;
+    level: string;
+    n: number;
+}
+
 export interface StatusIncidentsTable {
     id: Generated<number>;
     workspace_id: number;
@@ -1221,6 +1231,14 @@ export interface InstallIdentityTable {
     set_up_at: Timestamp | null;
     backup_time: Generated<string>;
     backup_weekday: number | null;
+    backup_destination_id: number | null;
+    backup_offsite_keep: Generated<number>;
+    backup_public_key: string | null;
+    backup_public_key_pending: string | null;
+    backup_offsite_since: Timestamp | null;
+    backup_offsite_at: Timestamp | null;
+    backup_offsite_failed_at: Timestamp | null;
+    backup_offsite_error: string | null;
     backup_keep: Generated<number>;
 }
 
@@ -1248,6 +1266,7 @@ export interface DaemonJobsTable {
     agent_fix_id: number | null;
     trigger: string | null;
     held: Generated<Bool>;
+    acknowledged_at: Timestamp | null;
 }
 
 export interface McpOauthCodesTable {
@@ -1289,6 +1308,7 @@ export interface PanelUpdatesTable {
     id: Generated<number>;
     version: string;
     from_version: string;
+    run_at: Timestamp | null;
     status: Generated<string>;
     workspace_id: number | null;
     requested_by: number | null;
@@ -2133,6 +2153,7 @@ export interface DB {
     workspace_invitations: WorkspaceInvitationsTable;
     maintenance_windows: MaintenanceWindowsTable;
     log_counts: LogCountsTable;
+    log_count_hours: LogCountHoursTable;
     status_incidents: StatusIncidentsTable;
     status_incident_updates: StatusIncidentUpdatesTable;
     status_subscribers: StatusSubscribersTable;

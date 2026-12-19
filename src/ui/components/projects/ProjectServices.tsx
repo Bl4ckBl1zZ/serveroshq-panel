@@ -104,7 +104,7 @@ export default function ProjectServices({
                                 <td className="p-0 pl-4">
                                     <div className="flex items-center gap-2 pr-3">
                                         <span className="flex size-7 shrink-0 items-center justify-center rounded-[7px] border-[0.5px] border-[#e0e0e0] bg-[#f4f4f4] dark:border-[#353535] dark:bg-[#232323]">
-                                            <BrandLogo name={nodeLogo(node)} />
+                                            <BrandLogo name={nodeLogo(node)} src={node.icon} />
                                         </span>
                                         <span className="flex min-w-0 flex-col">
                                             {node.href ? (
@@ -179,7 +179,7 @@ export default function ProjectServices({
                                                     <span className="text-[13px]/5 tracking-[-0.005em] text-fg-tertiary">{trans('Used by')}</span>
                                                     {nodeLinks.map((item) => (
                                                         <Fragment key={item.link.id}>
-                                                            {item.other ? <BrandLogo name={nodeLogo(item.other)} /> : null}
+                                                            {item.other ? <BrandLogo name={nodeLogo(item.other)} src={item.other.icon} /> : null}
                                                             <span className="truncate text-[13px]/5 font-medium tracking-[-0.01em] text-fg-secondary">{item.other?.name}</span>
                                                         </Fragment>
                                                     ))}

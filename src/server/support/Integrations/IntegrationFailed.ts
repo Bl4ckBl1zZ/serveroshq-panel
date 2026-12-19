@@ -14,6 +14,7 @@ export class IntegrationFailed extends Error {
     static readonly RATE_LIMITED = 'rate_limited';
     static readonly UNAVAILABLE = 'unavailable';
     static readonly INVALID = 'invalid';
+    static readonly INSECURE = 'insecure';
     static readonly CONFLICT = 'conflict';
 
     /** @param field the connect field it's about, when it's one the person can fix */

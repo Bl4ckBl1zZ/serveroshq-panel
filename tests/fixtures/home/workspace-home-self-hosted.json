@@ -50,7 +50,7 @@
             "destinations": []
         },
         "panelUpdate": {
-            "version": "v1.10.0",
+            "version": "1.10.0",
             "current": "1.2.0"
         },
         "supportAsk": {

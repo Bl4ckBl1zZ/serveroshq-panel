@@ -243,6 +243,15 @@
     "dev_only": false
   },
   {
+    "name": "logs:roll-up-counts",
+    "class": "App\\Console\\Commands\\RollUpLogCounts",
+    "file": "app/Console/Commands/RollUpLogCounts.php:8",
+    "synopsis": "logs:roll-up-counts",
+    "description": "Sum each finished hour of log line counts, so the Logs chart over days reads hours instead of every minute",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
     "name": "logs:relevel",
     "class": "App\\Console\\Commands\\RelevelLogs",
     "file": "app/Console/Commands/RelevelLogs.php:12",
@@ -279,6 +288,15 @@
     "dev_only": false
   },
   {
+    "name": "panel:backup-decrypt",
+    "class": "App\\Console\\Commands\\PanelBackupDecrypt",
+    "file": "app/Console/Commands/PanelBackupDecrypt.php:8",
+    "synopsis": "panel:backup-decrypt",
+    "description": "Decrypt a backup of the install with the recovery key on the first line of stdin",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
     "name": "panel:backup-schedule",
     "class": "App\\Console\\Commands\\PanelBackupSchedule",
     "file": "app/Console/Commands/PanelBackupSchedule.php:8",
@@ -292,7 +310,7 @@
     "class": "App\\Console\\Commands\\CheckPanelHealth",
     "file": "app/Console/Commands/CheckPanelHealth.php:13",
     "synopsis": "panel:check-health",
-    "description": "Check the panel’s HTTPS certificate and Cloudflare Tunnel",
+    "description": "Check the panel’s HTTPS, gateway, tunnel, disk and background processes",
     "hidden": false,
     "dev_only": false
   },
@@ -347,6 +365,15 @@
     "file": "app/Console/Commands/ProjectsTick.php:15",
     "synopsis": "projects:tick",
     "description": "Start waiting data copies and refresh environments on their schedule",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
+    "name": "secrets:check",
+    "class": "App\\Console\\Commands\\CheckSecrets",
+    "file": "src/server/console/commands/CheckSecrets.ts",
+    "synopsis": "secrets:check",
+    "description": "Check whether apps run with the newest version of their OpenBao secrets",
     "hidden": false,
     "dev_only": false
   },

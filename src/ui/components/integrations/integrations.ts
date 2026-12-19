@@ -30,6 +30,7 @@ export type Integration = {
     description: string;
     tags: string[];
     connected: boolean;
+    attention?: boolean;
     action: IntegrationAction | null;
     note?: string | null;
 };

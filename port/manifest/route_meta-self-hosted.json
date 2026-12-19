@@ -1,6 +1,6 @@
 {
     "edition": "self-hosted",
-    "count": 762,
+    "count": 768,
     "routes": [
         {
             "order": 0,
@@ -3426,6 +3426,30 @@
             "domain": "localhost",
             "name": "workspace.integrations.tailnet.join",
             "action": "App\\Http\\Controllers\\TailnetController@join",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "integration": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "integration": "App\\Models\\Integration"
+            }
+        },
+        {
+            "order": 116.4,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "{workspace}/integrations/{integration}/openbao-address",
+            "domain": "localhost",
+            "name": "workspace.integrations.openbao-address.update",
+            "action": "App\\Http\\Controllers\\OpenBaoAddressController@update",
             "wheres": {
                 "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
                 "integration": "[0-9]+"
@@ -16846,6 +16870,126 @@
             "without_middleware": [],
             "scope_bindings": false,
             "model_bindings": {}
+        },
+        {
+            "order": 710,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/panel-update/{update}/cancel",
+            "domain": "localhost",
+            "name": "workspace.panel-update.cancel",
+            "action": "App\\Http\\Controllers\\PanelUpdateController@cancel",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "update": "App\\Models\\PanelUpdate"
+            }
+        },
+        {
+            "order": 711,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/me/appearance",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "get_appearance_mode"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 712,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "api/v1/me/appearance",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "set_appearance_mode"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 713,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "settings/appearance/mode",
+            "domain": null,
+            "name": "appearance-mode.update",
+            "action": "App\\Http\\Controllers\\Settings\\AppearanceModeController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 714,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/panel-backups/key",
+            "domain": "localhost",
+            "name": "workspace.panel-backups.key",
+            "action": "App\\Http\\Controllers\\PanelBackupController@key",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 715,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/settings/panel-backups/key/confirm",
+            "domain": "localhost",
+            "name": "workspace.panel-backups.confirm-key",
+            "action": "App\\Http\\Controllers\\PanelBackupController@confirmKey",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace"
+            }
         }
     ]
 }

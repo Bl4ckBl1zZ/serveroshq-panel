@@ -429,7 +429,7 @@ export default function ProjectMap({
     const cardBody = (node: ProjectNode) => (
         <>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] border-[0.5px] border-[#e0e0e0] bg-[#f4f4f4] dark:border-[#383838] dark:bg-[#262626]">
-                <BrandLogo name={nodeLogo(node)} size={18} />
+                <BrandLogo name={nodeLogo(node)} src={node.icon} size={18} />
             </span>
             <span className="flex min-w-0 grow flex-col">
                 <span className="truncate text-[13px]/[18px] font-medium tracking-[-0.01em] text-fg-primary">{node.name}</span>

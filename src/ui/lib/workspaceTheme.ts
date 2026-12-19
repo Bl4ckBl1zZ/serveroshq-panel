@@ -1,5 +1,6 @@
 /** resources/js/lib/workspaceTheme.ts */
 import { useSyncExternalStore } from 'react';
+import { forcedAppearance } from '@/appearance';
 import { router } from '@/ui/lib/inertia';
 import { getStoredAppearance, updateTheme } from '@/ui/composables/useAppearance';
 
@@ -32,11 +33,7 @@ export function useThemePreview(): string | null {
     return useSyncExternalStore(themePreview.subscribe, () => preview, () => null);
 }
 
-/** The mode a theme is made for, when it sets --theme-appearance. */
-export function forcedAppearance(css: string | null): 'dark' | 'light' | null {
-    const match = css?.match(/--theme-appearance\s*:\s*(dark|light)\b/i);
-    return match ? (match[1].toLowerCase() as 'dark' | 'light') : null;
-}
+export { forcedAppearance };
 
 function applyAppearance(css: string | null): void {
     const forced = forcedAppearance(css);

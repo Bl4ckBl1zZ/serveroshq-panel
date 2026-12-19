@@ -25,6 +25,7 @@ export type ProjectNode = {
     state: DashStatus;
     software: Software | null;
     image: string | null;
+    icon: string | null;
     domain: string | null;
     href: string | null;
     port: number | null;
@@ -64,6 +65,8 @@ export type StackItem = {
     kind: NodeKind;
     template: string | null;
     label: string | null;
+    image: string | null;
+    icon: string | null;
 };
 
 export type Summary = {
@@ -71,6 +74,7 @@ export type Summary = {
     app: number | null;
     kind: Software | null;
     image: string | null;
+    icon: string | null;
     machine: { id: number; name: string; provider: string | null } | null;
     domain: string | null;
     by: Person | null;

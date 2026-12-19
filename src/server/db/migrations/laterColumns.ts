@@ -30,6 +30,11 @@ export const WORKSPACES_REQUIRE_SSO: ColumnSpec = { name: 'require_sso', type: '
 /** users.sessions_ended_at (2027_01_06_001400_add_sessions_ended_at_to_users). */
 export const USERS_SESSIONS_ENDED_AT: ColumnSpec = { name: 'sessions_ended_at', type: 'bigInteger', unsigned: true, nullable: true };
 
+export const USERS_APPEARANCE: readonly ColumnSpec[] = [
+    { name: 'appearance', type: 'string', length: 16, nullable: true },
+    { name: 'appearance_version', type: 'integer', unsigned: true, default: '0' },
+];
+
 /** workspaces.scim_default_role (2027_01_06_002000_create_scim_provisioning). */
 export const WORKSPACES_SCIM_DEFAULT_ROLE: ColumnSpec = { name: 'scim_default_role', type: 'string', length: 16, default: 'member' };
 
@@ -81,15 +86,33 @@ export const IMPORT_ITEMS_DATA: readonly ColumnSpec[] = [
     { name: 'data_adopted', type: 'string', length: 191, nullable: true },
 ];
 
+export const DAEMON_JOBS_ACKNOWLEDGED_AT: ColumnSpec = { name: 'acknowledged_at', type: 'timestamp', nullable: true };
+
+export const PANEL_UPDATES_RUN_AT: ColumnSpec = { name: 'run_at', type: 'timestamp', nullable: true };
+
+export const INSTALL_OFFSITE: ColumnSpec[] = [
+    { name: 'backup_destination_id', type: 'bigInteger', unsigned: true, nullable: true },
+    { name: 'backup_offsite_keep', type: 'smallInteger', unsigned: true, default: '14' },
+    { name: 'backup_public_key', type: 'string', length: 64, nullable: true },
+    { name: 'backup_public_key_pending', type: 'string', length: 64, nullable: true },
+    { name: 'backup_offsite_since', type: 'timestamp', nullable: true },
+    { name: 'backup_offsite_at', type: 'timestamp', nullable: true },
+    { name: 'backup_offsite_failed_at', type: 'timestamp', nullable: true },
+    { name: 'backup_offsite_error', type: 'string', length: 500, nullable: true },
+];
+
 export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     backups: [BACKUPS_KEEP, BACKUPS_FAILED_AFTER_SNAPSHOT],
+    install_identity: INSTALL_OFFSITE,
     imports: [IMPORTS_MOVED_AT],
     import_items: IMPORT_ITEMS_DATA,
     machine_package_updates: [MACHINE_PACKAGE_UPDATES_SERVICES],
     machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES],
     machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_BACKUP_KEEP, MACHINES_BACKUP_KEPT_FROM, MACHINES_DEPLOY_SECRETS, MACHINES_DEPLOY_SECRETS_PATH, MACHINES_PROTECTED_SERVICES],
     package_rollout_machines: [PACKAGE_ROLLOUT_MACHINES_HELD_BACK, PACKAGE_ROLLOUT_MACHINES_RESTARTS],
-    users: [USERS_SESSIONS_ENDED_AT],
+    daemon_jobs: [DAEMON_JOBS_ACKNOWLEDGED_AT],
+    panel_updates: [PANEL_UPDATES_RUN_AT],
+    users: [USERS_SESSIONS_ENDED_AT, ...USERS_APPEARANCE],
     workflows: [WORKFLOWS_HOST_CONTROL, WORKFLOWS_AGENT_ACCESS],
     workflow_runs: [WORKFLOWS_HOST_CONTROL, WORKFLOW_RUNS_AGENT],
     workspaces: [WORKSPACES_REQUIRE_SSO, WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],

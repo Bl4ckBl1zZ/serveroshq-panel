@@ -22,7 +22,7 @@ export default function Appearance() {
         <>
             <Head title={trans('Appearance')} />
 
-            <Tile id="appearance" title={trans('Theme')} description={trans('How the dashboard looks for you, on this device.')} icon={LayoutDashboard}>
+            <Tile id="appearance" title={trans('Theme')} description={trans('How the dashboard looks for you, on every device.')} icon={LayoutDashboard}>
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-2">
                         <div className="ds-segments self-start" role="group" aria-label={trans('Theme')}>

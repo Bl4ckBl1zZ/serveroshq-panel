@@ -862,7 +862,8 @@ CREATE TABLE public.daemon_jobs (
     mcp_call_id uuid,
     agent_fix_id bigint,
     trigger character varying(16),
-    held boolean DEFAULT false NOT NULL
+    held boolean DEFAULT false NOT NULL,
+    acknowledged_at timestamp(0) without time zone
 );
 
 
@@ -1489,7 +1490,15 @@ CREATE TABLE public.install_identity (
     set_up_at timestamp(0) without time zone,
     backup_time character varying(5) DEFAULT '03:17'::character varying NOT NULL,
     backup_weekday smallint,
-    backup_keep smallint DEFAULT '14'::smallint NOT NULL
+    backup_keep smallint DEFAULT '14'::smallint NOT NULL,
+    backup_destination_id bigint,
+    backup_offsite_keep smallint DEFAULT '14'::smallint NOT NULL,
+    backup_public_key character varying(64),
+    backup_public_key_pending character varying(64),
+    backup_offsite_since timestamp(0) without time zone,
+    backup_offsite_at timestamp(0) without time zone,
+    backup_offsite_failed_at timestamp(0) without time zone,
+    backup_offsite_error character varying(500)
 );
 
 
@@ -1900,6 +1909,14 @@ CREATE TABLE public.kysely_migration_lock (
 --
 -- Name: log_counts; Type: TABLE; Schema: public; Owner: -
 --
+
+CREATE TABLE public.log_count_hours (
+    machine_id bigint NOT NULL,
+    hour bigint NOT NULL,
+    service character varying(200) NOT NULL,
+    level character varying(10) NOT NULL,
+    n bigint NOT NULL
+);
 
 CREATE TABLE public.log_counts (
     machine_id bigint NOT NULL,
@@ -2904,7 +2921,8 @@ CREATE TABLE public.panel_updates (
     started_at timestamp(0) without time zone,
     finished_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    run_at timestamp(0) without time zone
 );
 
 
@@ -4172,7 +4190,9 @@ CREATE TABLE public.users (
     trial_used_at timestamp(0) without time zone,
     nav_layout character varying(16),
     integrations_promo_seen_at timestamp(0) without time zone,
-    sessions_ended_at bigint
+    sessions_ended_at bigint,
+    appearance character varying(16),
+    appearance_version integer DEFAULT 0 NOT NULL
 );
 
 
@@ -6509,6 +6529,10 @@ ALTER TABLE ONLY public.kysely_migration
 ALTER TABLE ONLY public.log_counts
     ADD CONSTRAINT log_counts_machine_id_minute_service_level_unique UNIQUE (machine_id, minute, service, level);
 
+CREATE INDEX log_counts_minute_index ON public.log_counts USING btree (minute);
+CREATE INDEX log_count_hours_hour_index ON public.log_count_hours USING btree (hour);
+CREATE UNIQUE INDEX log_count_hours_machine_id_hour_service_level_unique ON public.log_count_hours USING btree (machine_id, hour, service, level) INCLUDE (n);
+
 
 --
 -- Name: log_entries log_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -8100,6 +8124,16 @@ CREATE INDEX machine_policies_workspace_id_is_default_index ON public.machine_po
 -- Name: machine_samples_ts_index; Type: INDEX; Schema: public; Owner: -
 --
 
+CREATE INDEX machines_workspace_id_index ON public.machines USING btree (workspace_id);
+CREATE INDEX machines_machine_policy_id_index ON public.machines USING btree (machine_policy_id);
+CREATE INDEX machines_backup_destination_id_index ON public.machines USING btree (backup_destination_id);
+CREATE INDEX user_workspace_user_id_index ON public.user_workspace USING btree (user_id);
+CREATE INDEX machine_vulnerabilities_vulnerability_id_index ON public.machine_vulnerabilities USING btree (vulnerability_id);
+CREATE INDEX image_vulnerabilities_vulnerability_id_index ON public.image_vulnerabilities USING btree (vulnerability_id);
+CREATE INDEX daemon_jobs_workflow_run_id_index ON public.daemon_jobs USING btree (workflow_run_id);
+CREATE INDEX daemon_jobs_agent_fix_id_index ON public.daemon_jobs USING btree (agent_fix_id);
+CREATE INDEX service_samples_ts_index ON public.service_samples USING btree (ts);
+CREATE INDEX machine_samples_machine_id_ts_readings_index ON public.machine_samples USING btree (machine_id, ts) INCLUDE (cpu, cpu_max, mem_used, mem_max, disk_percent, net_rx, net_tx);
 CREATE INDEX machine_samples_ts_index ON public.machine_samples USING btree (ts);
 
 
@@ -9466,6 +9500,9 @@ ALTER TABLE ONLY public.integrations
 
 ALTER TABLE ONLY public.log_counts
     ADD CONSTRAINT log_counts_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.log_count_hours
+    ADD CONSTRAINT log_count_hours_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE CASCADE;
 
 
 --

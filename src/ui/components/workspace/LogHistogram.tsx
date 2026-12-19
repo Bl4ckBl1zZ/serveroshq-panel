@@ -18,10 +18,11 @@ function timezoneOffset(): number {
     return new Date().getTimezoneOffset();
 }
 
-export default function LogHistogram({ histogram, searching }: { histogram: Histogram; searching: boolean }) {
+export default function LogHistogram({ histogram, searching }: { histogram?: Histogram; searching: boolean }) {
     const mounted = useMounted();
     const [hovered, setHovered] = useState<number | null>(null);
-    const buckets = histogram.buckets;
+    const buckets = histogram?.buckets ?? [];
+    const bucketMinutes = histogram?.bucketMinutes ?? 1;
 
     const totals = buckets.reduce(
         (sum, b) => ({ lines: sum.lines + b.lines, warn: sum.warn + b.warn, error: sum.error + b.error }),
@@ -37,7 +38,7 @@ export default function LogHistogram({ histogram, searching }: { histogram: Hist
         return step * power;
     })();
 
-    const daily = histogram.bucketMinutes >= 120;
+    const daily = bucketMinutes >= 120;
 
     function label(at: number): string {
         return (daily ? dayFormat : clockFormat).format(at);
@@ -47,7 +48,7 @@ export default function LogHistogram({ histogram, searching }: { histogram: Hist
     // server doesn't know the viewer's time zone).
     const ticks = (() => {
         if (!mounted || buckets.length === 0) return [];
-        const span = (buckets.length * histogram.bucketMinutes) / 5;
+        const span = (buckets.length * bucketMinutes) / 5;
         const step = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440].find((m) => m >= span) ?? 1440;
         const offset = timezoneOffset();
 
@@ -69,7 +70,7 @@ export default function LogHistogram({ histogram, searching }: { histogram: Hist
         <div className="border-b border-(--ds-divider) px-4 pt-3 pb-2 font-ui">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]/5">
                 <p className="text-(--ds-text-secondary) tabular-nums" suppressHydrationWarning>
-                    {hoveredBucket ? (
+                    {!histogram ? trans('Counting…') : hoveredBucket ? (
                         <>
                             <span className="font-medium text-(--ds-text)">{label(hoveredBucket.at)}</span>
                             {' · ' + trans(hoveredBucket.lines === 1 ? ':count line' : ':count lines', { count: whole.format(hoveredBucket.lines) })}

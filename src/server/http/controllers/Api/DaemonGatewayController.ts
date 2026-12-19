@@ -600,6 +600,7 @@ export const ingest: Handler = async (req) => {
                         result: result !== null ? FileJobs.seal(job, result) : job.result,
                         error: isRecord(payload.error) ? payload.error : late && state === 'succeeded' ? null : job.error,
                         finished_at: finished ? now() : null,
+                        acknowledged_at: job.acknowledged_at ?? now(),
                     })
                     .save();
 

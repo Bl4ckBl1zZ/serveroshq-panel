@@ -1,8 +1,10 @@
 /** tests/Feature/SavedViewsTest.php */
 import { expect, test } from 'vitest';
+import { db } from '@/server/db';
 import { SavedView } from '@/server/models/SavedView';
 import { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
+import { Tags } from '@/server/support/Tags/Tags';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, pestTest } from '@tests/harness';
 
@@ -25,6 +27,71 @@ async function savedView(
 
 const ownerOf = async (workspace: Workspace) => (await workspace.related<User>('owner'))!;
 const fresh = async (view: SavedView) => (await view.fresh())!;
+
+test('machine views open with their saved filters and stay separate from projects, other users and workspaces', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const owner = await ownerOf(workspace);
+    const project = await savedView(workspace, owner);
+    const other = await WorkspaceFactory.new().create({ owner_id: owner.id });
+    const viewer = await UserFactory.new().create();
+    await workspace.members().attach(viewer, { role: 'viewer' });
+    const team = String((await Tags.create(workspace, 'team:web')).id);
+    const live = String((await Tags.create(workspace, 'live')).id);
+    const filters = {
+        q: 'web', env: 'production', provider: 'Hetzner', region: 'fsn1', tier: 'cx22',
+        tags: [team, live].sort(), match: 'all', group: 'scope:team', sort: 'memory',
+    };
+    const response = await actingAs(owner).post(workspace.url('/saved-views'), {
+        page: 'machines', name: 'Web', filters: { ...filters, tags: [live, team, live] },
+    });
+    const view = await SavedView.query().where('page', 'machines').sole();
+    response.assertRedirect(workspace.url('/machines?view=' + view.id));
+    expect(view.filters).toEqual(filters);
+    expect(view.position).toBe(1);
+    (await actingAs(owner).get(workspace.url('/machines?view=' + view.id))).assertInertia((page) =>
+        page.component('workspace/Machines').where('activeView', view.id).has('savedViews', 1).where('savedViews.0.filters', filters),
+    );
+    (await actingAs(owner).get(workspace.url('/projects?view=' + view.id))).assertInertia((page) =>
+        page.where('activeView', null).has('savedViews', 1).where('savedViews.0.id', project.id),
+    );
+    for (const [space, user] of [[workspace, viewer], [other, owner]] as const) {
+        (await actingAs(user).get(space.url('/machines?view=' + view.id))).assertInertia((page) => page.where('activeView', null).has('savedViews', 0));
+        (await actingAs(user).post(space.url('/saved-views/' + view.id + '/duplicate'))).assertNotFound();
+        (await actingAs(user).delete(space.url('/saved-views/' + view.id))).assertNotFound();
+    }
+    (await actingAs(owner).patch(workspace.url('/saved-views/' + view.id), { filters: { sort: 'newest' } })).assertSessionHasErrors('filters.sort');
+    expect((await fresh(view)).filters).toEqual(filters);
+    (await actingAs(owner).delete(workspace.url('/saved-views/' + view.id))).assertRedirect();
+    expect((await SavedView.query().sole()).id).toBe(project.id);
+});
+
+test('machine views accept large tag IDs and reject foreign or deleted tags on create and update', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const owner = await ownerOf(workspace);
+    const local = await Tags.create(workspace, 'web');
+    const foreign = await Tags.create(await WorkspaceFactory.new().create(), 'web');
+    const missing = await Tags.create(workspace, 'old');
+    await missing.delete();
+    await db().updateTable('tags').set({ id: 4821 }).where('id', '=', local.id).execute();
+    const save = (tag: string) => actingAs(owner).post(workspace.url('/saved-views'), { page: 'machines', name: 'Web', filters: { tags: [tag] } });
+    (await save('4821')).assertRedirect();
+    const view = await SavedView.query().sole();
+    for (const tag of [foreign, missing]) {
+        (await save(String(tag.id))).assertSessionHasErrors('filters.tags.0');
+        (await actingAs(owner).patch(workspace.url('/saved-views/' + view.id), { filters: { tags: [String(tag.id)] } })).assertSessionHasErrors('filters.tags.0');
+    }
+    expect((await SavedView.query().sole()).filters.tags).toEqual(['4821']);
+});
+
+test.each([
+    [{ status: ['down'] }, 'filters'], [{ env: 'preview' }, 'filters.env'], [{ provider: ['Hetzner'] }, 'filters.provider'],
+    [{ tags: ['web'] }, 'filters.tags.0'], [{ tags: ['01'] }, 'filters.tags.0'], [{ tags: ['9'.repeat(25)] }, 'filters.tags.0'],
+    [{ match: 'either' }, 'filters.match'], [{ group: 'status' }, 'filters.group'], [{ sort: 'newest' }, 'filters.sort'],
+] as const)('machine views reject invalid filters %j', async (filters, error) => {
+    const workspace = await WorkspaceFactory.new().create();
+    (await actingAs(await ownerOf(workspace)).post(workspace.url('/saved-views'), { page: 'machines', name: 'Invalid', filters })).assertSessionHasErrors(error);
+    expect(await SavedView.query().count()).toBe(0);
+});
 
 test('anyone in the workspace can save a view of the projects list, and it opens', async () => {
     const workspace = await WorkspaceFactory.new().create();

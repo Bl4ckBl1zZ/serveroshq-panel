@@ -19,6 +19,7 @@
  *     exit code 1, so the supervisor starts a clean one and the overrun job stops with it.
  */
 import { report } from '@/server/log';
+import { Edition } from '@/server/support/Edition';
 import type { QueueJobHandle } from './QueueJob';
 import { QueueEvents } from './QueueJob';
 import { Queue } from './QueueManager';
@@ -125,11 +126,21 @@ export class Worker {
         this.processed = 0;
         this.listenForFailures();
         const lastRestart = await lastQueueRestart();
+        let nextHealthCheck = 0;
         try {
             for (;;) {
                 if (shouldQuit()) return 'stopped';
                 // queue:restart: stop so the supervisor starts the worker again on fresh code and settings.
                 if ((await lastQueueRestart()) !== lastRestart) return 'restart';
+                if (Date.now() >= nextHealthCheck && Edition.selfHosted()) {
+                    nextHealthCheck = Date.now() + 300_000;
+                    try {
+                        const { PanelHealth } = await import('@/server/support/Health/PanelHealth');
+                        await PanelHealth.checkScheduler();
+                    } catch (error) {
+                        report(error);
+                    }
+                }
                 const job = await this.getNextJob(connectionName, queue);
                 if (job) {
                     await this.process(connectionName, job, opts);

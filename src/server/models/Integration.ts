@@ -130,11 +130,11 @@ export class Integration extends Model {
      *
      * `change` is given the account as it's kept now, and returns all its settings.
      */
-    static async changeSettings(id: number, change: (integration: Integration) => Record<string, unknown>): Promise<void> {
+    static async changeSettings(id: number, change: (integration: Integration) => Record<string, unknown> | Promise<Record<string, unknown>>): Promise<void> {
         await transaction(async () => {
             const integration = await Integration.query().lockForUpdate().find(id);
             if (integration === null) return;
-            const settings = change(integration);
+            const settings = await change(integration);
             if (!isDeepStrictEqual(settings, integration.settings ?? {})) {
                 await integration.forceFill({ settings }).save();
             }

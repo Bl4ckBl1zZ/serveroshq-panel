@@ -66,6 +66,14 @@ export class LogQuota {
         return Math.trunc(Number((await Cache.get(LogQuota.key(workspace, 'dropped', LogQuota.day()), 0)) ?? 0));
     }
 
+    static async todayFor(ids: number[]): Promise<Record<number, { kept: number; dropped: number }>> {
+        if (!ids.length) return {};
+        const day = LogQuota.day();
+        const keys = ids.map((id) => [LogQuota.key(id, 'kept', day), LogQuota.key(id, 'dropped', day)]);
+        const values = await Cache.many(keys.flat());
+        return Object.fromEntries(ids.map((id, i) => [id, { kept: Number(values[keys[i][0]] ?? 0), dropped: Number(values[keys[i][1]] ?? 0) }]));
+    }
+
     private static day(): string {
         return now().format('Ymd');
     }

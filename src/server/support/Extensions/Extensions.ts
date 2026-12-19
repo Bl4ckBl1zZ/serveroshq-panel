@@ -91,7 +91,7 @@ export type ExceptionRenderer = (e: unknown, req: Request) => ResponseLike | Htt
 export type ToolGuard = (tool: Tool, context: McpContext) => string | null | Promise<string | null>;
 
 /** The install ping's own fields (InstallPing::FIELDS / PACKAGE_FIELDS; kept here so this module stays light). */
-const INSTALL_PING_FIELDS = ['install_id', 'version', 'edition', 'licensed', 'workspaces', 'users', 'machines', 'active_machines'];
+const INSTALL_PING_FIELDS = ['install_id', 'version', 'edition', 'licensed', 'workspaces', 'users', 'machines', 'active_machines', 'apps'];
 const INSTALL_PING_PACKAGE_FIELDS = ['licensed'];
 
 let anonymousMiddleware = 0;

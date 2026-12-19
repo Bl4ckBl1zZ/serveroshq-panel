@@ -1,3 +1,4 @@
+import { brandMark } from '@/ui/lib/brandLogos';
 /** resources/js/components/projects/format.ts */
 import { trans } from '@/ui/lib/i18n';
 import { timeUnits } from '@/ui/lib/formatting';
@@ -70,7 +71,7 @@ export function logoName(
         .join(' ')
         .trim();
 
-    return text || fallback;
+    return fallback && !brandMark(text) ? fallback : text;
 }
 
 export function nodeLogo(node: ProjectNode): string {

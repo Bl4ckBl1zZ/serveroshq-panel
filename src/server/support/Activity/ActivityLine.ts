@@ -64,7 +64,8 @@ const LEADS = [
     'machine.offline', 'machine.online', 'machine.disk_full', 'monitor.down', 'monitor.up', 'backup.failed', 'backup.restore_failed', 'machine.connect',
     'service.down', 'service.up', 'service.crash_loop', 'workflow.run', 'workflow.failed', 'workflow.skipped', 'workflow.expire', 'app.push_skipped',
     'app.push_replaced', 'app.schedule_skipped', 'fix.done', 'fix.failed', 'mcp.revoke', 'domain.active', 'machine.daemon_updated', 'daemon.update_waiting', 'panel.updated',
-    'panel.update_failed', 'panel.certificate_expiring', 'email_domain.unverified', 'cloud.suspend', 'cloud.resume', 'cloud.end', 'cloud.throttle',
+    'panel.update_failed', 'panel.certificate_expiring', 'panel.gateway_certificate_expiring', 'panel.gateway_unreachable', 'panel.gateway_certificate_mismatch',
+    'email_domain.unverified', 'cloud.suspend', 'cloud.resume', 'cloud.end', 'cloud.throttle',
     'machine.ssh_access.failed', 'machine.ssh_access.end',
 ];
 
@@ -368,6 +369,7 @@ export const ActivityLine = {
             }
             case 'machine.offline': set('stopped reporting', null, 'bad'); break;
             case 'machine.online': set('is reporting again', has('seconds') ? t('after :duration', { duration: duration(i('seconds')) }) : null, 'good'); break;
+            case 'panel.disk_full':
             case 'machine.disk_full': set('is running out of disk', has('percent') ? t(':percent% full', { percent: s('percent') }) : null, 'warn'); break;
             case 'service.down': set('stopped unexpectedly', null, 'bad'); break;
             case 'service.up': set('is running again', has('seconds') ? t('after :duration', { duration: duration(i('seconds')) }) : null, 'good'); break;
@@ -472,7 +474,10 @@ export const ActivityLine = {
             case 'workspace.license_add': set('added the ServerOS Business license for', null, 'good'); break;
             case 'workspace.license_remove': set('removed the ServerOS Business license for', null, 'warn'); break;
             case 'workspace.delete': set('deleted the workspace', null, 'bad'); break;
-            case 'panel.update': set('started updating ServerOS to', null); break;
+            case 'panel.update': set(meta.run_at ? 'scheduled an update to ServerOS' : 'started updating ServerOS to', null); break;
+            case 'panel.update_cancelled': set('cancelled the update to ServerOS', null); break;
+            case 'panel.backup_key_made': set('made a recovery key for the backups of', '(not used until it’s confirmed)'); break;
+            case 'panel.backup_key': set(b('replaced') ? 'switched to a new recovery key for the backups of' : 'confirmed a recovery key for the backups of', null, b('replaced') ? 'warn' : 'neutral'); break;
             case 'panel.backups': set('changed the backup schedule of'); break;
             case 'panel.updated': set('is on', t(':to, updated from :from', { to: s('to'), from: s('from') }), 'good'); break;
             case 'panel.mail_test':
@@ -480,6 +485,14 @@ export const ActivityLine = {
                 else set('sent a test email to');
                 break;
             case 'panel.update_failed': set('couldn’t update', t('to :version', { version: s('version') }), 'bad'); break;
+            case 'panel.scheduler_stopped': set('has no recent scheduler heartbeat', null, 'bad'); break;
+            case 'panel.worker_stopped': set('has no recent queue worker heartbeat', null, 'bad'); break;
+            case 'panel.gateway_certificate_mismatch': set('answers with a certificate for another name', null, 'bad'); break;
+            case 'panel.gateway_unreachable': set('is unreachable from the panel', null, 'bad'); break;
+            case 'panel.gateway_certificate_expiring':
+                if (b('expired')) set('has an expired gateway certificate', null, 'bad');
+                else set('has a gateway certificate that expires', t('in :days days', { days: s('days', 0) }), 'warn');
+                break;
             case 'panel.certificate_expiring':
                 if (b('expired')) set('has an expired HTTPS certificate', null, 'bad');
                 else set('has an HTTPS certificate that expires', t('in :days days', { days: s('days', 0) }), 'warn');
@@ -781,10 +794,27 @@ export const ActivityLine = {
                     b('retry') ? t('for a deploy sent again') : null,
                     deployCause(meta.trigger ?? null, t),
                     b('held') ? t('once the deploy before it finished') : null,
+                    b('unconfirmed') ? t('though the gateway didn’t confirm it took the job') : null,
                 ];
                 set('sent one-time tokens for secrets to', parts.filter((part): part is string => part !== null && part !== '').join(', '));
                 break;
             }
+            case 'secret.changed':
+            case 'secret.unchecked':
+            case 'secret.unreadable': {
+                const secrets = Array.isArray(meta.secrets) ? meta.secrets.map(strval).join(', ') : '';
+                if (a.action === 'secret.changed') {
+                    set('noticed a secret changed in OpenBao for', t('(:secrets). Deploy it again to pick it up.', { secrets }), 'warn');
+                } else if (a.action === 'secret.unreadable') {
+                    set('noticed a secret can’t be read in OpenBao for', t('(:secrets). Its newest version was deleted, so deploying it again fails until there is one to read.', { secrets }), 'warn');
+                } else {
+                    set('couldn’t check secrets in OpenBao with', t(b('http')
+                        ? '(:secrets). Its address uses http, so nothing signs in to it, and a change to them isn’t noticed until it’s moved to https.'
+                        : '(:secrets). Its sign-in can’t read their metadata, or OpenBao didn’t answer, so a change to them isn’t noticed until it can.', { secrets }), 'warn');
+                }
+                break;
+            }
+            case 'integration.openbao_address': set('changed the address of', t('from :from to :to', { from: s('from'), to: s('to') }), 'good'); break;
             case 'integration.connect': set('connected', provider(), 'good'); break;
             case 'integration.reconnect': set('connected', has('provider') ? t('again (:provider)', { provider: s('provider') }) : 'again', 'good'); break;
             case 'integration.rename': set('renamed an account to', wasName()); break;

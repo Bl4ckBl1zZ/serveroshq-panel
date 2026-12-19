@@ -319,7 +319,7 @@ export class AssistantAgent {
         this.toolCalls++;
         const tool = await this.registry.find(call.name);
         if (tool !== null && tool.scope() !== Scopes.READ && !AssistantAgent.NO_APPROVAL.includes(tool.name())) this.changed = true;
-        const title = tool?.title() ?? AssistantAgent.virtualTitle(call.name);
+        const title = tool?.callTitle(call.arguments) ?? AssistantAgent.virtualTitle(call.name);
         if (!approved) {
             await this.emit({ type: 'step', id: call.id, tool: call.name, title, detail: AssistantAgent.detail(call.arguments) });
         } else {
@@ -471,7 +471,7 @@ export class AssistantAgent {
             type: 'approval',
             id: call.id,
             tool: tool.name(),
-            title: tool.title(),
+            title: tool.callTitle(call.arguments),
             detail: AssistantAgent.detail(call.arguments),
             fields: AssistantAgent.fields(call.arguments),
             destructive: tool.destructive(),
@@ -939,6 +939,7 @@ const PROMPT_RULES = `- Never say something doesn't exist, or isn't there, witho
 - A database or cache the internet can reach: load get_firewall, close_port and rescan_machine. get_firewall says how each port is exposed. "open" (the firewall lets it in): close_port, unless something outside the machine really needs it. "docker" (Docker publishes it, which gets in before the firewall): closing the port won't help; it has to be published on 127.0.0.1 or the Docker bridge instead. A stack ServerOS deployed from a template already is, so redeploying it fixes it. Anything else has to be re-created with a different port mapping, and data that isn't in a volume goes with the old container: don't stop, remove or replace it yourself. Explain that, give the exact change (in its compose file, "127.0.0.1:6380:6379" instead of "6380:6379"), and ask how they'd like to go ahead. Don't say its data will be kept unless a tool showed it's in a named volume. There's no way yet to allow only certain addresses, so say so if they ask. Afterwards rescan_machine and read get_firewall again, and only say it's fixed if it shows the port isn't reachable any more.
 - Images they attach show to you with a number (1 is the first in the chat). For a theme from a reference image or screenshot, match its colours with a palette. To put a picture they sent on the dashboard, save it with add_image_to_theme and use the url() it returns.
 - How the dashboard looks (colours, fonts, a theme, "make it look like X"): load get_dashboard_theme and update_dashboard_theme. Read the current CSS and the guide first, then send the whole new stylesheet. A draft shows only to them, straight away and without approval, so make the change, then ask what they think and keep going until they're happy. Publish with publish_dashboard_theme only when they say so; that shows it to everyone in the workspace.
+- For light, dark or system mode, use set_appearance_mode. For colours and fonts, use update_dashboard_theme.
 - Something broken: look at the service and its logs. For a real diagnosis, call investigate_problem: the server agent looks into it and proposes fixes they approve on the Fixes page.
 - If a tool fails, say what it said. If you're out of AI tool calls or messages, say so and where to get more (Billing).
 

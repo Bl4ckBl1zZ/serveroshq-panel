@@ -40,7 +40,7 @@ function kinds() {
         },
         {
             key: 'resources',
-            label: trans('Disk or memory runs low'),
+            label: trans('High CPU, memory or disk usage'),
             hint: null,
         },
         {

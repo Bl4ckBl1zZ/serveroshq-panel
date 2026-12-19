@@ -49,7 +49,7 @@ export class FakeS3Bucket {
             return Http.response(`<InitiateMultipartUploadResult><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`);
         }
         if (request.method() === 'PUT' && query.partNumber !== undefined) {
-            this.uploads[query.uploadId][Number(query.partNumber)] = request.body();
+            this.uploads[query.uploadId][Number(query.partNumber)] = request.bytes().toString('latin1');
 
             return Http.response('', 200, { ETag: '"etag-' + query.partNumber + '"' });
         }
@@ -65,7 +65,7 @@ export class FakeS3Bucket {
             return Http.response('<CompleteMultipartUploadResult></CompleteMultipartUploadResult>');
         }
         if (request.method() === 'PUT') {
-            this.objects[key] = request.body();
+            this.objects[key] = request.bytes().toString('latin1');
 
             return Http.response('');
         }

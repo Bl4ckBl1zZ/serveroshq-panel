@@ -3,7 +3,9 @@
  * SecurityHeaders, McpCors, HandleAppearance, AdminOnMainDomain,
  * AllowWorkspacePasskeys, RunPackageWebMiddleware.
  */
+import { validAppearance } from '@/appearance';
 import { scoped, setScoped } from '@/server/context';
+import { Impersonation } from '../../impersonation';
 import { config } from '@/server/laravel/config';
 import { Dashboard } from '@/server/support/Workspaces/Dashboard';
 import { extensionMiddleware, WEB } from '../../extensionHooks';
@@ -40,7 +42,8 @@ export const mcpCors: Middleware = async (req, next) => {
 
 /** App\Http\Middleware\HandleAppearance: `View::share('appearance', ...)` becomes scoped('appearance'). */
 export const handleAppearance: Middleware = (req, next) => {
-    setScoped('appearance', req.cookie('appearance') ?? 'system');
+    const saved = Impersonation.active(req) ? null : validAppearance(req.user<{ appearance?: unknown }>()?.appearance);
+    setScoped('appearance', saved ?? validAppearance(req.cookie('appearance')) ?? 'system');
     return next(req);
 };
 

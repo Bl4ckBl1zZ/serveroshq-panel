@@ -111,6 +111,8 @@ export async function projectWithProduction(): Promise<[Workspace, Project, Mach
     await networkUp(web, 'web-public-key');
     await networkUp(db, 'db-public-key');
     const redeploy = lastCommand((c) => c.job.type === 'deploy' && c.job.service === 'shop')!.job;
+    // The queued job and its successful redeploy must sort in the same order on second-precision databases.
+    await DaemonJob.query().where('machine_id', web.id).where('kind', 'deploy').where('service', 'shop').update({ created_at: now().subSecond() });
     await projectDeploy(web, 'shop', { ...redeploy, domains: ['shop.example.com'] });
 
     return [workspace, (await project.fresh())!, web, db, stage, base];

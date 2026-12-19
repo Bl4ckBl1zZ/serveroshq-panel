@@ -42,7 +42,7 @@ Don't connect the root token. ServerOS refuses a sign-in with the `root` policy.
 
 Under Integrations, choose OpenBao and fill in:
 
-- **OpenBao address**: `https://<your domain>`
+- **OpenBao address**: `https://<your domain>`. HTTPS is required even on a private network. To update an existing HTTP account, open it in Integrations, enter the HTTPS address and paste the secret ID or token again. The account keeps its allowed paths.
 - **AppRole role ID** and **secret ID**: the two values from step 2
 - **Secrets mount**: `secret`
 

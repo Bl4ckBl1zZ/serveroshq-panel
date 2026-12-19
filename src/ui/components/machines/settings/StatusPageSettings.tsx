@@ -1,4 +1,5 @@
 /** resources/js/components/machines/settings/StatusPageSettings.vue */
+import SideRail from '@/ui/components/workspace/SideRail';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
@@ -681,7 +682,7 @@ export default function StatusPageSettings({ machine, workspaceSlug, statusPage,
                 ) : null}
             </div>
 
-            <aside className="flex w-full shrink-0 flex-col gap-[22px] border-edge-tabs p-5 max-xl:border-t-[0.5px] xl:w-[316px] xl:border-l-[0.5px]">
+            <SideRail>
                 <button type="button" className="flex w-fit cursor-pointer items-center gap-1.5 text-[13px]/5 tracking-[-0.005em] text-fg-secondary hover:text-fg-primary" onClick={() => onBack?.()}>
                     <FilledIcon name="chevron-right" size={14} className="rotate-180 text-fg-muted" />
                     {trans('All settings')}
@@ -709,7 +710,7 @@ export default function StatusPageSettings({ machine, workspaceSlug, statusPage,
                     {live && statusPage.public ? <p className="text-[12px]/4 text-fg-muted">{trans('Visitors can ask for an email when something goes wrong and when it’s fixed.')}</p> : null}
                     {live ? <DashButton href={statusPage.url} external size="sm" icon={ArrowUpRight} label={trans('View page')} className="w-fit" /> : null}
                 </section>
-            </aside>
+            </SideRail>
         </>
     );
 }

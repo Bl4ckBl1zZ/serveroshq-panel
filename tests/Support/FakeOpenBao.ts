@@ -83,6 +83,9 @@ export class FakeOpenBao {
 
     /** Newest versions by metadata path (secret/metadata/shop). */
     versions: Record<string, number> = {};
+    created: Record<string, string> = {};
+    deleted: Record<string, string> = {};
+    destroyed: string[] = [];
 
     /** API paths the token's policy can't read. */
     unreadable: string[] = [];
@@ -184,7 +187,12 @@ export class FakeOpenBao {
 
     /** A secret's metadata: its newest version, never a value. */
     private version(path: string): FakeValue {
-        return Http.response({ data: { current_version: this.versions[path], versions: [] } });
+        const current = this.versions[path];
+        return Http.response({ data: {
+            current_version: current,
+            created_time: this.created[path],
+            versions: { [current]: { deletion_time: this.deleted[path], destroyed: this.destroyed.includes(path) } },
+        } });
     }
 
     /** A read of a secret: its keys, or, asked for wrapped, only a single-use token for them. */

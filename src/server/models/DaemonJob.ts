@@ -37,6 +37,7 @@ export interface DaemonJobAttributes {
     log: string[] | null;
     result: Record<string, unknown> | null;
     error: Record<string, unknown> | null;
+    acknowledged_at: Carbon | null;
     finished_at: Carbon | null;
     created_at: Carbon | null;
     updated_at: Carbon | null;
@@ -67,6 +68,7 @@ export class DaemonJob extends Model {
         result: 'array',
         error: 'array',
         then: 'array',
+        acknowledged_at: 'datetime',
         finished_at: 'datetime',
         held: 'boolean',
     } as const;

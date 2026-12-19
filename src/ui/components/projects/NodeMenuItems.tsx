@@ -47,7 +47,7 @@ export default function NodeMenuItems({
                     <DropdownMenuLabel className="text-xs font-normal text-fg-muted">{trans('Connect to')}</DropdownMenuLabel>
                     {unlinked.map((resource) => (
                         <DropdownMenuItem key={resource.id} onSelect={() => onConnect?.(resource)}>
-                            <BrandLogo name={nodeLogo(resource)} />
+                            <BrandLogo name={nodeLogo(resource)} src={resource.icon} />
                             {resource.name}
                         </DropdownMenuItem>
                     ))}

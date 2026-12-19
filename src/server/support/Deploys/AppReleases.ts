@@ -57,6 +57,11 @@ export const AppReleases = {
         return (AppReleases.parse(typeof service.name === 'string' ? service.name : null)?.copy ?? 1) > 1;
     },
 
+    async routeKey(machine: Machine, service: Service): Promise<string> {
+        const release = AppReleases.parse(nameOf(service));
+        return release !== null && Object.hasOwn(await AppReleases.live(machine), release.app) ? `app:${release.app}` : String(service.key ?? '');
+    },
+
     /** Resolve only the releases the list can display. Never cache this partial map on a machine. */
     async forList(inventories: Map<number, Machine['inventory']>): Promise<Map<number, Record<string, string>>> {
         const live = new Map<number, Record<string, string>>();

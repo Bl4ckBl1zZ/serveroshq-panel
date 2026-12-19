@@ -30,7 +30,8 @@ export class MonitorProbe {
 
     async check(monitors: Iterable<Monitor>): Promise<Record<number, ProbeResult>> {
         const results: Record<number, ProbeResult> = {};
-        const http = new Map<number, [Monitor, string]>();
+        const http = new Map<number, [Monitor, string, number]>();
+        let https = 0;
 
         for (const monitor of monitors) {
             if (monitor.type === 'tcp') {
@@ -39,18 +40,19 @@ export class MonitorProbe {
             }
             const target = await this.httpTarget(monitor);
             if (target instanceof ProbeResult) results[monitor.id] = target;
-            else http.set(monitor.id, [monitor, target]);
+            else http.set(monitor.id, [monitor, target, monitor.isHttps() ? https++ * 25 : 0]);
         }
 
         if (http.size > 0) {
             const responses = await Http.pool((pool) =>
-                [...http.values()].map(([monitor, resolve]) =>
+                [...http.values()].map(([monitor, resolve, delay]) =>
                     pool
                         .as(String(monitor.id))
                         .withHeaders({ 'User-Agent': MonitorProbe.USER_AGENT, Accept: '*/*' })
                         .withOptions({
                             allow_redirects: false,
                             http_errors: false,
+                            delay,
                             timeout: monitor.timeout_seconds,
                             connect_timeout: Math.min(10, monitor.timeout_seconds),
                             curl: { [CURLOPT_RESOLVE]: [resolve] },

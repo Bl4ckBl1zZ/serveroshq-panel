@@ -160,7 +160,8 @@ export default function ProjectShow(props: Props) {
             .sort((a, b) => Math.min(...a.nodes.map((n) => n.id)) - Math.min(...b.nodes.map((n) => n.id)));
     })();
 
-    const mainLogo = logoName((summary ?? production)?.kind ?? null, null, (summary ?? production)?.image ?? null);
+    const mainApp = summary ?? production;
+    const mainLogo = logoName(mainApp?.kind ?? null, null, mainApp?.image ?? null);
     const domain = summary?.domain ?? null;
 
     const description: string | null = (() => {
@@ -590,7 +591,7 @@ export default function ProjectShow(props: Props) {
             <DashHeader
                 crumbs={[
                     { label: trans('Projects'), href: listUrl },
-                    { label: project.name, logo: mainLogo || undefined },
+                    { label: project.name, logo: mainLogo || undefined, image: mainApp?.icon },
                 ]}
                 actions={
                     <>
@@ -667,7 +668,7 @@ export default function ProjectShow(props: Props) {
             <div className="flex min-h-full flex-col">
                 <div className="flex items-center gap-3.5 px-6 pt-5 pb-[18px]">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border-[0.5px] border-edge-strong bg-surface-raised shadow-tile">
-                        <BrandLogo name={mainLogo} size={22} />
+                        <BrandLogo name={mainLogo} src={mainApp?.icon} size={22} />
                     </span>
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

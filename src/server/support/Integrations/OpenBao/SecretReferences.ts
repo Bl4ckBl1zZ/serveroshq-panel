@@ -19,14 +19,14 @@ import { BuildSettings } from '@/server/support/Deploys/BuildSettings';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbSubstr } from '../php';
-import { OpenBaoClient } from './OpenBaoClient';
+import { OpenBaoClient, type SecretMetadata } from './OpenBaoClient';
 import { OpenBaoProvider } from './OpenBaoProvider';
 
 type Bag = Record<string, unknown>;
 export type SecretReference = { path: string; key: string };
 export type DeploySecrets = { address: string; namespace?: string; kv: number; wraps: Bag[] };
 /** What a deploy asked OpenBao for, for the activity log: never a value or a token. */
-export type SecretRead = { integration: number; account: string; secrets: string[]; settings: string[]; versions: Record<string, number | null> };
+export type SecretRead = { integration: number; account: string; secrets: string[]; settings: string[]; versions: Record<string, number | null>; created: Record<string, string> };
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -251,16 +251,24 @@ export class SecretReferences {
 
         const wraps: Bag[] = [];
         const versions: Record<string, number | null> = {};
+        const created: Record<string, string> = {};
         try {
             // Asked once, briefly, and all within OpenBaoClient.DEADLINE: the person deploying is waiting on this.
             const [client, signedIn] = await SecretReferences.signIn(integration, true);
             try {
                 for (const [path, settings] of bySecret) {
-                    // The version first: one written between the two reads is then newer than the one noted, so it's noticed, never missed.
-                    if (kv === 2) {
-                        versions[SecretReferences.secretPath(mount, kv, path)] = await SecretReferences.versionOf(client, mount, path);
+                    const metadata = kv === 2 ? await SecretReferences.metadataOf(client, mount, path) : null;
+                    const version = metadata && metadata.version > 0 ? metadata.version : null;
+                    if (version !== null && !metadata?.readable) {
+                        throw new IntegrationFailed(SecretReferences.say('The newest version of :path (version :version) was deleted or destroyed, so :names can’t be read. Undelete it or write a new version, then deploy again.', {
+                            path, version: String(version), names: Object.keys(settings).join(', '),
+                        }), IntegrationFailed.NOT_FOUND, 404);
                     }
-                    const wrap = await this.wrap(client, path, Object.keys(settings));
+                    const key = SecretReferences.secretPath(mount, kv, path);
+                    if (kv === 2) versions[key] = version;
+                    if (metadata?.created) created[key] = metadata.created;
+                    // Pin the wrapped read to the version the activity entry will report.
+                    const wrap = await this.wrap(client, path, Object.keys(settings), version);
                     wraps.push(Object.fromEntries(Object.entries({ token: wrap.token, expires_at: wrap.expires_at, path: withPath ? path : null, env: settings }).filter(([, value]) => value !== null)));
                 }
             } finally {
@@ -281,6 +289,7 @@ export class SecretReferences {
             secrets: [...new Set([...bySecret.keys()].map((path) => SecretReferences.secretPath(mount, kv, path)))],
             settings: Object.keys(references),
             versions,
+            created,
         };
 
         return { env: rest, secrets, read };
@@ -433,9 +442,9 @@ export class SecretReferences {
     }
 
     /** @throws IntegrationFailed */
-    private async wrap(client: OpenBaoClient, path: string, settings: string[]): Promise<{ token: string; expires_at: number | null }> {
+    private async wrap(client: OpenBaoClient, path: string, settings: string[], version: number | null): Promise<{ token: string; expires_at: number | null }> {
         try {
-            return await client.wrapped(path, SecretReferences.WRAP_TTL);
+            return await client.wrapped(path, SecretReferences.WRAP_TTL, version);
         } catch (e) {
             if (!(e instanceof IntegrationFailed) || e.field !== null) throw e;
             if (e.status === 403) {
@@ -444,6 +453,9 @@ export class SecretReferences {
                     IntegrationFailed.PERMISSION,
                     403,
                 );
+            }
+            if (e.status === 404 && version !== null) {
+                throw new IntegrationFailed(SecretReferences.say('It has no version :version of :path, which :names points at. Deploy again to read its newest version.', { names: settings.join(', '), path, version: String(version) }), IntegrationFailed.NOT_FOUND, 404);
             }
             if (e.status === 404) {
                 throw new IntegrationFailed(SecretReferences.say('It has no secret at :path, which :names points at.', { names: settings.join(', '), path }), IntegrationFailed.NOT_FOUND, 404);
@@ -536,15 +548,15 @@ export class SecretReferences {
     }
 
     /**
-     * A secret's newest version on a version 2 mount, or null when it can't be told (the
+     * A secret's metadata on a version 2 mount, or null when it can't be told (the
      * sign-in can't read metadata, or OpenBao didn't answer): knowing it is never worth failing
      * a deploy for.
      *
      * `path` is the secret as people write it or its API path.
      */
-    static async versionOf(client: OpenBaoClient, mount: string, path: string): Promise<number | null> {
+    static async metadataOf(client: OpenBaoClient, mount: string, path: string): Promise<SecretMetadata | null> {
         try {
-            return await client.version(mount + '/metadata/' + SecretReferences.apiPath(mount, 2, path).slice(mount.length + 6));
+            return await client.metadata(mount + '/metadata/' + SecretReferences.apiPath(mount, 2, path).slice(mount.length + 6));
         } catch (e) {
             if (e instanceof IntegrationFailed) return null;
             throw e;
