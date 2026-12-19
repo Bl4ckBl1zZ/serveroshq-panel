@@ -279,6 +279,7 @@ function handle(event: AgentEvent): void {
                     summary: event.summary,
                     url: event.url ?? null,
                 }));
+                if (event.ok && s.tool === 'set_appearance_mode') router.reload({ only: ['auth'] });
                 if (event.ok && THEME_TOOLS.includes(s.tool)) {
                     // Show the theme Ask AI just changed, without leaving the page.
                     router.reload({

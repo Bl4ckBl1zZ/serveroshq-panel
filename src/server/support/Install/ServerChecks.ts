@@ -4,9 +4,7 @@
  * this port's runtime (Node and its database drivers) where PHP's ask about PHP and its extensions.
  */
 import fs from 'node:fs';
-import { SCHEDULER_HEARTBEAT_KEY } from '@/server/console/schedule';
-import { Cache } from '@/server/laravel/cache';
-import { now } from '@/server/laravel/clock';
+import { Heartbeat } from '@/server/support/Heartbeat';
 import { config } from '@/server/laravel/config';
 import { basePath } from '@/server/laravel/paths';
 import { DatabaseSetup } from './DatabaseSetup';
@@ -25,8 +23,6 @@ export interface ServerCheck {
 }
 
 const MIN_NODE = '22.0.0';
-
-const numeric = (v: unknown): boolean => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)));
 
 /** version_compare($a, $b, '>='). */
 function atLeast(version: string, minimum: string): boolean {
@@ -120,7 +116,7 @@ export class ServerChecks {
         );
 
         checks.push(
-            (await this.schedulerRunning())
+            (await Heartbeat.Scheduler.status()).ok
                 ? ok('scheduler', 'Scheduler', docker ? 'Runs in its own container (scheduler).' : "It's running.")
                 : docker
                   ? ok('scheduler', 'Scheduler', 'Runs in its own container (scheduler).')
@@ -147,16 +143,6 @@ export class ServerChecks {
             else if (name === 'bcryptjs') await import('bcryptjs');
             else return false;
             return true;
-        } catch {
-            return false;
-        }
-    }
-
-    private async schedulerRunning(): Promise<boolean> {
-        try {
-            const beat = await Cache.get(SCHEDULER_HEARTBEAT_KEY);
-
-            return numeric(beat) && Math.trunc(Number(beat)) > now().subMinutes(3).getTimestamp();
         } catch {
             return false;
         }

@@ -492,6 +492,7 @@ CREATE TABLE `daemon_jobs` (
   `mcp_call_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `trigger` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `held` tinyint(1) NOT NULL DEFAULT '0',
+  `acknowledged_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `daemon_jobs_user_id_foreign` (`user_id`),
   KEY `daemon_jobs_machine_id_created_at_index` (`machine_id`,`created_at`),
@@ -809,6 +810,14 @@ CREATE TABLE `install_identity` (
   `backup_time` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '03:17',
   `backup_weekday` tinyint unsigned DEFAULT NULL,
   `backup_keep` smallint unsigned NOT NULL DEFAULT '14',
+  `backup_destination_id` bigint unsigned DEFAULT NULL,
+  `backup_offsite_keep` smallint unsigned NOT NULL DEFAULT '14',
+  `backup_public_key` varchar(64) DEFAULT NULL,
+  `backup_public_key_pending` varchar(64) DEFAULT NULL,
+  `backup_offsite_since` timestamp NULL DEFAULT NULL,
+  `backup_offsite_at` timestamp NULL DEFAULT NULL,
+  `backup_offsite_failed_at` timestamp NULL DEFAULT NULL,
+  `backup_offsite_error` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `install_identity_install_id_unique` (`install_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1019,6 +1028,16 @@ CREATE TABLE `jobs` (
   PRIMARY KEY (`id`),
   KEY `jobs_queue_index` (`queue`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `log_count_hours` (
+  `machine_id` bigint unsigned NOT NULL,
+  `hour` bigint NOT NULL,
+  `service` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `level` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `n` bigint unsigned NOT NULL,
+  UNIQUE KEY `log_count_hours_machine_id_hour_service_level_unique` (`machine_id`,`hour`,`service`,`level`),
+  KEY `log_count_hours_hour_index` (`hour`),
+  CONSTRAINT `log_count_hours_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `log_counts` (
   `machine_id` bigint unsigned NOT NULL,
   `minute` bigint NOT NULL,
@@ -1026,6 +1045,7 @@ CREATE TABLE `log_counts` (
   `level` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
   `n` int unsigned NOT NULL,
   UNIQUE KEY `log_counts_machine_id_minute_service_level_unique` (`machine_id`,`minute`,`service`,`level`),
+  KEY `log_counts_minute_index` (`minute`),
   CONSTRAINT `log_counts_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `log_entries` (
@@ -1117,6 +1137,7 @@ CREATE TABLE `machine_samples` (
   `net_tx` bigint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `machine_samples_machine_id_ts_unique` (`machine_id`,`ts`),
+  KEY `machine_samples_machine_id_ts_readings_index` (`machine_id`,`ts`,`cpu`,`cpu_max`,`mem_used`,`mem_max`,`disk_percent`,`net_rx`,`net_tx`),
   KEY `machine_samples_ts_index` (`ts`),
   CONSTRAINT `machine_samples_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1567,6 +1588,7 @@ CREATE TABLE `panel_updates` (
   `finished_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `run_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `panel_updates_workspace_id_foreign` (`workspace_id`),
   KEY `panel_updates_requested_by_foreign` (`requested_by`),
@@ -1844,6 +1866,7 @@ CREATE TABLE `service_samples` (
   `pids` int unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `service_samples_machine_id_service_ts_index` (`machine_id`,`service`,`ts`),
+  KEY `service_samples_ts_index` (`ts`),
   KEY `service_samples_machine_id_ts_index` (`machine_id`,`ts`),
   CONSTRAINT `service_samples_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -2197,6 +2220,8 @@ CREATE TABLE `users` (
   `nav_layout` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `integrations_promo_seen_at` timestamp NULL DEFAULT NULL,
   `sessions_ended_at` bigint unsigned DEFAULT NULL,
+  `appearance` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `appearance_version` int unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

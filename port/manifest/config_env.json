@@ -282,6 +282,12 @@
         "file": "config/daemon.php:7"
     },
     {
+        "env": "DAEMON_GATEWAY_PROBE_HOST",
+        "default": null,
+        "config": "daemon.gateway_probe_host",
+        "file": "config/daemon.php:8"
+    },
+    {
         "env": "DAEMON_GATEWAY_SECRET",
         "default": null,
         "config": "daemon.gateway_secret",
@@ -2251,7 +2257,7 @@
     },
     {
         "env": "SERVEROS_UPDATE_FEED_URL",
-        "default": "'https://api.github.com/repos/serveroshq/panel/releases/latest'",
+        "default": "'https://api.github.com/repos/serveroshq/panel/releases?per_page=100'",
         "config": "serveros.updates.feed_url",
         "file": "config/serveros.php:49"
     },

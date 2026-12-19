@@ -231,6 +231,7 @@
                 "state": "live",
                 "software": null,
                 "image": "serveros/shop:abc",
+                "icon": null,
                 "domain": "shop.example.com",
                 "href": "https://cloud.serveros.test/northwind/machines/1/services/docker:shop",
                 "port": 3000
@@ -256,6 +257,7 @@
                     "name": "PostgreSQL"
                 },
                 "image": null,
+                "icon": null,
                 "domain": null,
                 "href": "https://cloud.serveros.test/northwind/machines/2/services/docker:pg",
                 "port": 5432
@@ -285,6 +287,7 @@
                     "name": "PostgreSQL"
                 },
                 "image": null,
+                "icon": null,
                 "domain": null,
                 "href": null,
                 "port": 5432
@@ -307,6 +310,7 @@
                 "state": "deploying",
                 "software": null,
                 "image": null,
+                "icon": null,
                 "domain": null,
                 "href": null,
                 "port": 3000
@@ -318,6 +322,7 @@
                 "app": 1,
                 "kind": null,
                 "image": "serveros/shop:abc",
+                "icon": null,
                 "machine": {
                     "id": 1,
                     "name": "web-1",
@@ -334,7 +339,9 @@
                         "name": "shop-db",
                         "kind": "database",
                         "template": "postgres",
-                        "label": "PostgreSQL"
+                        "label": "PostgreSQL",
+                        "image": null,
+                        "icon": null
                     }
                 ]
             },
@@ -343,6 +350,7 @@
                 "app": 4,
                 "kind": null,
                 "image": null,
+                "icon": null,
                 "machine": {
                     "id": 3,
                     "name": "stage-1",
@@ -359,7 +367,9 @@
                         "name": "shop-db-staging",
                         "kind": "database",
                         "template": "postgres",
-                        "label": "PostgreSQL"
+                        "label": "PostgreSQL",
+                        "image": null,
+                        "icon": null
                     }
                 ]
             }

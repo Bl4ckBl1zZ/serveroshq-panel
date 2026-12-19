@@ -1,4 +1,5 @@
 /** resources/js/components/machines/access/MachineAccessTab.vue */
+import SideRail from '@/ui/components/workspace/SideRail';
 import { Ellipsis } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import DashAvatar from '@/ui/components/dash/DashAvatar';
@@ -595,7 +596,7 @@ export default function MachineAccessTab({ access, workspaceSlug, workspaceName,
                 </DashTray>
             </div>
 
-            <aside className="flex w-full shrink-0 flex-col gap-[22px] border-edge-tabs p-5 max-xl:border-t-[0.5px] xl:w-[316px] xl:border-l-[0.5px]">
+            <SideRail>
                 <section className="flex flex-col gap-2.5">
                     <h2 className="text-[13px]/5 font-medium tracking-[-0.005em] text-fg-primary">{trans('SSH server')}</h2>
                     {access.ssh ? (
@@ -728,7 +729,7 @@ export default function MachineAccessTab({ access, workspaceSlug, workspaceName,
                         </p>
                     </section>
                 ) : null}
-            </aside>
+            </SideRail>
 
             {access.canApprove ? (
                 <GiveAccessDialog

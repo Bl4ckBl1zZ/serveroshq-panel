@@ -20,6 +20,8 @@ export type AppVersion = {
 
 export type AppVariable = { name: string; from: string | null; build: boolean };
 
+export type ServiceDomainInfo = Pick<ServiceApp, 'service' | 'domains' | 'port' | 'https'>;
+
 export type ServiceApp = {
     service: string;
     port: number | null;

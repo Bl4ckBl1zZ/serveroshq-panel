@@ -35,6 +35,7 @@ import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { MachineReadmes } from '@/server/support/Machines/Readme/MachineReadmes';
 import { SshAccess } from '@/server/support/Machines/SshAccess';
 import { ScheduledTasks } from '@/server/support/ScheduledTasks';
+import { SavedViews } from '@/server/support/SavedViews/SavedViews';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
 import { Impersonation } from '../impersonation';
 import { Inertia, inertia } from '../inertia';
@@ -47,6 +48,8 @@ export const audit: ControllerAudit = { destroy: Audited };
 
 export const index: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
+    let views: ReturnType<typeof SavedViews.props> | undefined;
+    const saved = () => views ??= SavedViews.props(req, workspace, 'machines');
 
     return inertia('workspace/Machines', {
         workspace: () => workspace.toPageProps(),
@@ -56,6 +59,8 @@ export const index: Handler = async (req) => {
             inventory: MachineResource.listInventory(machine.inventory as Record<string, unknown> | null),
         })),
         tags: () => Tags.forPage(workspace),
+        savedViews: async () => (await saved()).savedViews,
+        activeView: async () => (await saved()).activeView,
         fleetStatus: async () => ({ live: Boolean(await (await workspace.related<WorkspaceStatusPage | null>('fleetStatusPage'))?.live()) }),
     });
 };

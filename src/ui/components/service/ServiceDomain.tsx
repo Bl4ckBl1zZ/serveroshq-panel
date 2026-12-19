@@ -9,7 +9,7 @@ import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { CloudflareApp, CloudflareDomain } from '@/ui/components/integrations/cloudflare';
 import { answerError, managedHere, sendJson } from '@/ui/components/integrations/cloudflare';
 import type { ExistingSiteRow } from '@/ui/components/machines/ExistingSitesTraffic';
-import type { ServiceApp } from '@/ui/components/service/serviceTypes';
+import type { ServiceApp, ServiceDomainInfo } from '@/ui/components/service/serviceTypes';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { timeAgo } from '@/ui/lib/timeAgo';
@@ -21,7 +21,7 @@ import { setting as purgeSetting } from '@/ui/routes/workspace/apps/purge';
 import machinesRoutes from '@/ui/routes/workspace/machines';
 
 type Props = {
-    app: ServiceApp | null;
+    app: ServiceApp | ServiceDomainInfo | null;
     sites?: ExistingSiteRow[];
     serves?: boolean;
     ports: number[];
@@ -56,7 +56,7 @@ export default function ServiceDomain({ app, sites, serves, ports, workspaceSlug
 
     async function check(asked: string | null): Promise<void> {
         setDns(null);
-        if (!asked) return;
+        if (!asked || !app || !('site' in app)) return;
         try {
             const response = await fetch(
                 onWorkspace(
@@ -97,7 +97,7 @@ export default function ServiceDomain({ app, sites, serves, ports, workspaceSlug
     useWatch(domain, (now) => void check(now));
 
     const notes = (() => {
-        const site = app?.site;
+        const site = app && 'site' in app ? app.site : null;
         if (!site) return '';
         const parts: string[] = [];
         const viaCloudflare = managedHere(cloudflareMain?.record ?? null);
@@ -291,13 +291,13 @@ export default function ServiceDomain({ app, sites, serves, ports, workspaceSlug
         app && canManage ? (
             <>
                 {cloudflare?.canPurge ? <DashButton size="sm" label={trans('Purge cache')} loading={purging} onClick={() => void purge()} /> : null}
-                <DashButton
+                {'canMove' in app ? <DashButton
                     size="sm"
                     label={domain ? trans('Edit domains') : trans('Add domain')}
                     disabled={!app.canMove || !online}
                     title={app.canMove ? undefined : trans('Upload the code again as a new version to change this.')}
                     onClick={() => onChange?.()}
-                />
+                /> : null}
             </>
         ) : undefined;
 

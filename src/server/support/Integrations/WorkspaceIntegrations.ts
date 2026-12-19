@@ -122,6 +122,7 @@ export class WorkspaceIntegrations {
             integrations.push({
                 ...entry,
                 connected,
+                attention: state?.accounts?.some((account) => account.failing) ?? false,
                 action: WorkspaceIntegrations.action(state, connected, allowed, canConnect),
                 note: state?.note ?? null,
             });
@@ -212,12 +213,13 @@ export class WorkspaceIntegrations {
         for (const [key, provider] of Object.entries(IntegrationProviders.make().all())) {
             const accounts: Account[] = [];
             for (const integration of connected.get(key) ?? []) {
+                const attention = provider.attention(integration) ?? (integration.status === Integration.FAILING ? t('Needs a new token') : null);
                 accounts.push({
                     id: integration.id,
                     label: integration.label,
                     href: '/integrations/' + integration.id,
-                    detail: integration.status === Integration.FAILING ? t('Needs a new token') : await provider.summary(integration),
-                    failing: integration.status === Integration.FAILING,
+                    detail: attention ?? await provider.summary(integration),
+                    failing: attention !== null,
                 });
             }
             const first = accounts[0] ?? null;

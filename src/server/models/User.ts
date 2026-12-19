@@ -51,6 +51,8 @@ export interface UserAttributes {
     signup_source: Record<string, string> | null;
     trial_used_at: Carbon | null;
     nav_layout: string | null;
+    appearance: string | null;
+    appearance_version: number;
     integrations_promo_seen_at: string | null;
     /** When the account was last signed out everywhere, in microseconds (SessionCutoff). */
     sessions_ended_at: number | null;
@@ -82,6 +84,7 @@ export class User extends Model {
         suspended_at: 'datetime',
         signup_source: 'array',
         sessions_ended_at: 'integer',
+        appearance_version: 'integer',
     } as const;
 
     workspaces(): BelongsToMany<Workspace> {

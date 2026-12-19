@@ -19,9 +19,12 @@ function untrusted(error: string): boolean {
     return /SSL certificate problem|self[- ]signed certificate|unable to get local issuer|certificate verify failed|no alternative certificate subject name|SSL: certificate subject name|cURL error (?:51|60)\b/i.test(error);
 }
 
+export type SecretMetadata = { version: number; created: string | null; readable: boolean };
+
 export class OpenBaoClient extends ProviderClient {
     /** How long a deploy waits for OpenBao, in seconds, once, before it's refused: see quick(). */
     static readonly QUICK_TIMEOUT = 5;
+    static readonly HTTPS_ONLY = 'ServerOS connects to OpenBao only over https, and this address uses http. Use the https:// address OpenBao answers at, like https://bao.example.com:8200.';
 
     /** How long a deploy waits for OpenBao in all, in seconds, however many secrets it reads: see quick(). */
     static readonly DEADLINE = 20;
@@ -174,8 +177,8 @@ export class OpenBaoClient extends ProviderClient {
      *
      * `path` is the API path, like secret/data/shop. @throws IntegrationFailed
      */
-    async wrapped(path: string, ttl: number): Promise<{ token: string; expires_at: number | null }> {
-        const answer = await new OpenBaoClient(this.address, this.token, this.namespace, Math.max(1, ttl), this.isQuick, this.deadline, this.sharedLookup).get(path);
+    async wrapped(path: string, ttl: number, version: number | null = null): Promise<{ token: string; expires_at: number | null }> {
+        const answer = await new OpenBaoClient(this.address, this.token, this.namespace, Math.max(1, ttl), this.isQuick, this.deadline, this.sharedLookup).get(path, version === null ? {} : { version });
         const info = answer.wrap_info;
         const token = info !== null && typeof info === 'object' ? (info as Json).token : null;
         // A proxy that drops X-Vault-Wrap-TTL gets the plain secret here instead: it's refused, never kept, logged or put in the message.
@@ -194,26 +197,27 @@ export class OpenBaoClient extends ProviderClient {
         return { token, expires_at: expires };
     }
 
-    /**
-     * The newest version of a secret on a version 2 mount, from its metadata, which holds no
-     * values. Null when the sign-in can't read the metadata or there is none, so the version
-     * just isn't known.
-     *
-     * `path` is the metadata's API path, like secret/metadata/shop. @throws IntegrationFailed when OpenBao can't be asked at all
-     */
-    async version(path: string): Promise<number | null> {
-        let version: unknown;
+    /** Version 0 means no such secret. A denied metadata request leaves the version unknown. */
+    async metadata(path: string): Promise<SecretMetadata | null> {
+        let data;
         try {
-            const data = (await this.get(path)).data;
-            version = data !== null && typeof data === 'object' ? ((data as Json).current_version ?? null) : null;
+            data = asRecord((await this.get(path)).data);
         } catch (e) {
-            if (e instanceof IntegrationFailed && (e.status === 403 || e.status === 404) && e.field === null) {
-                return null;
+            if (e instanceof IntegrationFailed && e.field === null) {
+                if (e.status === 403) return null;
+                if (e.status === 404) return { version: 0, created: null, readable: false };
             }
             throw e;
         }
+        const version = data.current_version;
+        if (typeof version !== 'number' || !Number.isInteger(version)) return null;
+        const created = typeof data.created_time === 'string' && data.created_time !== '' ? data.created_time : null;
+        if (version < 1) return { version: 0, created, readable: false };
+        const newest = asRecord(asRecord(data.versions)[version]);
+        const deletion = newest.deletion_time;
+        const deleted = typeof deletion === 'string' && deletion !== '' && !(Date.parse(deletion) > nowMs());
 
-        return typeof version === 'number' && Number.isInteger(version) && version > 0 ? version : null;
+        return { version, created, readable: !deleted && newest.destroyed !== true };
     }
 
     protected baseUrl(): string {
@@ -305,6 +309,7 @@ export class OpenBaoClient extends ProviderClient {
     }
 
     protected override async send(method: string, path: string, options: Record<string, unknown>): Promise<Json> {
+        if (!/^https:\/\//i.test(this.address)) throw new IntegrationFailed(this.t(OpenBaoClient.HTTPS_ONLY), IntegrationFailed.INSECURE, null, 'url');
         try {
             if (this.isQuick) {
                 // The deadline before the host is looked up, and again after: a slow lookup counts too.

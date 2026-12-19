@@ -20,6 +20,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { DeployFailure } from '@/server/support/Deploys/DeployFailure';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
 import { MachineName } from '@/server/support/Machines/MachineName';
 import { mbSubstr } from '@/server/support/Integrations/php';
@@ -294,6 +295,8 @@ export class BackupRunner {
         if (backup === null) return;
 
         const error = isRow(job.error) ? String(job.error.message ?? '') : '';
+        const line = isRow(job.error) && Array.isArray(job.error.output_tail) ? DeployFailure.keyLine(job.error.output_tail) : null;
+        const message = error || 'The backup failed.';
         let state: string;
         if (job.state === 'queued' || job.state === 'running') state = job.state;
         else if (job.state === 'succeeded') state = 'succeeded';
@@ -309,7 +312,7 @@ export class BackupRunner {
                 snapshot: typeof result.snapshot === 'string' ? mbSubstr(result.snapshot, 0, 80) : backup.snapshot,
                 bytes: isNumeric(result.bytes) ? Math.trunc(Number(result.bytes)) : backup.bytes,
                 location: typeof result.location === 'string' ? result.location.slice(0, 1000) : backup.location,
-                error: state === 'failed' ? (error || 'The backup failed.').slice(0, 1000) : null,
+                error: state === 'failed' ? (line && !message.includes(line) ? `${message}: ${line}` : message).slice(0, 1000) : null,
                 failed_after_snapshot: state === 'failed' && BackupRunner.failedAfterSnapshot(job),
                 finished_at: ['succeeded', 'failed', 'skipped'].includes(state) ? now() : null,
             })

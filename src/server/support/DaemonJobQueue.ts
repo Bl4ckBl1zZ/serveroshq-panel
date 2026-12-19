@@ -34,14 +34,14 @@ import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
-import { DaemonGatewayClient } from '@/server/support/DaemonGatewayClient';
+import { DaemonGatewayClient, DispatchUnconfirmed } from '@/server/support/DaemonGatewayClient';
 import { HostControl } from '@/server/support/Deploys/HostControl';
 import { SettingNames } from '@/server/support/Deploys/SettingNames';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 type Bag = Record<string, unknown>;
 /** How a job was sent, for the activity log: sent again, or once the deploy before it finished. */
-type SendHow = { retry?: true; held?: true };
+type SendHow = { retry?: true; held?: true; unconfirmed?: true };
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -967,7 +967,7 @@ export class DaemonJobQueue {
             command = { ...command, job: SettingNames.strip(command.job) };
         }
 
-        let read: Bag | null;
+        let read: Bag | null = null;
         try {
             // Asked of every deploy however it's sent (queued, retried, or released after waiting), so none gives a domain to an app whose database is copying.
             // Imported here: DokployData imports this file.
@@ -983,13 +983,28 @@ export class DaemonJobQueue {
             await this.gateway.dispatch(machine, record.id, DaemonJobQueue.withMaps(command));
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
-            await record.forceFill({ state: 'refused', error: { phase: 'queue', message: e.message }, finished_at: now() }).save();
-
-            throw e;
+            // A report, even just an acknowledgement, takes precedence over a lost gateway answer.
+            const unconfirmed = e instanceof DispatchUnconfirmed;
+            const refused = unconfirmed ? 0 : await DaemonJob.query().whereKey(record.id).where('state', 'queued').whereNull('acknowledged_at').update({
+                state: 'refused', error: JSON.stringify({ phase: 'queue', message: e.message }), finished_at: now().format(DaemonJob.dateFormat),
+            });
+            await record.refresh();
+            if (refused > 0) throw e;
+            if (unconfirmed) {
+                await DaemonJob.query().whereKey(record.id).where('updated_at', record.getRawOriginal('updated_at')).update({
+                    log: JSON.stringify([...(record.log ?? []), e.message]),
+                });
+                how = { ...how, unconfirmed: true };
+            }
         }
-        // Only a job the gateway took was handed its tokens.
         if (read !== null) {
             await DaemonJobQueue.recordSecretRead(machine, record, read, how);
+            try {
+                const { SecretRotation } = await import('@/server/support/Integrations/OpenBao/SecretRotation');
+                await SecretRotation.deployed(await record.refresh());
+            } catch (e) {
+                report(e);
+            }
         }
     }
 }

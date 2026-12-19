@@ -84,6 +84,7 @@ export const show: Handler = async (req) => {
             logo: (entry as { logo?: string } | null)?.logo ?? provider.key(),
             label: integration.label,
             status: integration.status,
+            attention: provider.attention(integration) !== null,
             summary: await provider.summary(integration),
             facts: await provider.facts(integration),
             lastCheckedAt: integration.last_checked_at?.toIso8601String() ?? null,

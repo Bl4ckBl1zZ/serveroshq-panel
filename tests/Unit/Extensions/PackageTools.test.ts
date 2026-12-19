@@ -129,6 +129,12 @@ describe('migrations', () => {
                 'Migrated  2027_01_07_001100_add_update_restarts_and_protected_services',
                 'Migrated  2027_01_07_004950_create_import_items_table',
                 'Migrated  2027_01_07_005100_add_data_to_import_items',
+                'Migrated  2027_01_08_000000_add_offsite_to_install_identity',
+                'Migrated  2027_01_09_000000_add_acknowledged_at_to_daemon_jobs',
+                'Migrated  2027_01_10_000000_add_run_at_to_panel_updates',
+                'Migrated  2027_01_11_000000_add_appearance_to_users_table',
+                'Migrated  2027_01_11_000001_add_lookup_indexes',
+                'Migrated  2027_01_11_000002_add_log_count_hours',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 
@@ -217,8 +223,8 @@ describe('schedule', () => {
         setConfig({ 'serveros.edition': 'cloud' });
         extensions();
         const all = (await buildSchedule()).events().map((e) => e.toJSON());
-        // The panel’s 34, single sign-on’s metadata refresh (IdentityServiceProvider), then the package’s.
-        expect(all).toHaveLength(36);
+        // The panel’s 36, single sign-on’s metadata refresh (IdentityServiceProvider), then the package’s.
+        expect(all).toHaveLength(38);
         expect(all.at(-1)).toMatchObject({ command: 'artisan ledger:sync', expression: '*/5 * * * *', withoutOverlapping: true, expiresAt_minutes: 10 });
 
         const schedule = new Schedule();

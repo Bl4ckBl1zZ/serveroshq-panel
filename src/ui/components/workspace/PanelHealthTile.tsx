@@ -5,9 +5,15 @@ import { SolarShieldCheck as ShieldCheck } from '@/ui/lib/solarIcons';
 import { timeAgo } from '@/ui/lib/timeAgo';
 import { cn } from '@/ui/lib/utils';
 
+type Heartbeat = { ok: boolean; last_run: string | null };
+
 export type PanelHealthState = {
+    disk: { percent: number | null; low: boolean };
+    scheduler: Heartbeat | null;
+    worker: Heartbeat | null;
+    gateway: PanelHealthState['certificate'] | { status: 'pending' } | null;
     certificate: {
-        status: 'ok' | 'expiring' | 'expired' | 'local' | 'cloudflare' | 'plain' | 'unreachable';
+        status: 'ok' | 'expiring' | 'expired' | 'local' | 'cloudflare' | 'plain' | 'unreachable' | 'mismatch';
         host: string;
         expiresAt: string | null;
         daysLeft: number | null;
@@ -26,8 +32,8 @@ type Row = { label: string; value: string; detail: string; tone: Tone };
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
-function certificateRow(cert: PanelHealthState['certificate']): Row {
-    const label = trans('Certificate');
+function certificateRow(cert: PanelHealthState['certificate'], gateway = false): Row {
+    const label = gateway ? trans('Gateway') : trans('Certificate');
     const checked = trans('Checked :time.', { time: timeAgo(cert.checkedAt) });
     const expires = cert.expiresAt ? dateFormat.format(new Date(cert.expiresAt)) : '';
     const issuer = cert.issuer ? trans('From :issuer.', { issuer: cert.issuer }) : '';
@@ -51,9 +57,11 @@ function certificateRow(cert: PanelHealthState['certificate']): Row {
             return {
                 label,
                 value: trans('Expired on :date', { date: expires }),
-                detail: [trans('Browsers and machines won’t trust the panel until it renews. Check the web container’s logs.'), checked].join(' '),
+                detail: [gateway ? trans('Machines can’t connect until the gateway certificate renews.') : trans('Browsers and machines won’t trust the panel until it renews. Check the web container’s logs.'), checked].join(' '),
                 tone: 'bad',
             };
+        case 'mismatch':
+            return { label, value: trans('Answers with a certificate for another name'), detail: checked, tone: 'bad' };
         case 'local':
             return {
                 label,
@@ -78,9 +86,9 @@ function certificateRow(cert: PanelHealthState['certificate']): Row {
         default:
             return {
                 label,
-                value: trans('Unknown'),
+                value: gateway ? trans('Unreachable') : trans('Unknown'),
                 detail: [trans('Couldn’t read the certificate for :host.', { host: cert.host }), checked].join(' '),
-                tone: 'muted',
+                tone: gateway ? 'bad' : 'muted',
             };
     }
 }
@@ -127,17 +135,43 @@ const dotClass: Record<Tone, string> = {
     muted: 'bg-status-stopped',
 };
 
+function heartbeatRow(label: string, beat: Heartbeat): Row {
+    return {
+        label,
+        value: beat.ok ? trans('Running') : trans('No recent heartbeat'),
+        detail: beat.last_run ? trans('Last heartbeat :when.', { when: timeAgo(beat.last_run) }) : trans('No data yet'),
+        tone: beat.ok ? 'good' : 'bad',
+    };
+}
+
 export default function PanelHealthTile({ state }: { state: PanelHealthState }) {
+    const { gateway, disk, scheduler, worker } = state;
+    const rows = [certificateRow(state.certificate)];
+    if (gateway?.status === 'pending') {
+        rows.push({ label: trans('Gateway'), value: trans('Not checked yet'), detail: '', tone: 'muted' });
+    } else if (gateway) {
+        const row = certificateRow(gateway, true);
+        if (gateway.status !== 'unreachable') row.detail = gateway.host + ' · ' + row.detail;
+        rows.push(row);
+    }
     const tunnel = tunnelRow(state.tunnel);
-    const rows: Row[] = tunnel ? [certificateRow(state.certificate), tunnel] : [certificateRow(state.certificate)];
+    if (tunnel) rows.push(tunnel);
+    rows.push({
+        label: trans('Disk'),
+        value: disk.percent === null ? trans('Unknown') : trans(':percent% used', { percent: String(disk.percent) }),
+        detail: trans('The volume that holds the panel’s storage folder.'),
+        tone: disk.percent === null ? 'muted' : disk.low ? 'warn' : 'good',
+    });
+    if (scheduler) rows.push(heartbeatRow(trans('Scheduler'), scheduler));
+    if (worker) rows.push(heartbeatRow(trans('Queue worker'), worker));
 
     return (
-        <Tile id="health" title={trans('HTTPS')} description={trans('The panel’s certificate and how visitors reach it.')} icon={ShieldCheck}>
+        <Tile id="health" title={trans('Panel health')} icon={ShieldCheck}>
             <dl className="flex flex-col gap-3">
                 {rows.map((row) => (
                     <div key={row.label} className="flex flex-col gap-1 sm:flex-row sm:gap-4">
                         <dt className="w-40 shrink-0 text-[13px]/5 text-(--ds-text-muted)">{row.label}</dt>
-                        <dd className="flex max-w-xl flex-col gap-1">
+                        <dd className="flex min-w-0 max-w-xl flex-col gap-1 wrap-anywhere">
                             <span className="flex items-center gap-2 text-[13px]/5 font-medium" suppressHydrationWarning>
                                 <span className={cn('size-2 shrink-0 rounded-full', dotClass[row.tone])} aria-hidden="true" />
                                 {row.value}

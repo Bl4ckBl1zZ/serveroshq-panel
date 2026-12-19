@@ -11,6 +11,7 @@ import HomeIssues from '@/ui/components/home/HomeIssues';
 import HomeNotice from '@/ui/components/home/HomeNotice';
 import HomeOverview from '@/ui/components/home/HomeOverview';
 import HomeRailway from '@/ui/components/home/HomeRailway';
+import HomeRecentDeploys, { type HomeDeploy } from '@/ui/components/home/HomeRecentDeploys';
 import HomeSecurity from '@/ui/components/home/HomeSecurity';
 import HomeStartCard from '@/ui/components/home/HomeStartCard';
 import type { HomeBackups as Backups, HomeBusy, HomeIssue, HomeOverview as Overview, HomeRailway as Railway, HomeSecurity as Security } from '@/ui/components/home/home';
@@ -31,6 +32,7 @@ type Props = {
     overview: Overview;
     issues: HomeIssue[];
     busiest: HomeBusy[];
+    recentDeploys: HomeDeploy[];
     security: Security;
     backups: Backups;
     /** Null when nothing was imported from Railway. */
@@ -47,7 +49,7 @@ function currentHour(): number {
     return new Date().getHours();
 }
 
-export default function Home({ workspace, overview, issues, busiest, security, backups, railway = null, panelUpdate, supportAsk, licenseMachines }: Props) {
+export default function Home({ workspace, overview, issues, busiest, recentDeploys, security, backups, railway = null, panelUpdate, supportAsk, licenseMachines }: Props) {
     const page = usePage<SharedProps>();
     const mounted = useMounted();
 
@@ -121,7 +123,7 @@ export default function Home({ workspace, overview, issues, busiest, security, b
                             return;
                         }
                         router.reload({
-                            only: ['overview', 'issues', 'busiest', 'security', 'backups', 'railway'],
+                            only: ['overview', 'issues', 'busiest', 'recentDeploys', 'security', 'backups', 'railway'],
                             onFinish: poll,
                         });
                     }),
@@ -195,6 +197,7 @@ export default function Home({ workspace, overview, issues, busiest, security, b
                             <HomeSecurity security={security} />
                             <HomeBackups backups={backups} />
                         </div>
+                        <HomeRecentDeploys slug={workspace.slug} deploys={recentDeploys} />
                         {railway ? <HomeRailway railway={railway} /> : null}
                     </div>
                 </div>

@@ -1,6 +1,8 @@
 /** resources/js/components/workspace/PanelUpdateTile.vue */
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import InputError from '@/ui/components/InputError';
+import { Input } from '@/ui/components/ui/input';
+import { SelectMenu } from '@/ui/components/ui/select';
 import AppButton from '@/ui/components/workspace/AppButton';
 import ShellCommand from '@/ui/components/workspace/ShellCommand';
 import Tile from '@/ui/components/workspace/Tile';
@@ -8,6 +10,7 @@ import { appButtonClasses } from '@/ui/lib/appButton';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { router, usePage } from '@/ui/lib/inertia';
+import { localInput, tomorrowEarly } from '@/ui/lib/localInput';
 import { SolarCopy as Copy, SolarDownload as Download } from '@/ui/lib/solarIcons';
 import { timeAgo } from '@/ui/lib/timeAgo';
 import { toast } from '@/ui/lib/toast';
@@ -23,6 +26,8 @@ export type PanelUpdateState = {
         publishedAt: string | null;
     } | null;
     available: boolean;
+    upgrades: string[];
+    rollback: string | null;
     checkedAt: string | null;
     reached: boolean;
     updater: boolean;
@@ -30,7 +35,8 @@ export type PanelUpdateState = {
         id: number;
         version: string;
         from: string;
-        status: 'requested' | 'running' | 'done' | 'failed';
+        status: 'requested' | 'running' | 'done' | 'failed' | 'cancelled';
+        runAt: string | null;
         error: string | null;
         by: string | null;
         requestedAt: string;
@@ -40,7 +46,11 @@ export type PanelUpdateState = {
 
 // The updater runs from the server's cron. An install upgraded from before
 // 1.4.0 gets it after its nightly backup, or straight away with this.
-const UPDATE_COMMAND = 'serveros-panel upgrade && serveros-panel schedule';
+const UPDATE_COMMAND = 'serveros-panel upgrade latest && serveros-panel schedule';
+
+function scheduledTime(date: Date): string {
+    return trans('Scheduled for :time.', { time: date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) });
+}
 
 export default function PanelUpdateTile({ state: initial }: { state: PanelUpdateState }) {
     const page = usePage<{ workspace: { slug: string } }>();
@@ -48,12 +58,21 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
     const [state, setState] = useState<PanelUpdateState>(initial);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [selected, setSelected] = useState<string | null>(null);
+    const [later, setLater] = useState<number | null>(null);
+    const [runAt, setRunAt] = useState('');
+    const lastPoll = useRef(0);
 
     useWatch(initial, (next) => setState(next));
 
     const pending = state.update?.status === 'requested' || state.update?.status === 'running';
 
-    const canUpdate = state.available && state.docker && state.updater && !pending;
+    const scheduled = state.update?.status === 'requested' && state.update.runAt ? state.update : null;
+    const versions = state.upgrades.map((value) => ({ value, label: value }));
+    if (state.rollback) versions.push({ value: state.rollback, label: `${trans('Roll back')} · ${state.rollback}` });
+    const target = versions.find(({ value }) => value === selected)?.value ?? state.upgrades[0];
+    const rollingBack = !!target && target === state.rollback;
+    const canUpdate = versions.length > 0 && state.docker && state.updater && !pending;
 
     const needsUpdater = state.available && state.docker && !state.updater && !pending;
 
@@ -68,6 +87,7 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
 
     const headline = (() => {
         const { current, latest, update } = state;
+        if (scheduled) return trans('ServerOS :version', { version: scheduled.version });
         if (pending && update) {
             return trans('Updating to :version', { version: update.version });
         }
@@ -80,6 +100,7 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
 
     const details = (() => {
         const { current, latest, update, checkedAt, reached, docker, updater } = state;
+        if (scheduled?.runAt) return [scheduledTime(new Date(scheduled.runAt))];
         if (pending) {
             return [
                 update?.status === 'running'
@@ -142,14 +163,17 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
             credentials: 'same-origin',
         }).catch(() => null);
         if (response?.ok && response.headers.get('content-type')?.includes('application/json')) {
-            setState((await response.json()) as PanelUpdateState);
+            const next = (await response.json()) as PanelUpdateState;
+            // A rollback can bring back a panel from before the version picker.
+            if (!next.upgrades) return window.location.reload();
+            setState((previous) => previous === state ? next : previous);
         }
     }
 
-    function post(url: string): void {
+    function post(url: string, data: Record<string, string | boolean> = {}): void {
         router.post(
             url,
-            {},
+            data,
             {
                 preserveScroll: true,
                 only: ['panelUpdate'],
@@ -157,23 +181,34 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
                     setBusy(true);
                     setError(null);
                 },
-                onError: (errors) => setError(errors.update ?? null),
+                onError: (errors) => setError(errors.update ?? errors.run_at ?? errors.version ?? errors.confirm_rollback ?? null),
+                onSuccess: () => {
+                    setSelected(null);
+                    setLater(null);
+                    setRunAt('');
+                },
                 onFinish: () => setBusy(false),
             },
         );
     }
 
     function update(): void {
-        if (
-            !window.confirm(
-                trans('Update ServerOS to :version? It backs up first, and the panel is unavailable for a minute or two while it restarts.', {
-                    version: state.latest?.version ?? '',
-                }),
-            )
-        ) {
+        if (!target) return;
+        const date = later ? new Date(runAt) : null;
+        if (date && (!Number.isFinite(date.getTime()) || localInput(date) !== runAt)) {
+            setError(trans('Choose a valid local time.'));
             return;
         }
-        post(onWorkspace(panelUpdateRoutes.store(page.props.workspace.slug)).url);
+        const message = rollingBack
+            ? trans('Roll back to :version? Database migrations stay in place and the panel may stop working. Restoring a backup manually overwrites the database and storage.', { version: target })
+            : trans('Update ServerOS to :version? It backs up first, and the panel is unavailable for a minute or two while it restarts.', { version: target });
+        if (window.confirm(date ? message + ' ' + scheduledTime(date) : message)) {
+            post(onWorkspace(panelUpdateRoutes.store(page.props.workspace.slug)).url, {
+                version: target,
+                confirm_rollback: rollingBack,
+                ...(date && { run_at: date.toISOString() }),
+            });
+        }
     }
 
     function checkNow(): void {
@@ -181,9 +216,11 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
     }
 
     const tick = useEffectEvent(() => {
-        if (pending && document.visibilityState === 'visible') {
-            void poll();
-        }
+        if (!pending || busy || document.hidden) return;
+        const now = Date.now();
+        if (scheduled?.runAt && Date.parse(scheduled.runAt) > now && now - lastPoll.current < 60_000) return;
+        lastPoll.current = now;
+        void poll();
     });
 
     useEffect(() => {
@@ -200,23 +237,46 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
                         {details.join(' ')}
                     </p>
                 </div>
-                {!pending ? (
-                    <div className="flex items-center gap-1">
-                        {state.available && state.latest?.url ? (
+                {scheduled ? (
+                    <AppButton size="sm" disabled={busy} onClick={() => post(onWorkspace(panelUpdateRoutes.cancel([page.props.workspace.slug, scheduled.id])).url)}>
+                        {trans('Cancel')}
+                    </AppButton>
+                ) : !pending ? (
+                    <div className="flex flex-wrap items-center gap-1">
+                        {state.available && state.latest?.url && (!canUpdate || target === state.latest.version) ? (
                             <a href={state.latest.url} target="_blank" rel="noopener" className={appButtonClasses('quiet', 'sm')}>
                                 {trans('What’s new')}
                             </a>
                         ) : null}
-                        {canUpdate ? (
-                            <AppButton size="sm" variant="primary" disabled={busy} onClick={update}>
-                                {trans('Update')}
-                            </AppButton>
+                        {canUpdate && (versions.length > 1 || state.rollback) ? (
+                            <SelectMenu<string> value={target} options={versions} aria-label={trans('Version')} placeholder={trans('Version')}
+                                disabled={busy} className={appButtonClasses('secondary', 'sm')} onValueChange={setSelected} />
+                        ) : null}
+                        {canUpdate && target ? (
+                            <>
+                                <div className="ds-segments" role="group" aria-label={trans('When')}>
+                                    <button type="button" className="cursor-pointer" disabled={busy} aria-pressed={!later} onClick={() => setLater(null)}>{trans('Now')}</button>
+                                    <button type="button" className="cursor-pointer" disabled={busy} aria-pressed={later !== null} onClick={() => {
+                                        setLater(Date.now());
+                                        if (!runAt) setRunAt(tomorrowEarly());
+                                    }}>{trans('Later')}</button>
+                                </div>
+                                {later !== null && (
+                                    <Input type="datetime-local" value={runAt} onChange={(event) => setRunAt(event.target.value)} aria-label={trans('Starts')}
+                                        min={localInput(new Date(later + 60_000))} max={localInput(new Date(later + 30 * 86_400_000))}
+                                        className="w-auto max-w-full" disabled={busy} required />
+                                )}
+                                <AppButton size="sm" variant={rollingBack ? 'danger' : 'primary'} disabled={busy} onClick={update}>
+                                    {rollingBack ? trans('Roll back') : trans('Update')}
+                                </AppButton>
+                            </>
                         ) : needsUpdater ? (
                             <AppButton size="sm" variant="primary" onClick={() => void copyCommand()}>
                                 <Copy className="size-3.5" />
                                 {trans('Copy command')}
                             </AppButton>
-                        ) : state.current !== 'dev' ? (
+                        ) : null}
+                        {(!state.available || !state.reached) && state.current !== 'dev' ? (
                             <AppButton size="sm" disabled={busy} onClick={checkNow}>
                                 {trans('Check now')}
                             </AppButton>

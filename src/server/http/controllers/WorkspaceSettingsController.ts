@@ -101,7 +101,7 @@ export const general: Handler = async (req) => {
         panelUpdate: async () => ((await Edition.installAdmin(user, workspace)) ? await PanelUpdates.props() : null),
         mailHealth: async () => ((await Edition.installAdmin(user, workspace)) ? await MailHealth.props() : null),
         panelBackups: async () => ((await panelBackupsVisible(req, workspace)) ? await PanelBackups.props() : null),
-        panelHealth: async () => ((await Edition.installAdmin(user, workspace)) ? await PanelHealth.props() : null),
+        panelHealth: async () => ((await Edition.installAdmin(user, workspace)) ? await PanelHealth.props(req.prefetch()) : null),
     });
 };
 

@@ -3,6 +3,10 @@
     "name": "ServerOS",
     "celebrate": false,
     "appUrl": "https://serveros.test",
+    "changelogLinks": {
+        "page": "https://serveros.test/changelog",
+        "feed": "https://serveros.test/changelog/rss"
+    },
     "dashboardUrl": "https://cloud.serveros.test",
     "siteOrigin": "https://serveros.test",
     "openSource": true,

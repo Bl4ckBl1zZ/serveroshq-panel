@@ -64,6 +64,12 @@ test('every route runs a tool that exists, and every tool has a route', async ()
     expect(tools.filter((tool) => !routed.includes(tool))).toEqual([]);
 });
 
+test('a key reads and writes its owner’s appearance', async () => {
+    const [, , key] = await apiWorkspace();
+    (await api('PUT', 'me/appearance', key, { mode: 'light' })).assertOk().assertJsonPath('data.mode', 'light');
+    (await api('GET', 'me/appearance', key)).assertOk().assertJsonPath('data.mode', 'light').assertJsonPath('data.saved', true);
+});
+
 test('a key reads the workspace, with rate limit headers', async () => {
     const [workspace, machine, key] = await apiWorkspace();
 

@@ -1,21 +1,18 @@
 /** app/Console/Commands/CheckPanelHealth.php: `panel:check-health`, hourly on self-hosted installs. */
 import { Command, type CommandContext } from '@/server/console/Command';
-import { Cache } from '@/server/laravel/cache';
-import { now } from '@/server/laravel/clock';
 import { Log } from '@/server/log';
-import { Activity } from '@/server/models/Activity';
-import { User } from '@/server/models/User';
-import { Workspace } from '@/server/models/Workspace';
+import { Edition } from '@/server/support/Edition';
 import { PanelHealth } from '@/server/support/Health/PanelHealth';
 
 export const signature = 'panel:check-health';
 
-export const description = 'Check the panel’s HTTPS certificate and Cloudflare Tunnel';
-
-export const WARNED = 'panel-health:certificate-warned';
+export const description = 'Check the panel’s HTTPS, gateway, tunnel, disk and background processes';
 
 export async function handle(cmd: CommandContext): Promise<number> {
+    if (!Edition.selfHosted()) return Command.SUCCESS;
+    let failed = false;
     const cert = await PanelHealth.certificate(true);
+    const gateway = await PanelHealth.gateway(true);
     const tunnel = await PanelHealth.tunnel(true);
 
     const lines: Record<string, string> = {
@@ -32,25 +29,43 @@ export async function handle(cmd: CommandContext): Promise<number> {
 
     if (cert.status === 'expiring' || cert.status === 'expired') {
         Log.warning('The panel’s HTTPS certificate expires soon.', { host: cert.host, expires_at: cert.expiresAt });
-        // Once a day in the admins' activity, not every hour.
-        if (await Cache.add(WARNED, true, now().addDay())) {
-            for (const workspace of await adminWorkspaces()) {
-                await Activity.system(workspace, 'panel.certificate_expiring', cert.host, null, { expires_at: cert.expiresAt, days: cert.daysLeft, expired: cert.status === 'expired' });
-            }
-        }
+        await PanelHealth.warnAdmins('panel.certificate_expiring', cert.host, { expires_at: cert.expiresAt, days: cert.daysLeft, expired: cert.status === 'expired' });
         cmd.warn(`Fewer than ${PanelHealth.WARN_DAYS} days left.`);
-
-        return Command.FAILURE;
+        failed = true;
     }
 
-    return Command.SUCCESS;
-}
+    if (gateway && gateway.status !== 'pending') {
+        cmd.line(`Gateway ${gateway.host}: ${gateway.status}${gateway.expiresAt ? ' (expires ' + gateway.expiresAt + ')' : ''}.`);
+        if (['expiring', 'expired', 'unreachable', 'mismatch'].includes(gateway.status)) {
+            const [action, message] = gateway.status === 'unreachable'
+                ? ['panel.gateway_unreachable', 'The machine gateway is unreachable.']
+                : gateway.status === 'mismatch'
+                  ? ['panel.gateway_certificate_mismatch', 'The machine gateway answers with a certificate for another name.']
+                  : ['panel.gateway_certificate_expiring', 'The machine gateway’s TLS certificate expires soon or has expired.'];
+            cmd.warn(message);
+            Log.warning(message, { host: gateway.host, expires_at: gateway.expiresAt });
+            await PanelHealth.warnAdmins(action, gateway.host, gateway.status === 'unreachable' ? {} : {
+                expires_at: gateway.expiresAt, days: gateway.daysLeft, expired: gateway.status === 'expired',
+            });
+            failed = true;
+        }
+    }
 
-async function adminWorkspaces(): Promise<Workspace[]> {
-    const admins = (await User.query().where('is_admin', true).pluck<number>('id')).map(Number);
-    const first = await User.query().min('id');
-    if (first !== null && first !== undefined) admins.push(Number(first));
-    const ids = [...new Set(admins.filter((id) => id))];
-
-    return Workspace.query().whereIn('owner_id', ids).get();
+    const { disk, scheduler, worker } = await PanelHealth.host();
+    if (disk.low) {
+        cmd.warn(`The panel’s disk is ${disk.percent}% full.`);
+        await PanelHealth.warnAdmins('panel.disk_full', null, { percent: disk.percent });
+        failed = true;
+    }
+    if (scheduler?.ok === false) {
+        cmd.warn('No recent scheduler heartbeat.');
+        await PanelHealth.warnAdmins('panel.scheduler_stopped');
+        failed = true;
+    }
+    if (worker?.ok === false) {
+        cmd.warn('No recent queue worker heartbeat.');
+        await PanelHealth.warnAdmins('panel.worker_stopped');
+        failed = true;
+    }
+    return failed ? Command.FAILURE : Command.SUCCESS;
 }

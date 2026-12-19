@@ -1,6 +1,5 @@
 /**
- * app/Console/Commands/SyncDaemonReleases.php: `daemon:sync-releases` (self-hosted, hourly
- * at :29). Copies the daemon releases serveros.com offers, so a self-hosted panel's
+ * app/Console/Commands/SyncDaemonReleases.php: `daemon:sync-releases` (self-hosted, hourly). Copies the daemon releases serveros.com offers, so a self-hosted panel's
  * machines update too; a new stable release is offered to its machines at once.
  */
 import { Command, type CommandContext } from '@/server/console/Command';

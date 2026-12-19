@@ -40,7 +40,6 @@ export class CloudflareProvider extends Provider {
             new ConnectField({
                 key: 'token',
                 label: Provider.t('API token'),
-                help: Provider.t('In Cloudflare, open My Profile › API Tokens and create a custom token with Zone › Zone › Read, Zone › DNS › Edit and Zone › Cache Purge › Purge, for the zones ServerOS may change. Add Account › Load Balancing: Monitors and Pools › Edit and Zone › Load Balancers › Edit to manage Cloudflare Load Balancers too.'),
                 link: 'https://dash.cloudflare.com/profile/api-tokens',
                 linkLabel: Provider.t('Open Cloudflare API tokens'),
                 placeholder: Provider.t('Paste the token'),

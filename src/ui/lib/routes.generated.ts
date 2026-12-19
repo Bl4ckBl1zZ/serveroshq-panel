@@ -151,6 +151,7 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.integrations.test": {"uri":"{workspace:slug}/integrations/{integration}/test-event","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.integrations.events.retry": {"uri":"{workspace:slug}/integrations/{integration}/events/{event}/retry","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.integrations.tailnet.join": {"uri":"{workspace:slug}/integrations/{integration}/tailnet/machines","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.integrations.openbao-address.update": {"uri":"{workspace:slug}/integrations/{integration}/openbao-address","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.integrations.openbao-paths.update": {"uri":"{workspace:slug}/integrations/{integration}/openbao-paths","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.integrations.tailnet.update": {"uri":"{workspace:slug}/integrations/{integration}/tailnet","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.integrations.n8n.workflows": {"uri":"{workspace:slug}/integrations/{integration}/n8n/workflows","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
@@ -600,4 +601,8 @@ export const routes: Record<string, ClientRoute> = {
     "install.finish": {"uri":"install/finish","methods":["POST"],"domain":{"self-hosted":null},"bindingFields":{}},
     "storage.local": {"uri":"storage/{path}","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "storage.local.upload": {"uri":"storage/{path}","methods":["PUT"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
+    "workspace.panel-update.cancel": {"uri":"{workspace:slug}/settings/panel-update/{update}/cancel","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "appearance-mode.update": {"uri":"settings/appearance/mode","methods":["PUT"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
+    "workspace.panel-backups.key": {"uri":"{workspace:slug}/settings/panel-backups/key","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.panel-backups.confirm-key": {"uri":"{workspace:slug}/settings/panel-backups/key/confirm","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
 };

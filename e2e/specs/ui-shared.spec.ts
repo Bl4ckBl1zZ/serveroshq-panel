@@ -9,7 +9,7 @@
  */
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { shotsDir, watchConsole } from '../support';
+import { setAppearance, shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const shots = shotsDir('ui-shared');
@@ -25,11 +25,6 @@ async function signIn(page: Page): Promise<void> {
     await page.locator('#password').fill(MAIN_USER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
-}
-
-async function setAppearance(page: Page, value: 'light' | 'dark'): Promise<void> {
-    await page.goto('/settings/appearance');
-    await page.getByRole('button', { name: value === 'dark' ? 'Dark' : 'Light', exact: true }).click();
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -75,7 +70,7 @@ test('the services table filters, searches and opens the group dialog', async ({
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await expect(rows).toHaveCount(3);
     await shot(page, info, '05-services-dark');
-    await setAppearance(page, 'light');
+    await setAppearance(page, 'system');
 
     if (info.project.name === 'next') expect(problems, problems.join('\n')).toEqual([]);
 });

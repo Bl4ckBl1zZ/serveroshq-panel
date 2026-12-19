@@ -1,4 +1,5 @@
 /** tests/Feature/InstallPingTest.php */
+import { AppInstall } from '@/server/models/AppInstall';
 import { expect, test } from 'vitest';
 import { Artisan, artisan } from '@/server/console/kernel';
 import { buildSchedule, type ScheduledEvent } from '@/server/console/schedule';
@@ -103,12 +104,22 @@ test('it sends only the allowed fields, as plain counts', async () => {
         users: await User.query().count(),
         machines: 3,
         active_machines: 1,
+        apps: {},
     });
 
     const sent = JSON.stringify(payload);
     for (const secret of [workspace.name, workspace.slug, (await workspace.owner())!.email, readConfig('app.url'), readConfig('app.domain')]) {
         expect(sent).not.toContain(String(secret ?? ''));
     }
+});
+
+test('the install ping counts only catalog app deployments', async () => {
+    const machine = await MachineFactory.new().create();
+    for (const template of ['postgres', 'postgres', 'redis', 'acme-private-app']) {
+        await AppInstall.record(machine, null, template, null, 'panel');
+    }
+    expect((await InstallPing.payload()).apps).toEqual({ postgres: 2, redis: 1 });
+    expect(() => extensions().addInstallStat('apps', () => 1)).toThrow(InvalidArgumentException);
 });
 
 test('--show prints exactly what would be sent, and sends nothing', async () => {

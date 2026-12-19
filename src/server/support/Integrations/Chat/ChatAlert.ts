@@ -11,6 +11,7 @@ import { ChatAction } from './ChatAction';
 const OPENS: Record<string, string> = {
     'monitor.down': 'monitor',
     'machine.offline': 'machine',
+    'machine.cpu': 'cpu',
     'machine.memory': 'memory',
     'service.down': 'service',
     'service.crash_loop': 'service',
@@ -22,6 +23,7 @@ const OPENS: Record<string, string> = {
 const RESOLVES: Record<string, string> = {
     'monitor.up': 'monitor',
     'machine.online': 'machine',
+    'machine.cpu_ok': 'cpu',
     'machine.memory_ok': 'memory',
     'service.up': 'service',
     'deploy.recovered': 'deploy',
@@ -85,6 +87,7 @@ export class ChatAlert {
                 return id === null ? null : `monitor:${id}`;
             }
             case 'machine':
+            case 'cpu':
             case 'memory':
                 return machine === null ? null : `${kind}:${machine}`;
             case 'service': {

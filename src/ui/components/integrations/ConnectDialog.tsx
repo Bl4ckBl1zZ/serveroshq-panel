@@ -2,6 +2,7 @@
 import { Fragment } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
+import CloudflareTokenGuide from '@/ui/components/integrations/CloudflareTokenGuide';
 import IntegrationLogo from '@/ui/components/integrations/IntegrationLogo';
 import type { ConnectField, ProviderInfo } from '@/ui/components/integrations/integrations';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
@@ -152,13 +153,15 @@ export default function ConnectDialog({ provider, logo = null, open = false, onO
                             ) : null}
                             {shownFields.map((field, index) => {
                                 const link = linkOf(field);
+                                const guide = provider.key === 'cloudflare' && field.key === 'token' && link;
                                 const error = errors[`credentials.${field.key}`];
                                 return (
                                     <Fragment key={field.key}>
+                                        {guide ? <CloudflareTokenGuide link={guide} linkLabel={field.linkLabel} /> : null}
                                         <label className="flex flex-col gap-1.5">
                                             <span className="flex items-center justify-between gap-3 text-[12.5px]/4 text-fg-tertiary">
                                                 {field.label}
-                                                {link ? (
+                                                {link && !guide ? (
                                                     <a href={link} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-fg-muted hover:text-fg-primary">
                                                         {field.linkLabel ?? link}
                                                         <FilledIcon name="open-fill" size={12} />
@@ -233,7 +236,7 @@ export default function ConnectDialog({ provider, logo = null, open = false, onO
                                 ) : null}
                             </label>
 
-                            {provider.capabilities.length ? (
+                            {provider.capabilities.length && provider.key !== 'cloudflare' ? (
                                 <ul className="flex flex-col gap-1.5 rounded-[10px] border-[0.5px] border-edge-card bg-surface-card px-3.5 py-3" aria-label={trans('What it can do')}>
                                     {provider.capabilities.map((capability) => (
                                         <li key={capability.key} className="flex items-start gap-2 text-[12.5px]/[18px]">

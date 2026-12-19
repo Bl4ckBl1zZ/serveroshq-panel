@@ -4,6 +4,7 @@ import { httpBuildQuery } from '@/server/httpClient/php';
 import type { LogEntry } from '@/server/models/LogEntry';
 import { LogIngest } from '@/server/support/Logs/LogIngest';
 import { LogStore } from '@/server/support/Logs/LogStore';
+import { LogTextSearch } from '@/server/support/Logs/LogTextSearch';
 import type { McpContext } from '../../McpContext';
 import { Schema, type JsonSchema } from '../../Schema';
 import { Tool } from '../../Tool';
@@ -79,15 +80,25 @@ export class SearchLogs extends Tool {
 
         let lines: LogEntry[];
         let page: LogEntry[];
+        let searchedTo: number | null = null;
         if (isSet(data.after)) {
             lines = await query.where('id', '>', Math.trunc(Number(data.after))).orderBy('id').limit(limit + 1).get();
             page = lines.slice(0, limit);
+        } else if (filters.text || filters.levels) {
+            const connection = filters.connection ?? LogStore.ours();
+            const floor = filters.since ? await LogTextSearch.floor(connection, filters.since.getTimestampMs()) : 0;
+            [lines, searchedTo] = floor === null ? [[], null] : await LogTextSearch.newest(
+                connection,
+                (lower, upper, need) => filters.query().where('id', '>=', lower).where('id', '<', upper).orderByDesc('id').limit(need).get(),
+                limit + 1, isSet(data.before) ? Number(data.before) : null, floor,
+            );
+            page = lines.slice(0, limit).reverse();
         } else {
             if (isSet(data.before)) query.where('id', '<', Math.trunc(Number(data.before)));
             lines = await query.orderByDesc('id').limit(limit + 1).get();
             page = lines.slice(0, limit).reverse();
         }
-        const more = lines.length > limit;
+        const more = lines.length > limit || searchedTo !== null;
 
         const shipping = page.length > 0 || (await (await LogStore.entries(context.workspace)).whereIn('machine_id', ids).exists());
 
@@ -101,11 +112,13 @@ export class SearchLogs extends Tool {
             entries: page.map((line) => LogQuery.line(line, names, chars)),
             count: page.length,
             more,
-            olderCursor: page[0]?.id ?? null,
+            olderCursor: searchedTo ?? page[0]?.id ?? null,
             newerCursor,
             filters: filters.describe(),
             retentionDays: retention,
-            note: page.length > 0 ? null : this.quiet(machines.length === 0, shipping, isSet(data.after)),
+            note: page.length > 0 ? null : searchedTo !== null
+                ? 'No matches in the newest lines yet. Pass before = olderCursor to search older lines.'
+                : this.quiet(machines.length === 0, shipping, isSet(data.after)),
             url: filters.url(context),
         };
     }

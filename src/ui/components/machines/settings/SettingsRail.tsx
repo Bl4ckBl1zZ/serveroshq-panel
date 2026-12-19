@@ -1,4 +1,5 @@
 /** resources/js/components/machines/settings/SettingsRail.vue */
+import SideRail from '@/ui/components/workspace/SideRail';
 import { useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
@@ -277,7 +278,7 @@ export default function SettingsRail({ machine, workspaceSlug, workspaceName, po
 
     return (
         <>
-            <aside className="flex w-full shrink-0 flex-col gap-[22px] border-edge-tabs p-5 max-xl:border-t-[0.5px] xl:w-[316px] xl:border-l-[0.5px]">
+            <SideRail>
                 <section className="flex flex-col gap-2.5" aria-label={trans('Daemon')}>
                     <h2 className={sectionTitle}>{trans('Daemon')}</h2>
                     <div className="flex items-center gap-2">
@@ -408,7 +409,7 @@ export default function SettingsRail({ machine, workspaceSlug, workspaceName, po
                         </div>
                     </section>
                 ) : null}
-            </aside>
+            </SideRail>
 
             {machine.id ? (
                 <ClearDataDialog

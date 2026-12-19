@@ -1,7 +1,7 @@
 /** resources/js/components/apps/AppDeployHistory.vue */
 import { useRef, useState } from 'react';
 import type { DeployRow } from '@/ui/components/apps/appTypes';
-import { messageFor, rowStatus, seconds, sendJson, shortSha, triggerLabel } from '@/ui/components/apps/appTypes';
+import { deployBadge, messageFor, seconds, sendJson, shortSha, triggerLabel } from '@/ui/components/apps/appTypes';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashTable from '@/ui/components/dash/DashTable';
 import DashTd from '@/ui/components/dash/DashTd';
@@ -12,7 +12,6 @@ import StatusBadge from '@/ui/components/dash/StatusBadge';
 import { describe, errorMessage } from '@/ui/lib/errors';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
-import { jobStatus } from '@/ui/lib/jobStatus';
 import { timeAgo } from '@/ui/lib/timeAgo';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
@@ -109,20 +108,6 @@ export default function AppDeployHistory({ rows, messages, workspaceSlug, machin
         }
     }
 
-    function badge(row: DeployRow): {
-        status: ReturnType<typeof rowStatus>['status'];
-        label: string;
-    } {
-        if (row.state === 'running' || row.state === 'queued') {
-            return {
-                status: 'deploying',
-                label: jobStatus(row.state, row.phase, row.progress).label,
-            };
-        }
-
-        return rowStatus(row);
-    }
-
     function version(row: DeployRow): { sha: string | null; text: string } {
         if (row.image && !row.commit) return { sha: null, text: row.image };
         const sha = shortSha(row.commit);
@@ -181,7 +166,7 @@ export default function AppDeployHistory({ rows, messages, workspaceSlug, machin
             >
                 {shown.map((row) => {
                     const v = version(row);
-                    const b = badge(row);
+                    const b = deployBadge(row);
 
                     return (
                         <DashTr

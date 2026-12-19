@@ -100,3 +100,45 @@ pestTest(
         expect(await Activity.query().where('action', 'panel.backups').exists()).toBe(false);
     },
 );
+
+test('only an install admin can make and confirm the latest recovery key, with no private key in settings or activity', async () => {
+    await backupsPanel();
+    const workspace = await WorkspaceFactory.new().create();
+    const user = await owner(workspace);
+    const url = backupsUrl(workspace) + '/key';
+    const admin = await UserFactory.new().create();
+    await workspace.members().attach(admin.id, { role: 'admin' });
+    (await actingAs(admin).postJson(url)).assertNotFound();
+    const make = async () => {
+        const response = (await actingAs(user).postJson(url)).assertOk();
+        expect(response.headers.get('cache-control')).toContain('no-store');
+        return response.json() as { key: string; fingerprint: string };
+    };
+    const first = await make();
+    const next = await make();
+    expect((await PanelBackups.props()).offsite).toEqual({ key: null, pendingKey: next.fingerprint });
+    (await actingAs(user).post(url + '/confirm', { key: next.key })).assertNotFound();
+    (await actingAs(admin).postJson(url + '/confirm', { key: next.key })).assertNotFound();
+    (await actingAs(user).postJson(url + '/confirm', { key: first.key })).assertStatus(422);
+    (await actingAs(user).postJson(url + '/confirm', { key: next.key })).assertOk();
+    expect((await PanelBackups.props()).offsite).toEqual({ key: next.fingerprint, pendingKey: null });
+    expect(JSON.stringify(await PanelBackups.offsite())).not.toContain(next.key);
+    expect(JSON.stringify(await Activity.query().get())).not.toContain(next.key);
+    const replacement = await make();
+    expect((await PanelBackups.props()).offsite).toEqual({ key: next.fingerprint, pendingKey: replacement.fingerprint });
+    await db().updateTable('install_identity').set({ backup_public_key: 'damaged' }).where('id', '=', 1).execute();
+    expect((await PanelBackups.props()).offsite.key).toBeNull();
+});
+
+test('the install only uses S3 destinations owned by an install admin', async () => {
+    await backupsPanel();
+    const first = await WorkspaceFactory.new().create();
+    const second = await WorkspaceFactory.new().create();
+    for (const workspace of [second, first]) {
+        const bucket = await workspace.backupDestinations().create({ name: 'bucket', type: 's3' });
+        await db().updateTable('install_identity').set({ backup_destination_id: bucket.id }).where('id', '=', 1).execute();
+        const offsite = await PanelBackups.offsite();
+        expect(offsite.missing).toBe(workspace !== first);
+        expect(offsite.destination?.id).toBe(workspace === first ? bucket.id : undefined);
+    }
+});

@@ -83,6 +83,10 @@ export abstract class Provider {
         return integration.label;
     }
 
+    attention(_integration: Integration): string | null {
+        return null;
+    }
+
     async facts(_integration: Integration): Promise<{ label: string; value: string }[]> {
         return [];
     }

@@ -417,11 +417,11 @@ export default function Projects({ workspace, projects, tags, savedViews, active
     }
 
     function stackLogos(env: EnvironmentRow): string[] {
-        return env.stack.map((item) => logoName(null, item.template, null, `${item.label ?? ''} ${item.name}`.trim()));
+        return env.stack.map((item) => logoName(null, item.template, item.image, `${item.label ?? ''} ${item.name}`.trim()));
     }
 
     function projectLogo(row: Row): string {
-        const env = row.env.kind ? row.env : row.project.environments[0];
+        const env = row.env.kind || row.env.image ? row.env : row.project.environments[0];
 
         return logoName(env?.kind ?? null, null, env?.image ?? null);
     }
@@ -740,7 +740,7 @@ export default function Projects({ workspace, projects, tags, savedViews, active
                                         }
                                     >
                                         <span className="flex min-w-0 items-center gap-2">
-                                            <BrandLogo name={projectLogo(row)} />
+                                            <BrandLogo name={projectLogo(row)} src={row.env.icon} />
                                             <a
                                                 href={projectUrl(row)}
                                                 className="truncate font-medium tracking-[-0.01em] text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
@@ -765,7 +765,7 @@ export default function Projects({ workspace, projects, tags, savedViews, active
                                     <DashTd>
                                         {row.env.stack.length ? (
                                             <>
-                                                <LogoStack names={stackLogos(row.env)} />
+                                                <LogoStack names={stackLogos(row.env)} icons={row.env.stack.map((item) => item.icon)} titles={row.env.stack.map((item) => item.label || item.name)} />
                                                 <span className="truncate font-medium tracking-[-0.01em]">{stackText(row.env)}</span>
                                             </>
                                         ) : (

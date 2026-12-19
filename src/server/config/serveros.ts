@@ -38,7 +38,7 @@ const serverosConfig = (): Cfg => ({
     },
     updates: {
         version_file: basePath('VERSION'),
-        feed_url: env('SERVEROS_UPDATE_FEED_URL', 'https://api.github.com/repos/serveroshq/panel/releases/latest'),
+        feed_url: env('SERVEROS_UPDATE_FEED_URL', 'https://api.github.com/repos/serveroshq/panel/releases?per_page=100'),
     },
     // The donate / Business license card on a self-hosted home page.
     support_ask: {
@@ -64,6 +64,7 @@ const serverosConfig = (): Cfg => ({
     },
     workflow_outside_emails_per_day: intval(env('SERVEROS_WORKFLOW_OUTSIDE_EMAILS_PER_DAY', 200)),
     legacy_admin_emails: strval(env('SERVEROS_ADMIN_EMAILS', '')),
+    log_search_budget_ms: intval(env('SERVEROS_LOG_SEARCH_BUDGET_MS', 2500)),
 });
 
 export default serverosConfig;

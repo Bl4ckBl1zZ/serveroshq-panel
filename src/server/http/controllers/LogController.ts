@@ -30,8 +30,9 @@ import { LogCounts, type Histogram } from '@/server/support/Logs/LogCounts';
 import { escapeLike, LogDeletion, type Scope } from '@/server/support/Logs/LogDeletion';
 import { LogQuota } from '@/server/support/Logs/LogQuota';
 import { LogStore } from '@/server/support/Logs/LogStore';
+import { LogTextSearch } from '@/server/support/Logs/LogTextSearch';
 import { StatusReport } from '@/server/support/StatusPages/StatusReport';
-import { inertia } from '../inertia';
+import { Inertia, inertia } from '../inertia';
 import { abort, HttpException, HttpResponseException, json, type JsonResponse } from '../responses';
 import type { Handler } from '../types';
 import type { Request } from '../Request';
@@ -71,15 +72,16 @@ export const index: Handler = async (req) => {
     const connection = await LogStore.connection(workspace);
     const external = await LogStore.isExternal(workspace);
 
-    let read: Promise<{ lines: LogEntry[]; services: ServiceOption[]; shipping: boolean; store: StoreState }> | null = null;
+    let read: Promise<{ lines: LogEntry[]; searchedTo: number | null; services: ServiceOption[]; shipping: boolean; store: StoreState }> | null = null;
     const load = () =>
         (read ??= (async () => {
             let store: StoreState = { external, status: 'ok', error: null };
             let lines: LogEntry[];
+            let searchedTo: number | null = null;
             let services: ServiceOption[];
             let shipping: boolean;
             try {
-                lines = await newest(connection, machines, filters, PAGE + 1);
+                [lines, searchedTo] = await newest(connection, machines, filters, PAGE + 1);
                 services = await servicesOf(machines, connection);
                 shipping = await LogEntry.query()
                     .onConnection(connection)
@@ -94,7 +96,7 @@ export const index: Handler = async (req) => {
                 shipping = true;
             }
 
-            return { lines, services, shipping, store };
+            return { lines, searchedTo, services, shipping, store };
         })());
 
     return inertia('workspace/Logs', {
@@ -107,13 +109,14 @@ export const index: Handler = async (req) => {
                 .slice(0, PAGE)
                 .reverse()
                 .map((line) => line.toPageProps()),
-        hasOlder: async () => (await load()).lines.length > PAGE,
+        hasOlder: async () => (await load()).lines.length > PAGE || (await load()).searchedTo !== null,
+        searchedTo: async () => (await load()).searchedTo,
         retentionDays: workspace.logRetentionDays(),
         quota: await LogQuota.today(workspace),
         canDelete: await Gate.allows('manageMachines', workspace),
         shipping: async () => (await load()).shipping,
         logStore: async () => (await load()).store,
-        histogram: async () => histogram(workspace, connection, machines, filters, !external || (await load()).store.status === 'ok'),
+        histogram: Inertia.defer(async () => histogram(workspace, connection, machines, filters, !external || (await load()).store.status === 'ok')),
     });
 };
 
@@ -141,18 +144,19 @@ async function lines(workspace: Workspace, machines: Machine[], cursor: Record<s
     if (filters === null) return around(connection, machines, Math.trunc(Number(cursor.around)));
 
     if (cursor.before !== undefined && cursor.before !== null) {
-        const found = await newest(connection, machines, filters, PAGE + 1, Math.trunc(Number(cursor.before)));
+        const [found, searchedTo] = await newest(connection, machines, filters, PAGE + 1, Math.trunc(Number(cursor.before)));
 
         return json({
             lines: found
                 .slice(0, PAGE)
                 .reverse()
                 .map((line) => line.toPageProps()),
-            hasOlder: found.length > PAGE,
+            hasOlder: found.length > PAGE || searchedTo !== null,
+            searchedTo,
         });
     }
 
-    const found = await newest(connection, machines, filters, FOLLOW_LIMIT + 1, null, Math.trunc(Number(cursor.after ?? 0)));
+    const [found] = await newest(connection, machines, filters, FOLLOW_LIMIT + 1, null, Math.trunc(Number(cursor.after ?? 0)));
 
     return json({
         lines: found
@@ -304,17 +308,22 @@ export async function readFilters(req: Request, machines: Machine[]): Promise<Fi
     };
 }
 
-async function newest(connection: string, machines: Machine[], filters: Filters, limit: number, before: number | null = null, after: number | null = null): Promise<LogEntry[]> {
+async function newest(connection: string, machines: Machine[], filters: Filters, limit: number, before: number | null = null, after: number | null = null): Promise<[LogEntry[], number | null]> {
     const ids = filters.machine !== null ? [filters.machine] : machines.map((machine) => machine.id);
-    const found: LogEntry[] = [];
-    for (const id of ids) {
-        const query = queryFor(connection, id, filters);
-        if (before !== null) query.where('id', '<', before);
-        if (after !== null) query.where('id', '>', after);
-        found.push(...(await query.orderByDesc('id').limit(limit).get()));
-    }
-
-    return found.sort((a, b) => b.id - a.id).slice(0, limit);
+    const floor = filters.range ? await LogTextSearch.floor(connection, now().subMinutes(RANGES[filters.range]).getTimestampMs()) : 0;
+    if (floor === null || !ids.length) return [[], null];
+    const page = async (lower: number, upper: number | null, need: number) => {
+        const found: LogEntry[] = [];
+        for (const id of ids) {
+            const query = queryFor(connection, id, filters).where('id', '>=', lower);
+            if (upper !== null) query.where('id', '<', upper);
+            if (after !== null) query.where('id', '>', after);
+            found.push(...await query.orderByDesc('id').limit(need).get());
+        }
+        return found.sort((a, b) => b.id - a.id).slice(0, need);
+    };
+    if (after === null && (filters.q || filters.level)) return LogTextSearch.newest(connection, page, limit, before, floor);
+    return [await page(floor, before, limit), null];
 }
 
 function queryFor(connection: string, machineId: number, filters: Filters): Builder<LogEntry> {

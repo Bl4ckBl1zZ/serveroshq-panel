@@ -80,6 +80,12 @@ export const Placement = {
         return { services: services as string[], ports };
     },
 
+    composeWeb(containers: Service[], name: string, spec: unknown): Service | undefined {
+        if (!isRecord(spec) || !spec.compose_file || !Number.isInteger(spec.port) || Number(spec.port) < 1) return;
+        return containers.find((c) => isRecord(c.details) && c.details.compose_project === `serveros-${name}`
+            && typeof c.key === 'string' && c.key.startsWith('docker:') && Array.isArray(c.ports) && c.ports.includes(spec.port));
+    },
+
     containers(machine: Machine, name: string): Service[] {
         const release = new RegExp(`^serveros-${quote(name)}-[0-9a-f]{7,12}(?:-b)?\\n?$`);
         const found: Service[] = [];

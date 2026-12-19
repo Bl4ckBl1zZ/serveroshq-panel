@@ -10,7 +10,7 @@ import { cn } from '@/ui/lib/utils';
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)';
 
 export default function WhatsNewDialog() {
-    const page = usePage<{ appUrl: string }>();
+    const page = usePage<{ changelogLinks: { page: string; feed: string } }>();
     const { open, setOpen, fresh, latest } = useWhatsNew();
 
     return (
@@ -45,7 +45,7 @@ export default function WhatsNewDialog() {
                                 >
                                     {entry.title}
                                 </a>
-                                <p className="text-[13px]/5 text-(--ds-text-muted)">{entry.summary}</p>
+                                {entry.summary && <p className="text-[13px]/5 text-(--ds-text-muted)">{entry.summary}</p>}
                                 <div className="mt-1 flex flex-wrap items-center gap-3">
                                     {entry.linkUrl ? (
                                         /^\/(?![/\\])/.test(entry.linkUrl) ? (
@@ -81,7 +81,7 @@ export default function WhatsNewDialog() {
 
                 <div className="flex shrink-0 items-center justify-between gap-2 border-t border-(--ds-border) px-5 py-3">
                     <a
-                        href={`${page.props.appUrl}/changelog/rss`}
+                        href={page.props.changelogLinks.feed}
                         target="_blank"
                         rel="noopener"
                         className={cn('rounded text-[12.5px]/5 text-(--ds-text-muted) hover:text-(--ds-text)', focusRing)}
@@ -89,7 +89,7 @@ export default function WhatsNewDialog() {
                         {trans('RSS feed')}
                     </a>
                     <a
-                        href={`${page.props.appUrl}/changelog`}
+                        href={page.props.changelogLinks.page}
                         target="_blank"
                         rel="noopener"
                         className={cn('flex items-center gap-1 rounded text-[12.5px]/5 font-medium text-(--ds-text) hover:underline hover:underline-offset-4', focusRing)}

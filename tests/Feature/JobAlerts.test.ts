@@ -12,6 +12,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { Notification } from '@/server/notifications';
 import { MonitorAlert } from '@/server/notifications/MonitorAlert';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
+import { MachineSample } from '@/server/models/MachineSample';
 import { MachineWatcher } from '@/server/support/Health/MachineWatcher';
 
 const ownerOf = async (workspace: Workspace) => (await workspace.related<User>('owner'))!;
@@ -99,6 +100,25 @@ test('machines under planned work stay quiet', async () => {
     await deployFinishing(machine, 'failed');
 
     expect(await alertSubjects(workspace)).toEqual([]);
+});
+
+test('a dip between CPU checks resets the ten-minute window and recovery needs less than 80%', async () => {
+    const [workspace, machine] = await alertingMachine();
+    const check = async (percent: number) => {
+        await machine.forceFill({ cpu_percent: percent, last_seen_at: now() }).save();
+        return MachineWatcher.make().run();
+    };
+    expect(await check(90)).toBe(0);
+    travel(5).minutes();
+    await MachineSample.record(machine, [{ ts: now().getTimestamp(), cpu: 89, mem: null, disk: null }]);
+    travel(6).minutes();
+    expect(await check(96)).toBe(0);
+    travel(10).minutes();
+    expect(await check(90)).toBe(1);
+    expect(await check(99)).toBe(0);
+    expect(await check(80)).toBe(0);
+    expect(await check(79)).toBe(1);
+    expect(await alertSubjects(workspace)).toEqual(['web-1’s CPU usage is at 90%', 'web-1’s CPU usage is back to normal']);
 });
 
 test('memory alerts once it stays high, not for a spike, and again when it’s back to normal', async () => {

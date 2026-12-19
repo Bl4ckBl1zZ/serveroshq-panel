@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import type { Page, TestInfo } from '@playwright/test';
+import { test, type Page, type TestInfo } from '@playwright/test';
+import type { Appearance } from '../src/appearance';
 
 /**
  * Where a spec keeps its screenshots: port/screenshots/<name> on a run against the Laravel app
@@ -15,6 +16,21 @@ export function shotsDir(name: string): string {
 }
 
 export const shots = shotsDir('slice');
+
+/** Appearance is saved per account. Restore System before other specs emulate the OS theme. */
+export async function setAppearance(page: Page, value: Appearance): Promise<void> {
+    const next = test.info().project.name === 'next';
+    await page.goto('/settings/appearance');
+    if (next) {
+        await page.waitForFunction(() => '__inertiaRouter' in window && window.history.state?.page?.component === 'settings/Appearance');
+    }
+    const labels = { light: 'Light', dark: 'Dark', system: 'System' };
+    await page.getByRole('button', { name: labels[value], exact: true }).click();
+    await page.waitForFunction((mode) => localStorage.getItem('appearance') === mode, value);
+    if (next) {
+        await page.waitForFunction((mode) => window.history.state?.page?.props?.auth?.user?.appearance === mode, value);
+    }
+}
 
 /**
  * Console output that is not a defect in the port:

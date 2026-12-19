@@ -1,4 +1,4 @@
-export type Appearance = 'light' | 'dark' | 'system';
+export type { Appearance } from '@/appearance';
 export type ResolvedAppearance = 'light' | 'dark';
 
 export type AppVariant = 'header' | 'sidebar';

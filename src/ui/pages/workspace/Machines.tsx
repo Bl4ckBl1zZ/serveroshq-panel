@@ -28,6 +28,8 @@ import UsageMeter from '@/ui/components/machines/UsageMeter';
 import { diskOf, memoryOf, reporting, sizePair, staleBackup, updatedAgo } from '@/ui/components/machines/machineFormat';
 import { environmentLabels } from '@/ui/components/machines/machines';
 import type { Environment, Machine } from '@/ui/components/machines/machines';
+import SavedViewCreate from '@/ui/components/saved-views/SavedViewCreate';
+import SavedViewTab from '@/ui/components/saved-views/SavedViewTab';
 import TagChip from '@/ui/components/tags/TagChip';
 import TagFilter from '@/ui/components/tags/TagFilter';
 import TagPicker from '@/ui/components/tags/TagPicker';
@@ -42,6 +44,7 @@ import type { ConnectMachineButtonHandle } from '@/ui/components/workspace/Conne
 import DangerButton from '@/ui/components/workspace/DangerButton';
 import SubmitButton from '@/ui/components/workspace/SubmitButton';
 import { usePagination } from '@/ui/composables/usePagination';
+import { initialSavedViewFilters, useSavedViews, type SavedView, type SavedViewSummaryRow } from '@/ui/composables/useSavedViews';
 import { useWhenVisible } from '@/ui/composables/useWhenVisible';
 import { fixed } from '@/ui/lib/formatting';
 import { useMounted, useWatch } from '@/ui/lib/hooks';
@@ -61,11 +64,34 @@ type Props = {
     workspace: Workspace;
     machines: Machine[];
     tags: Tag[];
+    savedViews: SavedView<MachineView>[];
+    activeView: number | null;
     fleetStatus: { live: boolean };
 };
 
 type EnvironmentFilter = Environment | 'all';
 type SortKey = 'cpu' | 'memory' | 'name';
+
+type MachineView = {
+    q: string | null;
+    env: EnvironmentFilter;
+    provider: string | null;
+    region: string | null;
+    tier: string | null;
+    tags: string[];
+    match: TagMatch;
+    group: string | null;
+    sort: SortKey;
+};
+
+const defaults: MachineView = { q: null, env: 'all', provider: null, region: null, tier: null, tags: [], match: 'any', group: null, sort: 'cpu' };
+const details = ['provider', 'region', 'tier'] as const;
+
+function detailsOf(filters: MachineView): Record<string, string> {
+    const result: Record<string, string> = {};
+    for (const field of details) if (filters[field]) result[field] = filters[field];
+    return result;
+}
 
 type Summary = {
     count: number;
@@ -269,7 +295,7 @@ function BackupStatus({ machine, showTitle }: { machine: Machine; showTitle: boo
     );
 }
 
-export default function Machines({ workspace, machines, tags, fleetStatus }: Props) {
+export default function Machines({ workspace, machines, tags, savedViews, activeView, fleetStatus }: Props) {
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
     const canManage = page.props.workspaceAccess?.permissions.includes('manage-machines') ?? false;
     const mounted = useMounted();
@@ -284,12 +310,23 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
 
     const statusPageUrl = onWorkspace(settingsRoutes.statusPage(slug)).url;
 
-    const [search, setSearch] = useState('');
-    const [environment, setEnvironment] = useState<EnvironmentFilter>('all');
-    const [detailFilters, setDetailFilters] = useState<Record<string, string>>({});
-    const [sort, setSort] = useState<SortKey>('cpu');
+    const tagScopes = [...new Set(machines.flatMap((machine) => tagsOf(machine).map((tag) => tag.scope).filter((scope): scope is string => !!scope)))].sort((a, b) => a.localeCompare(b));
+    const tagIds = new Set(tags.map((tag) => String(tag.id)));
+    const availableViews = savedViews.map(({ filters, ...view }) => ({
+        ...view,
+        filters: {
+            ...filters,
+            tags: filters.tags.filter((id) => tagIds.has(id)),
+            group: filters.group?.startsWith('scope:') && !tagScopes.includes(filters.group.slice(6)) ? null : filters.group,
+        },
+    }));
+    const [initial] = useState(() => initialSavedViewFilters(availableViews, activeView, defaults));
+    const [search, setSearch] = useState(initial.filters.q ?? '');
+    const [environment, setEnvironment] = useState(initial.filters.env);
+    const [detailFilters, setDetailFilters] = useState(() => detailsOf(initial.filters));
+    const [sort, setSort] = useState(initial.filters.sort);
     const [selected, setSelected] = useState<number[]>([]);
-    const [groupBy, setGroupBy] = useState<string>('none');
+    const [groupBy, setGroupBy] = useState(initial.filters.group ?? 'none');
 
     // ?tags=1,2&match=all: read after hydration (the server has no address bar), then kept by the page.
     const urlSearch = useSyncExternalStore(
@@ -298,8 +335,8 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
         () => '',
     );
     const initialTags = useMemo<{ tags: number[]; match: TagMatch }>(() => (urlSearch ? tagFilterFromUrl(tags) : { tags: [], match: 'any' }), [urlSearch, tags]);
-    const [pickedTags, setPickedTags] = useState<number[] | null>(null);
-    const [pickedMatch, setPickedMatch] = useState<TagMatch | null>(null);
+    const [pickedTags, setPickedTags] = useState<number[] | null>(() => initial.fromView ? initial.filters.tags.map(Number) : null);
+    const [pickedMatch, setPickedMatch] = useState<TagMatch | null>(initial.fromView ? initial.filters.match : null);
     const tagFilter = pickedTags ?? initialTags.tags;
     const tagMatch = pickedMatch ?? initialTags.match;
 
@@ -320,17 +357,14 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
         })),
     ];
 
-    const detailFields = ['provider', 'region', 'tier']
+    const detailFields = details
         .map((field) => ({
             field,
-            values: [...new Set(machines.map((machine) => detailValue(machine, field)).filter((value): value is string => value !== null))].sort((a, b) =>
+            values: [...new Set(machines.map((machine) => detailValue(machine, field)).concat(detailFilters[field] ?? null).filter((value): value is string => value !== null))].sort((a, b) =>
                 a.localeCompare(b, undefined, { numeric: true }),
             ),
         }))
         .filter((entry) => entry.values.length > 0);
-
-    /** Scopes ("team" for "team:infra") the machines' tags use. */
-    const tagScopes = [...new Set(machines.flatMap((machine) => tagsOf(machine).map((tag) => tag.scope).filter((scope): scope is string => !!scope)))].sort((a, b) => a.localeCompare(b));
 
     const tagCounts: Record<number, number> = {};
     for (const machine of machines) for (const tag of tagsOf(machine)) tagCounts[tag.id] = (tagCounts[tag.id] ?? 0) + 1;
@@ -339,15 +373,28 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
         if (groupBy.startsWith('scope:') && !tagScopes.includes(groupBy.slice(6))) setGroupBy('none');
     });
 
-    function changeTags(value: number[]): void {
-        setPickedTags(value);
-        tagFilterToUrl(value, tagMatch);
-    }
+    const views = useSavedViews<MachineView>({
+        page: 'machines',
+        workspace: slug,
+        views: availableViews,
+        active: activeView,
+        defaults,
+        current: {
+            ...defaults, q: search.trim() || null, env: environment, ...detailFilters,
+            tags: tagFilter.map(String), match: tagMatch, group: groupBy === 'none' ? null : groupBy, sort,
+        },
+        apply: (filters) => {
+            setSearch(filters.q ?? '');
+            setEnvironment(filters.env);
+            setDetailFilters(detailsOf(filters));
+            setPickedTags(filters.tags.map(Number));
+            setPickedMatch(filters.match);
+            setGroupBy(filters.group ?? 'none');
+            setSort(filters.sort);
+        },
+    });
 
-    function changeMatch(value: TagMatch): void {
-        setPickedMatch(value);
-        tagFilterToUrl(tagFilter, value);
-    }
+    useWatch(`${tagFilter.join(',')}|${tagMatch}|${views.active?.id ?? ''}`, () => tagFilterToUrl(views.active ? [] : tagFilter, tagMatch));
 
     function toggleFilter(field: string, value: string): void {
         setDetailFilters((current) => {
@@ -377,6 +424,16 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
     ];
 
     const sortLabel = sortOptions.find((option) => option.value === sort)?.label;
+    const names = tags.filter((tag) => tagFilter.includes(tag.id)).map((tag) => tag.name);
+    const viewSummary: SavedViewSummaryRow[] = [
+        { icon: environmentIcons[environment], label: trans('Environment'), value: environment === 'all' ? trans('All') : environmentLabels[environment], empty: environment === 'all' },
+        { icon: 'search-fill', label: trans('Search'), value: search.trim() || trans('None'), empty: !search.trim() },
+        ...Object.entries(detailFilters).map(([field, value]) => ({ icon: 'filter-fill' as const, label: fieldLabel(field), value: value === 'Other' ? trans('Other') : value })),
+        { icon: 'tag-fill', label: trans('Tags'), value: names.length > 1 && tagMatch === 'all' ? trans('All of :tags', { tags: names.join(', ') }) : names.join(', ') || trans('Any'), empty: !names.length },
+        { icon: 'folder-fill', label: trans('Group by'), value: groupBy === 'none' ? trans('None') : groupByLabel, empty: groupBy === 'none' },
+        { icon: 'sort-fill', label: trans('Sort'), value: sortLabel ?? trans('CPU usage'), empty: sort === 'cpu' },
+    ];
+    const viewName = viewSummary.filter((row) => !row.empty).map((row) => row.value).join(', ').slice(0, 60) || trans('New view');
 
     const query = search.trim().toLowerCase();
     const visibleMachines = machines
@@ -797,6 +854,21 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                 }
             />
 
+            {machines.length || views.views.length ? (
+                <DashTabs after={<SavedViewCreate views={views} name={viewName} summary={viewSummary} />}>
+                    {tabs.map((tab) => (
+                        <DashTab
+                            key={tab.value}
+                            label={tab.label}
+                            icon={environmentIcons[tab.value]}
+                            active={!views.active && environment === tab.value}
+                            onClick={() => { views.leave(); setEnvironment(tab.value); }}
+                            suffix={<span className="ml-0.5 text-fg-faint tabular-nums">{tab.count}</span>}
+                        />
+                    ))}
+                    {views.views.map((view) => <SavedViewTab key={view.id} view={view} views={views} />)}
+                </DashTabs>
+            ) : null}
             {machines.length === 0 ? (
                 <div className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center">
                     <EmptyArt kind="drop" />
@@ -808,19 +880,6 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                 </div>
             ) : (
                 <>
-                    <DashTabs>
-                        {tabs.map((tab) => (
-                            <DashTab
-                                key={tab.value}
-                                label={tab.label}
-                                icon={environmentIcons[tab.value]}
-                                active={environment === tab.value}
-                                onClick={() => setEnvironment(tab.value)}
-                                suffix={<span className="ml-0.5 text-fg-faint tabular-nums">{tab.count}</span>}
-                            />
-                        ))}
-                    </DashTabs>
-
                     <div className="flex min-h-14 flex-wrap items-center gap-2 px-5 py-3">
                         <SearchWell ref={searchWell} value={search} onValueChange={setSearch} placeholder={trans('Search machines')} width={260} shortcut="/" className="max-sm:w-full!" />
 
@@ -854,7 +913,7 @@ export default function Machines({ workspace, machines, tags, fleetStatus }: Pro
                             </DropdownMenuContent>
                         </DropdownMenu>
 
-                        <TagFilter value={tagFilter} onValueChange={changeTags} match={tagMatch} onMatchChange={changeMatch} tags={tags} counts={tagCounts} />
+                        <TagFilter value={tagFilter} onValueChange={setPickedTags} match={tagMatch} onMatchChange={setPickedMatch} tags={tags} counts={tagCounts} />
 
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>

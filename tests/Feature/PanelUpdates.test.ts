@@ -19,12 +19,14 @@ import { User } from '@/server/models/User';
 import { Workspace } from '@/server/models/Workspace';
 import { ActivityLine } from '@/server/support/Activity/ActivityLine';
 import { SelfHostedEntitlements } from '@/server/support/Entitlements/SelfHostedEntitlements';
+import { extensions } from '@/server/support/Extensions/Extensions';
 import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { PanelUpdates } from '@/server/support/Updates/PanelUpdates';
+import { releaseExcerpt } from '@/server/support/Updates/ReleaseNotes';
 import { MachineFactory, UserFactory, WorkspaceFactory, WorkspaceInvitationFactory } from '@tests/factories';
-import { actingAs, type AssertableInertia, config, post, route, travel } from '@tests/harness';
+import { actingAs, type AssertableInertia, config, post, route, travel, travelTo } from '@tests/harness';
 
-const PANEL_RELEASES = 'https://api.github.com/repos/serveroshq/panel/releases/latest';
+const PANEL_RELEASES = 'https://api.github.com/repos/serveroshq/panel/releases?per_page=100';
 
 let versionFile: string;
 
@@ -94,6 +96,149 @@ async function panelUpdateMachine(workspace: Workspace, name: string): Promise<M
 }
 
 const owner = async (workspace: Workspace): Promise<User> => (await workspace.owner())!;
+
+function releaseList(releases: Record<string, unknown>[]) {
+    Http.swap(new Factory());
+    Http.fake({ [PANEL_RELEASES]: Http.response(releases) });
+}
+
+test('What’s new reads the last ten stable releases without fetching during a page request', async () => {
+    await selfHostedPanel();
+    const workspace = await WorkspaceFactory.new().create();
+    const user = await owner(workspace);
+    releaseList([
+        ...Array.from({ length: 11 }, (_, i) => ({ tag_name: `v1.0.${i + 1}` })),
+        { tag_name: 'v1.3.0', draft: true },
+        { tag_name: 'v1.4.0', prerelease: true },
+        { tag_name: 'v1.5.0-beta' },
+        { tag_name: 'v1.2.0', name: 'Faster deploys', html_url: 'https://github.com.evil.example/release', body: '## Changes\n* Faster **deploys**, by @a and @b\n## Upgrading\nStep one' },
+    ]);
+    const page = () => actingAs(user).get(workspace.url());
+    (await page()).assertInertia((p: AssertableInertia) => p.where('changelog', null));
+    Http.assertNothingSent();
+    await PanelUpdates.check();
+    for (let i = 0; i < 2; i++) {
+        (await page()).assertInertia((p: AssertableInertia) => p
+            .where('changelogLinks.page', 'https://github.com/serveroshq/panel/releases/latest')
+            .where('changelogLinks.feed', 'https://github.com/serveroshq/panel/releases.atom')
+            .where('changelog.unread', 0).has('changelog.latest', 10)
+            .where('changelog.latest.0.title', 'Faster deploys')
+            .where('changelog.latest.0.summary', 'Faster deploys.')
+            .where('changelog.latest.0.url', 'https://github.com/serveroshq/panel/releases')
+            .where('changelog.latest.1.title', 'ServerOS 1.0.11')
+            .where('changelog.latest.9.slug', '1.0.3'));
+    }
+    Http.assertSentCount(1);
+    panelReleases('', false);
+    await PanelUpdates.check();
+    expect(await PanelUpdates.whatsNew()).toHaveLength(10);
+    extensions().addSharedProps(() => ({ changelog: () => ({ unread: 2, latest: [] }) }));
+    (await page()).assertInertia((p: AssertableInertia) => p.where('changelog', { unread: 2, latest: [] }));
+});
+
+test('release excerpts omit tags, links, images, code and boilerplate', () => {
+    expect(releaseExcerpt('<script>alert(1)</script><img src=x>\n[Click me](javascript:alert(1))\n<a href="https://evil.example">Update now</a> and ![pixel](https://evil.example/p.png)\n```\ncode\n```')).toBe('Click me. Update now and.');
+    expect(releaseExcerpt('## Changes\n* Add backups by @someone in https://github.com/a/pull/1\n**Full Changelog**: https://github.com/a/b')).toBe('Add backups.');
+    expect(releaseExcerpt('word '.repeat(200)).length).toBeLessThanOrEqual(240);
+    expect(releaseExcerpt('## Changes')).toBe('');
+});
+
+async function updateAdmin() {
+    await selfHostedPanel();
+    const workspace = await WorkspaceFactory.new().create();
+    const user = await owner(workspace);
+    await updaterRuns();
+    await PanelUpdates.check();
+    return { workspace, user, url: panelSettingsUrl(workspace, 'panel-update') };
+}
+
+test('only stable releases can be selected and the host must come back on the exact choice', async () => {
+    const { user, url } = await updateAdmin();
+    releaseList(['v2026.12.15', 'v2026.12.15.1', 'v2026.12.16\n', 'v2026.12.15', 'v1.0.0'].map((tag_name) => ({ tag_name })));
+    await PanelUpdates.check();
+    releaseList([{ tag_name: 'v2026.12.17', prerelease: true }]);
+    await PanelUpdates.check();
+    (await actingAs(user).getJson(url)).assertJsonPath('upgrades', ['2026.12.15.1', '2026.12.15']).assertJsonPath('rollback', null);
+    for (const version of ['1.0.0', '2026.12.16', 'latest', '2026.12.17']) {
+        (await actingAs(user).post(url, { version, confirm_rollback: true })).assertSessionHasErrors('update');
+    }
+    (await actingAs(user).post(url, { version: '2026.12.15' })).assertSessionHasNoErrors();
+    const claimed = await PanelUpdates.claim();
+    expect(claimed?.version).toBe('2026.12.15');
+    fs.writeFileSync(versionFile, '2026.12.15.1');
+    await PanelUpdates.finish(claimed!);
+    expect((await claimed!.refresh()).status).toBe(PanelUpdate.FAILED);
+});
+
+test('only the previous release can be rolled back to, with confirmation', async () => {
+    const { user, url } = await updateAdmin();
+    releaseList(['v1.0.0', 'v1.3.2', 'v1.3.1'].map((tag_name) => ({ tag_name })));
+    await PanelUpdates.check();
+    (await actingAs(user).getJson(url)).assertJsonPath('available', false).assertJsonPath('rollback', '1.3.1');
+    (await actingAs(user).post(url, { version: '1.3.1' })).assertSessionHasErrors('update');
+    (await actingAs(user).post(url, { version: '1.0.0', confirm_rollback: true })).assertSessionHasErrors('update');
+    (await actingAs(user).post(url, { version: '1.3.1', confirm_rollback: true })).assertSessionHasNoErrors();
+    expect((await PanelUpdates.claim())?.version).toBe('1.3.1');
+});
+
+test('a scheduled update waits until its UTC start and blocks other requests', async () => {
+    const { user, url } = await updateAdmin();
+    const due = now().addDay().startOfMinute();
+    const offsetTime = due.addMinutes(330).toIso8601String().replace('+00:00', '+05:30');
+    (await actingAs(user).post(url, { run_at: offsetTime })).assertSessionHasNoErrors();
+    const update = await PanelUpdate.query().sole();
+    expect(update.run_at?.getTime()).toBe(due.getTime());
+    (await actingAs(user).post(url)).assertSessionHasErrors('update');
+    travelTo(due.subSecond());
+    expect(await PanelUpdates.claim()).toBeNull();
+    (await actingAs(user).getJson(url)).assertJsonPath('update.runAt', due.toIso8601String());
+    travelTo(due);
+    expect((await PanelUpdates.claim())?.id).toBe(update.id);
+    (await actingAs(user).post(`${url}/${update.id}/cancel`)).assertSessionHasErrors('update');
+});
+
+test('invalid, past and distant times never queue immediate updates', async () => {
+    const { user, url } = await updateAdmin();
+    for (const run_at of ['invalid', now().subMinute().toISOString(), now().addDays(31).toISOString()]) {
+        (await actingAs(user).post(url, { run_at })).assertSessionHasErrors('run_at');
+    }
+    expect(await PanelUpdate.query().count()).toBe(0);
+});
+
+test('only an install admin can cancel a waiting schedule and release its slot', async () => {
+    const { workspace, user, url } = await updateAdmin();
+    const member = await UserFactory.new().create();
+    await workspace.members().attach(member.id, { role: 'admin' });
+    const update = await PanelUpdates.request(workspace, user, null, false, now().addHour());
+    const cancel = `${url}/${update.id}/cancel`;
+    (await actingAs(member).post(cancel)).assertNotFound();
+    (await actingAs(user).post(cancel)).assertSessionHasNoErrors();
+    expect((await update.refresh()).status).toBe(PanelUpdate.CANCELLED);
+    expect(await PanelUpdates.cancel(await PanelUpdates.request(workspace, user))).toBe(false);
+    expect(await ActivityLine.sentence(await Activity.query().where('action', 'panel.update_cancelled').sole())).toContain('cancelled the update to ServerOS');
+});
+
+test('requests use an install-wide lock and cannot run after the panel changes version', async () => {
+    const { workspace, user } = await updateAdmin();
+    await Cache.lock('panel-updates:request', 30).get(async () => {
+        await expect(PanelUpdates.request(workspace, user)).rejects.toThrow('An update is already on its way.');
+    });
+    const update = await PanelUpdates.request(workspace, user);
+    fs.writeFileSync(versionFile, '1.5.0');
+    expect(await PanelUpdates.claim()).toBeNull();
+    expect((await update.refresh()).status).toBe(PanelUpdate.FAILED);
+});
+
+test('a missed schedule expires thirty minutes after its start', async () => {
+    const { workspace, user } = await updateAdmin();
+    const update = await PanelUpdates.request(workspace, user, null, false, now().addHour());
+    travel(89).minutes();
+    await PanelUpdates.expireStale();
+    expect((await update.refresh()).status).toBe(PanelUpdate.REQUESTED);
+    travel(2).minutes();
+    expect(await PanelUpdates.claim()).toBeNull();
+    expect((await update.refresh()).status).toBe(PanelUpdate.FAILED);
+});
 
 test('only a self-hosted install’s workspace owner sees updates or can start one', async () => {
     const workspace = await WorkspaceFactory.new().create();

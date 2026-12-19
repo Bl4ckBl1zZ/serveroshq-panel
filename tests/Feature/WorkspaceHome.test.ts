@@ -5,6 +5,7 @@ import { Str } from '@/server/laravel/str';
 import { AgentFix } from '@/server/models/AgentFix';
 import { Backup } from '@/server/models/Backup';
 import { BackupDestination } from '@/server/models/BackupDestination';
+import { DaemonJob } from '@/server/models/DaemonJob';
 import { ExternalService } from '@/server/models/ExternalService';
 import { Integration } from '@/server/models/Integration';
 import type { Machine } from '@/server/models/Machine';
@@ -38,6 +39,60 @@ async function homeDestination(workspace: Workspace, name: string, endpoint: str
 
 const ownerOf = async (workspace: Workspace) => (await workspace.related<User>('owner'))!;
 
+async function homeDeploy(machine: Machine, service: string, minutes: number, extra: Record<string, unknown> = {}) {
+    const at = now().subMinutes(minutes);
+    return DaemonJob.query().create({
+        id: Str.uuid(), machine_id: machine.id, user_id: (await machine.related<Workspace>('workspace'))!.owner_id,
+        kind: 'deploy', service, state: 'succeeded', created_at: at, updated_at: at,
+        command: { job: { type: 'deploy', service, repo: 'https://github.com/acme/' + service, commit: 'a'.repeat(40) } },
+        ...extra,
+    });
+}
+
+test('viewers see the latest five workspace deploys without command data or hosted machines', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const viewer = await UserFactory.new().create();
+    await workspace.members().attach(viewer, { role: 'viewer' });
+    const web = await MachineFactory.new().for(workspace).create({ name: 'web', service_labels: { 'app:shop': 'Shop front' } });
+    const api = await MachineFactory.new().for(workspace).create();
+    await homeDeploy(web, 'old', 3000);
+    await homeDeploy(web, 'shop', 1, { state: 'running', phase: 'build', progress: 42 });
+    await homeDeploy(api, 'api', 2, { state: 'failed', trigger: 'push', user_id: null });
+    await homeDeploy(web, 'shop', 3, { kind: 'rollback' });
+    await homeDeploy(api, 'api', 4, { state: 'timed_out' });
+    await homeDeploy(web, 'shop', 1440, { state: 'running' });
+    await homeDeploy(web, 'shop', 0, { kind: 'service_action' });
+    await homeDeploy(await MachineFactory.new().create(), 'private', 0);
+    await homeDeploy(await MachineFactory.new().for(workspace).create({ hosted_by: 'serveros-agents' }), 'private', 0);
+    const response = (await actingAs(viewer).get(homeUrl(workspace))).assertOk();
+    expect(response.inertiaProps('recentDeploys')).toMatchObject([
+        { name: 'Shop front', machine: 'web', machineId: web.id, serviceKey: 'app:shop', state: 'running', by: (await ownerOf(workspace)).name, phase: 'build', progress: 42 },
+        { name: 'api', state: 'failed', trigger: 'push', by: null },
+        { kind: 'rollback', state: 'succeeded' },
+        { state: 'timed_out' },
+        { state: 'stale' },
+    ]);
+    response.assertInertia((page) => page.missing('recentDeploys.0.command'));
+});
+
+test('home links Compose rollbacks to the container and omits links to stacks and removed apps', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await MachineFactory.new().for(workspace).create();
+    await machine.forceFill({
+        inventory: { services: [{ key: 'docker:abc123', name: 'serveros-shop-web-1', details: { compose_project: 'serveros-shop' } }] },
+        app_settings: { old: { removed_after: now().format('Y-m-d H:i:s') } },
+    }).save();
+    await homeDeploy(machine, 'old', 5, { state: 'failed' });
+    await homeDeploy(machine, 'db', 4, { command: { job: { compose_file: 'compose.yaml' } } });
+    await homeDeploy(machine, 'shop', 3);
+    await homeDeploy(machine, 'shop', 2, { kind: 'rollback', command: { job: { type: 'rollback' } } });
+    await homeDeploy(machine, 'shop', 1, { state: 'queued', held: true, phase: 'waiting' });
+    const response = (await actingAs(await ownerOf(workspace)).get(homeUrl(workspace))).assertOk();
+    expect(response.inertiaProps('recentDeploys')).toMatchObject([
+        { phase: 'waiting' }, { serviceKey: 'docker:abc123' }, { serviceKey: 'docker:abc123' }, { serviceKey: null }, { serviceKey: null },
+    ]);
+});
+
 test('a new workspace gets the empty home, with the setup steps left to the setup guide', async () => {
     const workspace = await WorkspaceFactory.new().create();
     extensions().setUpgradeLink(new UpgradeLink('Billing', 'workspace.settings.general'));
@@ -50,6 +105,7 @@ test('a new workspace gets the empty home, with the setup steps left to the setu
             .where('overview.machines', 0)
             .where('overview.averageCpu', null)
             .where('busiest', [])
+            .where('recentDeploys', [])
             .where('security.package', null)
             .where('backups.covered', 0)
             .missing('onboarding')

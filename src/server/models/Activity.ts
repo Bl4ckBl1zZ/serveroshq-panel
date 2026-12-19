@@ -122,8 +122,8 @@ export class Activity extends Model {
      * WorkflowEvents (app('App\Support\Workflows\WorkflowEvents'); its stub starts nothing
      * when no enabled workflow listens, and throws NotPortedError when one does).
      */
-    static async system(workspace: Workspace | number, action: string, subject: string | null = null, machine: Machine | null = null, meta: Record<string, unknown> = {}): Promise<void> {
-        await Activity.write(workspace, action, subject, machine, null, meta);
+    static async system(workspace: Workspace | number, action: string, subject: string | null = null, machine: Machine | null = null, meta: Record<string, unknown> = {}): Promise<Activity | null> {
+        const entry = await Activity.write(workspace, action, subject, machine, null, meta);
 
         if (action in Activity.WORKFLOW_EVENTS) {
             const event = action as keyof typeof Activity.WORKFLOW_EVENTS;
@@ -149,6 +149,8 @@ export class Activity extends Model {
                     data,
                 );
         }
+
+        return entry;
     }
 
     private static async authUser(): Promise<User | null> {

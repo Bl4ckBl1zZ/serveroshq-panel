@@ -1,12 +1,16 @@
 /** tests/Feature/PanelHealthTest.php */
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { artisan } from '@/server/console/kernel';
-import { buildSchedule } from '@/server/console/schedule';
+import { buildSchedule, runEvent } from '@/server/console/schedule';
 import { db } from '@/server/db';
 import { ConnectionException, Factory, Http } from '@/server/httpClient';
+import { Cache } from '@/server/laravel/cache';
+import { RecordQueueHeartbeat } from '@/server/jobs/RecordQueueHeartbeat';
+import { Heartbeat } from '@/server/support/Heartbeat';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
 import { Activity } from '@/server/models/Activity';
+import { Queue } from '@/server/queue';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { ActivityLine } from '@/server/support/Activity/ActivityLine';
@@ -34,14 +38,19 @@ let certs: FakeCertificates;
 
 function fakeCertificate(expires: { getTimestamp(): number } | null, issuer: string | null = null): FakeCertificates {
     const fake = new FakeCertificates();
-    fake.answer = expires === null ? null : { expiresAt: expires.getTimestamp(), issuer };
+    fake.answer = expires === null ? null : { matchesHost: true, expiresAt: expires.getTimestamp(), issuer };
     app.instance(TlsCertificates.phpClass, fake);
 
     return fake;
 }
 
+afterEach(() => { vi.restoreAllMocks(); });
+
 beforeEach(async () => {
     freezeTime();
+    vi.spyOn(PanelHealth, 'diskUsed').mockReturnValue(40);
+    await Heartbeat.Scheduler.record();
+    config({ 'daemon.install_ready': false });
     config({ 'serveros.edition': 'self-hosted', 'app.url': 'https://panel.example.com', 'serveros.tunnel': null });
     app.forgetInstance('entitlements');
     app.instance('entitlements', new SelfHostedEntitlements());
@@ -56,6 +65,80 @@ function healthUrl(workspace: Workspace): string {
 }
 
 const owner = async (workspace: Workspace): Promise<User> => (await workspace.owner())!;
+
+test('the gateway uses the advertised name through the Docker host and only the hourly check connects', async () => {
+    config({ 'daemon.install_ready': true, 'daemon.gateway_host': 'gateway.example.com:8443', 'daemon.gateway_probe_host': 'host.docker.internal', 'serveros.tunnel': 'cloudflare' });
+    const fetch = vi.spyOn(certs, 'fetch');
+    expect(await PanelHealth.gateway()).toEqual({ status: 'pending' });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await PanelHealth.gateway(true)).toMatchObject({ status: 'ok', host: 'gateway.example.com:8443' });
+    expect(fetch).toHaveBeenCalledWith('gateway.example.com', 8443, 'host.docker.internal');
+    expect(await PanelHealth.gateway()).toMatchObject({ status: 'ok' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    config({ 'daemon.gateway_host': 'other.example.com' });
+    expect(await PanelHealth.gateway()).toEqual({ status: 'pending' });
+    config({ 'daemon.install_ready': false });
+    expect(await PanelHealth.gateway(true)).toBeNull();
+});
+
+test.each([
+    ['unreachable', 'panel.gateway_unreachable'],
+    ['mismatch', 'panel.gateway_certificate_mismatch'],
+    ['expired', 'panel.gateway_certificate_expiring'],
+    ['expiring', 'panel.gateway_certificate_expiring'],
+])('a gateway that is %s warns each admin workspace once', async (status, action) => {
+    config({ 'daemon.install_ready': true, 'daemon.gateway_host': 'gateway.example.com:8443', 'app.url': 'http://panel.example.com' });
+    const workspace = await WorkspaceFactory.new().create();
+    certs.answer = status === 'unreachable' ? null : {
+        matchesHost: status !== 'mismatch', expiresAt: now().addDays(status === 'expired' ? -1 : 7).getTimestamp(), issuer: 'Example',
+    };
+    await artisan('panel:check-health').assertFailed();
+    await artisan('panel:check-health').assertFailed();
+    expect((await PanelHealth.gateway())?.status).toBe(status);
+    const warning = await Activity.query().where('action', action).sole();
+    expect(warning.workspace_id).toBe(workspace.id);
+    expect(await ActivityLine.sentence(warning)).toContain('gateway.example.com:8443');
+});
+
+test('a full storage volume and a stalled scheduler warn independently, but never on a prefetch', async () => {
+    await WorkspaceFactory.new().create();
+    vi.mocked(PanelHealth.diskUsed).mockReturnValue(90);
+    travel(3).minutes();
+    expect(await PanelHealth.props(true)).toMatchObject({ disk: { low: true }, scheduler: { ok: false }, worker: null });
+    expect(await Activity.query().where('action', 'panel.scheduler_stopped').count()).toBe(0);
+    await PanelHealth.checkScheduler();
+    expect(await Activity.query().where('action', 'panel.scheduler_stopped').count()).toBe(1);
+    await PanelHealth.props();
+    await artisan('panel:check-health').assertFailed();
+    expect(await Activity.query().where('action', 'panel.scheduler_stopped').count()).toBe(1);
+    expect(await Activity.query().where('action', 'panel.disk_full').count()).toBe(1);
+});
+
+test('only async queues need a worker and missed worker heartbeats warn after 45 minutes of monitoring', async () => {
+    await WorkspaceFactory.new().create();
+    expect((await PanelHealth.host()).worker).toBeNull();
+    config({ 'queue.default': 'database' });
+    Queue.fake();
+    const heartbeat = (await buildSchedule()).events().find((event) => event.description === 'queue-heartbeat')!;
+    expect((await runEvent(heartbeat)).status).toBe('ran');
+    Queue.assertPushed(RecordQueueHeartbeat, 1);
+    expect((await PanelHealth.host()).worker).toBeNull();
+    travel(45).minutes();
+    expect((await PanelHealth.host()).worker).toBeNull();
+    await Heartbeat.Scheduler.record();
+    await artisan('panel:check-health').assertFailed();
+    expect(await Activity.query().where('action', 'panel.worker_stopped').count()).toBe(1);
+    await new RecordQueueHeartbeat().handle();
+    expect((await PanelHealth.host()).worker?.ok).toBe(true);
+    await artisan('panel:check-health').assertSuccessful();
+});
+
+test('the cloud edition skips health probes and warnings', async () => {
+    config({ 'serveros.edition': 'cloud' });
+    await Cache.forget(Heartbeat.Scheduler.key);
+    await artisan('panel:check-health').assertSuccessful();
+    expect(certs.asked).toHaveLength(0);
+});
 
 test('only the install’s admins see the panel’s health', async () => {
     const workspace = await WorkspaceFactory.new().create();
@@ -95,7 +178,7 @@ test('the certificate is read once an hour, not on every visit', async () => {
 test('a certificate with fewer than 14 days left warns the admins once a day', async () => {
     const workspace = await WorkspaceFactory.new().create();
     const other = await WorkspaceFactory.new().create();
-    certs.answer = { expiresAt: now().addDays(9).addHour().getTimestamp(), issuer: 'Let’s Encrypt' };
+    certs.answer = { matchesHost: true, expiresAt: now().addDays(9).addHour().getTimestamp(), issuer: 'Let’s Encrypt' };
 
     await artisan('panel:check-health').expectsOutputToContain('Fewer than 14 days left.').assertFailed();
     await artisan('panel:check-health').assertFailed();
@@ -112,7 +195,7 @@ test('a certificate with fewer than 14 days left warns the admins once a day', a
 });
 
 test('an expired certificate says so', async () => {
-    certs.answer = { expiresAt: now().subDay().getTimestamp(), issuer: 'Let’s Encrypt' };
+    certs.answer = { matchesHost: true, expiresAt: now().subDay().getTimestamp(), issuer: 'Let’s Encrypt' };
     await WorkspaceFactory.new().create();
 
     await artisan('panel:check-health').assertFailed();
@@ -124,8 +207,8 @@ test('an expired certificate says so', async () => {
 pestTest(
     'a healthy certificate, Caddy’s short local one or none at all doesn’t warn',
     {
-        'valid for months': [() => ({ expiresAt: now().addDays(80).getTimestamp(), issuer: 'Let’s Encrypt' }), 'ok'],
-        local: [() => ({ expiresAt: now().addHours(11).getTimestamp(), issuer: 'Caddy Local Authority - ECC Intermediate' }), 'local'],
+        'valid for months': [() => ({ matchesHost: true, expiresAt: now().addDays(80).getTimestamp(), issuer: 'Let’s Encrypt' }), 'ok'],
+        local: [() => ({ matchesHost: true, expiresAt: now().addHours(11).getTimestamp(), issuer: 'Caddy Local Authority - ECC Intermediate' }), 'local'],
         unreachable: [null, 'unreachable'],
     } as Record<string, [(() => ServedCertificate) | null, string]>,
     async (answer, status) => {

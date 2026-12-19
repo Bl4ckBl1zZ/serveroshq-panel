@@ -10,10 +10,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { sql } from 'kysely';
-import { SCHEDULER_HEARTBEAT_KEY } from '@/server/console/schedule';
+import { Heartbeat } from '@/server/support/Heartbeat';
 import { db, driver } from '@/server/db';
 import { ConnectionException, Http } from '@/server/httpClient';
-import { Cache } from '@/server/laravel/cache';
 import { now } from '@/server/laravel/clock';
 import { config } from '@/server/laravel/config';
 import { basePath, storagePath } from '@/server/laravel/paths';
@@ -30,8 +29,6 @@ const LOG_LINES = 500;
 const LOG_BYTES = 1_048_576;
 
 const LINE_CHARS = 4_000;
-
-const numeric = (v: unknown): boolean => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)));
 
 /** round($n, 1). */
 const round1 = (n: number): number => Math.round(n * 10) / 10;
@@ -91,7 +88,7 @@ export class SupportBundle {
             },
             health: {
                 database: await this.database(),
-                scheduler: await this.scheduler(),
+                scheduler: await Heartbeat.Scheduler.status(),
                 queue: await this.queue(),
                 disk: this.disk(),
                 storage: this.storage(),
@@ -193,19 +190,6 @@ export class SupportBundle {
         } catch (e) {
             return { ok: false, driver: String(config('database.default') ?? ''), error: e instanceof Error ? e.message : String(e) };
         }
-    }
-
-    private async scheduler(): Promise<Bag> {
-        let beat: unknown = null;
-        try {
-            beat = await Cache.get(SCHEDULER_HEARTBEAT_KEY);
-        } catch {
-            beat = null;
-        }
-        if (!numeric(beat)) return { ok: false, last_run: null };
-        const at = Math.trunc(Number(beat));
-
-        return { ok: at > now().subMinutes(3).getTimestamp(), last_run: now().setTimestamp(at).toIso8601String() };
     }
 
     private async queue(): Promise<Bag> {

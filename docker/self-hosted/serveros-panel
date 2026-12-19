@@ -8,6 +8,7 @@
 #   serveros-panel logs [service]       follow the logs (web, queue, scheduler, gateway, db, redis)
 #   serveros-panel upgrade [version]    back up, pull the new image and restart on it
 #   serveros-panel backup               the database, storage and .env, into backups/
+#   serveros-panel decrypt <file>       open an encrypted panel backup with its recovery key
 #   serveros-panel restore <backup>     put a backup back (replaces what's there now)
 #   serveros-panel gateway-certificate  renew the gateway's certificate if it runs out within 30 days
 #   serveros-panel nightly              both of those, as the install's cron runs it (03:17 every night unless changed in Settings › General)
@@ -29,10 +30,11 @@ fail() { printf 'serveros-panel: %s\n' "$*" >&2; exit 1; }
 
 # Help works before anything is installed.
 case "${1:-}" in
-    help|-h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    help|-h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac
 
 [ -f "$DIR/compose.yaml" ] || fail "no install in $DIR (set SERVEROS_DIR if it's elsewhere)."
+HERE="$PWD"
 cd "$DIR"
 
 compose() { docker compose --project-directory "$DIR" "$@"; }
@@ -51,6 +53,8 @@ image() {
     # The image the install runs, from .env (or compose.yaml's default).
     local value
     value="$(grep -E '^SERVEROS_IMAGE=' .env 2>/dev/null | tail -n1 | cut -d= -f2- || true)"
+    # Compose takes a quoted value too; an image's name has no quotes of its own.
+    value="${value//[\"\']/}"
     printf '%s' "${value:-ghcr.io/serveroshq/panel:latest}"
 }
 
@@ -111,9 +115,57 @@ backup() {
     [ -n "$quiet" ] || say "Done: $(du -sh "$target" | cut -f1)"
 }
 
+decrypt() {
+    # A <when>.tar.enc fetched from the destination, opened into
+    # backups/<when>. The recovery key is asked for, or comes from
+    # SERVEROS_BACKUP_KEY; it goes to the panel on stdin, never on a
+    # command line. It's opened beside, and only moved into place whole.
+    local source="${1:-}" name out key="${SERVEROS_BACKUP_KEY:-}"
+    case "$source" in
+        /*|'') ;;
+        *) [ -f "$HERE/$source" ] && source="$HERE/$source" ;;
+    esac
+    [ -f "$source" ] || fail "say which file: serveros-panel decrypt /path/to/<when>.tar.enc"
+    name="$(basename "$source" .tar.enc)"
+    printf '%s' "$name" | grep -qE '^[0-9]{8}-[0-9]{6}$' || fail "$source isn't a backup from a destination (<when>.tar.enc)."
+    out="$DIR/backups/$name"
+    [ ! -e "$out" ] || fail "$out is already there: serveros-panel restore $name"
+    if [ -z "$key" ]; then
+        [ -t 0 ] || fail "set SERVEROS_BACKUP_KEY to the recovery key, or run this in a terminal."
+        read -r -s -p "Recovery key: " key
+        echo
+    fi
+    mkdir -p "$DIR/backups"
+    chmod 700 "$DIR/backups"
+    PARTIAL="$(mktemp -d "$out.partial.XXXXXXXX")"
+    trap 'rm -rf "$PARTIAL"' EXIT
+    trap 'exit 130' INT TERM
+    # Every piece is checked before it's written; if any isn't, or the file
+    # is cut short, this fails. The console sends errors to stderr.
+    { printf '%s\n' "$key"; cat "$source"; } \
+        | panel_artisan -T -- panel:backup-decrypt > "$PARTIAL/backup.tar" \
+        || fail "couldn't open $source (the line above says why). Nothing changed."
+    # Only the three files, each a plain file.
+    [ "$(tar tf "$PARTIAL/backup.tar" | sort | tr '\n' ' ')" = "database.dump env storage.tar.gz " ] \
+        && ! tar tvf "$PARTIAL/backup.tar" | grep -qv '^-' \
+        || fail "$source opened, but doesn't hold just database.dump, storage.tar.gz and env. Nothing changed."
+    tar xf "$PARTIAL/backup.tar" --no-same-owner -C "$PARTIAL" database.dump storage.tar.gz env
+    rm -f "$PARTIAL/backup.tar"
+    find "$PARTIAL" -type f -exec chmod 600 {} +
+    mv "$PARTIAL" "$out"
+    trap - EXIT INT TERM
+    say "Opened into $out"
+}
+
 restore() {
     local source="${1:-}"
     [ -n "$source" ] || fail "say which backup: serveros-panel restore $DIR/backups/<when>"
+    case "$source" in
+        *.tar.enc)
+            decrypt "$source"
+            source="$DIR/backups/$(basename "$source" .tar.enc)"
+            ;;
+    esac
     [ -d "$source" ] || source="$DIR/backups/$source"
     [ -f "$source/database.dump" ] && [ -f "$source/storage.tar.gz" ] || fail "$source isn't a backup (no database.dump and storage.tar.gz)."
     say "Restoring $source: this replaces the database and storage now in use."
@@ -121,9 +173,14 @@ restore() {
         read -r -p "Type restore to go on: " answer
         [ "$answer" = "restore" ] || fail "nothing changed."
     fi
-    compose stop queue scheduler gateway web
+    # Check both archives before stopping the panel or replacing any data.
+    tar tzf "$source/storage.tar.gz" > /dev/null
     compose up -d db redis
-    compose exec -T db pg_restore -U serveros -d serveros --clean --if-exists --no-owner < "$source/database.dump"
+    compose exec -T db pg_restore --file=/dev/null < "$source/database.dump"
+    compose stop queue scheduler gateway web
+    compose exec -T db psql -U serveros -d postgres -v ON_ERROR_STOP=1 \
+        -c 'DROP DATABASE IF EXISTS serveros' -c 'CREATE DATABASE serveros'
+    compose exec -T db pg_restore -U serveros -d serveros --no-owner < "$source/database.dump"
     compose run --rm --no-deps -T --entrypoint sh web -c 'tar xzf - -C /app' < "$source/storage.tar.gz"
     compose up -d
     wait_healthy
@@ -187,7 +244,7 @@ finish_update() {
 }
 
 updater() {
-    local claim id version current tag=""
+    local claim id version running
     exec 9>"$DIR/.updater.lock"
     flock -n 9 || return 0
     claim="$(panel_artisan -T -- panel:update-claim 2>/dev/null | tr -d '\r' | tail -n1)" || return 0
@@ -198,52 +255,47 @@ updater() {
     fi
     id="${claim%% *}"
     version="${claim#* }"
-    case "$id$version" in
-        *[!0-9A-Za-z.-]*) return 0 ;;
-    esac
-    current="$(image)"
+    [[ "$id" =~ ^[0-9]+$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || return 0
     say "$(date -u '+%F %T') Updating to $version, as asked for in the panel"
-    case "${current##*/}" in
-        *:*) tag="${current##*:}" ;;
-    esac
-    if [ -n "$tag" ] && [ "$tag" != latest ]; then
-        set -- upgrade "$version"
-    else
-        set -- upgrade
-    fi
-    if "$0" "$@"; then
-        finish_update "$id"
+    if "$SELF" upgrade "$version"; then
+        running="$(compose exec -T web cat /app/VERSION 2>/dev/null | tr -d '[:space:]')" || running=''
+        if [ "$running" = "$version" ]; then
+            finish_update "$id"
+        else
+            finish_update "$id" --failed="The panel is running ${running:-an unknown version}. Expected $version."
+        fi
         return 0
-    fi
-    if [ "$#" -eq 2 ] && ! docker image inspect "${current%:*}:${version#v}" >/dev/null 2>&1; then
-        set_env SERVEROS_IMAGE "$current"
     fi
     finish_update "$id" --failed="The update stopped partway. See /var/log/serveros-panel-update.log on the server."
 }
 
 upgrade() {
-    local version="${1:-}" current
+    local version="${1:-}" target
+    target="$(image)"
     if [ -n "$version" ]; then
-        current="$(image)"
-        set_env SERVEROS_IMAGE "${current%:*}:${version#v}"
+        [[ "${target##*/}" != *:* ]] || target="${target%:*}"
+        target="$target:${version#v}"
     fi
     say "Backing up first"
     backup quiet
-    say "Pulling $(image)"
-    if ! compose pull; then
+    say "Pulling $target"
+    if ! SERVEROS_IMAGE="$target" compose pull; then
         # An image built on this server (the community edition, docker build)
         # has nowhere to come from, as in the install script. The official
         # one always does, so not reaching it stops the upgrade.
-        case "$(image)" in ghcr.io/serveroshq/*) fail "couldn't pull $(image)." ;; esac
-        docker image inspect "$(image)" >/dev/null 2>&1 || fail "couldn't pull $(image), and there's no image by that name here."
-        say "Couldn't pull $(image): using the one already here."
+        case "$target" in ghcr.io/serveroshq/*) fail "couldn't pull $target." ;; esac
+        docker image inspect "$target" >/dev/null 2>&1 || fail "couldn't pull $target, and there's no image by that name here."
+        say "Couldn't pull $target: using the one already here."
     fi
-    # The compose file and this script come with the image, so they match it.
-    # The script goes where it runs from: /usr/local/bin, or the install's
-    # folder for one made with --local.
-    docker run --rm --entrypoint cat "$(image)" /app/docker/self-hosted/compose.yaml > compose.yaml.new && mv compose.yaml.new compose.yaml
-    docker run --rm --entrypoint cat "$(image)" /app/docker/self-hosted/serveros-panel > "$SELF.new" \
-        && chmod +x "$SELF.new" && mv "$SELF.new" "$SELF"
+    # Read both files before changing the image pin or replacing either file.
+    docker run --rm --entrypoint cat "$target" /app/docker/self-hosted/compose.yaml > compose.yaml.new \
+        || fail "couldn't read the compose file from $target. Nothing changed: .env still names $(image)."
+    docker run --rm --entrypoint cat "$target" /app/docker/self-hosted/serveros-panel > "$SELF.new" \
+        || fail "couldn't read the script from $target. Nothing changed: .env still names $(image)."
+    chmod +x "$SELF.new"
+    [ -z "$version" ] || set_env SERVEROS_IMAGE "$target"
+    mv compose.yaml.new compose.yaml
+    mv "$SELF.new" "$SELF"
     if grep -q requirepass compose.yaml && ! grep -q '^REDIS_PASSWORD=.' .env; then
         set_env REDIS_PASSWORD "$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     fi
@@ -285,6 +337,7 @@ case "$command" in
     logs) compose logs -f --tail=200 "$@" ;;
     upgrade) upgrade "$@" ;;
     backup) backup "${1:+quiet}" ;;
+    decrypt) decrypt "$@" ;;
     restore) restore "$@" ;;
     gateway-certificate) gateway_certificate ;;
     nightly) nightly ;;

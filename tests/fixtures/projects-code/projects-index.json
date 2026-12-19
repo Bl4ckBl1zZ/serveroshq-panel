@@ -198,6 +198,7 @@
                     "app": 1,
                     "kind": null,
                     "image": "serveros/shop:abc",
+                    "icon": null,
                     "machine": {
                         "id": 1,
                         "name": "web-1",
@@ -214,7 +215,9 @@
                             "name": "shop-db",
                             "kind": "database",
                             "template": "postgres",
-                            "label": "PostgreSQL"
+                            "label": "PostgreSQL",
+                            "image": null,
+                            "icon": null
                         }
                     ]
                 },
@@ -226,6 +229,7 @@
                     "app": 4,
                     "kind": null,
                     "image": null,
+                    "icon": null,
                     "machine": {
                         "id": 3,
                         "name": "stage-1",
@@ -242,7 +246,9 @@
                             "name": "shop-db-staging",
                             "kind": "database",
                             "template": "postgres",
-                            "label": "PostgreSQL"
+                            "label": "PostgreSQL",
+                            "image": null,
+                            "icon": null
                         }
                     ]
                 }
@@ -264,6 +270,7 @@
                     "app": null,
                     "kind": null,
                     "image": null,
+                    "icon": null,
                     "machine": null,
                     "domain": null,
                     "by": null,

@@ -1,7 +1,7 @@
 /** tests/Feature/AssistantTest.php */
 import { expect, test } from 'vitest';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, config, matchArray } from '@tests/harness';
+import { actingAs, config, matchArray, post, viewAsUrl } from '@tests/harness';
 import { type ClientRequest, Http } from '@/server/httpClient';
 import { Cache } from '@/server/laravel/cache';
 import { app } from '@/server/laravel/container';
@@ -89,6 +89,29 @@ test('Ask AI answers from matching docs, with its tools, and streams what it doe
             data(request).messages[1].content === 'How do I point my domain at an app?'
         );
     });
+});
+
+test.each([false, true])('Ask AI asks before changing appearance and respects View as (%s)', async (viewingAs) => {
+    useGroq();
+    Http.fake({
+        'api.groq.com/*': Http.sequence()
+            .push(groqTurn('', [['load_tools', { names: ['set_appearance_mode'] }]]))
+            .push(groqTurn('', [['set_appearance_mode', { mode: 'system' }]]))
+            .push(groqTurn('Done.')),
+    });
+    const workspace = await WorkspaceFactory.new().create({ mcp_call_limit_override: -1, theme_css: 'html { --theme-appearance: dark; }' });
+    const owner = await ownerOf(workspace);
+    if (viewingAs) await actingAs(await UserFactory.new().admin().create()).post(viewAsUrl(owner), { reason: 'Checking appearance' });
+    else await actingAs(owner).get(workspace.url('/settings/appearance?theme=off'));
+    const url = workspace.url('/assistant');
+    const events = assistantEvents((await post(url, { message: 'Set my theme to system mode' })).assertOk().content);
+    const approval = first(events, 'approval')!;
+    expect(approval).toMatchObject({ tool: 'set_appearance_mode', title: 'Change appearance to System', destructive: false });
+    expect((await owner.refresh()).appearance).toBeNull();
+    const body = { chat: first(events, 'chat')!.id, call: approval.id, approve: true };
+    const result = first(assistantEvents((await post(url + '/decide', body)).assertOk().content), 'result');
+    expect(result).toMatchObject({ ok: !viewingAs, summary: viewingAs ? expect.stringContaining('viewing as this person') : 'Appearance set to System' });
+    expect((await owner.refresh()).appearance).toBe(viewingAs ? null : 'system');
 });
 
 test('a change Ask AI wants to make waits for approval, then runs', async () => {

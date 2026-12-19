@@ -483,6 +483,57 @@
         }
     },
     {
+        "name": "get_appearance_mode",
+        "class": "App\\Mcp\\Tools\\Theme\\GetAppearanceMode",
+        "group": "App\\Mcp\\Tools\\ThemeTools",
+        "file": "app/Mcp/Tools/Theme/GetAppearanceMode.php:9",
+        "title": "Read the appearance mode",
+        "description": "Whether the person’s own dashboard is in light mode, dark mode or system (it follows their device’s light or dark setting). Also says when the workspace’s theme is made for one mode (--theme-appearance): the dashboard then uses that mode whatever they picked. Change it with set_appearance_mode.",
+        "scope": "workspace:read",
+        "permission": null,
+        "enabled": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        }
+    },
+    {
+        "name": "set_appearance_mode",
+        "class": "App\\Mcp\\Tools\\Theme\\SetAppearanceMode",
+        "group": "App\\Mcp\\Tools\\ThemeTools",
+        "file": "app/Mcp/Tools/Theme/SetAppearanceMode.php:15",
+        "title": "Change appearance",
+        "description": "Switch the person’s own dashboard to light mode, dark mode, or system (it follows their device’s light or dark setting, and changes when the device does). For “Set my theme to system mode”, send mode: system. Saves their own choice, as the appearance switch in the dashboard does. It never changes the workspace’s theme or anyone else’s setting. For colours and fonts, use update_dashboard_theme.",
+        "scope": "workspace:write",
+        "permission": null,
+        "enabled": true,
+        "destructive": false,
+        "idempotent": true,
+        "openWorld": false,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "description": "system, light or dark.",
+                    "enum": [
+                        "system",
+                        "light",
+                        "dark"
+                    ]
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "mode"
+            ]
+        }
+    },
+    {
         "name": "list_machines",
         "class": "App\\Mcp\\Tools\\Machine\\ListMachines",
         "group": "App\\Mcp\\Tools\\MachineTools",
@@ -6960,7 +7011,7 @@
                             "security"
                         ]
                     },
-                    "description": "The kinds of alert not to send, by email or webhook: machines (stopped reporting), resources (disk or memory low), services (stopped or crash-looping), deploys, backups, monitors (down, certificates expiring), workflows (failed runs), updates (a daemon update waiting for approval, and installed, on machines whose policy asks first), security (known vulnerabilities, CVEs, that a waiting OS update fixes). The whole list: an empty list turns every kind on.",
+                    "description": "The kinds of alert not to send, by email or webhook: machines (stopped reporting), resources (high CPU, memory or disk usage), services (stopped or crash-looping), deploys, backups, monitors (down, certificates expiring), workflows (failed runs), updates (a daemon update waiting for approval, and installed, on machines whose policy asks first), security (known vulnerabilities, CVEs, that a waiting OS update fixes). The whole list: an empty list turns every kind on.",
                     "maxItems": 9
                 }
             },

@@ -25,6 +25,7 @@ import { ServiceLabels } from '@/server/support/Deploys/ServiceLabels';
 import { LogBuffer } from '@/server/support/Logs/LogBuffer';
 import { LogSkipRules } from '@/server/support/Logs/LogSkipRules';
 import { LogStore } from '@/server/support/Logs/LogStore';
+import { LogCounts } from '@/server/support/Logs/LogCounts';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 type Bag = Record<string, unknown>;
@@ -82,6 +83,7 @@ async function countsAggregate(connection: string, machineId: number, services: 
 
 /** Deletes a machine's log_counts a day at a time. */
 async function clearCounts(connection: string, machineId: number, services: string[] | null): Promise<void> {
+    await LogCounts.forgetHours(machineId, services, connection);
     const first = await countsAggregate(connection, machineId, services, 'min');
     const last = await countsAggregate(connection, machineId, services, 'max');
     if (first === null || last === null) return;

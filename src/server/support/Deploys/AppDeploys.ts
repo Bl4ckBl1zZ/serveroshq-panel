@@ -72,12 +72,15 @@ export const AppDeploys = {
      * deployed as an app, or when every deploy is from before it was removed (`removed_after`, see forget()).
      */
     async current(machine: Machine, app: string): Promise<DaemonJob | null> {
+        const jobs = await AppDeploys.currentCandidates(machine, app).get();
+        return jobs.find((job) => job.command != null && AppDeploys.isApp((job.command as Bag).job ?? null)) ?? null;
+    },
+
+    currentCandidates(machine: Machine, app: string) {
         const removed = ((machine.app_settings?.[app] ?? {}) as Bag).removed_after ?? null;
         let query = DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').where('service', app);
         if (typeof removed === 'string') query = query.where('created_at', '>', removed);
-        const jobs = await query.latest().limit(20).get();
-
-        return jobs.find((job) => job.command != null && AppDeploys.isApp((job.command as Bag).job ?? null)) ?? null;
+        return query.latest().limit(20);
     },
 
     /** An app ServerOS deployed that never ran: its deploys all failed, so there's no live release and no container on the machine, only its page. */

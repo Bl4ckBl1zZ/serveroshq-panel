@@ -21,6 +21,8 @@ import { RuntimeException } from './daemon/RuntimeException';
 
 export { RuntimeException };
 
+export class DispatchUnconfirmed extends RuntimeException {}
+
 /** What the client reads from a machine (a Machine model, or anything with its uid). */
 export type GatewayMachine = Pick<MachineAttributes, 'uid'>;
 
@@ -60,7 +62,7 @@ export class DaemonGatewayClient {
         }
 
         try {
-            const client = () => Http.timeout(5).acceptJson().withHeaders({ 'X-Gateway-Secret': secret });
+            const client = () => Http.timeout(5).withoutRedirecting().acceptJson().withHeaders({ 'X-Gateway-Secret': secret });
             const url = rtrimSlash(base) + '/machines/' + machine.uid;
             const mode = await client().post(url + '/control', {
                 control: { type: 'reconfigure', mode: 'managed' },
@@ -69,7 +71,14 @@ export class DaemonGatewayClient {
                 throw new RuntimeException(mode.status() === 404 ? 'The daemon is offline. Reconnect it before deploying.' : 'The gateway could not enable daemon commands.');
             }
 
-            const response = await client().post(url + '/commands', { id, command });
+            let response;
+            try {
+                response = await client().post(url + '/commands', { id, command });
+            } catch (e) {
+                // Only DNS, connect and TLS failures in httpClient/transport prove the gateway never saw the job.
+                if (!(e instanceof ConnectionException) || /^(?:cURL error (?:(?:5|6|7|35|60):|28: Connection timed out)|Connection refused)/.test(e.message)) throw e;
+                throw new DispatchUnconfirmed('The gateway didn’t answer, so it isn’t known yet whether the machine got the job.', { cause: e });
+            }
             if (response.status() !== 202) {
                 throw new RuntimeException(response.status() === 404 ? 'The daemon disconnected before the job could be queued.' : 'The gateway could not queue the deploy job.');
             }

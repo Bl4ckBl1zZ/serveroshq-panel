@@ -12,10 +12,12 @@ import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { LogLevel } from '@/server/support/Logs/LogLevel';
+import { LogCounts } from '@/server/support/Logs/LogCounts';
 import { LogQuota } from '@/server/support/Logs/LogQuota';
 import { LogVolume } from '@/server/support/Logs/LogVolume';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, config, pestTest, postJson, travel, travelTo } from '@tests/harness';
+import { actingAs, config, mcpCall, mcpKey, pestTest, postJson, travel, travelTo } from '@tests/harness';
+import { reloadOnly } from './Projects.helpers';
 import { withQueryLog } from '@tests/Support/logs/queryLog';
 
 beforeEach(() => {
@@ -231,6 +233,67 @@ test('the service filter offers every service a machine has logged under', async
     );
 });
 
+test('a time-limited search resumes from the oldest checked id in the dashboard and MCP', async () => {
+    const [workspace, machine] = await logsMachine();
+    const owner = await ownerOf(workspace);
+    for (const [id, message, minutes] of [[5, 'payment failed', 125], [200_000, 'success', 1]] as const) {
+        await LogEntry.query().insert({
+            id, message, machine_id: machine.id, service_key: 'docker:aaa', service: 'umami-umami-1',
+            logged_at: now().subMinutes(minutes).getTimestampMs(), level: 'info', stream: 'stdout',
+        });
+    }
+    const key = await mcpKey(workspace);
+    config({ 'serveros.log_search_budget_ms': 0 });
+    (await actingAs(owner).get(logsUrl(workspace, '/logs?q=payment'))).assertInertia((page) =>
+        page.has('lines', 0).where('hasOlder', true).where('searchedTo', 150_001),
+    );
+    const stopped = await mcpCall(workspace, key, 'search_logs', { q: 'payment' });
+    expect(stopped.data).toMatchObject({ count: 0, more: true, olderCursor: 150_001, note: expect.stringContaining('olderCursor') });
+
+    config({ 'serveros.log_search_budget_ms': 60_000 });
+    (await actingAs(owner).getJson(logsUrl(workspace, '/logs/feed?q=payment&before=150001')))
+        .assertOk().assertJsonPath('lines.0.message', 'payment failed').assertJsonPath('hasOlder', false).assertJsonPath('searchedTo', null);
+    expect((await mcpCall(workspace, key, 'search_logs', { q: 'payment', before: 150_001 })).data).toMatchObject({ count: 1, more: false, olderCursor: 5 });
+    (await actingAs(owner).get(logsUrl(workspace, '/logs?q=payment&range=1h'))).assertInertia((page) => page.has('lines', 0).where('searchedTo', null));
+});
+
+test('finished hours and the minutes on each side give the same charts and daily volumes', async () => {
+    travelTo(now().startOfHour().addMinutes(20));
+    const [, machine] = await logsMachine();
+    const rows = [30, 24, 20, 0].map((hours) => ({
+        machine_id: machine.id, service: hours === 20 ? 'db' : 'web', logged_at: now().subHours(hours).addMinutes(5).getTimestampMs(), level: 'info',
+    }));
+    await LogCounts.add(rows);
+    const chart = () => LogCounts.histogram([machine.id], 7 * 1440);
+    const week = await chart();
+    const volume = (await LogVolume.summary()).rows;
+    expect(volume[0]).toMatchObject({ lines: 3, top: 'web', topLines: 2 });
+    await artisan('logs:roll-up-counts').assertSuccessful();
+    expect(await db().selectFrom('log_count_hours').selectAll().execute()).toHaveLength(3);
+    expect(await chart()).toEqual(week);
+    expect((await LogVolume.summary()).rows).toEqual(volume);
+    await db().updateTable('log_counts').set({ n: 100 }).where('minute', '<', now().subDay().getTimestampMs()).execute();
+    expect(await chart()).toEqual(week);
+});
+
+test('late arrivals, deletions, pruning and service clearing keep hourly sums in step', async () => {
+    const [, machine] = await logsMachine();
+    const line = { machine_id: machine.id, service: 'web', logged_at: now().subHours(10).getTimestampMs(), level: 'info' };
+    const old = { ...line, logged_at: now().subHours(50).getTimestampMs() };
+    const count = async () => (await db().selectFrom('log_count_hours').selectAll().execute()).reduce((sum, row) => sum + row.n, 0);
+    await LogCounts.add([line, old]);
+    await LogCounts.rollUpHours();
+    await LogCounts.add([line, line]);
+    expect(await count()).toBe(4);
+    await LogCounts.subtract([line]);
+    expect(await count()).toBe(3);
+    await LogCounts.prune([machine.id], now().subDay().getTimestampMs());
+    expect(await count()).toBe(2);
+    await LogCounts.forgetHours(machine.id, ['web']);
+    expect(await count()).toBe(0);
+    expect(await LogCounts.keepsHours('their-logs')).toBe(false);
+});
+
 test('the chart counts lines per minute as they arrive, by level', async () => {
     travelTo(now().startOfMinute().addSeconds(30));
     const [workspace, machine] = await logsMachine();
@@ -241,16 +304,18 @@ test('the chart counts lines per minute as they arrive, by level', async () => {
     expect(await countsByLevel({ machine_id: machine.id })).toEqual({ info: 3, error: 1, warn: 1 });
     const owner = await ownerOf(workspace);
 
-    (await actingAs(owner).get(logsUrl(workspace))).assertInertia((page) =>
-        page
-            .where('histogram.bucketMinutes', 1)
+    const first = await actingAs(owner).get(logsUrl(workspace));
+    first.assertInertia((page) => page.has('lines', 5).missing('histogram'));
+    expect(first.inertiaPage()).toMatchObject({ deferredProps: { default: ['histogram'] } });
+    (await reloadOnly(owner, logsUrl(workspace), 'workspace/Logs', 'histogram')).assertInertia((page) =>
+        page.where('histogram.bucketMinutes', 1)
             .has('histogram.buckets', 60)
             .where('histogram.buckets.59.lines', 5)
             .where('histogram.buckets.59.warn', 1)
             .where('histogram.buckets.59.error', 1),
     );
 
-    (await actingAs(owner).get(logsUrl(workspace, '/logs?level=error&range=7d'))).assertInertia((page) =>
+    (await reloadOnly(owner, logsUrl(workspace, '/logs?level=error&range=7d'), 'workspace/Logs', 'histogram')).assertInertia((page) =>
         page
             .where('histogram.bucketMinutes', 120)
             .where('histogram.buckets', (buckets: { lines: number }[]) => buckets.reduce((t, b) => t + b.lines, 0) === 1),
@@ -300,6 +365,10 @@ test("lines past the plan's daily allowance are dropped and shown on the logs pa
 
     expect(await messages()).toEqual(['one', 'two']);
     expect(await LogQuota.today(workspace)).toMatchObject({ kept: Plan.logLinesPerDay(Plan.Essential), dropped: 2 });
+    expect(await LogQuota.todayFor([workspace.id, 999])).toEqual({
+        [workspace.id]: { kept: Plan.logLinesPerDay(Plan.Essential), dropped: 2 },
+        999: { kept: 0, dropped: 0 },
+    });
 
     (await actingAs(await ownerOf(workspace)).get(logsUrl(workspace))).assertInertia((page) =>
         page.where('quota.dropped', 2).where('quota.limit', Plan.logLinesPerDay(Plan.Essential)).whereNot('quota.fullAt', null),

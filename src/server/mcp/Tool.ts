@@ -30,6 +30,10 @@ export abstract class Tool {
 
     abstract title(): string;
 
+    callTitle(_args: Record<string, unknown>): string {
+        return this.title();
+    }
+
     abstract description(): string;
 
     abstract handle(context: McpContext, args: Record<string, unknown>): Promise<ToolResult> | ToolResult;

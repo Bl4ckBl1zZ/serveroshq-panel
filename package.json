@@ -56,6 +56,7 @@
     "jose": "^6.3.0",
     "js-yaml": "^4.1.0",
     "kysely": "^0.29.9",
+    "libsodium-wrappers": "^0.8.4",
     "lucide-react": "^1.52.0",
     "marked": "^18.1.0",
     "mysql2": "^3.26.1",

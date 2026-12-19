@@ -123,26 +123,38 @@ export const show: Handler = async (req) => {
     const { workspace, machine, service: key } = params(req);
     const console = new ConsoleLock(req.session());
 
-    const found = await find(machine, key);
+    let found = await find(machine, key);
 
     if (key.startsWith('docker:') && found.app !== null) {
         const query = req.url.search.slice(1);
         return redirect(workspace.url(`/machines/${machine.id}/services/app:${String(found.app)}`) + (query !== '' ? `?${query}` : ''));
     }
 
+    const name = appName(found);
+    const deploy = await AppVersionController.lastDeploy(machine, typeof found.name === 'string' ? found.name : null);
+    let composeDomain = null;
+    if (!deploy && name && detailsOf(found).compose_project === `serveros-${name}`) {
+        const live = await AppDeploys.currentCandidates(machine, name).where('state', 'succeeded').first();
+        const spec = live ? jobOf(live) : {};
+        const web = Placement.composeWeb(Placement.containers(machine, name), name, spec);
+        const domains = valuesOf(spec.domains);
+        if (web && domains.length && (key === `app:${name}` || key === web.key)) {
+            if (web.key !== found.key) found = await find(machine, String(web.key));
+            composeDomain = { service: name, domains, port: spec.port, https: spec.https !== false };
+        }
+    }
     const service = String(found.key);
 
     const asked = String(req.queryParam('range') ?? '');
     const range = Object.hasOwn(RANGES, asked) ? asked : '1h';
     const seesConsole = await Gate.allows('manageMachines', workspace);
-    const deploy = await AppVersionController.lastDeploy(machine, typeof found.name === 'string' ? found.name : null);
     const linked = await linkedDatabase(workspace, machine, found, deploy);
     const sites = typeof found.app === 'string'
         ? [TrafficRollup.siteOf(found.app)]
         : ExistingSites.forService(machine, found).sites.map((site) => String(site.site));
     const spec = deploy === null ? {} : jobOf(deploy);
+    const domain = deploy ? { service: String(deploy.service), domains: valuesOf(spec.domains) } : composeDomain;
     const engine = DatabaseConsole.engine(found);
-    const name = appName(found);
     const user = req.user<User>() as User;
 
     return inertia('workspace/ServiceShow', {
@@ -204,12 +216,13 @@ export const show: Handler = async (req) => {
                 };
             });
         },
+        composeDomain,
         app: deploy === null ? null : await appProps(workspace, machine, deploy, spec),
         deploy: name === null ? null : await AppPage.props(machine, name),
         deployHistory: Inertia.defer(async () => (name === null ? [] : await Promise.all((await AppDeploys.history(machine, name, 20)).map((job) => AppDeploys.row(job))))),
-        cloudflare: deploy === null || !(await CloudflareDns.make().connected(workspace.id))
+        cloudflare: domain === null || !(await CloudflareDns.make().connected(workspace.id))
             ? null
-            : Inertia.defer(() => CloudflareDns.make().appProps(machine, String(deploy.service), valuesOf(spec.domains ?? []))),
+            : Inertia.defer(() => CloudflareDns.make().appProps(machine, domain.service, domain.domains)),
         dockerHub: deploy === null || ImageDeploy.of(spec) === null ? null : Inertia.defer(() => DockerHubApps.make().props(machine, String(deploy.service), seesConsole)),
         sentry: deploy === null
             ? null
@@ -806,7 +819,7 @@ async function linkedDatabase(workspace: Workspace, machine: Machine, _found: Ba
             machine: resourceMachine.name,
             sameMachine: resource.machine_id === machine.id,
             logo: resource.template ?? (container !== null ? ((detailsOf(container).image as string | undefined) ?? null) : null),
-            url: container !== null ? workspace.url(`/machines/${resource.machine_id}/services/${await routeKey(resourceMachine, container)}`) : null,
+            url: container !== null ? workspace.url(`/machines/${resource.machine_id}/services/${await AppReleases.routeKey(resourceMachine, container)}`) : null,
         };
     }
 
@@ -820,7 +833,7 @@ async function linkedDatabase(workspace: Workspace, machine: Machine, _found: Ba
         machine: machine.name,
         sameMachine: true,
         logo: String(detailsOf(current).image ?? current.name ?? ''),
-        url: workspace.url(`/machines/${machine.id}/services/${await routeKey(machine, current)}`),
+        url: workspace.url(`/machines/${machine.id}/services/${await AppReleases.routeKey(machine, current)}`),
     };
 }
 
@@ -868,14 +881,8 @@ async function member(workspace: Workspace, machine: Machine, service: Bag, name
         name: ServiceLabels.for(machine, service) ?? name,
         status: typeof service.status === 'string' ? service.status : null,
         logo: template ?? (typeof image === 'string' ? image : String(service.name ?? '')),
-        url: workspace.url(`/machines/${machine.id}/services/${await routeKey(machine, service)}`),
+        url: workspace.url(`/machines/${machine.id}/services/${await AppReleases.routeKey(machine, service)}`),
     };
-}
-
-async function routeKey(machine: Machine, service: Bag): Promise<string> {
-    const release = AppReleases.parse(typeof service.name === 'string' ? service.name : null);
-
-    return release !== null && Object.hasOwn(await AppReleases.live(machine), release.app) ? `app:${release.app}` : String(service.key ?? '');
 }
 
 async function messages(workspace: Workspace, machine: Machine, app: string): Promise<Record<string, string>> {

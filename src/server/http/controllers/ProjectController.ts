@@ -185,7 +185,6 @@ export const show: Handler = async (req) => {
     const nodeRows: Bag[] = [];
     for (const node of nodes) {
         const machine = node.getRelation<Machine>('machine');
-        const containers = Placement.containers(machine, node.name);
         const fact = known[node.id];
         nodeRows.push({
             id: node.id,
@@ -204,8 +203,9 @@ export const show: Handler = async (req) => {
             state: fact.state,
             software: fact.kind,
             image: fact.image,
+            icon: fact.icon,
             domain: node.isApp() ? fact.domain : null,
-            href: containers.length === 0 ? null : workspace.url(`machines/${node.machine_id}/services/${String(containers[0].key)}`),
+            href: fact.service === null ? null : workspace.url(`machines/${node.machine_id}/services/${fact.service}`),
             port: node.isApp() ? fact.port : await links.port(node),
         });
     }

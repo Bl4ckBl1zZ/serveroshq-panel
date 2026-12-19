@@ -1,4 +1,5 @@
 /** resources/js/pages/workspace/IntegrationShow.vue */
+import SideRail from '@/ui/components/workspace/SideRail';
 import { Plus } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
@@ -30,6 +31,7 @@ import type { CloudRegion, CloudServer, Operation, ProviderInfo } from '@/ui/com
 import { sizeLine } from '@/ui/components/integrations/integrations';
 import type { N8nAccount as N8nAccountProps } from '@/ui/components/integrations/n8n';
 import N8nAccount from '@/ui/components/integrations/N8nAccount';
+import OpenBaoAddress from '@/ui/components/integrations/OpenBaoAddress';
 import OpenBaoPaths from '@/ui/components/integrations/OpenBaoPaths';
 import OpenIncidents from '@/ui/components/integrations/OpenIncidents';
 import OperationSteps from '@/ui/components/integrations/OperationSteps';
@@ -70,6 +72,7 @@ type Props = {
         logo: string;
         label: string;
         status: string;
+        attention: boolean;
         summary: string;
         facts: { label: string; value: string }[];
         lastCheckedAt: string | null;
@@ -153,7 +156,8 @@ export default function IntegrationShow({
 }: Props) {
     const args = { workspace: workspace.slug, integration: integration.id };
     const integrationsUrl = onWorkspace(workspaceRoutes.integrations(workspace.slug)).url;
-    const failing = integration.status === 'failing';
+    const plainHttp = !!openBaoPaths && integration.attention;
+    const failing = integration.status === 'failing' || plainHttp;
     const hasHooks = projects?.some((project) => project.hook.state !== 'none') ?? false;
 
     const linked = servers?.list.filter((server) => server.machine).length ?? 0;
@@ -300,7 +304,7 @@ export default function IntegrationShow({
                 <div className="flex flex-wrap items-center gap-3 px-6 pt-5 pb-4">
                     <IntegrationLogo logo={integration.logo} small />
                     <h1 className="min-w-0 truncate text-[20px]/7 font-medium tracking-[-0.02em] text-fg-primary">{integration.label}</h1>
-                    <StatusBadge status={failing ? 'down' : 'live'} label={failing ? trans('Needs a new token') : trans('Connected')} />
+                    <StatusBadge status={failing ? 'down' : 'live'} label={integration.attention ? trans('Needs attention') : failing ? trans('Needs a new token') : trans('Connected')} />
                     <span className="grow" />
                     {[integration.providerName, integration.summary].map((chip) => (
                         <span
@@ -325,10 +329,12 @@ export default function IntegrationShow({
                                 <FilledIcon name="info-fill" size={15} className={cn('mt-0.5', failing ? 'text-status-down' : 'text-status-pending')} />
                                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                     <span className="font-medium text-fg-primary">
-                                        {failing ? trans(':provider stopped taking this token', { provider: integration.providerName }) : trans('The last check didn’t work')}
+                                        {plainHttp ? trans('This OpenBao address uses http') : failing ? trans(':provider stopped taking this token', { provider: integration.providerName }) : trans('The last check didn’t work')}
                                     </span>
-                                    <span className="text-fg-tertiary">{integration.lastError}</span>
-                                    {failing ? (
+                                    <span className="text-fg-tertiary">{plainHttp
+                                        ? trans('ServerOS connects to OpenBao only over https, so it no longer signs in here or fetches secrets for deploys. Give OpenBao’s https:// address and paste the secret ID or token again: it’s only sent once the new address answers over https, and the account keeps its allowed paths.')
+                                        : integration.lastError}</span>
+                                    {plainHttp ? <OpenBaoAddress integrationId={integration.id} /> : failing ? (
                                         <span className="text-fg-tertiary">{trans('Make a new token, then disconnect this account and connect it again with the new one.')}</span>
                                     ) : null}
                                 </div>
@@ -501,7 +507,7 @@ export default function IntegrationShow({
                         ) : null}
                     </div>
 
-                    <aside className="flex w-full shrink-0 flex-col gap-[22px] border-edge-tabs p-5 max-xl:border-t-[0.5px] xl:w-[316px] xl:border-l-[0.5px]">
+                    <SideRail>
                         <section className="flex flex-col gap-2.5" aria-label={trans('Account')}>
                             <div className="flex items-center gap-2">
                                 <h2 className={cn(sectionTitle, 'flex-1')}>{trans('Account')}</h2>
@@ -579,7 +585,7 @@ export default function IntegrationShow({
                                 <DashButton size="sm" className="text-status-down!" label={trans('Disconnect')} onClick={() => setDisconnecting(true)} />
                             </div>
                         </section>
-                    </aside>
+                    </SideRail>
                 </div>
             </div>
 

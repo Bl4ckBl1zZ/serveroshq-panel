@@ -1,5 +1,6 @@
 /** resources/js/components/apps/appTypes.ts */
 import { trans } from '@/ui/lib/i18n';
+import { jobStatus } from '@/ui/lib/jobStatus';
 import type { DashStatus } from '@/ui/components/dash/StatusBadge';
 
 export type JobState =
@@ -240,6 +241,13 @@ export function rowStatus(row: { state: string; kind?: string }): {
         default:
             return { status: 'stopped', label: row.state };
     }
+}
+
+export function deployBadge(row: Pick<DeployRow, 'state' | 'kind' | 'phase' | 'progress'>): ReturnType<typeof rowStatus> {
+    if (row.state === 'running' || row.state === 'queued') {
+        return { status: 'deploying', label: jobStatus(row.state, row.phase, row.progress).label };
+    }
+    return rowStatus(row);
 }
 
 export function triggerLabel(trigger: string, kind?: string): string {

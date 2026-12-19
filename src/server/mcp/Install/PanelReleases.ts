@@ -17,6 +17,7 @@ export interface PanelRelease {
 
 export class PanelReleases {
     static readonly REPO = 'serveroshq/panel';
+    static readonly PAGE = `https://github.com/${PanelReleases.REPO}/releases`;
 
     /** The script from main, like the self-hosting docs: it stays able to install every published image, and --version pins the one to run. */
     static readonly SCRIPT = 'https://raw.githubusercontent.com/serveroshq/panel/main/docker/self-hosted/install.sh';
@@ -47,7 +48,7 @@ export class PanelReleases {
                 version: m[1],
                 tag,
                 published_at: typeof published === 'string' ? published : null,
-                url: typeof url === 'string' ? url : `https://github.com/${PanelReleases.REPO}/releases/tag/${tag}`,
+                url: typeof url === 'string' ? url : `${PanelReleases.PAGE}/tag/${tag}`,
                 notes: typeof notes === 'string' ? Str.limit(trim(notes), 1500) : '',
             };
         });

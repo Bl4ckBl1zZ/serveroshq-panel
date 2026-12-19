@@ -23,6 +23,8 @@ const FAKE_DOCKER = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
 if [ "$1" = compose ]; then
     case " $* " in
+        *" panel:update-claim "*) echo "17 2.0.0" ;;
+        *" pg_restore --file=/dev/null "*) exit 1 ;;
         *" pull"*) echo "pull access denied" >&2; exit 1 ;;
         *" pg_dump "*) echo dump ;;
         *" tar czf "*) echo tar ;;
@@ -36,6 +38,7 @@ if [ "$1" = image ] && [ "$2" = inspect ]; then
 fi
 if [ "$1" = run ]; then
     file="\${@: -1}"
+    [ "$file" != "$FAKE_UNREADABLE" ] || exit 1
     cat "$FAKE_REPO/\${file#/app/}"
     exit 0
 fi
@@ -95,4 +98,36 @@ test.skipIf(root)('upgrade stops when the official image can’t be pulled, even
     expect(run.stderr).toContain("couldn't pull ghcr.io/serveroshq/panel:latest.");
     expect(fs.readFileSync(log, 'utf8')).not.toContain('up -d');
     expect(fs.readFileSync(script, 'utf8')).toContain('# old copy');
+});
+
+test.skipIf(root || process.platform !== 'linux')('updater pins the chosen version on an install tracking latest', () => {
+    const { dir, script, log, env } = install('serveros/panel:latest');
+    env.FAKE_LOCAL_IMAGES = 'serveros/panel:2.0.0';
+    const run = spawnSync('bash', [script, 'updater'], { cwd: dir, env, encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    expect(fs.readFileSync(path.join(dir, '.env'), 'utf8')).toContain('SERVEROS_IMAGE=serveros/panel:2.0.0');
+    expect(fs.readFileSync(log, 'utf8')).toMatch(/panel:update-finished 17\n/);
+});
+
+test.skipIf(root || process.platform !== 'linux')('unreadable image files leave the image pin and installed files alone', () => {
+    const { dir, script, env } = install('registry.example:5000/panel');
+    env.FAKE_LOCAL_IMAGES = 'registry.example:5000/panel:2.0.0';
+    env.FAKE_UNREADABLE = '/app/docker/self-hosted/serveros-panel';
+    const run = spawnSync('bash', [script, 'upgrade', '2.0.0'], { cwd: dir, env, encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("couldn't read the script from registry.example:5000/panel:2.0.0");
+    expect(fs.readFileSync(path.join(dir, '.env'), 'utf8')).toContain('SERVEROS_IMAGE=registry.example:5000/panel\n');
+    expect(fs.readFileSync(path.join(dir, 'compose.yaml'), 'utf8')).toBe('services: {}\n');
+    expect(fs.readFileSync(script, 'utf8')).toContain('# old copy');
+});
+
+test.skipIf(root || process.platform !== 'linux')('a corrupt database backup stops before downtime or data replacement', () => {
+    const { dir, script, log, env } = install('serveros/panel:latest');
+    fs.writeFileSync(path.join(dir, 'database.dump'), 'bad');
+    expect(spawnSync('tar', ['czf', 'storage.tar.gz', 'compose.yaml'], { cwd: dir }).status).toBe(0);
+    const run = spawnSync('bash', [script, 'restore', dir], { cwd: dir, env, encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    const calls = fs.readFileSync(log, 'utf8');
+    expect(calls).toContain('pg_restore --file=/dev/null');
+    expect(calls).not.toMatch(/ stop |DROP DATABASE/);
 });

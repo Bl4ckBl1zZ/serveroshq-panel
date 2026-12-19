@@ -9,6 +9,7 @@ import ToggleSwitch from '@/ui/components/workspace/ToggleSwitch';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { useForm, usePage } from '@/ui/lib/inertia';
+import { localInput, tomorrowEarly } from '@/ui/lib/localInput';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import maintenanceRoutes from '@/ui/routes/workspace/machines/maintenance';
 
@@ -30,20 +31,6 @@ const durations = [
     [480, '8 h'],
     [1440, '1 day'],
 ] as const;
-
-function localInput(date: Date): string {
-    const pad = (n: number) => String(n).padStart(2, '0');
-
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function tomorrowEarly(): string {
-    const date = new Date();
-    date.setDate(date.getDate() + 1);
-    date.setHours(4, 0, 0, 0);
-
-    return localInput(date);
-}
 
 function blank() {
     return {

@@ -9,6 +9,7 @@ import { now } from '@/server/laravel/clock';
 import { Workspace } from '@/server/models/Workspace';
 import { WorkspaceLogStore } from '@/server/models/WorkspaceLogStore';
 import { LogQuota } from './LogQuota';
+import { LogCounts } from './LogCounts';
 import { LogStore } from './LogStore';
 
 export interface VolumeRow {
@@ -32,44 +33,52 @@ export class LogVolume {
             if (workspace?.hasOwnLogStorage()) own.push(store.workspace_id);
         }
 
-        let query = connectionDb(LogStore.ours())
-            .selectFrom('log_counts')
-            .innerJoin('machines', 'machines.id', 'log_counts.machine_id')
-            .where('log_counts.minute', '>=', since);
-        if (own.length > 0) query = query.where('machines.workspace_id', 'not in', own);
-        const rows = (await query
-            .groupBy(['machines.workspace_id', 'log_counts.service'])
-            .select(['machines.workspace_id', 'log_counts.service', sql`sum(log_counts.n)`.as('line_count')])
-            .execute()) as { workspace_id: unknown; service: string; line_count: unknown }[];
-
-        const byWorkspace = new Map<number, { service: string; line_count: number }[]>();
-        for (const row of rows) {
-            const id = Math.trunc(Number(row.workspace_id));
-            byWorkspace.set(id, [...(byWorkspace.get(id) ?? []), { service: row.service, line_count: Math.trunc(Number(row.line_count)) }]);
-        }
+        const byWorkspace = new Map<number, Map<string, number>>();
+        const sum = async (column: 'minute' | 'hour', from: number, until?: number) => {
+            const table = column === 'minute' ? 'log_counts' : 'log_count_hours';
+            let query = connectionDb(LogStore.ours()).selectFrom(table)
+                .innerJoin('machines', 'machines.id', `${table}.machine_id`)
+                .where(`${table}.${column}`, '>=', from);
+            if (until !== undefined) query = query.where(`${table}.${column}`, '<', until);
+            if (own.length > 0) query = query.where('machines.workspace_id', 'not in', own);
+            const rows = await query.groupBy(['machines.workspace_id', `${table}.service`])
+                .select(['machines.workspace_id', `${table}.service`, sql`sum(n)`.as('line_count')]).execute();
+            for (const row of rows) {
+                const id = Number(row.workspace_id);
+                const services = byWorkspace.get(id) ?? new Map<string, number>();
+                services.set(row.service, (services.get(row.service) ?? 0) + Number(row.line_count));
+                byWorkspace.set(id, services);
+            }
+        };
+        const firstHour = Math.ceil(since / LogCounts.HOUR) * LogCounts.HOUR;
+        const until = await LogCounts.hoursUntil();
+        if (until !== null && until > firstHour) {
+            await sum('minute', since, firstHour);
+            await sum('hour', firstHour, until);
+            await sum('minute', until);
+        } else await sum('minute', since);
 
         const totals = [...byWorkspace.entries()]
-            .map(([id, services]) => [id, services.reduce((t, s) => t + s.line_count, 0)] as const)
+            .map(([id, services]) => [id, [...services.values()].reduce((t, n) => t + n, 0)] as const)
             .sort((a, b) => b[1] - a[1])
             .slice(0, limit);
         const workspaces = new Map((await Workspace.query().whereIn('id', totals.map(([id]) => id)).get()).map((w) => [w.id, w]));
 
         const out: VolumeRow[] = [];
+        const today = await LogQuota.todayFor([...workspaces.keys()]);
         for (const [id, lines] of totals) {
             const workspace = workspaces.get(id);
             if (workspace === undefined) continue;
-            const top = [...(byWorkspace.get(id) ?? [])].sort((a, b) => b.line_count - a.line_count)[0] ?? null;
-            const today = await LogQuota.today(workspace);
+            const top = [...byWorkspace.get(id)!].sort((a, b) => b[1] - a[1])[0];
             out.push({
                 id: workspace.id,
                 name: workspace.name,
                 plan: workspace.effectivePlan() ?? null,
                 lines,
-                top: top?.service ?? null,
-                topLines: top?.line_count ?? 0,
-                limit: today.limit,
-                kept: today.kept,
-                dropped: today.dropped,
+                top: top[0],
+                topLines: top[1],
+                limit: workspace.logLinesPerDay(),
+                ...today[id],
             });
         }
 

@@ -16,6 +16,7 @@ export interface PanelUpdateAttributes {
     workspace_id: number | null;
     requested_by: number | null;
     error: string | null;
+    run_at: Carbon | null;
     started_at: Carbon | null;
     finished_at: Carbon | null;
     created_at: Carbon | null;
@@ -30,6 +31,7 @@ export class PanelUpdate extends Model {
     static override phpClass = 'App\\Models\\PanelUpdate';
     static override guarded = ['id'];
     static override casts = {
+        run_at: 'datetime',
         started_at: 'datetime',
         finished_at: 'datetime',
     } as const;
@@ -38,6 +40,7 @@ export class PanelUpdate extends Model {
     static readonly RUNNING = 'running';
     static readonly DONE = 'done';
     static readonly FAILED = 'failed';
+    static readonly CANCELLED = 'cancelled';
 
     workspace(): BelongsTo<Workspace> {
         return this.belongsTo(Workspace, 'workspace_id', 'id');

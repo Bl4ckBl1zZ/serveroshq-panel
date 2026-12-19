@@ -144,4 +144,5 @@ test('the first update scan determines setup, including ties, stale scans and mi
     }).get(workspace.url('machines')));
     partial.assertOk().assertJsonPath('props.tags', []).assertJsonMissingPath('props.machines');
     expect(skipped.some((q) => q.includes('daemon_jobs'))).toBe(false);
+    expect(skipped.some((q) => q.includes('saved_views'))).toBe(false);
 });

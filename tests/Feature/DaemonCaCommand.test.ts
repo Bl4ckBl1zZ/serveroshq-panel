@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { pestTest } from '@tests/harness';
 import { artisan } from '@/server/console/kernel';
 import { setConfig } from '@/server/laravel/config';
+import { TlsCertificates } from '@/server/support/Health/TlsCertificates';
 
 let dir: string;
 
@@ -64,6 +65,9 @@ pestTest(
         await artisan('daemon:ca', { action: 'init' }).assertSuccessful();
         await artisan('daemon:ca', { action: 'issue-server', '--host': host, '--out': dir + '/gateway' }).assertSuccessful();
 
-        expect(new X509Certificate(fs.readFileSync(dir + '/gateway/gateway.crt')).subjectAltName).toBe(entry);
+        const pem = fs.readFileSync(dir + '/gateway/gateway.crt');
+        expect(new X509Certificate(pem).subjectAltName).toBe(entry);
+        expect(TlsCertificates.matchesHost(pem, host)).toBe(true);
+        expect(TlsCertificates.matchesHost(pem, 'other.serveros.test')).toBe(false);
     },
 );

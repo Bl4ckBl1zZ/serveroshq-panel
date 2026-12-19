@@ -49,7 +49,7 @@ import ServiceLogs from '@/ui/components/service/ServiceLogs';
 import ServiceRail from '@/ui/components/service/ServiceRail';
 import ServiceUsage from '@/ui/components/service/ServiceUsage';
 import ServiceVariables from '@/ui/components/service/ServiceVariables';
-import type { AppVersion, LinkedDatabase, LogSummary, ServiceApp, ServiceStack, ServiceUsage as Usage, UsagePoint } from '@/ui/components/service/serviceTypes';
+import type { AppVersion, LinkedDatabase, LogSummary, ServiceApp, ServiceDomainInfo, ServiceStack, ServiceUsage as Usage, UsagePoint } from '@/ui/components/service/serviceTypes';
 import { statusOf } from '@/ui/components/service/serviceTypes';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
@@ -125,6 +125,7 @@ type Props = {
         minutes: number;
     };
     app: ServiceApp | null;
+    composeDomain: ServiceDomainInfo | null;
     deploy?: AppDeploy | null;
     deployHistory?: DeployRow[];
     siteTraffic: ExistingSitesTrafficProps | null;
@@ -193,6 +194,7 @@ export default function ServiceShow(props: Props) {
         files,
         consoleLock,
         app,
+        composeDomain,
         deploy,
         deployHistory,
         siteTraffic,
@@ -203,6 +205,9 @@ export default function ServiceShow(props: Props) {
 
     // The app's deploy setup, replaced straight away by what a save answers.
     const [deployState, setDeployState] = useState<AppDeploy | null>(deploy ?? null);
+    const composeHosts = composeDomain?.domains.join(',');
+    useWatch(composeHosts, () => router.reload({ only: ['cloudflare'] }));
+    const domainCloudflare = app || cloudflare?.domains.map((entry) => entry.hostname).join(',') === composeHosts ? cloudflare : null;
     useWatch(deploy, (next) => setDeployState(next ?? null));
     const missing = service.missing === true;
 
@@ -400,7 +405,7 @@ export default function ServiceShow(props: Props) {
         timer.current = setTimeout(
             () =>
                 router.reload({
-                    only: ['service', 'stats', 'history', 'jobs', 'machine', 'app', 'usage', ...(latest.current.hasDeploy ? ['deploy'] : [])],
+                    only: ['service', 'stats', 'history', 'jobs', 'machine', 'app', 'composeDomain', 'usage', ...(latest.current.hasDeploy ? ['deploy'] : [])],
                     onFinish: poll,
                 }),
             now.activeJob || now.awaitingScan ? 1500 : 5000,
@@ -1335,7 +1340,7 @@ export default function ServiceShow(props: Props) {
                             machineMemory={machine.facts?.memory_bytes ?? null}
                         />
                         <ServiceDomain
-                            app={app}
+                            app={app ?? composeDomain}
                             sites={siteTraffic?.sites}
                             serves={siteTraffic?.role === 'server'}
                             ports={service.ports}
@@ -1343,7 +1348,7 @@ export default function ServiceShow(props: Props) {
                             machineId={machineId}
                             canManage={canManage}
                             online={online}
-                            cloudflare={cloudflare}
+                            cloudflare={domainCloudflare}
                             onChange={openMove}
                             onSite={() => setSiteOpen(true)}
                             onCloudflare={() => router.reload({ only: ['cloudflare'] })}

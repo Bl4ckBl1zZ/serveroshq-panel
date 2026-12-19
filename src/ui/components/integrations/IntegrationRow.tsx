@@ -18,7 +18,7 @@ export default function IntegrationRow({ integration, onAct }: { integration: In
             <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-[13px]/[18px] font-medium text-fg-primary">{integration.name}</span>
-                    {integration.connected ? <StatusBadge status="live" label={trans('Connected')} /> : null}
+                    {integration.connected ? <StatusBadge status={integration.attention ? 'down' : 'live'} label={integration.attention ? trans('Needs attention') : trans('Connected')} /> : null}
                 </div>
                 <p className="text-[12px]/[17px] text-fg-muted">{integration.description}</p>
                 {integration.note ? <p className="text-[12px]/[17px] text-fg-tertiary">{integration.note}</p> : null}

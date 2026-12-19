@@ -1,4 +1,5 @@
 /** resources/js/components/machines/MachineOverview.vue */
+import SideRail from '@/ui/components/workspace/SideRail';
 import { Check } from 'lucide-react';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
@@ -845,7 +846,7 @@ export default function MachineOverview({
                 ) : null}
             </div>
 
-            <aside className="flex w-full shrink-0 flex-col gap-[22px] border-edge-tabs p-5 max-xl:border-t-[0.5px] xl:w-[316px] xl:border-l-[0.5px]">
+            <SideRail>
                 {cloudServer ? (
                     <section
                         className="flex flex-col gap-2.5"
@@ -985,7 +986,7 @@ export default function MachineOverview({
                         <p className="text-[13px]/5 text-fg-muted">{overview.backup.schedule === 'off' ? trans('No backups yet. Turn them on in Backups.') : trans('No backups yet.')}</p>
                     ) : null}
                 </section>
-            </aside>
+            </SideRail>
         </div>
     );
 }

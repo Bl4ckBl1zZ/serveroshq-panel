@@ -7,6 +7,7 @@ import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { Integration } from '@/server/models/Integration';
 import type { Machine } from '@/server/models/Machine';
+import { publicStorageUrl } from '@/server/models/seams';
 import { Project } from '@/server/models/Project';
 import { ProjectEnvironment } from '@/server/models/ProjectEnvironment';
 import { ProjectLink } from '@/server/models/ProjectLink';
@@ -1309,11 +1310,58 @@ test('the projects list shows each environment’s app, stack, machine, domain, 
             .where('projects.0.environments.0.domain', 'shop.example.com')
             .where('projects.0.environments.0.state', 'live')
             .where('projects.0.environments.0.by.name', owner.name)
-            .where('projects.0.environments.0.stack.0', { name: 'shop-db', kind: 'database', template: 'postgres', label: 'PostgreSQL' })
+            .where('projects.0.environments.0.stack.0', { name: 'shop-db', kind: 'database', template: 'postgres', label: 'PostgreSQL', image: null, icon: null })
             .where('projects.0.environments.1.name', 'Staging')
             .where('projects.0.environments.1.state', null)
             .where('projects.0.environments.1.stack', []),
     );
+});
+
+test('the project list, stack and map link to the web container and share its icon', async () => {
+    const [workspace, web, , base] = await projectSetup();
+    const owner = await ownerOf(workspace);
+    await web.forceFill({
+        service_icons: { 'app:shop': 'shop.png', 'container:serveros-api-web-1': 'api.png' },
+        inventory: { services: [
+            ...(web.inventory!.services as unknown[]),
+            { key: 'docker:worker', name: 'serveros-api-worker-1', ports: [], details: { compose_project: 'serveros-api', image: 'worker:1' } },
+            { key: 'docker:web', name: 'serveros-api-web-1', ports: [8080], details: { compose_project: 'serveros-api', image: 'web:1' } },
+            { key: 'docker:db', name: 'serveros-data-db-1', details: { compose_project: 'serveros-data', image: 'postgres:16' } },
+        ] },
+    }).save();
+    await projectDeploy(web, 'api', { type: 'deploy', service: 'api', compose_file: 'compose.yaml', port: 8080 });
+    const project = await workspace.projects().create({ name: 'Shop' }) as Project;
+    const env = await project.production();
+    for (const name of ['shop', 'api', 'data']) {
+        await project.nodes().create({ environment_id: env.id, machine_id: web.id, name, kind: 'app' });
+    }
+    const shop = publicStorageUrl('shop.png');
+    const api = publicStorageUrl('api.png');
+    (await actingAs(owner).get(`${base}/projects`)).assertInertia((page) => page
+        .where('projects.0.environments.0.icon', shop)
+        .where('projects.0.environments.0.stack.0.icon', api)
+        .where('projects.0.environments.0.stack.1.icon', null)
+        .where('projects.0.environments.0.stack.1.image', 'postgres:16'));
+    (await actingAs(owner).get(`${base}/projects/${project.uid}`)).assertInertia((page) => page
+        .where(`overview.${env.id}.icon`, shop)
+        .where('nodes.2.icon', shop)
+        .where('nodes.0.icon', api)
+        .where('nodes.0.image', 'web:1')
+        .where('nodes.0.href', workspace.url(`machines/${web.id}/services/docker:web`)));
+});
+
+test('a failed first deploy keeps its custom icon without linking to a missing container', async () => {
+    const [workspace, web, , base] = await projectSetup();
+    await web.forceFill({ service_icons: { 'app:demo': 'demo.png' } }).save();
+    const job = await projectDeploy(web, 'demo', { type: 'deploy', service: 'demo', repo: 'https://github.com/acme/demo', commit: 'b'.repeat(40) });
+    await job.forceFill({ state: 'failed' }).save();
+    const project = await workspace.projects().create({ name: 'Demo' }) as Project;
+    await project.nodes().create({ environment_id: (await project.production()).id, machine_id: web.id, name: 'demo', kind: 'app' });
+    const owner = await ownerOf(workspace);
+    (await actingAs(owner).get(`${base}/projects/${project.uid}`)).assertInertia((page) => page
+        .where('nodes.0.icon', publicStorageUrl('demo.png')).where('nodes.0.href', null));
+    await web.forceFill({ service_icons: {} }).save();
+    (await actingAs(owner).get(`${base}/projects`)).assertInertia((page) => page.where('projects.0.environments.0.icon', null));
 });
 
 test('a project shows as deploying while a deploy runs, stopped when its app is stopped, and down when its only deploy failed', async () => {

@@ -51,6 +51,18 @@
         "evenInMaintenanceMode": false
       },
       {
+        "command": "artisan logs:roll-up-counts",
+        "description": null,
+        "expression": "*/5 * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 30,
+        "onOneServer": false,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
         "command": "artisan traffic:roll-up",
         "description": null,
         "expression": "*/10 * * * *",
@@ -216,6 +228,18 @@
         "expiresAt_minutes": 5,
         "onOneServer": false,
         "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
+        "command": "artisan secrets:check",
+        "description": null,
+        "expression": "*/15 * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 30,
+        "onOneServer": false,
+        "runInBackground": true,
         "evenInMaintenanceMode": false
       },
       {
@@ -461,6 +485,18 @@
         "evenInMaintenanceMode": false
       },
       {
+        "command": "artisan logs:roll-up-counts",
+        "description": null,
+        "expression": "*/5 * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 30,
+        "onOneServer": false,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
         "command": "artisan traffic:roll-up",
         "description": null,
         "expression": "*/10 * * * *",
@@ -626,6 +662,18 @@
         "expiresAt_minutes": 5,
         "onOneServer": false,
         "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
+        "command": "artisan secrets:check",
+        "description": null,
+        "expression": "*/15 * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 30,
+        "onOneServer": false,
+        "runInBackground": true,
         "evenInMaintenanceMode": false
       },
       {

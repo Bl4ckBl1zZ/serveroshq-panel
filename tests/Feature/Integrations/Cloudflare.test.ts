@@ -496,6 +496,31 @@ test('a machine with no public address can’t be pointed at, and says so', asyn
     expect((await IntegrationDnsRecord.query().sole()).error).toBe('ServerOS doesn’t know a public address for web-1 to point shop.example.com at.');
 });
 
+test('only the Compose web container gets the last successful deploy’s domain and Cloudflare controls', async () => {
+    const [workspace, machine, cloudflare] = await cflareSetup();
+    cloudflare.zone('example.com');
+    await cflareAccount(workspace);
+    const live = await cflareLive(machine, ['demo.example.com'], 'demo');
+    await live.forceFill({ command: { job: { ...(live.command as { job: Row }).job, compose_file: 'compose.yaml', https: false } }, created_at: now().subMinute() }).save();
+    const failed = await cflareLive(machine, ['failed.example.com'], 'demo');
+    await failed.forceFill({ state: 'failed', command: { job: { ...(failed.command as { job: Row }).job, compose_file: 'compose.yaml', port: 9000 } } }).save();
+    await CloudflareDns.make().point(machine, 'demo', ['demo.example.com']);
+    const container = (name: string, ports: number[]) => ({
+        key: `docker:${name}`, name: `serveros-demo-${name}-1`, kind: 'container', manager: 'compose', status: 'running', ports, details: { compose_project: 'serveros-demo' },
+    });
+    await machine.forceFill({ inventory: { services: [container('worker', [9000]), container('web', [8080, 3000])] } }).save();
+    const me = await owner(workspace);
+    const url = workspace.url() + '/machines/' + machine.id + '/services/';
+    const page = (await actingAs(me).get(url + 'docker:web')).assertOk();
+    page.assertInertia((p) => p.where('app', null).where('composeDomain', { service: 'demo', domains: ['demo.example.com'], port: 3000, https: false }));
+    const props = (await deferredOnly(me, url + 'docker:web', page)).cloudflare as Row;
+    expect((props.domains as Row[])[0]).toMatchObject({ hostname: 'demo.example.com', record: { here: true } });
+    (await actingAs(me).get(url + 'app:demo')).assertInertia((p) => p.where('service.key', 'docker:web').where('composeDomain.service', 'demo'));
+    (await actingAs(me).get(url + 'docker:worker')).assertInertia((p) => p.where('composeDomain', null).where('cloudflare', null));
+    await live.forceFill({ state: 'failed' }).save();
+    (await actingAs(me).get(url + 'docker:web')).assertInertia((p) => p.where('composeDomain', null).where('cloudflare', null));
+});
+
 test('the service page shows each domain’s record and the purge setting', async () => {
     const [workspace, machine, cloudflare] = await cflareSetup();
     cloudflare.zone('example.com');

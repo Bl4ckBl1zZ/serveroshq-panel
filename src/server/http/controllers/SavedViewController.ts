@@ -46,7 +46,7 @@ async function roomFor(workspace: Workspace, owner: User, page: string): Promise
 export const store: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
     const page = String((await req.validate({ page: ['required', 'string', Rule.in(SavedViews.pages())] })).page);
-    const data = await req.validate({ name: ['required', 'string', `max:${SavedViews.NAME_MAX}`], ...SavedViews.rules(page) });
+    const data = await req.validate({ name: ['required', 'string', `max:${SavedViews.NAME_MAX}`], ...SavedViews.rules(workspace, page) });
     const owner = user(req);
     await roomFor(workspace, owner, page);
 
@@ -69,7 +69,7 @@ export const update: Handler = async (req) => {
     owned(req, workspace, savedView);
     const data = await req.validate({
         name: ['sometimes', 'required', 'string', `max:${SavedViews.NAME_MAX}`],
-        ...SavedViews.rules(savedView.page, false),
+        ...SavedViews.rules(workspace, savedView.page, false),
     });
 
     if ('name' in data) savedView.name = String(data.name).trim();
