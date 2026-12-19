@@ -12,7 +12,7 @@
  */
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { shotsDir, watchConsole } from '../support';
+import { setAppearance, shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const shots = shotsDir('ui-settings');
@@ -55,16 +55,6 @@ async function open(page: Page, slug: string): Promise<void> {
         await page.getByRole('button', { name: 'Confirm password' }).click();
         await page.waitForURL(`**/acme/settings/${slug}`);
     }
-}
-
-async function setAppearance(page: Page, value: 'light' | 'dark'): Promise<void> {
-    await page.goto('/settings/appearance');
-    // The server-rendered buttons can be visible while their click handlers are still downloading.
-    if (test.info().project.name === 'next') {
-        await page.waitForFunction(() => '__inertiaRouter' in window && window.history.state?.page?.component === 'settings/Appearance');
-    }
-    await page.getByRole('button', { name: value === 'dark' ? 'Dark' : 'Light', exact: true }).click();
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('appearance'))).toBe(value);
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -170,7 +160,7 @@ test('settings pages in dark mode', async ({ page }, info) => {
         await expect(page.locator('html')).toHaveClass(/\bdark\b/);
         await shot(page, info, step);
     }
-    await setAppearance(page, 'light');
+    await setAppearance(page, 'system');
 
     if (info.project.name === 'next') expect(problems, problems.join('\n')).toEqual([]);
 });

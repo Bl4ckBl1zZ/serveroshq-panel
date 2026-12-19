@@ -5,7 +5,7 @@
  * per step to e2e/.results/screenshots/slice/<project>-<step>.png (port/screenshots/slice with ORACLE_URL).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { openSecurity, shot, watchConsole } from '../support';
+import { openSecurity, setAppearance, shot, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 async function signIn(page: Page): Promise<void> {
@@ -14,11 +14,6 @@ async function signIn(page: Page): Promise<void> {
     await page.locator('#password').fill(MAIN_USER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
-}
-
-async function setAppearance(page: Page, value: 'light' | 'dark'): Promise<void> {
-    await page.goto('/settings/appearance');
-    await page.getByRole('button', { name: value === 'dark' ? 'Dark' : 'Light', exact: true }).click();
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -59,6 +54,11 @@ test('sign in, machines, a machine, settings, dark mode, sign out', async ({ pag
     await page.goto('/acme/machines/1');
     await shot(page, info, '08-machine-dark');
     await setAppearance(page, 'light');
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    await setAppearance(page, 'system');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await page.emulateMedia({ colorScheme: 'light' });
     await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
 
     await page.goto('/acme/machines');
