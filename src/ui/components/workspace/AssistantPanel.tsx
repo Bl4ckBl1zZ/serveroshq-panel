@@ -102,7 +102,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
         const a = allowance;
         if (!a) return null;
         const left = Math.max(0, a.limit - a.used);
-        return trans(':left of :limit messages left this hour', {
+        return trans(':left of :limit messages left this hour.', {
             left: String(left),
             limit: String(a.limit),
         });
