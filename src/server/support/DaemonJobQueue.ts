@@ -520,6 +520,12 @@ export class DaemonJobQueue {
         const { AppNodes } = await import('@/server/support/Deploys/AppNodes');
         const reason = (await DaemonJobQueue.needsPlan(machine, job.kind, spec)) ?? (await AppNodes.copyRefusal(machine, job.kind, spec, job.service));
         if (reason !== null) throw new RuntimeException(reason);
+        // A retry would start an app again that a move has stopped for its final copy.
+        if (job.kind === 'deploy' || job.kind === 'scale') {
+            const { MachineMoves } = await import('@/server/support/Machines/MachineMoves');
+            const moving = job.kind === 'deploy' ? await MachineMoves.deployRefusal(machine, job.service) : await MachineMoves.scalingRefusal(machine, job.service);
+            if (moving !== null) throw new RuntimeException(moving);
+        }
         // Sending a stack that controls its machine again can bring back one that was removed, with empty data.
         if (job.kind === 'deploy') {
             await DaemonJobQueue.keepResourceName(machine, spec, job.service);

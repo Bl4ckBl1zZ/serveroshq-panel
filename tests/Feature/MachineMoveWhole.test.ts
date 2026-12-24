@@ -276,6 +276,7 @@ pestTest<[Change, string]>(
             'move-test-b already runs worker.',
         ],
         'an app ServerOS deployed': [(_from, to) => blogDeploy(to), 'ServerOS has deployed apps on move-test-b.'],
+        'an app still being deployed': [(_from, to) => blogDeploy(to, { state: 'running' }), 'ServerOS has deployed apps on move-test-b.'],
         'an app deployed since its last scan': [
             async (_from, to) => {
                 await to.forceFill({ inventory_scanned_at: now().subHour() }).save();

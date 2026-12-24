@@ -195,13 +195,18 @@ export class MachineFile {
         };
     }
 
+    /** The deploy whose image the app runs now: `spec`, its last one, unless a rollback put an older one back. */
+    static async liveImage(machine: Machine, name: string, spec: Bag): Promise<Bag> {
+        const live = (await AppReleases.live(machine))[name] ?? null;
+        if (live === null || String(spec.commit ?? '').startsWith(live)) return spec;
+        const deploys = await DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').where('service', name).where('state', 'succeeded').latest().limit(50).get();
+
+        return deploys.map((job) => specOf(job) ?? {}).find((job) => AppDeploys.isImage(job) && String(job.commit ?? '').startsWith(live)) ?? spec;
+    }
+
     /** The image the app runs now, which a rollback may have put back. */
     private static async image(machine: Machine, name: string, spec: Bag): Promise<{ reference: string | null; digest: string | null }> {
-        const live = (await AppReleases.live(machine))[name] ?? null;
-        if (live !== null && !String(spec.commit ?? '').startsWith(live)) {
-            const deploys = await DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').where('service', name).where('state', 'succeeded').latest().limit(50).get();
-            spec = deploys.map((job) => specOf(job) ?? {}).find((job) => AppDeploys.isImage(job) && String(job.commit ?? '').startsWith(live)) ?? spec;
-        }
+        spec = await MachineFile.liveImage(machine, name, spec);
         const found = ImageDeploy.of(spec);
         if (found !== null) return { reference: found.reference.display(), digest: found.digest };
         const image = BuildSettings.fromSpec(spec).image ?? '';

@@ -128,7 +128,7 @@ export class MachineClones {
 
         return this.step(async () => {
             // Both machines are locked, so two starts at once can't both get past this.
-            await Machine.query().whereKey([from.id, to.id]).orderBy('id').lockForUpdate().get();
+            await MachineMoves.lockPair(from, to);
             const reason = await MachineMoves.busy(from, to);
             if (reason !== null) throw new RuntimeException(reason);
             const move = await MachineMove.query().create({

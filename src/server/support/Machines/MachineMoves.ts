@@ -33,7 +33,8 @@
  *   const moves = MachineMoves.make();
  *   await moves.start(from, to, user);
  */
-import { afterCommit, transaction } from '@/server/db';
+import { sql } from 'kysely';
+import { afterCommit, db, driver, transaction } from '@/server/db';
 import { firewallJob } from '@/server/http/controllers/MachineFirewallController';
 import { Carbon } from '@/server/laravel/carbon';
 import { now } from '@/server/laravel/clock';
@@ -113,6 +114,26 @@ const splitRule = (rule: string): [number, string] => {
 
     return [Number(port), proto];
 };
+
+/**
+ * When the last of the jobs ended, to the microsecond. PostgreSQL's timestamp parser here drops the
+ * fraction, and a scan from the same second must not pass for one taken after the job: it's read as text there.
+ */
+async function lastEnded(jobs: DaemonJob[]): Promise<Carbon | null> {
+    if (jobs.length === 0) return null;
+    if (driver() === 'pgsql') {
+        const ids = jobs.map((job) => job.id);
+        const row = await sql<{ at: string | null }>`select max(coalesce(finished_at, updated_at))::text as at from daemon_jobs where id in (${sql.join(ids)})`.execute(db());
+
+        return row.rows[0]?.at ? Carbon.parse(row.rows[0].at) : null;
+    }
+
+    return jobs.reduce<Carbon | null>((last, job) => {
+        const at = job.finished_at ?? job.updated_at;
+
+        return at !== null && (last === null || at.gt(last)) ? at : last;
+    }, null);
+}
 
 export class MachineMoves {
     static readonly phpClass = 'App\\Support\\Machines\\MachineMoves';
@@ -339,7 +360,7 @@ export class MachineMoves {
     private async begin(from: Machine, to: Machine, user: User): Promise<MachineMove> {
         // Both machines are locked, so two starts at once, or A to B
         // beside B to A, can't both get past this check.
-        await Machine.query().whereKey([from.id, to.id]).orderBy('id').lockForUpdate().get();
+        await MachineMoves.lockPair(from, to);
         const reason = await MachineMoves.busy(from, to);
         if (reason !== null) throw new RuntimeException(reason);
 
@@ -439,7 +460,7 @@ export class MachineMoves {
             // databases keep running, since they're dumped while they run.
             const stopped: MoveStopped[] = [];
             for (const app of apps) {
-                for (const service of await MachineMoves.containers(from, app.name)) {
+                for (const service of [...(await MachineMoves.containers(from, app.name)), ...(await MachineMoves.scaledCopies(from, app.name))]) {
                     if (MachineMoveCopy.dumps(detailsOf(service).backup) || service.status !== 'running') continue;
                     stopped.push({ key: service.key, job: await this.act(from, user, service.key, 'stop'), start: null, error: null });
                 }
@@ -777,6 +798,14 @@ export class MachineMoves {
         }
 
         return result;
+    }
+
+    /** Locks both machines, and refuses when one was removed or left the workspace since the move was checked. */
+    static async lockPair(from: Machine, to: Machine): Promise<void> {
+        const locked = await Machine.query().whereKey([from.id, to.id]).orderBy('id').lockForUpdate().get();
+        if (locked.length !== 2 || locked.some((machine) => machine.workspace_id !== from.workspace_id)) {
+            throw new RuntimeException(say('This move can’t start yet.'));
+        }
     }
 
     private static async lock(move: MachineMove): Promise<MachineMove> {
@@ -1225,7 +1254,7 @@ export class MachineMoves {
         };
         const job = await findJob(app.deploy_job_id);
         if (going(job)) return;
-        let since = job?.finished_at ?? job?.updated_at ?? null;
+        const ended = job === null ? [] : [job];
 
         const removals = app.removals;
         if (removals !== null) {
@@ -1241,11 +1270,10 @@ export class MachineMoves {
             }
             await app.forceFill({ error: why }).save();
             // Tried again once the destination has said what's left.
-            for (const at of sent.map((j) => j.finished_at ?? j.updated_at)) {
-                if (at !== null && (since === null || at.gt(since))) since = at;
-            }
+            ended.push(...sent);
         }
 
+        const since = await lastEnded(ended);
         if (since !== null && (to.inventory_scanned_at === null || to.inventory_scanned_at.lt(since))) {
             await this.queue.rescan(to, user);
 
@@ -1303,15 +1331,18 @@ export class MachineMoves {
                 }
             }
             const offline = (await this.queue.unavailable(to)) !== null;
-            const since = await DaemonJob.query()
+            const last = await DaemonJob.query()
                 .where('machine_id', to.id)
                 .where('kind', 'deploy')
                 .whereIn(
                     'service',
                     apps.map((app) => app.name),
                 )
-                .max('finished_at');
-            if (!offline && (to.inventory_scanned_at === null || (typeof since === 'string' && to.inventory_scanned_at.lt(Carbon.parse(since))))) {
+                .whereNotNull('finished_at')
+                .orderByDesc('finished_at')
+                .first();
+            const since = await lastEnded(last === null ? [] : [last]);
+            if (!offline && (to.inventory_scanned_at === null || (since !== null && to.inventory_scanned_at.lt(since)))) {
                 await this.queue.rescan(to, user);
 
                 return false;
@@ -1532,7 +1563,15 @@ export class MachineMoves {
         delete spec.snapshot_also;
         // The version the source runs, which a rollback there may have made
         // older than its last deploy: the copied data is that version's.
-        if (!AppDeploys.isImage(spec)) spec.commit = await AppDeploys.liveCommit(from, app.name, spec);
+        if (AppDeploys.isImage(spec)) {
+            const live = await MachineFile.liveImage(from, app.name, spec);
+            for (const key of ['commit', 'build', 'files', 'dockerfile']) {
+                if (live[key] === undefined) delete spec[key];
+                else spec[key] = live[key];
+            }
+        } else {
+            spec.commit = await AppDeploys.liveCommit(from, app.name, spec);
+        }
         // The destination fetches uploaded code from the panel, which serves
         // an upload only before its expiry: keep it, as prune would.
         const upload = await DeploySource.fromRepoUrl(typeof spec.repo === 'string' ? spec.repo : null);
@@ -1644,6 +1683,17 @@ export class MachineMoves {
         }
 
         return live;
+    }
+
+    /** The copies a scaled app runs beside its live release (`-c2` and up): they write to the same data. */
+    private static async scaledCopies(machine: Machine, app: string): Promise<FoundService[]> {
+        const copies: FoundService[] = [];
+        for (const service of servicesOn(machine)) {
+            if (!AppReleases.isCopy(service) || AppReleases.parse(MachineMoves.containerName(service))?.app !== app) continue;
+            if (!(await AppReleases.retired(machine, service))) copies.push(service);
+        }
+
+        return copies;
     }
 
     private static async dataOf(machine: Machine, app: string): Promise<{ service: string; container: string; method: string }[]> {

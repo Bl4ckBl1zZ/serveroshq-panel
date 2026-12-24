@@ -1637,6 +1637,55 @@ test('the destination gets the version the source runs, not a newer deploy it ro
     expect(jobIn(shop).commit).toBe('a'.repeat(40));
 });
 
+test('the destination gets the image the source runs, not a newer one it rolled back from', async () => {
+    fakeMoveKeys();
+    const [workspace, from, to, url] = await moveSetup();
+    const image = (tag: string, commit: string) => ({ repo: '', commit: commit.repeat(40), port: 80, files: [], build: { method: 'image', image: `ghcr.io/acme/app:${tag}` } });
+    await moveFound(from, 'hub');
+    await (await moveDeploy(from, 'hub', image('1.0', 'b'))).forceFill({ created_at: now().subMinutes(3) }).save();
+    await (await moveDeploy(from, 'hub', { ...image('2.0', 'c'), env: { MODE: 'new' } })).forceFill({ created_at: now().subMinutes(2) }).save();
+    await (
+        await DaemonJob.query().create({
+            id: Str.uuid(), machine_id: from.id, user_id: workspace.owner_id, kind: 'rollback', service: 'hub', state: 'succeeded',
+            result: { commit: 'b'.repeat(40) }, command: { job: { type: 'rollback', service: 'hub' } },
+        })
+    )
+        .forceFill({ created_at: now().subMinute() })
+        .save();
+
+    (await send(workspace, `${url}/moves`, { to: to.id })).assertAccepted();
+
+    const hub = (await moveJobs(to, 'deploy')).find((j) => j.service === 'hub')!;
+    expect(jobIn(hub)).toMatchObject({ commit: 'b'.repeat(40), build: { image: 'ghcr.io/acme/app:1.0' }, env: { MODE: 'new' } });
+});
+
+test('switching over stops every copy of a scaled app, so none writes during the final copy', async () => {
+    const [workspace, from, , url, move] = await moveToReady(async (machine) => {
+        await moveFound(machine, 'web-c2', { name: 'serveros-shop-aaaaaaaaaaaa-c2', status: 'running' });
+        await moveFound(machine, 'other-c2', { name: 'serveros-other-aaaaaaaaaaaa-c2', status: 'running' });
+    });
+
+    (await send(workspace, `${url}/moves/${move.id}/switch`)).assertOk();
+
+    expect((await actionJobs(from, 'stop')).map(serviceOf).sort()).toEqual(['docker:web', 'docker:web-c2']);
+});
+
+test('an earlier deploy can’t be retried on the source while its app is moving', async () => {
+    const [workspace, from] = await moveToReady();
+    const last = (await DaemonJob.query().where('machine_id', from.id).where('kind', 'deploy').where('service', 'shop').first()) as DaemonJob;
+
+    await expect(DaemonJobQueue.make().retry(last, await ownerOf(workspace))).rejects.toThrow('shop is being copied to new-box for a move. Cancel the move before deploying it on old-box.');
+});
+
+test('a machine that left the workspace after the check isn’t moved to', async () => {
+    const [workspace, from, to] = await moveSetup();
+    const elsewhere = await WorkspaceFactory.new().create();
+    await Machine.query().whereKey(to.id).update({ workspace_id: elsewhere.id });
+
+    await expect(transaction(() => MachineMoves.lockPair(from, to))).rejects.toThrow('This move can’t start yet.');
+    expect(from.workspace_id).toBe(workspace.id);
+});
+
 /** The workspace has a Cloudflare account connected, as far as the panel knows. */
 async function moveCloudflare(workspace: Workspace): Promise<void> {
     await workspace.integrations().create({

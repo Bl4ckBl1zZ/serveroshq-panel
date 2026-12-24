@@ -175,7 +175,10 @@ export class MachineCloneCheck {
         // The latest scan says what's there now: an app deployed and removed
         // since doesn't count, one deployed after the scan does until the next.
         const scanned = to.inventory_scanned_at;
+        // A deploy still on its way would land in the middle of the copy.
+        const deploying = await DaemonJob.query().where('machine_id', to.id).where('kind', 'deploy').whereIn('state', ['queued', 'running']).exists();
         const deployed =
+            deploying ||
             (await DaemonJob.query()
                 .where('machine_id', to.id)
                 .where('kind', 'deploy')
