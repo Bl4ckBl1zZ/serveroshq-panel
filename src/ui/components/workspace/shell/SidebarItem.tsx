@@ -18,24 +18,33 @@ export default function SidebarItem({
     badge = null,
     group = null,
     collapsed = false,
+    expanded = null,
     className,
     onToggle,
+    onSelect,
+    ...attrs
 }: {
     label: string;
     icon: FilledIconName | IconComponent;
-    href: string;
+    /** Without one the row is a button that calls `onSelect`. */
+    href?: string;
     external?: boolean;
     current?: boolean;
     bright?: boolean;
     badge?: number | null;
     group?: 'open' | 'closed' | null;
     collapsed?: boolean;
+    /** For a button that opens and closes something. */
+    expanded?: boolean | null;
     className?: string;
     onToggle?: () => void;
+    onSelect?: () => void;
+    'data-test'?: string;
 }) {
     const linkClass = cn(
         'flex h-full min-w-0 flex-1 items-center gap-[11px] rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-ring)',
         collapsed ? 'justify-center px-0' : 'px-2.5',
+        !href && 'cursor-pointer text-left',
     );
     const content: ReactNode = (
         <>
@@ -59,20 +68,25 @@ export default function SidebarItem({
     );
     const common = {
         className: linkClass,
-        'aria-current': current ? ('page' as const) : undefined,
+        'aria-current': href && current ? ('page' as const) : undefined,
         'aria-label': collapsed ? label : undefined,
         title: collapsed ? label : undefined,
     };
 
     return (
         <div
+            {...attrs}
             className={cn(
                 'group/item relative flex h-8 w-full shrink-0 items-center rounded-[8px] transition-colors duration-150',
                 current ? 'bg-surface-raised' : 'hover:bg-surface-hover has-focus-visible:bg-surface-hover',
                 className,
             )}
         >
-            {external ? (
+            {!href ? (
+                <button type="button" {...common} aria-expanded={expanded ?? undefined} onClick={() => onSelect?.()}>
+                    {content}
+                </button>
+            ) : external ? (
                 <a href={href} target="_blank" rel="noopener" {...common}>
                     {content}
                 </a>
