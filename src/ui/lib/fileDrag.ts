@@ -1,8 +1,8 @@
-/**
- * resources/js/lib/fileDrag.ts, for the Ask AI panel. Its page-wide "Drop to
- * deploy" half (createDeployDrop, overlayCutout, the data-assistant-drop mark)
- * belongs to the new dashboard shell, which this panel does not have.
- */
+/** resources/js/lib/fileDrag.ts */
+// Drags that carry files from the desktop, and who they belong to: the page deploys what is
+// dropped on it, the Ask AI panel attaches it. The panel marks itself with ASSISTANT_DROP.
+
+export const ASSISTANT_DROP = 'data-assistant-drop';
 
 // The column Ask AI sits in: the sidebar, with its gap to the page, or the mobile sheet.
 const ASSISTANT_COLUMN = '#assistant-panel, [data-assistant-sheet]';
@@ -33,12 +33,19 @@ function listenForDrags(
 }
 
 // Makes the whole column around the Ask AI panel its drop zone, so a drop in the gap beside the
-// panel attaches too instead of falling through to the page. `listen` is the zone's own.
+// panel attaches too instead of falling through to deploy. `listen` is the zone's own.
 export function listenForAssistantDrops(
     panel: Element,
     listen: (target: EventTarget) => () => void,
 ): () => void {
-    return listen(panel.closest(ASSISTANT_COLUMN) ?? panel);
+    const column = panel.closest(ASSISTANT_COLUMN) ?? panel;
+    column.setAttribute(ASSISTANT_DROP, '');
+    const stop = listen(column);
+
+    return () => {
+        stop();
+        column.removeAttribute(ASSISTANT_DROP);
+    };
 }
 
 export function carriesFiles(
@@ -66,6 +73,17 @@ export function onlyNonImages(
     );
 }
 
+type Closest = { closest?: (selector: string) => unknown };
+
+// Is this drag event inside the Ask AI panel (the sidebar or its mobile sheet)?
+export function overAssistant(target: EventTarget | Closest | null): boolean {
+    const element = target as Closest | null;
+
+    return typeof element?.closest === 'function'
+        ? element.closest(`[${ASSISTANT_DROP}]`) !== null
+        : false;
+}
+
 // dragenter and dragleave fire for every element the pointer crosses, and the enter of the next
 // element comes before the leave of the last one. So a drag is over a zone while enters outnumber leaves.
 export function dragDepth() {
@@ -87,6 +105,44 @@ export function dragDepth() {
         get active(): boolean {
             return depth > 0;
         },
+    };
+}
+
+// The open Ask AI column is left out of the deploy overlay: its box and nothing else, so what is
+// above it and beside it is dimmed like the rest of the page, where a drop does deploy. `clipPath`
+// cuts that box out of the full-window overlay, `paddingRight` keeps the card to the left of it.
+// Null with no open panel: the overlay then covers the whole page.
+export function overlayCutout(
+    panel: {
+        left: number;
+        top: number;
+        right: number;
+        bottom: number;
+        width: number;
+        inert: boolean;
+    } | null,
+    viewportWidth: number,
+): { clipPath: string; paddingRight: string } | null {
+    if (!panel || panel.inert || panel.width <= 0) return null;
+    const { left, top, right, bottom } = panel;
+    // The window's corners, then the column's: `evenodd` makes the second ring a hole.
+    const points = [
+        '0 0',
+        '100% 0',
+        '100% 100%',
+        '0 100%',
+        '0 0',
+        `${left}px ${top}px`,
+        `${left}px ${bottom}px`,
+        `${right}px ${bottom}px`,
+        `${right}px ${top}px`,
+        `${left}px ${top}px`,
+    ];
+
+    return {
+        clipPath: `polygon(evenodd, ${points.join(', ')})`,
+        // The overlay's own 1.5rem of padding, on top of what the column takes.
+        paddingRight: `calc(${Math.max(0, viewportWidth - left)}px + 1.5rem)`,
     };
 }
 
@@ -165,4 +221,79 @@ export function createFileDropZone(
         onDrop,
         listen,
     };
+}
+
+type DeployDropOptions = {
+    canManage: () => boolean;
+    // Another dialog (like Deploy service, which takes drops itself) keeps its own drops.
+    dialogOpen: () => boolean;
+    // The overlay shows while this is true.
+    onChange: (dragging: boolean) => void;
+    // The page was dropped on: read the files now, the browser only lets a drop handler do that.
+    onDrop: (data: DataTransfer | null) => void;
+};
+
+// The page-wide "Drop to deploy" drag, on the window. The Ask AI panel takes its own drops (as
+// attachments), so nothing here acts on a drag inside it: its enters and leaves are skipped as a
+// pair, and one that slips through (the drag started over the panel, say) ends the overlay
+// instead of leaving it up.
+export function createDeployDrop(options: DeployDropOptions) {
+    const depth = dragDepth();
+    let dragging = false;
+
+    function set(value: boolean): void {
+        if (dragging === value) return;
+        dragging = value;
+        options.onChange(value);
+    }
+
+    function leaveForAssistant(event: DragEvent): boolean {
+        if (!overAssistant(event.target)) return false;
+        depth.reset();
+        set(false);
+
+        return true;
+    }
+
+    function onEnter(event: DragEvent): void {
+        if (!options.canManage() || !carriesFiles(event.dataTransfer?.types))
+            return;
+        if (leaveForAssistant(event)) return;
+        if (!dragging && options.dialogOpen()) return;
+        depth.enter();
+        set(true);
+    }
+
+    function onOver(event: DragEvent): void {
+        if (!dragging) return;
+        if (leaveForAssistant(event)) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    }
+
+    function onLeave(event: DragEvent): void {
+        if (!dragging || overAssistant(event.target)) return;
+        if (!depth.leave()) set(false);
+    }
+
+    function onDrop(event: DragEvent): void {
+        if (!dragging) return;
+        depth.reset();
+        set(false);
+        if (event.defaultPrevented || overAssistant(event.target)) return;
+        event.preventDefault();
+        options.onDrop(event.dataTransfer);
+    }
+
+    // Listens on the window; the returned function takes every listener off again.
+    function listen(target: EventTarget): () => void {
+        return listenForDrags(target, {
+            onDragenter: onEnter,
+            onDragover: onOver,
+            onDragleave: onLeave,
+            onDrop,
+        });
+    }
+
+    return { onEnter, onOver, onLeave, onDrop, listen };
 }

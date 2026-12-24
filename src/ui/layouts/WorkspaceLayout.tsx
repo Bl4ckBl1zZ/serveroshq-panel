@@ -9,6 +9,7 @@ import NotchToaster from '@/ui/components/workspace/NotchToaster';
 import PageLoadingSkeleton from '@/ui/components/workspace/PageLoadingSkeleton';
 import AppHeader from '@/ui/components/workspace/shell/AppHeader';
 import AppSidebar from '@/ui/components/workspace/shell/AppSidebar';
+import DropToDeploy from '@/ui/components/workspace/shell/DropToDeploy';
 import PaneledSidebar from '@/ui/components/workspace/shell/PaneledSidebar';
 import ShellPixels from '@/ui/components/workspace/shell/ShellPixels';
 import ShellRail from '@/ui/components/workspace/shell/ShellRail';
@@ -316,7 +317,7 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                     </SheetContent>
                 </Sheet>
 
-                {/* DropToDeploy goes here, on the new dashboard only. */}
+                {paneled ? <DropToDeploy /> : null}
                 <ExtensionSlot name="layouts/WorkspaceLayout/overlays" parts={overlayParts} />
                 {paletteLoaded ? (
                     <Suspense fallback={null}>

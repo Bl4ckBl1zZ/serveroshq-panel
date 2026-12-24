@@ -1,7 +1,7 @@
-/** tests/js/file-drag.test.mjs, without the cases of the page-wide deploy drop (see fileDrag.ts) */
+/** tests/js/file-drag.test.mjs */
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { carriesFiles, createFileDropZone, dragDepth, listenForAssistantDrops, onlyNonImages } from '@/ui/lib/fileDrag';
+import { carriesFiles, createDeployDrop, createFileDropZone, dragDepth, listenForAssistantDrops, onlyNonImages, overAssistant, overlayCutout } from '@/ui/lib/fileDrag';
 import { attachImages } from '@/ui/lib/imageAttach';
 
 test('only drags that carry files count', () => {
@@ -10,6 +10,19 @@ test('only drags that carry files count', () => {
     assert.equal(carriesFiles(['text/uri-list']), false);
     assert.equal(carriesFiles(null), false);
     assert.equal(carriesFiles(undefined), false);
+});
+
+test('a drag is over the Ask AI panel when the target sits inside it', () => {
+    const inside = {
+        closest: (selector: string) =>
+            selector === '[data-assistant-drop]' ? {} : null,
+    };
+    const outside = { closest: () => null };
+
+    assert.equal(overAssistant(inside), true);
+    assert.equal(overAssistant(outside), false);
+    assert.equal(overAssistant(null), false);
+    assert.equal(overAssistant({}), false);
 });
 
 test('a zone stays active while enters outnumber leaves', () => {
@@ -45,6 +58,73 @@ test('a drop resets the count', () => {
     assert.equal(depth.active, false);
 });
 
+// The Ask AI column as measured in a 1440x900 window: under the top bar, left of the rail.
+const column = {
+    left: 980,
+    top: 48,
+    right: 1388,
+    bottom: 892,
+    width: 408,
+    inert: false,
+};
+
+// Is this point of the window dimmed by the overlay? Reads the clip-path the way the browser
+// fills it: with evenodd, a point is in when a ray from it crosses an odd number of edges.
+function dimmed(cutout: { clipPath: string }, x: number, y: number, width = 1440, height = 900): boolean {
+    const length = (value: string, whole: number) =>
+        value.endsWith('%')
+            ? (parseFloat(value) / 100) * whole
+            : parseFloat(value);
+    const points = cutout.clipPath
+        .match(/^polygon\(evenodd, (.+)\)$/)![1]
+        .split(', ')
+        .map((point) => point.split(' '))
+        .map(([px, py]) => [length(px, width), length(py, height)] as const);
+    let inside = false;
+    points.forEach(([x1, y1], i) => {
+        const [x2, y2] = points[(i + 1) % points.length];
+        if (y1 > y !== y2 > y && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1))
+            inside = !inside;
+    });
+
+    return inside;
+}
+
+test('the deploy overlay leaves out the box of the open Ask AI column and nothing else', () => {
+    const cutout = overlayCutout(column, 1440)!;
+
+    for (const [spot, x, y] of [
+        ['the column', 1180, 450],
+        ['its gap to the page', 981, 450],
+        ['its top right corner', 1387, 49],
+        ['its bottom left corner', 981, 891],
+    ] as const)
+        assert.equal(dimmed(cutout, x, y), false, spot);
+
+    for (const [spot, x, y] of [
+        ['the page', 500, 450],
+        ['the top bar above the column', 1180, 24],
+        ['the rail beside it', 1415, 450],
+        ['the gutter under it', 1180, 896],
+        ['just left of it', 979, 450],
+        ['just right of it', 1389, 450],
+    ] as const)
+        assert.equal(dimmed(cutout, x, y), true, spot);
+
+    // The card stays left of the column.
+    assert.equal(cutout.paddingRight, 'calc(460px + 1.5rem)');
+    assert.equal(
+        overlayCutout({ ...column, left: 672, width: 716 }, 1440)!.paddingRight,
+        'calc(768px + 1.5rem)',
+    );
+});
+
+test('the deploy overlay covers the whole page with no open panel', () => {
+    assert.equal(overlayCutout(null, 1440), null);
+    assert.equal(overlayCutout({ ...column, inert: true }, 1440), null);
+    assert.equal(overlayCutout({ ...column, width: 0 }, 1440), null);
+});
+
 test('a drag of files that are all known not to be images is refused', () => {
     const file = (type: string) => ({ kind: 'file', type });
 
@@ -70,12 +150,15 @@ test('a drag of files that are all known not to be images is refused', () => {
 });
 
 // Stand-ins for what the browser hands the handlers.
-const panel = {};
+const page = { closest: () => null };
+const panel = {
+    closest: (selector: string) => (selector === '[data-assistant-drop]' ? {} : null),
+};
 
 type Dropped = { name: string; type: string };
 
 // A drag event as far as the handlers read it.
-function drag({ target = {}, types = ['Files'], items, files = [] }: { target?: object; types?: string[]; items?: { kind: string; type: string }[]; files?: Dropped[] } = {}) {
+function drag({ target = page, types = ['Files'], items, files = [] }: { target?: object; types?: string[]; items?: { kind: string; type: string }[]; files?: Dropped[] } = {}) {
     const event = {
         target,
         dataTransfer: { types, items, files, dropEffect: '' },
@@ -96,6 +179,19 @@ const into = (list: string[]) => ({
     add: (src: string) => void list.push(src),
 });
 const asItems = (files: Dropped[]) => files.map((f) => ({ kind: 'file', type: f.type }));
+
+function deployDrop(overrides: Partial<Parameters<typeof createDeployDrop>[0]> = {}) {
+    const calls: { changes: boolean[]; dropped: (DataTransfer | null)[] } = { changes: [], dropped: [] };
+    const target = createDeployDrop({
+        canManage: () => true,
+        dialogOpen: () => false,
+        onChange: (dragging) => calls.changes.push(dragging),
+        onDrop: (data) => calls.dropped.push(data),
+        ...overrides,
+    });
+
+    return { ...target, calls };
+}
 
 test('the zone is over while a drag crosses its children, and clears on the last leave', () => {
     const states: boolean[] = [];
@@ -268,6 +364,152 @@ test('attaching stops at the limit, and an unreadable image is skipped', async (
     assert.deepEqual(broken, ['data:ok.png']);
 });
 
+test('a drag from the page shows the deploy overlay, and a drop on the page opens deploy', () => {
+    const { onEnter, onOver, onDrop, calls } = deployDrop();
+    const files = [zip()];
+
+    onEnter(drag({ files }));
+    assert.deepEqual(calls.changes, [true]);
+
+    const over = drag({ files });
+    onOver(over);
+    assert.equal(over.dataTransfer!.dropEffect, 'copy');
+    assert.equal(over.defaultPrevented, true);
+
+    const drop = drag({ files });
+    onDrop(drop);
+    assert.deepEqual(calls.changes, [true, false]);
+    assert.deepEqual(calls.dropped, [drop.dataTransfer]);
+    assert.equal(drop.defaultPrevented, true);
+});
+
+test('dragging from the page into the panel takes the overlay down, and a drop there is not a deploy', () => {
+    const { onEnter, onOver, onLeave, onDrop, calls } = deployDrop();
+    const zone = createFileDropZone(() => {}, { imagesOnly: true });
+    const files = [image()];
+
+    // The drag comes in over the page.
+    onEnter(drag({ files, items: asItems(files) }));
+    assert.deepEqual(calls.changes, [true]);
+
+    // It crosses into the panel: the page's leave is skipped, the panel's enter ends the overlay.
+    onLeave(drag({ target: panel, files }));
+    assert.deepEqual(
+        calls.changes,
+        [true],
+        'a leave inside the panel is skipped',
+    );
+    const entering = drag({ target: panel, files, items: asItems(files) });
+    onEnter(entering);
+    zone.onDragenter(entering);
+    assert.deepEqual(calls.changes, [true, false]);
+    assert.equal(zone.over, true, 'the panel shows its own drop state');
+
+    // Over the panel the page no longer claims the drag.
+    const over = drag({ target: panel, files });
+    onOver(over);
+    assert.equal(over.dataTransfer!.dropEffect, '');
+
+    // The drop lands in the panel: it attaches, and nothing opens the deploy dialog.
+    const drop = drag({ target: panel, files });
+    onDrop(drop);
+    assert.deepEqual(calls.dropped, []);
+    assert.equal(drop.defaultPrevented, false);
+});
+
+test('a drop the panel already handled does not open deploy', () => {
+    const { onEnter, onDrop, calls } = deployDrop();
+
+    onEnter(drag());
+    const drop = drag();
+    drop.preventDefault();
+    onDrop(drop);
+
+    assert.deepEqual(calls.changes, [true, false]);
+    assert.deepEqual(calls.dropped, []);
+});
+
+test('a drop that lands in the panel after a drag began there ends the overlay', () => {
+    const { onEnter, onDrop, calls } = deployDrop();
+
+    onEnter(drag());
+    onDrop(drag({ target: panel }));
+
+    assert.deepEqual(calls.changes, [true, false]);
+    assert.deepEqual(calls.dropped, []);
+});
+
+test('crossing elements on the page keeps the overlay up until the drag leaves', () => {
+    const { onEnter, onLeave, calls } = deployDrop();
+
+    onEnter(drag());
+    onEnter(drag());
+    onLeave(drag());
+    assert.deepEqual(calls.changes, [true]);
+    onLeave(drag());
+    assert.deepEqual(calls.changes, [true, false]);
+});
+
+test('the page ignores a drag it should not take', () => {
+    const noManage = deployDrop({ canManage: () => false });
+    noManage.onEnter(drag());
+    assert.deepEqual(noManage.calls.changes, []);
+
+    const text = deployDrop();
+    text.onEnter(drag({ types: ['text/plain'] }));
+    assert.deepEqual(text.calls.changes, []);
+
+    // Another dialog keeps its own drops.
+    const dialog = deployDrop({ dialogOpen: () => true });
+    dialog.onEnter(drag());
+    assert.deepEqual(dialog.calls.changes, []);
+
+    // Over, leave and drop do nothing when no drag was taken.
+    const idle = deployDrop();
+    const over = drag();
+    idle.onOver(over);
+    idle.onLeave(drag());
+    idle.onDrop(drag());
+    assert.equal(over.defaultPrevented, false);
+    assert.deepEqual(idle.calls, { changes: [], dropped: [] });
+});
+
+test('the window listeners are added once and every one is taken off again', () => {
+    const added: [string, unknown][] = [];
+    const removed: [string, unknown][] = [];
+    const target = {
+        addEventListener: (type: string, fn: unknown) => added.push([type, fn]),
+        removeEventListener: (type: string, fn: unknown) => removed.push([type, fn]),
+    };
+    const { listen } = deployDrop();
+
+    const stop = listen(target as unknown as EventTarget);
+    assert.deepEqual(
+        added.map(([type]) => type),
+        ['dragenter', 'dragover', 'dragleave', 'drop'],
+    );
+    assert.deepEqual(removed, []);
+
+    stop();
+    assert.deepEqual(removed, added, 'the same functions come off');
+});
+
+test('events on the window reach the handlers through listen', () => {
+    const target = new EventTarget();
+    const { listen, calls } = deployDrop();
+    const send = (type: string, init: object) =>
+        target.dispatchEvent(Object.assign(new Event(type), init));
+
+    const stop = listen(target);
+    send('dragenter', { dataTransfer: { types: ['Files'] } });
+    assert.deepEqual(calls.changes, [true]);
+
+    stop();
+    send('dragenter', { dataTransfer: { types: ['Files'] } });
+    send('drop', { dataTransfer: { types: ['Files'] } });
+    assert.deepEqual(calls.changes, [true], 'nothing is heard after stop');
+});
+
 test('the listeners are added once and every one is taken off again', () => {
     const added: [string, unknown][] = [];
     const removed: [string, unknown][] = [];
@@ -338,6 +580,18 @@ test('the limit counts the list as it is when each image is reached', async () =
     assert.deepEqual(composer, ['data:a.png', 'data:b.png']);
 });
 
+test('a drop ends the count, so the next drag starts from zero', () => {
+    const { onEnter, onLeave, onDrop, calls } = deployDrop();
+
+    onEnter(drag());
+    onEnter(drag());
+    onDrop(drag());
+    onEnter(drag());
+    onLeave(drag());
+
+    assert.deepEqual(calls.changes, [true, false, true, false]);
+});
+
 test('a zone that takes any file does not refuse a zip', () => {
     const zone = createFileDropZone(() => {});
     const files = [zip()];
@@ -355,6 +609,8 @@ test('a zone that takes any file does not refuse a zip', () => {
 type Handler = (event: DragEvent) => void;
 type Stand = {
     parent: Stand | null;
+    setAttribute: (name: string, value: string) => void;
+    removeAttribute: (name: string) => void;
     attributes: Map<string, string>;
     matches: (selector: string) => boolean;
     closest: (selector: string) => Stand | null;
@@ -369,6 +625,8 @@ function element(parent: Stand | null = null, attributes: Record<string, string>
     const node: Stand = {
         parent,
         attributes: new Map(Object.entries(attributes)),
+        setAttribute: (name, value) => void node.attributes.set(name, value),
+        removeAttribute: (name) => void node.attributes.delete(name),
         matches: (selector) =>
             selector.split(',').some((part) => {
                 const [, id, name] = part.trim().match(/^#(.+)$|^\[(.+)\]$/)!;
@@ -402,33 +660,37 @@ function element(parent: Stand | null = null, attributes: Record<string, string>
     return node;
 }
 
-// The layout: the page, and the Ask AI column with the panel inset from its edge.
+// The layout: the window, the page, and the Ask AI column with the panel inset from its edge.
 function layout(columnAttributes: Record<string, string>) {
-    const page = element();
-    const column = element(page, columnAttributes);
+    const window = element();
+    const page = element(window);
+    const column = element(window, columnAttributes);
     const panel = element(element(column));
     const got: File[][] = [];
     const zone = createFileDropZone((files) => got.push(files), {
         imagesOnly: true,
     });
+    const deploy = deployDrop();
+    deploy.listen(window as unknown as EventTarget);
     const stop = listenForAssistantDrops(panel as unknown as Element, (target) => zone.listen(target));
 
-    return { page, column, panel, zone, got, stop };
+    return { page, column, panel, zone, got, deploy, stop };
 }
 
-test('a drop in the gap beside the Ask AI panel attaches', () => {
-    const { page, column, panel, zone, got } = layout({
+test('a drop in the gap beside the Ask AI panel attaches and never opens deploy', () => {
+    const { page, column, panel, zone, got, deploy } = layout({
         id: 'assistant-panel',
     });
     const files = [image()];
     const event = () => drag({ files, items: asItems(files) });
 
     page.send('dragenter', event());
-    assert.equal(zone.over, false, 'the page is not the zone');
+    assert.deepEqual(deploy.calls.changes, [true]);
 
     // Into the 8px gap: the column itself is the target, outside the panel inside it.
     column.send('dragenter', event());
     page.send('dragleave', event());
+    assert.deepEqual(deploy.calls.changes, [true, false]);
     assert.equal(zone.over, true);
 
     // Across the panel's edge and back, then dropped in the gap.
@@ -443,6 +705,7 @@ test('a drop in the gap beside the Ask AI panel attaches', () => {
     const drop = column.send('drop', event());
 
     assert.deepEqual(got, [files]);
+    assert.deepEqual(deploy.calls.dropped, []);
     assert.equal(drop.defaultPrevented, true, 'the browser does not open it');
     assert.equal(zone.over, false);
 });
@@ -509,8 +772,39 @@ test('the mobile sheet is the drop zone, and closing the panel takes it away', (
 
     column.send('drop', drag({ files }));
     assert.deepEqual(got, [files]);
+    assert.equal(overAssistant(column as unknown as EventTarget), true);
 
     stop();
     column.send('drop', drag({ files }));
     assert.equal(got.length, 1, 'no listener is left behind');
+    assert.equal(overAssistant(column as unknown as EventTarget), false, 'nor the mark');
+});
+
+test('a drop on the top bar or the rail beside the Ask AI column deploys, as the dimming says', () => {
+    for (const spot of ['top bar', 'rail']) {
+        const window = element();
+        const around = element(element(window), { 'data-part': spot });
+        const column = element(window, { id: 'assistant-panel' });
+        const zone = createFileDropZone(() => assert.fail('not attached'), {
+            imagesOnly: true,
+        });
+        const deploy = deployDrop();
+        deploy.listen(window as unknown as EventTarget);
+        listenForAssistantDrops(element(column) as unknown as Element, zone.listen);
+        const files = [zip()];
+
+        // Out of the column and onto the bar or the rail: the overlay comes back.
+        column.send('dragenter', drag({ files }));
+        around.send('dragenter', drag({ files }));
+        column.send('dragleave', drag({ files }));
+        assert.deepEqual(deploy.calls.changes, [true], spot);
+
+        const drop = around.send('drop', drag({ files }));
+        assert.equal(deploy.calls.dropped.length, 1, spot);
+        assert.equal(
+            drop.defaultPrevented,
+            true,
+            'the browser does not open it',
+        );
+    }
 });

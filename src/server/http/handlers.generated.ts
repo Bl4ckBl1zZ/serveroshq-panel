@@ -32,6 +32,7 @@ export const controllerModules: Record<string, () => Promise<unknown>> = {
     "App\\Http\\Controllers\\DashboardRedirectController": () => import("./controllers/DashboardRedirectController"),
     "App\\Http\\Controllers\\DeployKeyController": () => import("./controllers/DeployKeyController"),
     "App\\Http\\Controllers\\DeploySourceController": () => import("./controllers/DeploySourceController"),
+    "App\\Http\\Controllers\\DeploymentController": () => import("./controllers/DeploymentController"),
     "App\\Http\\Controllers\\DiscordConnectionController": () => import("./controllers/DiscordConnectionController"),
     "App\\Http\\Controllers\\DiscordInteractionController": () => import("./controllers/DiscordInteractionController"),
     "App\\Http\\Controllers\\DockerHubController": () => import("./controllers/DockerHubController"),

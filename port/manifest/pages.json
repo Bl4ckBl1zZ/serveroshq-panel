@@ -731,6 +731,34 @@
       ]
     },
     {
+      "component": "workspace/Deployments",
+      "file": "resources/js/pages/workspace/Deployments.vue",
+      "references": [
+        {
+          "file": "app/Http/Controllers/DeploymentController.php:35",
+          "class": "App\\Http\\Controllers\\DeploymentController",
+          "method": "index",
+          "code": "return Inertia::render('workspace/Deployments', ["
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET|HEAD",
+          "uri": "{workspace:slug}/deployments",
+          "name": "workspace.deployments.index",
+          "domain": {
+            "cloud": "cloud.localhost",
+            "self-hosted": "localhost"
+          },
+          "action": "App\\Http\\Controllers\\DeploymentController@index",
+          "editions": [
+            "cloud",
+            "self-hosted"
+          ]
+        }
+      ]
+    },
+    {
       "component": "workspace/Fixes",
       "file": "resources/js/pages/workspace/Fixes.vue",
       "references": [

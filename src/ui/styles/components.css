@@ -203,6 +203,18 @@
         transition: none;
     }
 }
+
+/* The <Transition> around the overlay in DropToDeploy.vue. */
+.drop-to-deploy-enter-active {
+    transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+.drop-to-deploy-leave-active {
+    transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+.drop-to-deploy-enter-from,
+.drop-to-deploy-leave-to {
+    opacity: 0;
+}
 /* end WorkspaceLayout */
 
 /* WorkspaceSettingsLayout (resources/js/layouts/workspace/WorkspaceSettingsLayout.vue <style>, global) */
