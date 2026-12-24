@@ -133,6 +133,7 @@ export function visits(): Visit[] {
 
         // Services.
         { slug: 'services', component: 'workspace/Services', url: `${w}/services`, as: 'owner', text: 'nginx' },
+        { slug: 'deployments', component: 'workspace/Deployments', url: `${w}/deployments`, as: 'owner' },
         { slug: 'service-show', component: 'workspace/ServiceShow', url: `${w}/machines/${m}/services/${service}`, as: 'owner', text: 'serveros-shop' },
         ...serviceTabs.map((tab) => ({ slug: `service-show-${tab}`, component: 'workspace/ServiceShow', url: `${w}/machines/${m}/services/${service}/${tab}`, as: 'owner' as const })),
 

@@ -3,6 +3,7 @@
 /** resources/js/components/workspace/SubscriptionBanner.vue */
 import { Check, X } from 'lucide-react';
 import { useState } from 'react';
+import { useDashboardDesign } from '@/ui/composables/useDashboardDesign';
 import { dismissSubscriptionNotice, useSubscriptionNotice } from '@/ui/composables/useSubscriptionNotice';
 import { useUpgradeLink } from '@/ui/composables/useUpgradeLink';
 import { appButtonClasses } from '@/ui/lib/appButton';
@@ -16,6 +17,8 @@ export default function SubscriptionBanner() {
     const page = usePage<SharedProps & { workspace: Workspace; workspaceAccess: WorkspaceAccess | null }>();
 
     const message = useSubscriptionNotice();
+    // The new dashboard: the notice sits on the ground like the top bar, with the site's pixels.
+    const { isNew } = useDashboardDesign();
     const upgrade = useUpgradeLink();
 
     const [copied, setCopied] = useState(false);
@@ -48,14 +51,16 @@ export default function SubscriptionBanner() {
         <div
             className={cn(
                 'flex min-h-11 shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-1.5 font-ui text-[13px]/5',
-                message.tone === 'brand'
-                    ? 'bg-[linear-gradient(90deg,#1621D1,#2B45E3)] text-white'
-                    : message.tone === 'urgent'
-                      ? 'bg-(--ds-amber-bg) text-(--ds-amber-strong)'
-                      : 'bg-(--ds-panel) text-(--ds-text-secondary)',
+                isNew
+                    ? 'border-b-[0.5px] border-edge-strong/60 bg-surface-ground text-fg-secondary'
+                    : message.tone === 'brand'
+                      ? 'bg-[linear-gradient(90deg,#1621D1,#2B45E3)] text-white'
+                      : message.tone === 'urgent'
+                        ? 'bg-(--ds-amber-bg) text-(--ds-amber-strong)'
+                        : 'bg-(--ds-panel) text-(--ds-text-secondary)',
             )}
             style={
-                message.image
+                message.image && !isNew
                     ? {
                           backgroundImage: `linear-gradient(rgb(10 16 110 / .35), rgb(10 16 110 / .35)), url("${message.image.replace(/["\\\n\r]/g, (c) => encodeURIComponent(c))}")`,
                           backgroundSize: 'cover',
@@ -65,6 +70,13 @@ export default function SubscriptionBanner() {
             }
             role="status"
         >
+            {isNew ? (
+                <span className="flex shrink-0 gap-[3px]" aria-hidden="true">
+                    <i className="size-[5px] rounded-[1px] bg-[#ff7cc4]" />
+                    <i className="size-[5px] rounded-[1px] bg-[#b072ff]" />
+                    <i className="size-[5px] rounded-[1px] bg-[#5fa6ff]" />
+                </span>
+            ) : null}
             <span>{message.text}</span>
             {message.promo && canManageBilling ? (
                 <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -93,7 +105,7 @@ export default function SubscriptionBanner() {
                     target={message.newTab ? '_blank' : undefined}
                     rel={message.newTab ? 'noopener' : undefined}
                     className={
-                        message.tone === 'brand'
+                        message.tone === 'brand' && !isNew
                             ? 'inline-flex h-7 items-center rounded-md bg-white px-2.5 text-[13px] font-medium text-[#1621D1] shadow-[0_1px_2px_rgb(0_0_0/.2)] transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
                             : appButtonClasses('primary', 'sm')
                     }
@@ -101,7 +113,7 @@ export default function SubscriptionBanner() {
                     {message.action}
                 </a>
             ) : billingHref && (canManageBilling || message.href) ? (
-                <Link href={billingHref} className={appButtonClasses(message.tone === 'urgent' ? 'primary' : 'secondary', 'sm')}>
+                <Link href={billingHref} className={appButtonClasses(isNew || message.tone === 'urgent' ? 'primary' : 'secondary', 'sm')}>
                     {message.action}
                 </Link>
             ) : !canManageBilling ? (
@@ -112,7 +124,7 @@ export default function SubscriptionBanner() {
                     type="button"
                     className={cn(
                         'flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
-                        message.tone === 'brand'
+                        message.tone === 'brand' && !isNew
                             ? 'text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-white'
                             : 'text-(--ds-text-faint) hover:bg-(--ds-hover) hover:text-(--ds-text) focus-visible:outline-(--ds-ring)',
                     )}

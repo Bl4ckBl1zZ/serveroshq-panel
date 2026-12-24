@@ -52,7 +52,7 @@ export default function HomeOverview({ overview, workspace, licenseMachines }: {
 
         return workspace.billing.selfHosted
             ? trans(':count of :limit on this install', { count, limit: String(limit) })
-            : trans(':count of :limit on your plan', { count, limit: String(limit) });
+            : trans(':count of :limit included', { count, limit: String(limit) });
     }
 
     function machinesFoot(): Pick<Figure, 'foot' | 'dot'> {

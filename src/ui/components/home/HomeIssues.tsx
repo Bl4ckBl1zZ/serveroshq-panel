@@ -2,6 +2,7 @@
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
+import DashTray from '@/ui/components/dash/DashTray';
 import { issueHref } from '@/ui/components/home/home';
 import { useAssistant } from '@/ui/composables/useAssistant';
 import type { HealthIssue } from '@/ui/lib/healthIssues';
@@ -68,29 +69,29 @@ export default function HomeIssues({ issues, canDismiss }: { issues: HealthIssue
     }
 
     return (
-        <section className="dash-card" aria-labelledby="issues-heading">
-            <div className="flex items-center gap-2 px-[18px] py-3">
-                <h2 id="issues-heading" className="text-[14px]/5 font-medium text-fg-primary">
-                    {trans('Needs attention')}
-                </h2>
-                <span className="text-[13px]/5 text-fg-tertiary tabular-nums">{issues.length}</span>
-                {canDismiss && issues.length > 1 ? (
+        <DashTray
+            icon="info-fill"
+            title={trans('Needs attention')}
+            meta={String(issues.length)}
+            actions={
+                canDismiss && issues.length > 1 ? (
                     <button
                         type="button"
-                        className="ml-auto cursor-pointer rounded-md text-[12px]/4 font-medium text-fg-muted transition-colors hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring) disabled:opacity-50"
+                        className="cursor-pointer rounded-md text-[13px]/5 tracking-[-0.005em] text-fg-muted transition-colors hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring) disabled:opacity-50"
                         disabled={dismissing.length > 0}
                         onClick={() => dismiss(issues.map((issue) => issue.id))}
                     >
                         {trans('Mark all as read')}
                     </button>
-                ) : null}
-            </div>
-            <ul>
+                ) : undefined
+            }
+        >
+            <ul className="divide-y divide-edge">
                 {shown.map((issue) => {
                     const ago = since(issue.since);
 
                     return (
-                        <li key={issue.id} className="relative flex items-center gap-3 border-t-[0.5px] border-edge-tabs px-[18px] py-3 transition-colors hover:bg-surface-hover">
+                        <li key={issue.id} className="relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-hover">
                             <span className="flex size-5 shrink-0 items-center justify-center" aria-label={issue.severity}>
                                 <span className={cn('size-2 rounded-full', tone[issue.severity])} />
                             </span>
@@ -106,7 +107,7 @@ export default function HomeIssues({ issues, canDismiss }: { issues: HealthIssue
                                         </span>
                                     ) : null}
                                 </span>
-                                <span className="max-w-full truncate text-[12px]/4 text-pretty text-fg-tertiary">{issue.detail}</span>
+                                <span className="max-w-full text-[12px]/4 text-pretty text-fg-tertiary">{issue.detail}</span>
                             </Link>
                             <div className="relative flex shrink-0 items-center gap-1.5">
                                 {issue.ask ? (
@@ -138,12 +139,12 @@ export default function HomeIssues({ issues, canDismiss }: { issues: HealthIssue
             {issues.length > SHOWN ? (
                 <button
                     type="button"
-                    className="w-full cursor-pointer border-t-[0.5px] border-edge-tabs px-[18px] py-2.5 text-left text-[12px]/4 font-medium text-fg-tertiary transition-colors hover:bg-surface-hover hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
+                    className="w-full cursor-pointer border-t-[0.5px] border-edge px-4 py-2.5 text-left text-[12px]/4 font-medium text-fg-tertiary transition-colors hover:bg-surface-hover hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
                     onClick={() => setExpanded(!expanded)}
                 >
                     {expanded ? trans('Show fewer') : trans('Show :value more', { value: String(issues.length - SHOWN) })}
                 </button>
             ) : null}
-        </section>
+        </DashTray>
     );
 }

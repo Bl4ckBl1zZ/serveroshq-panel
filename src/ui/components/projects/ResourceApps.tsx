@@ -22,7 +22,7 @@ export default function ResourceApps({ name, links }: { name: string; links: Nod
             <span className="flex items-center gap-1.5 pr-3 text-[13px]/5">
                 <span className="shrink-0 whitespace-nowrap text-fg-tertiary">{trans('Used by')}</span>
                 <BrandLogo name={nodeLogo(apps[0])} src={apps[0].icon} />
-                <span className="w-0 grow truncate font-medium text-fg-secondary" title={apps[0].name}>
+                <span className="truncate font-medium text-fg-secondary sm:w-0 sm:grow" title={apps[0].name}>
                     {apps[0].name}
                 </span>
             </span>

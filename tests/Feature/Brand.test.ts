@@ -12,7 +12,7 @@ function brandFooter(): string {
 
 function unbranded(): void {
     config({
-        'serveros.brand': { company: null, address: null, website: null, terms_url: null, privacy_url: null, agent_email: null, source_url: 'https://github.com/serveroshq/panel' },
+        'serveros.brand': { company: null, address: null, website: null, terms_url: null, privacy_url: null, agent_email: null, source_url: 'https://github.com/serveroshq/panel', discord_url: null },
         'app.name': 'ServerOS',
         'app.url': 'https://panel.example.com',
         'app.domain': 'panel.example.com',
@@ -24,7 +24,7 @@ function unbranded(): void {
 test('an install that names nobody shows no company or terms, and signs its emails with its own name and address', async () => {
     unbranded();
 
-    (await get(route('login'))).assertInertia((page: AssertableInertia) => page.where('brand', { company: null, terms: null, privacy: null, source: 'https://github.com/serveroshq/panel' }));
+    (await get(route('login'))).assertInertia((page: AssertableInertia) => page.where('brand', { company: null, terms: null, privacy: null, source: 'https://github.com/serveroshq/panel', discord: null }));
 
     const footer = brandFooter();
     expect(footer).toContain('<a href="https://panel.example.com" style="color:#8A8A84; text-decoration:underline;">panel.example.com</a>');
@@ -50,7 +50,7 @@ test('a company, its address and its terms show where serveros.com’s always di
         },
     });
 
-    (await get(route('login'))).assertInertia((page: AssertableInertia) => page.where('brand', { company: 'Example Hosting Ltd', terms: '/terms', privacy: 'https://example.com/privacy', source: null }));
+    (await get(route('login'))).assertInertia((page: AssertableInertia) => page.where('brand', { company: 'Example Hosting Ltd', terms: '/terms', privacy: 'https://example.com/privacy', source: null, discord: null }));
 
     const footer = brandFooter();
     expect(footer).toContain('<a href="https://panel.example.com" style="color:#8A8A84; text-decoration:underline;">example.com</a>');

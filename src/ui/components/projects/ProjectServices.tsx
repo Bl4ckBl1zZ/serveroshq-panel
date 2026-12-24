@@ -4,6 +4,7 @@ import StatusBadge from '@/ui/components/dash/StatusBadge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { trans } from '@/ui/lib/i18n';
 import { Link, router } from '@/ui/lib/inertia';
+import { useTableLabels } from '@/ui/lib/tableLabels';
 import { cn } from '@/ui/lib/utils';
 import { ago, kindLabels, linkSettings, nodeLogo, nodeSoftware } from './format';
 import NodeMenuItems from './NodeMenuItems';
@@ -34,6 +35,7 @@ export default function ProjectServices({
     onRemove?: (node: ProjectNode) => void;
     onDelete?: (node: ProjectNode) => void;
 }) {
+    const table = useTableLabels();
     const nodeById = new Map(nodes.map((n) => [n.id, n]));
     const rows = [...nodes].sort((a, b) => Number(b.kind === 'app') - Number(a.kind === 'app') || a.id - b.id);
 
@@ -82,8 +84,8 @@ export default function ProjectServices({
     }
 
     return (
-        <div className="overflow-x-auto rounded-[10px] border-[0.5px] border-edge-card bg-surface-main shadow-card">
-            <table className="w-full min-w-[1000px] border-separate border-spacing-0">
+        <div className="dash-table dash-table-bare overflow-x-auto rounded-[10px] border-[0.5px] border-edge-card bg-surface-main shadow-card">
+            <table ref={table} className="w-full min-w-[1000px] border-separate border-spacing-0">
                 <thead>
                     <tr className="h-9 bg-[#f6f6f6] dark:bg-[#1b1b1b] [&>th]:border-b-[0.5px] [&>th]:border-edge-tabs">
                         <th className={cn(head, 'w-[266px] pl-4')}>{trans('Service')}</th>
@@ -100,7 +102,7 @@ export default function ProjectServices({
                         const nameClass = cn('truncate text-[13px]/[18px] font-medium tracking-[-0.01em] text-fg-primary', node.href && 'hover:underline hover:underline-offset-4');
 
                         return (
-                            <tr key={node.id} className="h-12 transition-colors hover:bg-surface-hover [&:last-child>td]:border-b-0 [&>td]:border-b-[0.5px] [&>td]:border-edge-tabs">
+                            <tr key={node.id} className="transition-colors hover:bg-surface-hover sm:h-12 [&:last-child>td]:border-b-0 [&>td]:border-b-[0.5px] [&>td]:border-edge-tabs">
                                 <td className="p-0 pl-4">
                                     <div className="flex items-center gap-2 pr-3">
                                         <span className="flex size-7 shrink-0 items-center justify-center rounded-[7px] border-[0.5px] border-[#e0e0e0] bg-[#f4f4f4] dark:border-[#353535] dark:bg-[#232323]">

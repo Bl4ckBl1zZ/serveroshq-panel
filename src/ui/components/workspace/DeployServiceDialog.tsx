@@ -120,6 +120,8 @@ type Props = {
     startWith?: string | null;
     /** Opened from somewhere else (like the Agents machine picker): back closes it, so you land where you came from. */
     backCloses?: boolean;
+    /** A folder or files dropped on the dashboard: packed, uploaded and looked at as it opens. */
+    files?: PickedFile[] | null;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     onDeployed?: (result: DeployResult) => void;
@@ -475,7 +477,7 @@ function asNumber(value: string): string | number {
     return Number.isNaN(parsed) ? value : parsed;
 }
 
-export default function DeployServiceDialog({ templates, machineId, startWith = null, backCloses = false, open = false, onOpenChange, onDeployed }: Props) {
+export default function DeployServiceDialog({ templates, machineId, startWith = null, backCloses = false, files = null, open = false, onOpenChange, onDeployed }: Props) {
     const page = usePage<{ githubApp: boolean; workspace: { slug: string } }>();
     const slug = page.props.workspace.slug;
 
@@ -1543,6 +1545,14 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
+
+    // Opened with files dropped on the dashboard: start on them, as if dropped in here.
+    useEffect(() => {
+        if (open && files?.length && live.current.step === 'pick') {
+            nextTick(() => void takeFiles(files));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, files]);
 
     // Opened from a link that names a template: go straight to setting it up.
     useEffect(() => {

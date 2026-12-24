@@ -136,7 +136,9 @@ extensions.addAdminNavItem(new AdminNavItem({
 }));
 ```
 
-Groups are `home`, `customers`, `growth`, `content`, `platform` and `tools`, in that order; one with nothing in it isn't shown. `components` are the pages it's the current one on, and one ending in `*` matches every page that starts with the rest. `visible` gets the user; without it, anyone who can `viewAdmin` sees it. `badge` names a page prop with a count, which the package shares itself (below). `external: true` is a full page load. Icons are names from `src/ui/lib/adminIcons.ts`.
+Groups are `home`, `customers`, `growth`, `content`, `platform` and `tools`, in that order; one with nothing in it isn't shown. `components` are the pages it's the current one on, and one ending in `*` matches every page that starts with the rest. `visible` gets the user; without it, anyone who can `viewAdmin` sees it. `badge` names a page prop with a count, which the package shares itself (below). `external: true` is a full page load. `after` and `before` place it next to another item, whichever was added first. Icons are names from `src/ui/lib/adminIcons.ts`; the keys in `src/ui/components/admin/adminNav.ts` get a filled icon instead.
+
+The admin's search (⌘K or /) lists these pages. A package can also share `adminSearch`, the address of an endpoint that answers `?q=` with `{people, workspaces, machines}`, and what it finds shows as you type (the `Found` type in `src/ui/components/admin/AdminSearch.tsx` has the fields). `AdminTable` keeps a list's search in the address as `?q=`.
 
 ## Props on every page
 
@@ -172,7 +174,7 @@ The page shows them through `<ExtensionSlot name="..." parts={slotParts} />` (`s
 | `auth/Login`                  | `auth/Login/notices`                               | nothing                                                             |
 | `auth/Login`                  | `auth/Login/sign-in-options`                       | `lastUsed`                                                          |
 
-The Connect a machine dialog has `workspace/ConnectMachine/footer`, the sign-in layout has `layouts/AuthPanelLayout/art` (beside the form on every sign-in page), and the admin layout has `layouts/AdminLayout/main-end` and `layouts/AdminLayout/after-main`. Add a slot to a page, and a `pagePropsFor` call where it's rendered, when a package needs one.
+The Connect a machine dialog has `workspace/ConnectMachine/footer`, the welcome steps' connect step (`welcome/Welcome`) has `welcome/Welcome/connect` (under the command and its progress, until a server connects), and the admin layout has `layouts/AdminLayout/main-end` and `layouts/AdminLayout/after-main`. Every workspace page has `layouts/WorkspaceLayout/overlays` (dialogs over the page) and the account menu has `workspace/AccountMenu/items` (gets `row` and `icon`, the classes its own items use). The home page of a workspace with no machines has `workspace/Home/empty` and `workspace/Home/start` (in its start card), the Machines page of one has `workspace/Machines/empty`, and Settings, Appearance ends with `workspace/settings/Appearance/end`. Add a slot to a page, and a `pagePropsFor` call where it's rendered, when a package needs one.
 
 ## Middleware
 

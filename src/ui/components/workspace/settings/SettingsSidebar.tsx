@@ -54,7 +54,18 @@ function search(groups: Group[], query: string): Result[] {
     return [...pages, ...sections];
 }
 
-export default function SettingsSidebar({ groups, backHref, backLabel }: { groups: Group[]; backHref: string; backLabel: string }) {
+export default function SettingsSidebar({
+    groups,
+    backHref,
+    backLabel,
+    inline = false,
+}: {
+    groups: Group[];
+    backHref: string;
+    backLabel: string;
+    /** In the page on the new dashboard, beside the settings: no way back, the sidebar is still there. */
+    inline?: boolean;
+}) {
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState(0);
     const searchInput = useRef<HTMLInputElement>(null);
@@ -109,16 +120,18 @@ export default function SettingsSidebar({ groups, backHref, backLabel }: { group
     }, []);
 
     return (
-        <div className="flex h-full min-h-0 flex-col gap-0.5 overflow-y-auto px-3 pb-4 font-ui">
-            <Link
-                href={backHref}
-                prefetch
-                cacheFor={['15s', '60s']}
-                className="group/back flex h-14 shrink-0 items-center gap-2 rounded-[8px] pl-2 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--ds-ring)"
-            >
-                <FilledIcon name="chevron-right" className="rotate-180 text-fg-tertiary transition-colors group-hover/back:text-fg-secondary" />
-                <span className="truncate text-[13px]/5 font-medium tracking-[-0.01em] text-fg-secondary transition-colors group-hover/back:text-fg-primary">{backLabel}</span>
-            </Link>
+        <div className={cn('flex min-h-0 flex-col gap-0.5 font-ui', !inline && 'h-full overflow-y-auto px-3 pb-4')}>
+            {!inline ? (
+                <Link
+                    href={backHref}
+                    prefetch
+                    cacheFor={['15s', '60s']}
+                    className="group/back flex h-14 shrink-0 items-center gap-2 rounded-[8px] pl-2 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--ds-ring)"
+                >
+                    <FilledIcon name="chevron-right" className="rotate-180 text-fg-tertiary transition-colors group-hover/back:text-fg-secondary" />
+                    <span className="truncate text-[13px]/5 font-medium tracking-[-0.01em] text-fg-secondary transition-colors group-hover/back:text-fg-primary">{backLabel}</span>
+                </Link>
+            ) : null}
 
             <label className="flex h-[30px] shrink-0 cursor-text items-center gap-2 rounded-[7px] border-[0.5px] border-edge-row bg-surface-well px-[9px] shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)] focus-within:border-edge-checkbox-hover">
                 <FilledIcon name="search-fill" size={14} className="text-fg-muted" />

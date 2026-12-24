@@ -1,7 +1,7 @@
 /** resources/js/pages/workspace/Machines.vue */
 import { Check, Ellipsis, X } from 'lucide-react';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ComponentType, MouseEvent, ReactNode } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashCheckbox from '@/ui/components/dash/DashCheckbox';
@@ -18,6 +18,7 @@ import type { SearchWellHandle } from '@/ui/components/dash/SearchWell';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import TablePagination from '@/ui/components/dash/TablePagination';
 import ToolbarButton from '@/ui/components/dash/ToolbarButton';
+import ExtensionSlot from '@/ui/components/ExtensionSlot';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { FilledIconName } from '@/ui/components/icons/filledIcons';
 import InputError from '@/ui/components/InputError';
@@ -46,6 +47,7 @@ import SubmitButton from '@/ui/components/workspace/SubmitButton';
 import { usePagination } from '@/ui/composables/usePagination';
 import { initialSavedViewFilters, useSavedViews, type SavedView, type SavedViewSummaryRow } from '@/ui/composables/useSavedViews';
 import { useWhenVisible } from '@/ui/composables/useWhenVisible';
+import { packageModules } from '@/ui/extensions';
 import { fixed } from '@/ui/lib/formatting';
 import { useMounted, useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
@@ -59,6 +61,9 @@ import metadataRoutes from '@/ui/routes/workspace/machines/metadata';
 import settingsRoutes from '@/ui/routes/workspace/settings';
 import tagRoutes from '@/ui/routes/workspace/tags';
 import type { Workspace, WorkspaceAccess } from '@/ui/types';
+
+// What a package adds under the empty state's Connect button.
+const slotParts = packageModules<ComponentType<Record<string, unknown>>>('slots/workspace/Machines/empty');
 
 type Props = {
     workspace: Workspace;
@@ -879,6 +884,7 @@ export default function Machines({ workspace, machines, tags, savedViews, active
                         {trans('Connect a server from any provider. One that already has things running is fine, nothing on it changes.')}
                     </p>
                     <ConnectMachineButton ref={firstConnectButton} className="mt-5" />
+                    <ExtensionSlot name="workspace/Machines/empty" parts={slotParts} />
                 </div>
             ) : (
                 <>
@@ -1164,7 +1170,7 @@ export default function Machines({ workspace, machines, tags, savedViews, active
                                 </td>
                             </tr>
                         ) : (
-                            <tr className="bg-[#f7f7f7] dark:bg-[#151515]">
+                            <tr className="bg-surface-card-footer">
                                 <DashTd first height={43.5}>
                                     <span className="font-medium tracking-[-0.01em]">
                                         {totals.count === 1

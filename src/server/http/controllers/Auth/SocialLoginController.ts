@@ -99,7 +99,7 @@ async function createUser(req: Request, account: ProviderUser, email: string): P
         email,
         password: Str.random(64),
     });
-    await user.forceFill({ email_verified_at: now() }).save();
+    await user.forceFill({ email_verified_at: now(), dashboard_design: User.NEW_ACCOUNT_DASHBOARD }).save();
 
     const ext = extensions();
     await ext.signedUp(req, user);

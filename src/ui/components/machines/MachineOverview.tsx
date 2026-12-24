@@ -799,11 +799,13 @@ export default function MachineOverview({
                         ))}
                     </dl>
                     {machine.facts?.interfaces?.length ? (
-                        <div className="flex flex-col">
-                            <span className="text-[12px]/4 text-fg-tertiary">{trans('Network interfaces')}</span>
+                        <div className="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-6">
+                            <span className="col-span-2 pb-1 text-[12px]/4 text-fg-tertiary">{trans('Network interfaces')}</span>
                             {machine.facts.interfaces.map((network) => (
-                                <span key={network.name} className="flex gap-3 border-b-[0.5px] border-edge-row py-1.5 font-ui-mono text-[12px]/4 last:border-b-0">
-                                    <span className="w-20 shrink-0 text-fg-secondary">{network.name}</span>
+                                <span key={network.name} className="col-span-2 grid grid-cols-subgrid border-b-[0.5px] border-edge-row py-2 font-ui-mono text-[12px]/4 last:border-b-0">
+                                    <span className="truncate text-fg-secondary" title={network.name}>
+                                        {network.name}
+                                    </span>
                                     <span className="min-w-0 truncate text-fg-tertiary">{network.addresses.join(', ') || trans('No address')}</span>
                                 </span>
                             ))}

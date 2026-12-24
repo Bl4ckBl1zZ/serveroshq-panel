@@ -39,6 +39,7 @@ test('it makes the owner and their first workspace, and the web installer is fin
         .assertExitCode(0);
 
     const user = await User.query().sole();
+    expect(user.dashboard_design).toBe('new');
     const workspace = await Workspace.query().sole();
     expect(user.email).toBe('sam@example.com');
     expect(user.name).toBe('Sam Rivers');

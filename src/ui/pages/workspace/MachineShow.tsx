@@ -800,16 +800,15 @@ export default function MachineShow(props: Props) {
                         onChanged={refresh}
                     />
                 ) : current === 'firewall' && machine.id ? (
-                    <div className="px-6 py-4">
-                        <FirewallPanel
-                            machineId={machine.id}
-                            machineName={machine.name}
-                            firewall={machine.firewall ?? null}
-                            warnings={machine.inventory?.warnings ?? []}
-                            canManage={canManage}
-                            online={online}
-                        />
-                    </div>
+                    <FirewallPanel
+                        className="grow"
+                        machineId={machine.id}
+                        machineName={machine.name}
+                        firewall={machine.firewall ?? null}
+                        warnings={machine.inventory?.warnings ?? []}
+                        canManage={canManage}
+                        online={online}
+                    />
                 ) : current === 'access' && machine.id && access ? (
                     <MachineAccessTab
                         className="grow"

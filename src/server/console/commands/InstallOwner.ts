@@ -75,7 +75,7 @@ export async function handle(cmd: CommandContext): Promise<number> {
             if (await User.query().exists()) return null;
 
             const created = await User.create({ name: owner.name, email: owner.email, password: secret });
-            await created.forceFill({ email_verified_at: now(), password_set_at: now() }).save();
+            await created.forceFill({ email_verified_at: now(), password_set_at: now(), dashboard_design: User.NEW_ACCOUNT_DASHBOARD }).save();
             await new CreateWorkspace().create(
                 created,
                 owner.workspace === null ? null : await workspaceSlugs().generate(owner.workspace, owner.email),

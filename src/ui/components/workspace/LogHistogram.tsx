@@ -14,11 +14,14 @@ const whole = new Intl.NumberFormat();
 const clockFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
+// A day or more a bar: the axis and hover say the date.
+const dateFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+
 function timezoneOffset(): number {
     return new Date().getTimezoneOffset();
 }
 
-export default function LogHistogram({ histogram, searching }: { histogram?: Histogram; searching: boolean }) {
+export default function LogHistogram({ histogram, searching, window }: { histogram?: Histogram; searching: boolean; /** The window the chart covers, said after the total: "in the last hour". */ window?: string }) {
     const mounted = useMounted();
     const [hovered, setHovered] = useState<number | null>(null);
     const buckets = histogram?.buckets ?? [];
@@ -40,7 +43,11 @@ export default function LogHistogram({ histogram, searching }: { histogram?: His
 
     const daily = bucketMinutes >= 120;
 
+    const byDay = buckets.length * bucketMinutes >= 2 * 1440;
+
     function label(at: number): string {
+        if (byDay) return dateFormat.format(at);
+
         return (daily ? dayFormat : clockFormat).format(at);
     }
 
@@ -49,7 +56,7 @@ export default function LogHistogram({ histogram, searching }: { histogram?: His
     const ticks = (() => {
         if (!mounted || buckets.length === 0) return [];
         const span = (buckets.length * bucketMinutes) / 5;
-        const step = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440].find((m) => m >= span) ?? 1440;
+        const step = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 4320, 7 * 1440, 14 * 1440].find((m) => m >= span) ?? 14 * 1440;
         const offset = timezoneOffset();
 
         return buckets.flatMap((bucket, index) => {
@@ -70,13 +77,18 @@ export default function LogHistogram({ histogram, searching }: { histogram?: His
         <div className="border-b border-(--ds-divider) px-4 pt-3 pb-2 font-ui">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]/5">
                 <p className="text-(--ds-text-secondary) tabular-nums" suppressHydrationWarning>
-                    {!histogram ? trans('Counting…') : hoveredBucket ? (
+                    {hoveredBucket ? (
                         <>
                             <span className="font-medium text-(--ds-text)">{label(hoveredBucket.at)}</span>
                             {' · ' + trans(hoveredBucket.lines === 1 ? ':count line' : ':count lines', { count: whole.format(hoveredBucket.lines) })}
                         </>
+                    ) : !histogram ? (
+                        <span className="text-(--ds-text-muted)">{trans('Counting…')}</span>
                     ) : (
-                        trans(totals.lines === 1 ? ':count line' : ':count lines', { count: whole.format(totals.lines) })
+                        <>
+                            <span className="font-medium text-(--ds-text)">{trans(totals.lines === 1 ? ':count line' : ':count lines', { count: whole.format(totals.lines) })}</span>
+                            {window ? <span className="text-(--ds-text-muted)">{' ' + window}</span> : null}
+                        </>
                     )}
                 </p>
                 <div className="flex items-center gap-3 text-xs text-(--ds-text-muted) tabular-nums">

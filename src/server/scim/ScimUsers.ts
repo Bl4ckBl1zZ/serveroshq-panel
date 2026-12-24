@@ -81,6 +81,7 @@ export const ScimUsers = {
                     email: email.toLowerCase(),
                     password: Str.password(64),
                     email_verified_at: now(),
+                    dashboard_design: User.NEW_ACCOUNT_DASHBOARD,
                 });
                 await account.save();
             }

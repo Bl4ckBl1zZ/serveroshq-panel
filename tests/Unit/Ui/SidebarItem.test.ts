@@ -23,7 +23,7 @@ vi.mock('@/ui/lib/inertia', async (importOriginal) => {
 });
 vi.mock('@/ui/components/workspace/workspaceNav', () => ({ useWorkspaceNav: () => [], openGroupFor: () => null }));
 vi.mock('@/ui/components/workspace/AccountMenu', () => ({ default: () => null }));
-vi.mock('@/ui/components/workspace/shell/SidebarUpgrade', () => ({ default: () => null }));
+vi.mock('@/ui/components/workspace/shell/SidebarNewDashboard', () => ({ default: () => null }));
 
 test('a row without an address is a button that says whether it’s open', () => {
     const html = renderToStaticMarkup(createElement(SidebarItem, { label: 'Ask AI', icon: 'sparkle-fill', current: true, expanded: true }));

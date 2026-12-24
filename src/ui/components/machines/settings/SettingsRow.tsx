@@ -29,7 +29,7 @@ export default function SettingsRow({
     return (
         <div className="flex min-h-[52px] flex-col justify-center border-b-[0.5px] border-edge-tabs py-2 last:border-b-0">
             <div className={cn('flex min-h-8 gap-x-4 gap-y-2', stack ? 'flex-col items-stretch' : 'flex-wrap items-center sm:flex-nowrap')}>
-                <div className="flex min-w-0 flex-1 flex-col">
+                <div className={cn('flex min-w-0 flex-1 flex-col', !stack && 'max-sm:basis-40')}>
                     {labelSlot !== undefined ? (
                         labelSlot
                     ) : (
@@ -45,7 +45,7 @@ export default function SettingsRow({
                         </>
                     )}
                 </div>
-                <div className={cn('flex min-w-0 items-center gap-x-4 gap-y-2', stack ? '' : 'flex-wrap justify-end')}>{children}</div>
+                <div className={cn('flex min-w-0 items-center gap-x-4 gap-y-2', stack ? '' : 'flex-wrap justify-end max-sm:grow')}>{children}</div>
             </div>
             {below}
             {error ? (

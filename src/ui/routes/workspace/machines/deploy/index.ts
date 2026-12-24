@@ -7,6 +7,7 @@ export const job = defineRoute("workspace.machines.deploy.job");
 export const key = defineRoute("workspace.machines.deploy.key");
 export const resolve = defineRoute("workspace.machines.deploy.resolve");
 export const taken = defineRoute("workspace.machines.deploy.taken");
+export const templates = defineRoute("workspace.machines.deploy.templates");
 
 const deploy = {
     image: image,
@@ -15,6 +16,7 @@ const deploy = {
     key: key,
     resolve: resolve,
     taken: taken,
+    templates: templates,
 };
 
 export default deploy;

@@ -65,4 +65,6 @@ test('a machine’s Services tab sorts groups by their sum and marks the sorted 
 
     expect(order(html, ['idle', 'alone', 'Light', 'Heavy'])).toEqual(['Heavy', 'Light', 'alone', 'idle']);
     expect(sorted(html)).toEqual(['none', 'none', 'descending', 'none', 'none', 'none']);
+    // Phones get no column headers: `hidden` has to survive next to the columns' own `grid`.
+    expect(html).toMatch(/class="[^"]*ds-tile-head hidden [^"]*md:grid"/);
 });

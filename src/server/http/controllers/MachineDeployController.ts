@@ -3,6 +3,7 @@
  *
  *   __invoke  POST {workspace}/machines/{machine}/deploy        workspace.machines.deploy        #[Audited]
  *   taken     GET  {workspace}/machines/{machine}/deploy/taken  workspace.machines.deploy.taken
+ *   templates GET  {workspace}/machines/{machine}/deploy/templates  workspace.machines.deploy.templates
  *
  * A deploy from a repository (the repository's own Dockerfile) or from a template; both go
  * through DeployRequest's checks, then DaemonJobQueue::deploy.
@@ -90,6 +91,16 @@ export const __invoke: Handler = async (req) => {
     return response.status === 202
         ? json({ ...(response.data as Bag), commit: data.commit, appUrl: appUrl(workspace, machine, String(data.service)) }, 202)
         : response;
+};
+
+/** The templates to deploy on this machine, for a deploy dialog opened from anywhere, like a file dropped on the dashboard. */
+export const templates: Handler = async (req) => {
+    const workspace = req.routeParameter<Workspace>('workspace');
+    const machine = req.routeParameter<Machine>('machine');
+    abortUnless(machine.workspace_id === workspace.id, 404);
+    await Gate.authorize('manageMachines', workspace);
+
+    return json({ templates: await ServiceTemplateCatalog.make().toPageProps(machine) });
 };
 
 export const taken: Handler = async (req) => {

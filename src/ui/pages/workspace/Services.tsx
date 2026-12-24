@@ -40,6 +40,7 @@ import type { StatusTabIcon } from '@/ui/components/services/StatusTab';
 import type { Guide } from '@/ui/components/services/TreeGuide';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
+import IconTip from '@/ui/components/workspace/IconTip';
 import ConnectMachineButton from '@/ui/components/workspace/ConnectMachineButton';
 import type { ServiceTemplate } from '@/ui/components/workspace/DeployServiceDialog';
 import { usePagination } from '@/ui/composables/usePagination';
@@ -198,6 +199,18 @@ export default function Services({ workspace, services, groups, machines, templa
     const machineById = useMemo(() => new Map(machines.map((machine) => [machine.id, machine])), [machines]);
 
     const deployTargets = canManage && deployEnabled ? machines.filter(isOnline) : [];
+
+    // Why Deploy service is off, so hovering it says what to do instead of nothing.
+    const deployBlocked = ((): { label: string; hint: string } | null => {
+        if (deployTargets.length) return null;
+        if (!canManage) return { label: trans('Your role can’t deploy here'), hint: trans('Ask an owner or admin of the workspace.') };
+        if (!deployEnabled) return { label: trans('Deploying isn’t set up on this panel yet'), hint: trans('The panel needs its daemon gateway to send commands.') };
+
+        return {
+            label: trans('Deploying needs a machine that is online'),
+            hint: machines.length === 1 ? trans(':name is offline', { name: machines[0].name }) : trans(':count are offline', { count: String(machines.length) }),
+        };
+    })();
 
     const waitingForScan = machines.some((m) => !m.scanned);
 
@@ -841,13 +854,21 @@ export default function Services({ workspace, services, groups, machines, templa
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
+                        ) : deployBlocked ? (
+                            <IconTip label={deployBlocked.label} hint={deployBlocked.hint} align="end">
+                                <span
+                                    tabIndex={0}
+                                    className="inline-flex cursor-not-allowed rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)"
+                                    aria-label={`${trans('Deploy service')}: ${deployBlocked.label}`}
+                                >
+                                    <DashButton variant="primary" icon={Plus} label={trans('Deploy service')} className="pointer-events-none" disabled tabIndex={-1} />
+                                </span>
+                            </IconTip>
                         ) : (
                             <DashButton
                                 variant="primary"
                                 icon={Plus}
                                 label={trans('Deploy service')}
-                                disabled={deployTargets.length === 0}
-                                title={deployTargets.length === 0 ? trans('Deploying needs a machine that is online') : undefined}
                                 onClick={() => {
                                     if (deployTargets[0]) deployTo(deployTargets[0].id);
                                 }}

@@ -1,13 +1,21 @@
 /** resources/js/components/admin/AdminTable.vue */
-import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from '@/ui/lib/inertia';
+import FilterPills from '@/ui/components/dash/FilterPills';
+import SearchWell from '@/ui/components/dash/SearchWell';
+import { Link, usePage } from '@/ui/lib/inertia';
 import { cn } from '@/ui/lib/utils';
+
+// The admin's lists, in the new dashboard's table: filter pills and a search well above one bordered
+// table. The search is kept in the address (?q=), so the top bar's search can open a list already
+// narrowed down, and a narrowed list can be shared.
 
 export type AdminTableFilter<Row> = { value: string; label: string; test: (row: Row) => boolean };
 
-const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)';
+/** The ?q= of an address, whole or from its path on. */
+export function searchIn(url: string): string {
+    return new URL(url, 'http://localhost').searchParams.get('q') ?? '';
+}
 
 /** The Vue `#actions` slot is `actions`, the scoped `#row="{ row }"` slot is the `row` render prop. */
 export default function AdminTable<Row extends { id: number }>({
@@ -33,52 +41,48 @@ export default function AdminTable<Row extends { id: number }>({
     actions?: ReactNode;
     row?: (row: Row) => ReactNode;
 }) {
+    const page = usePage();
     const [filter, setFilter] = useState(() => filters[0]?.value ?? 'all');
-    const [search, setSearch] = useState('');
+    // The page's own address is the one it was asked for; going back, the browser's has what was typed since.
+    const [search, setSearch] = useState(() => searchIn(typeof window === 'undefined' ? page.url : window.location.href));
 
-    const counts = Object.fromEntries(filters.map((f) => [f.value, rows.filter(f.test).length]));
+    function changeSearch(value: string): void {
+        setSearch(value);
+        const url = new URL(window.location.href);
+        if (value.trim()) url.searchParams.set('q', value.trim());
+        else url.searchParams.delete('q');
+        window.history.replaceState(window.history.state, '', url);
+    }
+
+    const pills = filters.map((f) => ({ value: f.value, label: f.label, count: rows.filter(f.test).length }));
 
     const test = filters.find((f) => f.value === filter)?.test ?? (() => true);
     const needle = search.trim().toLowerCase();
     const visible = rows.filter(test).filter((row) => !needle || searchText(row).toLowerCase().includes(needle));
 
     const rowClass = cn(
-        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-(--ds-divider) px-4 py-2.5 text-[13px]/4 last:border-b-0',
+        'grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-edge-row px-4 py-2.5 text-[13px]/5 text-fg-secondary not-last:border-b-[0.5px]',
         columns,
-        href ? 'transition-colors hover:bg-(--ds-row-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ds-ring)' : '',
+        href ? 'transition-colors duration-100 hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ds-ring)' : '',
     );
 
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-                <div className="max-w-full overflow-x-auto">
-                    <div className="ds-segments" role="group" aria-label="Filter">
-                        {filters.map((option) => (
-                            <button key={option.value} type="button" className={cn('cursor-pointer gap-1.5', focusRing)} aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
-                                {option.label}
-                                <span className={cn('text-xs/4 tabular-nums', filter === option.value ? 'text-(--ds-text-muted)' : 'text-(--ds-text-faint)')}>{counts[option.value]}</span>
-                            </button>
-                        ))}
+                {filters.length > 1 ? (
+                    <div className="max-w-full overflow-x-auto">
+                        <FilterPills value={filter} onValueChange={setFilter} options={pills} label="Filter" />
                     </div>
-                </div>
-                <label className="ds-raised-button ml-auto w-full cursor-text focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--ds-ring) sm:w-72">
-                    <Search className="size-3.5 shrink-0 text-(--ds-text-muted)" strokeWidth={1.6} />
-                    <span className="sr-only">{placeholder}</span>
-                    <input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        type="search"
-                        placeholder={placeholder}
-                        className="h-full min-w-0 grow bg-transparent text-[13px]/4 text-(--ds-text) outline-none placeholder:text-(--ds-text-faint) [&::-webkit-search-cancel-button]:hidden"
-                    />
-                </label>
+                ) : null}
+                <span className="font-ui-mono text-[12px]/4 text-fg-muted tabular-nums max-sm:hidden">{`${visible.length} of ${rows.length}`}</span>
+                <SearchWell value={search} onValueChange={changeSearch} placeholder={placeholder} className="ml-auto w-full sm:w-72" />
                 {actions}
             </div>
 
-            <div className="ds-tile overflow-x-auto" role="table">
-                <div className={cn('ds-tile-head hidden h-9.5 items-center gap-x-4 border-b border-(--ds-divider) px-4 text-xs/4 font-medium text-(--ds-text-muted) md:grid', columns)} role="row">
+            <div className="overflow-x-auto rounded-[12px] border-[0.5px] border-edge-card bg-surface-card" role="table">
+                <div className={cn('hidden h-9 items-center gap-x-4 border-b-[0.5px] border-edge-row px-4 text-[12px]/4 text-fg-muted md:grid', columns)} role="row">
                     {headings.map((heading) => (
-                        <span key={heading} role="columnheader">
+                        <span key={heading} role="columnheader" className="truncate">
                             {heading}
                         </span>
                     ))}
@@ -94,7 +98,7 @@ export default function AdminTable<Row extends { id: number }>({
                         </div>
                     ),
                 )}
-                {visible.length === 0 ? <p className="px-4 py-8 text-center text-[13px]/5 text-(--ds-text-muted)">{rows.length ? 'Nothing matches.' : empty}</p> : null}
+                {visible.length === 0 ? <p className="px-4 py-10 text-center text-[13px]/5 text-fg-muted">{rows.length ? 'Nothing matches.' : empty}</p> : null}
             </div>
         </div>
     );

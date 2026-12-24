@@ -1,28 +1,19 @@
 'use client';
 
 /** resources/js/pages/auth/Register.vue */
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import AuthDivider from '@/ui/components/AuthDivider';
-import InputError from '@/ui/components/InputError';
 import OAuthButtons from '@/ui/components/OAuthButtons';
 import PasswordInput from '@/ui/components/PasswordInput';
 import PasswordStrength from '@/ui/components/PasswordStrength';
-import TextLink from '@/ui/components/TextLink';
 import TurnstileWidget from '@/ui/components/TurnstileWidget';
 import type { TurnstileWidgetHandle } from '@/ui/components/TurnstileWidget';
-import { Checkbox } from '@/ui/components/ui/checkbox';
-import { Input } from '@/ui/components/ui/input';
-import { Label } from '@/ui/components/ui/label';
-import { Spinner } from '@/ui/components/ui/spinner';
 import WorkspaceSlugInput from '@/ui/components/WorkspaceSlugInput';
 import { track } from '@/ui/lib/analytics';
-import { appButtonClasses } from '@/ui/lib/appButton';
 import { trans } from '@/ui/lib/i18n';
-import { Form, Head } from '@/ui/lib/inertia';
+import { Form, Head, Link } from '@/ui/lib/inertia';
 import { shake } from '@/ui/lib/shake';
-import { cn } from '@/ui/lib/utils';
 import { login } from '@/ui/routes';
 import { store } from '@/ui/routes/register';
 
@@ -86,73 +77,66 @@ export default function Register({ passwordRules, workspaceDomain, oauthProvider
         <>
             <Head title={trans('Create account')} />
 
-            <div className="mb-6 flex items-center gap-3">
-                <div className="flex grow gap-1.5" aria-hidden="true">
-                    <span className="h-1 flex-1 rounded-full bg-[#3B7BFF]" />
-                    <span className={cn('h-1 flex-1 rounded-full transition-colors duration-500', step === 2 ? 'bg-[#3B7BFF]' : 'bg-(--ds-border-strong)')} />
-                </div>
-                <span className="shrink-0 text-[12px]/4 font-medium text-(--ds-text-muted)">{' ' + trans('Step :step of 2', { step: String(step ?? '') }) + ' '}</span>
-            </div>
-
-            {step === 1 && oauthProviders.length ? (
-                <>
-                    <OAuthButtons providers={oauthProviders} googleClientId={googleClientId} />
-                    <AuthDivider />
-                </>
-            ) : null}
-
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 onError={onError}
                 onStart={() => track('signup_submitted')}
                 noValidate
-                className="flex flex-col gap-6"
             >
                 {({ errors, processing }) => (
                     <>
-                        <div ref={firstStep} className="grid gap-5" hidden={step !== 1}>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">{trans('Name')}</Label>
-                                <Input
+                        <div ref={firstStep} className="flex flex-col gap-3" hidden={step !== 1}>
+                            <div>
+                                <label htmlFor="name" className="sr-only">
+                                    {trans('Your name')}
+                                </label>
+                                <input
                                     id="name"
                                     type="text"
-                                    required
-                                    autoFocus
-                                    autoComplete="name"
                                     name="name"
-                                    placeholder={trans('Full name')}
+                                    className="au-field"
+                                    required
+                                    autoComplete="name"
+                                    placeholder={trans('Your name')}
                                     aria-invalid={!!(local.name || errors.name)}
                                     onInput={() => clear('name')}
                                     onKeyDown={onEnter}
                                 />
-                                <InputError message={local.name ?? errors.name} />
+                                {(local.name ?? errors.name) ? <p className="au-error">{local.name ?? errors.name}</p> : null}
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">{trans('Email address')}</Label>
-                                <Input
+                            <div>
+                                <label htmlFor="email" className="sr-only">
+                                    {trans('Email address')}
+                                </label>
+                                <input
                                     id="email"
                                     type="email"
+                                    name="email"
+                                    className="au-field"
                                     required
                                     autoComplete="email"
-                                    name="email"
-                                    placeholder={trans('email@example.com')}
+                                    autoCapitalize="off"
+                                    spellCheck="false"
+                                    placeholder={trans('you@company.com')}
                                     aria-invalid={!!(local.email || errors.email)}
                                     onInput={() => clear('email')}
                                     onKeyDown={onEnter}
                                 />
-                                <InputError message={local.email ?? errors.email} />
+                                {(local.email ?? errors.email) ? <p className="au-error">{local.email ?? errors.email}</p> : null}
                             </div>
 
-                            <button type="button" className={appButtonClasses('primary', 'md', 'mt-1 w-full')} onClick={next}>
-                                {' ' + trans('Continue') + ' '}
+                            <button type="button" className="au-btn au-btn-primary" onClick={next}>
+                                {trans('Continue with email')}
                             </button>
                         </div>
 
-                        <div className="cs-rise grid gap-5" hidden={step !== 2}>
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">{trans('Password')}</Label>
+                        <div className="cs-rise flex flex-col gap-3" hidden={step !== 2}>
+                            <div>
+                                <label htmlFor="password" className="sr-only">
+                                    {trans('Password')}
+                                </label>
                                 <PasswordInput
                                     id="password"
                                     required
@@ -161,13 +145,16 @@ export default function Register({ passwordRules, workspaceDomain, oauthProvider
                                     onInput={onPassword}
                                     placeholder={trans('Password')}
                                     passwordrules={passwordRules}
+                                    aria-invalid={!!errors.password}
                                 />
-                                <InputError message={errors.password} />
-                                <PasswordStrength password={password} rules={passwordRules} />
+                                {errors.password ? <p className="au-error">{errors.password}</p> : null}
+                                <PasswordStrength className="mt-2" password={password} rules={passwordRules} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">{trans('Confirm password')}</Label>
+                            <div>
+                                <label htmlFor="password_confirmation" className="sr-only">
+                                    {trans('Confirm password')}
+                                </label>
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
@@ -175,51 +162,55 @@ export default function Register({ passwordRules, workspaceDomain, oauthProvider
                                     name="password_confirmation"
                                     placeholder={trans('Confirm password')}
                                     passwordrules={passwordRules}
+                                    aria-invalid={!!errors.password_confirmation}
                                 />
-                                <InputError message={errors.password_confirmation} />
+                                {errors.password_confirmation ? <p className="au-error">{errors.password_confirmation}</p> : null}
                             </div>
 
-                            <WorkspaceSlugInput domain={workspaceDomain} error={errors.workspace} />
+                            <WorkspaceSlugInput className="mt-2" domain={workspaceDomain} error={errors.workspace} />
 
                             {turnstileSiteKey ? (
-                                <div className="grid gap-2">
+                                <div>
                                     <TurnstileWidget ref={turnstile} siteKey={turnstileSiteKey} />
-                                    <InputError message={errors.turnstile} />
+                                    {errors.turnstile ? <p className="au-error">{errors.turnstile}</p> : null}
                                 </div>
                             ) : null}
 
                             {!selfHosted ? (
-                                <Label htmlFor="marketing_emails" className="mt-1 cursor-pointer items-start gap-2.5 text-[12px]/[18px] font-normal text-(--ds-text-muted)">
-                                    <Checkbox id="marketing_emails" name="marketing_emails" value="1" className="mt-px" />
+                                <label className="au-check mt-1">
+                                    <input type="checkbox" name="marketing_emails" value="1" />
                                     <span>{trans('Send me occasional emails about ServerOS updates, new features, community events and exclusive offers.')}</span>
-                                </Label>
+                                </label>
                             ) : null}
 
-                            <div className="mt-1 flex gap-2">
-                                <button
-                                    type="button"
-                                    className={appButtonClasses('secondary', 'md', 'shrink-0 px-3')}
-                                    aria-label={trans('Back to name and email')}
-                                    onClick={() => setStep(1)}
-                                >
-                                    <ArrowLeft className="size-4" strokeWidth={2} />
+                            <button type="submit" className="au-btn au-btn-primary mt-1" disabled={processing} data-test="register-user-button">
+                                {processing ? <LoaderCircle className="size-4 animate-spin" /> : null}
+                                {trans('Create account')}
+                            </button>
+                            <p className="text-center">
+                                <button type="button" className="au-quiet inline-flex items-center gap-1.5" onClick={() => setStep(1)}>
+                                    <ArrowLeft className="size-3.5" />
+                                    {trans('Back to name and email')}
                                 </button>
-                                <button className={appButtonClasses('primary', 'md', 'grow')} type="submit" disabled={processing} data-test="register-user-button">
-                                    {processing ? <Spinner /> : null}
-                                    {trans('Create account') + ' '}
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className="text-center text-[14px]/5 text-(--ds-text-muted)">
-                            {' ' + trans('Already have an account?')}{' '}
-                            <TextLink href={login()} className="underline underline-offset-4">
-                                {trans('Sign in')}
-                            </TextLink>
+                            </p>
                         </div>
                     </>
                 )}
             </Form>
+
+            {step === 1 && oauthProviders.length ? (
+                <>
+                    <p className="au-or">{trans('or')}</p>
+                    <OAuthButtons providers={oauthProviders} googleClientId={googleClientId} />
+                </>
+            ) : null}
+
+            <p className="au-foot">
+                {trans('Already have an account?') + ' '}
+                <Link href={login.url()} className="au-link">
+                    {trans('Sign in')}
+                </Link>
+            </p>
         </>
     );
 }
@@ -230,8 +221,10 @@ Register.layout = (props: Props) =>
         ? {
               title: trans('Create your account'),
               description: props.inviteOnly ? trans('This panel is invite only. Use the email your invite went to.') : trans('Your own ServerOS panel. No card, no trial.'),
+              terms: true,
           }
         : {
               title: trans('Create your account'),
-              description: trans('Start with 14 days of Pro, free.'),
+              description: trans('Run every server from one place.'),
+              terms: true,
           };

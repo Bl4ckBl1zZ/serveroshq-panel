@@ -95,6 +95,9 @@ export const USERS_MARKETING_EMAILS_AT: ColumnSpec = { name: 'marketing_emails_a
 /** users.blur_ips (2027_01_15_000000_add_blur_ips_to_users_table). */
 export const USERS_BLUR_IPS: ColumnSpec = { name: 'blur_ips', type: 'boolean', default: '0' };
 
+/** users.dashboard_design (2027_01_18_000000_add_dashboard_design_to_users_table). */
+export const USERS_DASHBOARD_DESIGN: ColumnSpec = { name: 'dashboard_design', type: 'string', length: 16, nullable: true };
+
 export const DAEMON_JOBS_ACKNOWLEDGED_AT: ColumnSpec = { name: 'acknowledged_at', type: 'timestamp', nullable: true };
 
 export const PANEL_UPDATES_RUN_AT: ColumnSpec = { name: 'run_at', type: 'timestamp', nullable: true };
@@ -121,7 +124,7 @@ export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     package_rollout_machines: [PACKAGE_ROLLOUT_MACHINES_HELD_BACK, PACKAGE_ROLLOUT_MACHINES_RESTARTS],
     daemon_jobs: [DAEMON_JOBS_ACKNOWLEDGED_AT],
     panel_updates: [PANEL_UPDATES_RUN_AT],
-    users: [USERS_SESSIONS_ENDED_AT, ...USERS_APPEARANCE, USERS_MARKETING_EMAILS_AT, USERS_BLUR_IPS],
+    users: [USERS_SESSIONS_ENDED_AT, ...USERS_APPEARANCE, USERS_MARKETING_EMAILS_AT, USERS_BLUR_IPS, USERS_DASHBOARD_DESIGN],
     workflows: [WORKFLOWS_HOST_CONTROL, WORKFLOWS_AGENT_ACCESS],
     workflow_runs: [WORKFLOWS_HOST_CONTROL, WORKFLOW_RUNS_AGENT],
     workspaces: [WORKSPACES_REQUIRE_SSO, WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],

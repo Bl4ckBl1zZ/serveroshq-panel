@@ -203,7 +203,7 @@ export class SsoSignIn {
             email: profile.email,
             password: Str.random(64),
         });
-        await user.forceFill({ email_verified_at: now(), signup_source: { source: 'sso' } }).save();
+        await user.forceFill({ email_verified_at: now(), signup_source: { source: 'sso' }, dashboard_design: User.NEW_ACCOUNT_DASHBOARD }).save();
         return user;
     }
 

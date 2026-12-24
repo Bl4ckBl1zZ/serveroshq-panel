@@ -1,42 +1,41 @@
 'use client';
 
 /** resources/js/pages/auth/SsoChooser.vue */
-import { ChevronRight, KeyRound } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { trans } from '@/ui/lib/i18n';
-import { Head } from '@/ui/lib/inertia';
+import { Head, Link } from '@/ui/lib/inertia';
+import { login } from '@/ui/routes';
 
 type Props = {
     workspace: string;
     connections: { name: string; url: string }[];
 };
 
-export default function SsoChooser({ workspace, connections }: Props) {
+export default function SsoChooser({ connections }: Props) {
     return (
         <>
             <Head title={trans('Sign in with SSO')} />
 
-            <div className="flex flex-col gap-5">
-                <div className="flex flex-col gap-1.5 text-center">
-                    <h2 className="text-[15px]/5 font-medium text-(--ds-text)">{trans('Sign in to :workspace', { workspace })}</h2>
-                    <p className="text-[13px]/5 text-(--ds-text-muted)">{trans('Pick the account your company gave you.')}</p>
-                </div>
-
-                <div className="ds-tile ds-tile-rows flex flex-col">
-                    {connections.map((connection) => (
-                        <a
-                            key={connection.url}
-                            href={connection.url}
-                            className="ds-tile-row flex items-center gap-3 px-4 py-3 text-[13.5px]/5 text-(--ds-text) hover:bg-(--ds-hover)"
-                        >
-                            <KeyRound className="size-4 shrink-0 text-(--ds-text-muted)" strokeWidth={1.75} />
-                            <span className="grow">{connection.name}</span>
-                            <ChevronRight className="size-3.5 text-(--ds-text-faint)" strokeWidth={1.75} />
-                        </a>
-                    ))}
-                </div>
+            <div className="grid gap-2">
+                {connections.map((connection) => (
+                    <a key={connection.url} href={connection.url} className="au-btn au-btn-secondary">
+                        <KeyRound className="size-4" strokeWidth={1.75} />
+                        {connection.name}
+                    </a>
+                ))}
             </div>
+
+            <p className="au-foot">
+                <Link href={login.url()} className="au-link">
+                    {trans('Sign in another way')}
+                </Link>
+            </p>
         </>
     );
 }
 
-SsoChooser.layout = () => ({ title: '' });
+SsoChooser.layout = ({ workspace }: Props) => ({
+    title: trans('Sign in to :workspace', { workspace }),
+    description: trans('Pick the account your company gave you.'),
+    terms: true,
+});

@@ -2,7 +2,6 @@
 import { ArrowUp, Check, ChevronDown, Clock, FileText, GitBranch, Lock, Moon, Plus, X } from 'lucide-react';
 import { Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { Ref } from 'react';
-import CodeIcon from '@/ui/components/icons/CodeIcon';
 import ServersIcon from '@/ui/components/icons/ServersIcon';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import AiBrandIcon from '@/ui/components/workspace/AiBrandIcon';
@@ -104,16 +103,12 @@ export default function AgentComposer({
     const modes = [
         {
             id: 'code' as const,
-            icon: CodeIcon,
             label: trans('Code'),
-            note: trans('pull request back'),
             hint: trans('Work in a repository and open a pull request.'),
         },
         {
             id: 'server' as const,
-            icon: ServersIcon,
             label: trans('Server'),
-            note: trans('asks first'),
             hint: trans('The server agent reads the machine’s logs and services, and asks before it changes anything.'),
         },
     ];
@@ -311,34 +306,28 @@ export default function AgentComposer({
                 submit();
             }}
         >
-            {/* Code or Server: what the agent works on, as tabs over the sky. */}
-            {/* Like the pricing section's Monthly / Yearly switch on the sky. */}
-            <div
-                className="mb-3 inline-flex items-center gap-0.5 self-start rounded-[10px] bg-[rgb(2_3_14/.35)] p-[3px] shadow-[inset_0_0_0_0.5px_rgb(255_255_255/.12)] backdrop-blur-md"
-                role="group"
-                aria-label={trans('What it works on')}
-            >
-                {modes.map((m) => {
-                    const Icon = m.icon;
-
-                    return (
+            {/* Code or Server: what the agent works on. */}
+            <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <div className="inline-flex items-center gap-0.5 rounded-[9px] bg-black/[0.045] p-0.5 dark:bg-white/[0.05]" role="group" aria-label={trans('What it works on')}>
+                    {modes.map((m) => (
                         <button
                             key={m.id}
                             type="button"
-                            className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[7px] px-3.5 text-[14px] whitespace-nowrap text-white/75 transition-[color,background-color] duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 aria-pressed:bg-[linear-gradient(180deg,rgb(255_255_255/.09)_0%,rgb(255_255_255/.05)_49%,transparent_51%),linear-gradient(180deg,#3D5EF0_0%,#1621D1_100%)] aria-pressed:text-white aria-pressed:shadow-[inset_0_0.5px_0_rgb(255_255_255/.32),inset_0_0_0_0.5px_rgb(255_255_255/.1),0_1px_2px_rgb(2_3_14/.3)]"
+                            className={cn(
+                                'inline-flex h-7 cursor-pointer items-center rounded-[7px] px-3 text-[13px]/5 font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-ring)',
+                                mode === m.id ? 'bg-surface-main text-fg-primary shadow-[0_1px_2px_rgb(0_0_0/0.12)] ring-[0.5px] ring-edge-control' : 'text-fg-muted hover:text-fg-primary',
+                            )}
                             aria-pressed={mode === m.id}
-                            title={m.hint}
                             onClick={() => setMode(m.id)}
                         >
-                            <Icon className={cn('size-[15px] shrink-0', mode === m.id ? 'text-white' : 'text-white/70')} />
                             {m.label}
-                            <span className={cn('text-[12px]', mode === m.id ? 'text-white/80' : 'text-white/55')}>{m.note}</span>
                         </button>
-                    );
-                })}
+                    ))}
+                </div>
+                <span className="min-w-0 text-[12.5px]/4 text-fg-muted">{modes.find((m) => m.id === mode)?.hint}</span>
             </div>
 
-            <div className="overflow-hidden rounded-[14px] bg-(--ds-card) text-(--ds-text) shadow-[0_0_0_1px_rgb(2_3_14/0.08),0_24px_60px_-24px_rgb(2_3_14/0.65)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_24px_60px_-24px_rgb(0_0_0/0.8)]">
+            <div className="overflow-hidden rounded-[12px] border-[0.5px] border-edge-card bg-surface-card text-(--ds-text) shadow-card transition-[border-color,box-shadow] focus-within:border-edge-strong">
                 {/* What the task starts from: a failed deploy, logs, a monitor. */}
                 {context && data.context && mode === 'code' ? (
                     <div className="mx-3 mt-3 rounded-[8px] border border-(--ds-border) bg-(--ds-subtle)">

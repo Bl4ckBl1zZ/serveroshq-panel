@@ -35,6 +35,69 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
     );
 }
 
+/**
+ * In the phone layout (html.mobile-ui, under 768px) every dialog is a bottom sheet (app.css), with
+ * a handle at the top to drag it closed the way a phone's own sheets close. Elsewhere the handle
+ * isn't drawn and none of this runs.
+ */
+function DialogGrab() {
+    const close = React.useRef<HTMLButtonElement>(null);
+    const held = React.useRef<{ sheet: HTMLElement; startY: number; startedAt: number; dragged: number } | null>(null);
+
+    function grab(event: React.TouchEvent<HTMLElement>): void {
+        const sheet = event.currentTarget.closest<HTMLElement>("[data-slot='dialog-content']");
+        if (!sheet) return;
+
+        held.current = { sheet, startY: event.touches[0].clientY, startedAt: performance.now(), dragged: 0 };
+        sheet.style.transition = 'none';
+    }
+
+    function drag(event: React.TouchEvent<HTMLElement>): void {
+        const now = held.current;
+        if (!now) return;
+
+        now.dragged = Math.max(0, event.touches[0].clientY - now.startY);
+        now.sheet.style.transform = `translateY(${now.dragged}px)`;
+    }
+
+    function release(): void {
+        const now = held.current;
+        held.current = null;
+        if (!now) return;
+
+        const { sheet, dragged, startedAt } = now;
+        // Far enough, or a quick flick down: it goes. Otherwise it springs back.
+        const speed = dragged / Math.max(1, performance.now() - startedAt);
+        if (dragged > 120 || (dragged > 40 && speed > 0.5)) {
+            sheet.style.transition = 'transform 200ms cubic-bezier(0.4, 0, 1, 1)';
+            sheet.style.transform = 'translateY(100%)';
+            window.setTimeout(() => {
+                // It's already off screen, so the usual closing animation would only jump it back.
+                sheet.style.animation = 'none';
+                close.current?.click();
+                window.setTimeout(() => {
+                    sheet.style.removeProperty('animation');
+                    sheet.style.removeProperty('transform');
+                    sheet.style.removeProperty('transition');
+                }, 400);
+            }, 190);
+
+            return;
+        }
+
+        sheet.style.transition = 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)';
+        sheet.style.transform = '';
+    }
+
+    return (
+        <div data-slot="dialog-grab" aria-hidden="true" onTouchStart={grab} onTouchMove={drag} onTouchEnd={release} onTouchCancel={release}>
+            <span />
+            {/* Radix keeps the dialog's own close to itself, so the drag presses this. */}
+            <DialogPrimitive.Close ref={close} hidden tabIndex={-1} />
+        </div>
+    );
+}
+
 export function DialogContent({
     className,
     children,
@@ -52,6 +115,8 @@ export function DialogContent({
                 )}
                 {...props}
             >
+                <DialogGrab />
+
                 {children}
 
                 {showCloseButton && (

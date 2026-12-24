@@ -16,7 +16,8 @@
         "company": null,
         "terms": null,
         "privacy": null,
-        "source": "https://github.com/serveroshq/panel"
+        "source": "https://github.com/serveroshq/panel",
+        "discord": "https://discord.gg/serveros"
     },
     "docsUrl": "https://docs.serveros.com",
     "feedbackUrl": null,
@@ -44,7 +45,9 @@
     "githubApp": false,
     "githubAppSetup": false,
     "agentsPreview": false,
+    "mobileLayout": false,
     "panelVersion": null,
+    "rail": null,
     "sidebarOpen": true,
     "staff": {
         "admin": false,

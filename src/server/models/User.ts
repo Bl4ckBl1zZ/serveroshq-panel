@@ -57,6 +57,8 @@ export interface UserAttributes {
     marketing_emails_at: Carbon | null;
     /** Whether IP addresses on their screen are blurred. */
     blur_ips: boolean;
+    /** 'new' for the new dashboard, null for the classic one. */
+    dashboard_design: 'new' | null;
     integrations_promo_seen_at: string | null;
     /** When the account was last signed out everywhere, in microseconds (SessionCutoff). */
     sessions_ended_at: number | null;
@@ -70,6 +72,9 @@ export interface UserAttributes {
 export interface User extends UserAttributes {}
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class User extends Model {
+    /** The dashboard a new account starts on. */
+    static readonly NEW_ACCOUNT_DASHBOARD = 'new' as const;
+
     static override table = 'users';
     static override phpClass = 'App\\Models\\User';
     static override fillable = ['name', 'email', 'password'];

@@ -90,6 +90,7 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.external-services.store": {"uri":"{workspace:slug}/external-services","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.external-services.update": {"uri":"{workspace:slug}/external-services/{externalService}","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.external-services.destroy": {"uri":"{workspace:slug}/external-services/{externalService}","methods":["DELETE"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.deployments.index": {"uri":"{workspace:slug}/deployments","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.external-services.icon.update": {"uri":"{workspace:slug}/external-services/{externalService}/icon","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.external-services.icon.destroy": {"uri":"{workspace:slug}/external-services/{externalService}/icon","methods":["DELETE"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.external-services.links.store": {"uri":"{workspace:slug}/external-services/{externalService}/links","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
@@ -269,6 +270,7 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.apps.schedules": {"uri":"{workspace:slug}/machines/{machine}/apps/{service}/schedules","methods":["PUT"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.deploy": {"uri":"{workspace:slug}/machines/{machine}/deploy","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.deploy.taken": {"uri":"{workspace:slug}/machines/{machine}/deploy/taken","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.deploy.templates": {"uri":"{workspace:slug}/machines/{machine}/deploy/templates","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.deploy.image": {"uri":"{workspace:slug}/machines/{machine}/deploy/image","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.deploy.key": {"uri":"{workspace:slug}/machines/{machine}/deploy/key","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.deploy.resolve": {"uri":"{workspace:slug}/machines/{machine}/deploy/resolve","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
@@ -617,4 +619,5 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.machines.moves.switch": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/switch","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.moves.rollback": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/rollback","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.moves.finish": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/finish","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "dashboard-design.update": {"uri":"settings/appearance/dashboard","methods":["PUT"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
 };

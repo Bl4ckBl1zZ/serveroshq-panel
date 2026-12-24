@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import type { Appearance } from '../src/appearance';
 
 /**
@@ -16,6 +16,21 @@ export function shotsDir(name: string): string {
 }
 
 export const shots = shotsDir('slice');
+
+/**
+ * Fills the sign-in form, ready to submit: the email, then "Continue with email" to open the password
+ * under it, and the password. It tries again until the password is open, since a click before the
+ * page has hydrated submits the plain form and reloads it. (The Laravel app shows both fields at once.)
+ */
+export async function fillSignIn(page: Page, email: string, password: string): Promise<void> {
+    const closed = page.locator('[inert] #password');
+    await expect(async () => {
+        await page.locator('#email').fill(email);
+        if (await closed.count()) await page.locator('button[type="submit"]').click();
+        await expect(closed).toHaveCount(0, { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    await page.locator('#password').fill(password);
+}
 
 /** Appearance is saved per account. Restore System before other specs emulate the OS theme. */
 export async function setAppearance(page: Page, value: Appearance): Promise<void> {
@@ -88,7 +103,7 @@ export async function openSecurity(page: Page, password: string): Promise<void> 
     await page.goto('/settings/security');
     if (new URL(page.url()).pathname === '/user/confirm-password') {
         await page.locator('#password').fill(password);
-        await page.getByRole('button', { name: 'Confirm password' }).click();
+        await page.locator('[data-test="confirm-password-button"]').click();
         await page.waitForURL('**/settings/security');
     }
     await page.getByText('Signed-in devices').waitFor();

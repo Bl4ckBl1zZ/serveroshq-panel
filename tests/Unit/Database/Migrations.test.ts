@@ -34,6 +34,7 @@ import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_k
 import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
 import { createMachineMovesTables } from '@/server/db/migrations/2027_01_17_000000_create_machine_moves_tables';
+import { addDashboardDesignToUsers } from '@/server/db/migrations/2027_01_18_000000_add_dashboard_design_to_users_table';
 import { columnListing, dropColumns, hasColumn, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
@@ -466,6 +467,23 @@ describe('migrations after the baseline', () => {
 
         await addSessionsEndedAtToUsers.down!(db);
         expect(await columnListing(db, 'users')).not.toContain('sessions_ended_at');
+    });
+
+    it('puts the accounts it finds on the new dashboard, once, and leaves later choices alone', async () => {
+        const { db } = memoryDb();
+        await migrateToLatest(db);
+        await addDashboardDesignToUsers.down!(db);
+        expect(await columnListing(db, 'users')).not.toContain('dashboard_design');
+        await sql`insert into users (name, email, password) values ('A', 'a@example.com', 'x'), ('B', 'b@example.com', 'x')`.execute(db);
+
+        await addDashboardDesignToUsers.up(db);
+        const designs = async () => (await sql<{ dashboard_design: string | null }>`select dashboard_design from users order by id`.execute(db)).rows.map((row) => row.dashboard_design);
+        expect(await designs()).toEqual(['new', 'new']);
+
+        // An install that had the column: someone's switch back to classic stays.
+        await sql`update users set dashboard_design = null where email = 'a@example.com'`.execute(db);
+        await addDashboardDesignToUsers.up(db);
+        expect(await designs()).toEqual([null, 'new']);
     });
 
     it('adds workspace_sso_connections.ceiling once', async () => {

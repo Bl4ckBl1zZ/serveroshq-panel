@@ -4,7 +4,7 @@
  *   __invoke  GET   {workspace}                 workspace.home            (workspace/Home)
  *   dismiss   POST  {workspace}/issues/dismiss  workspace.issues.dismiss  #[Audited]
  *
- * PHP's closure props (overview, issues, busiest, security, backups) are function
+ * PHP's closure props (overview, issues, busiest, infra, security, backups) are function
  * props here; issues, security, the monitors and the recent backups are read once and shared, as PHP's `??=` does.
  * `railway` (the services imported from Railway, and what they cost) is new in the port.
  */
@@ -64,6 +64,9 @@ const GRAPH_SOURCES = 2;
 const GRAPH_DESTINATIONS = 3;
 const BACKUP_LOOKBACK_DAYS = 14;
 const RAILWAY_TOP = 5;
+/** Machines and services the new dashboard's Home draws; past these they're counted. */
+const INFRA_MACHINES = 48;
+const INFRA_SERVICES = 6;
 
 export interface HomeIssue {
     id: string;
@@ -78,6 +81,24 @@ export interface HomeIssue {
     ask: string | null;
     dismissible: boolean;
     linked?: { key: string; url: string } | null;
+}
+
+interface InfraMachine {
+    id: number;
+    name: string;
+    provider: string | null;
+    region: string | null;
+    environment: string;
+    connection: string;
+    cpu: number | null;
+    memory: number | null;
+    disk: number | null;
+    services: { key: string; name: string; logo: string; icon: string | null }[];
+    total: number;
+    running: number;
+    failing: number;
+    securityUpdates: number;
+    lastBackupAt: string | null;
 }
 
 interface Security {
@@ -197,6 +218,8 @@ export const __invoke: Handler = async (req) => {
         issues: issuesOf,
         recentDeploys: () => recentDeploys(machines),
         busiest: () => busiest(machines),
+        // The new dashboard opens on everything you run: each machine and the services on it.
+        infra: () => (user.dashboard_design === 'new' ? infra(machines) : null),
         security: securityOf,
         backups: async () => backups(machines, await recentBackupsOf()),
         railway: () => railwayFor(workspace),
@@ -316,6 +339,81 @@ function uptime(monitors: Monitor[]): number | null {
     }
 
     return checks === 0 ? null : phpRound((ok / checks) * 100, 3);
+}
+
+/** Every machine with how it's doing and what runs on it, problems first on each. */
+async function infra(machines: Machine[]): Promise<{ machines: InfraMachine[]; more: number }> {
+    const drawn = machines.slice(0, INFRA_MACHINES);
+    const waiting = new Map<number, number>();
+    if (drawn.length > 0) {
+        const rows = await MachinePackageUpdate.query()
+            .whereIn('machine_id', drawn.map((machine) => machine.id))
+            .where('security', true)
+            .toKysely(true)
+            .select(['machine_id', sql<number>`count(*)`.as('waiting')] as never)
+            .groupBy('machine_id' as never)
+            .execute();
+        for (const row of rows as unknown as { machine_id: number; waiting: number }[]) waiting.set(Number(row.machine_id), Number(row.waiting));
+    }
+    await AppReleases.preload(drawn);
+    const rank: Record<string, number> = { failed: 0, restarting: 0, running: 1 };
+
+    const shown = await Promise.all(
+        drawn.map(async (machine): Promise<InfraMachine> => {
+            const reporting = machine.isReporting();
+            const facts = Number(machine.facts?.memory_bytes ?? NaN);
+            const memoryBytes = Number.isFinite(facts) ? Math.trunc(facts) : 0;
+            const services = sortByTuple(
+                (await AppReleases.visible(machine)).filter((service) => typeof service.key === 'string' && !service.hidden),
+                (service) => [rank[String(service.status ?? '')] ?? 2, infraName(service)],
+            );
+            const statuses = (...of: string[]) => services.filter((service) => of.includes(String(service.status ?? ''))).length;
+
+            return {
+                id: machine.id,
+                name: machine.name,
+                provider: machine.provider,
+                region: machine.region,
+                environment: machine.environment,
+                connection: MachineResource.connection(machine),
+                cpu: reporting && machine.cpu_percent != null ? Math.trunc(phpRound(Number(machine.cpu_percent))) : null,
+                memory:
+                    reporting && machine.memory_used_mb != null && memoryBytes > 0
+                        ? Math.trunc(Math.min(100, phpRound(((Number(machine.memory_used_mb) * 1048576) / memoryBytes) * 100)))
+                        : null,
+                disk: machine.fullestDisk(),
+                services: services.slice(0, INFRA_SERVICES).map((service) => {
+                    const image = (service.details as Record<string, unknown> | null | undefined)?.image;
+
+                    return {
+                        key: String(service.key),
+                        name: infraName(service),
+                        logo: typeof image === 'string' ? image : String(service.name ?? service.key),
+                        icon: typeof service.icon === 'string' ? service.icon : null,
+                    };
+                }),
+                total: services.length,
+                running: statuses('running'),
+                failing: statuses('failed', 'restarting'),
+                securityUpdates: waiting.get(machine.id) ?? 0,
+                lastBackupAt: machine.last_backup_at?.toIso8601String() ?? null,
+            };
+        }),
+    );
+
+    return { machines: shown, more: Math.max(0, machines.length - INFRA_MACHINES) };
+}
+
+/** A service's name as the Services page shows it: its label, its app, or the compose project ServerOS deployed it as, before the container's own name. */
+function infraName(service: Record<string, unknown>): string {
+    for (const field of ['label', 'app', 'found']) {
+        const value = service[field];
+        if (typeof value === 'string' && value !== '') return value;
+    }
+    const project = (service.details as Record<string, unknown> | null | undefined)?.compose_project;
+    if (typeof project === 'string' && project.startsWith('serveros-') && project.length > 9) return project.slice(9);
+
+    return String(service.name ?? service.key ?? '').replace(/^\/+/, '');
 }
 
 function busiest(machines: Machine[]): { id: number; name: string; cpu: number }[] {

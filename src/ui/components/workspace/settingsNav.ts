@@ -85,10 +85,13 @@ function extensionNavIcon(name: string): NavIcon {
 /** The settings groups (Vue returned a computed ref; this is the value). */
 export function useSettingsNav(): Group[] {
     const page = usePage<{
-        workspace: Workspace;
+        workspace?: Workspace;
         githubAppSetup?: boolean;
         extensions?: { settings: ExtensionSettingsItem[] } | null;
     }>();
+
+    // The search on the list of workspaces asks too, and there is no workspace there.
+    if (!page.props.workspace) return [];
 
     return withExtensions(
             ownGroups(
@@ -109,8 +112,9 @@ export function useSettingsNav(): Group[] {
 }
 
 // Pages whose load changes something: GitHub App writes a one-time setup state into the session,
-// so a prefetched copy could carry a state the session no longer holds.
-const NO_PREFETCH = new Set(['workspace/settings/Domains', 'workspace/settings/GitHubApp', 'workspace/settings/Security']);
+// so a prefetched copy could carry a state the session no longer holds. General's load is what
+// warns about a stopped scheduler, so a cached copy must not stand in for the visit.
+const NO_PREFETCH = new Set(['workspace/settings/Domains', 'workspace/settings/General', 'workspace/settings/GitHubApp', 'workspace/settings/Security']);
 
 /** The prefetch props of a settings link: pages are read ahead on hover, except those above. */
 export function prefetchProps(item: NavItem): { prefetch?: true; cacheFor?: string[] } {

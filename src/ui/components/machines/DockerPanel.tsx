@@ -332,7 +332,7 @@ export default function DockerPanel({ machineId, canManage, online, cleanup }: P
                                 <tr className="border-b-2 border-black/5 dark:border-black/30">
                                     <th className="w-10 py-2 pl-4">
                                         {cleanup ? (
-                                            <TickBox value={allPicked} disabled={kind === 'images' ? !unusedImages.length : !unusedVolumes.length} onValueChange={toggleAll} />
+                                            <TickBox value={allPicked} disabled={kind === 'images' ? !unusedImages.length : !unusedVolumes.length} aria-label={trans('Pick every unused one')} onValueChange={toggleAll} />
                                         ) : null}
                                     </th>
                                     <th className="py-2 pr-3 font-medium">{trans('Name')}</th>
@@ -347,7 +347,7 @@ export default function DockerPanel({ machineId, canManage, online, cleanup }: P
                                         <tr key={image.id}>
                                             <td className="py-2 pl-4">
                                                 {cleanup && !image.containers.length ? (
-                                                    <TickBox value={pickedImages.includes(image.id)} onValueChange={() => setPickedImages((list) => toggle(list, image.id))} />
+                                                    <TickBox value={pickedImages.includes(image.id)} aria-label={trans('Pick :name', { name: imageName(image) })} onValueChange={() => setPickedImages((list) => toggle(list, image.id))} />
                                                 ) : null}
                                             </td>
                                             <td className="max-w-0 py-2 pr-3">
@@ -379,7 +379,7 @@ export default function DockerPanel({ machineId, canManage, online, cleanup }: P
                                         <tr key={volume.name}>
                                             <td className="py-2 pl-4">
                                                 {cleanup && !volume.containers.length ? (
-                                                    <TickBox value={pickedVolumes.includes(volume.name)} onValueChange={() => setPickedVolumes((list) => toggle(list, volume.name))} />
+                                                    <TickBox value={pickedVolumes.includes(volume.name)} aria-label={trans('Pick :name', { name: volumeName(volume) })} onValueChange={() => setPickedVolumes((list) => toggle(list, volume.name))} />
                                                 ) : null}
                                             </td>
                                             <td className="max-w-0 py-2 pr-3">
