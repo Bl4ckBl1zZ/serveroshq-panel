@@ -257,7 +257,7 @@ export class InstallPlan {
     }
 
     private static version(value: unknown): string | null {
-        const m = typeof value === 'string' ? /^v?(\d+\.\d+\.\d+)$/.exec(trim(value)) : null;
+        const m = typeof value === 'string' ? /^v?(\d+\.\d+\.\d+(?:\.\d+)?)$/.exec(trim(value)) : null;
         return m === null ? null : m[1];
     }
 
