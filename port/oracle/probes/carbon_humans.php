@@ -9,7 +9,7 @@ $now = Carbon::parse('2026-06-15 12:00:00', 'UTC');
 Carbon::setTestNow($now);
 $cases = [];
 $units = ['seconds' => [0, 1, 2, 5, 30], 'minutes' => [1, 2, 5], 'hours' => [1, 2, 5], 'days' => [1, 2, 5], 'weeks' => [1, 2], 'months' => [1, 2, 5], 'years' => [1, 2, 5]];
-foreach (['en', 'de', 'es', 'hi', 'zh-CN'] as $locale) {
+foreach (['en', 'de', 'es', 'hi', 'ko', 'zh-CN'] as $locale) {
     app()->setLocale($locale);
     foreach ($units as $unit => $counts) {
         foreach ($counts as $n) {
