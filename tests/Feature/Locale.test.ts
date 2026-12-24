@@ -53,6 +53,14 @@ test('Hindi is offered, and its messages come in Hindi', async () => {
     );
 });
 
+test('Korean is offered, and its messages come in Korean', async () => {
+    (await get('/login', { 'Accept-Language': 'ko-KR,ko;q=0.9,en;q=0.8' })).assertInertia((page) => page.where('locale', 'ko').where('locales.ko', '한국어'));
+
+    (await withCredentials().withUnencryptedCookie(LOCALE_COOKIE, 'ko').postJson('/locale', { locale: '' })).assertJsonPath('errors.locale.0', (message: string) =>
+        message.includes('필수'),
+    );
+});
+
 test('no translation has text damaged in its encoding', () => {
     for (const name of fs.readdirSync(langPath()).filter((file) => file.endsWith('.json'))) {
         const bytes = fs.readFileSync(path.join(langPath(), name));

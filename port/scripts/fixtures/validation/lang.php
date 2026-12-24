@@ -14,7 +14,7 @@ declare(strict_types=1);
 require __DIR__.'/bootstrap.php';
 
 $loader = app('translator')->getLoader();
-$locales = config('app.locales') ? array_keys(config('app.locales')) : ['en', 'es', 'de', 'hi', 'zh-CN'];
+$locales = config('app.locales') ? array_keys(config('app.locales')) : ['en', 'es', 'de', 'hi', 'ko', 'zh-CN'];
 $locales = array_values(array_unique(array_merge(['en'], array_map('strval', $locales))));
 
 $groups = [];

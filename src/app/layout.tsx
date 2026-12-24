@@ -35,6 +35,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     const { appearance: themeAppearance, bridge: themeBridge, style: themeStyle } = workspaceThemeHead(page?.props.workspaceTheme);
     const dark = themeAppearance !== null ? themeAppearance === 'dark' : appearance === 'dark';
     const locale = String(page?.props.locale ?? config('app.locale') ?? 'en').replace('_', '-');
+    // Covers the page until PageRenderer's initializeBlurIps has found the addresses on it.
+    const blurIps = (page?.props.auth as { user?: { blur_ips?: boolean } | null } | undefined)?.user?.blur_ips === true;
     const local = config('app.env') === 'local';
     const component = page?.component ?? '';
     const authTitle = ({ 'auth/Login': 'Sign in', 'auth/Register': 'Create account', 'auth/ForgotPassword': 'Forgot password', 'auth/ResetPassword': 'Reset password' } as Record<string, string>)[component];
@@ -45,6 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             className={dark ? 'dark' : undefined}
             data-appearance={appearance}
             {...(themeAppearance ? { 'data-theme-appearance': themeAppearance } : {})}
+            {...(blurIps ? { 'data-blur-ips': 'waiting' } : {})}
             suppressHydrationWarning
         >
             <head>

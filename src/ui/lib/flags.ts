@@ -4,6 +4,7 @@ const FLAGS: Record<string, string> = {
     es: 'es',
     de: 'de',
     hi: 'in',
+    ko: 'kr',
     'zh-CN': 'cn',
 };
 
