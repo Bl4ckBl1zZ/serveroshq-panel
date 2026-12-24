@@ -3089,6 +3089,7 @@
             "security_watch": "boolean",
             "error_reports": "boolean",
             "status_page_new": "boolean",
+            "docker_cleanup": "boolean",
             "applies_to": "array",
             "protected_services": "array",
             "position": "integer"

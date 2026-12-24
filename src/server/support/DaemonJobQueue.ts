@@ -234,6 +234,10 @@ export class DaemonJobQueue {
         const { then = null, meta = {}, hold = false, trigger = null, audit = true, secretEnv = {}, secretJob = {} } = options;
         let reason = await DaemonJobQueue.needsPlan(machine, kind, job);
         if (reason !== null) throw new RuntimeException(reason);
+        if (kind === 'docker_prune' || then?.kind === 'docker_prune') {
+            const { MachinePolicies } = await import('@/server/support/Machines/MachinePolicies');
+            if (!(await MachinePolicies.for(machine)).docker_cleanup) throw new RuntimeException(MachinePolicies.KEEPS_DOCKER);
+        }
         // Copies of another machine's app change only with that app.
         const { AppNodes } = await import('@/server/support/Deploys/AppNodes');
         if (trigger !== AppNodes.TRIGGER) {

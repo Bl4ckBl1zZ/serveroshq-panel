@@ -4,11 +4,15 @@ import { AddMachine } from './Machine/AddMachine';
 import { CheckUpdates } from './Machine/CheckUpdates';
 import { ClearMachineData } from './Machine/ClearMachineData';
 import { ClosePort } from './Machine/ClosePort';
+import { CreateCloudServer } from './Machine/CreateCloudServer';
 import { CreateMachineGroup } from './Machine/CreateMachineGroup';
 import { CreateMachinePolicy } from './Machine/CreateMachinePolicy';
 import { CreatePackageRollout } from './Machine/CreatePackageRollout';
+import { DeleteCloudServer } from './Machine/DeleteCloudServer';
 import { DeleteMachineGroup } from './Machine/DeleteMachineGroup';
 import { EndMaintenance } from './Machine/EndMaintenance';
+import { GetCloudAccountOptions } from './Machine/GetCloudAccountOptions';
+import { GetCloudServerOperation } from './Machine/GetCloudServerOperation';
 import { GetDiskUsage } from './Machine/GetDiskUsage';
 import { GetFirewall } from './Machine/GetFirewall';
 import { GetMachine } from './Machine/GetMachine';
@@ -17,10 +21,12 @@ import { GetPackageRollout } from './Machine/GetPackageRollout';
 import { GetUpdatesResult } from './Machine/GetUpdatesResult';
 import { InstallPackages } from './Machine/InstallPackages';
 import { InstallUpdates } from './Machine/InstallUpdates';
+import { ListCloudAccounts } from './Machine/ListCloudAccounts';
 import { ListMachineGroups } from './Machine/ListMachineGroups';
 import { ListMachinePolicies } from './Machine/ListMachinePolicies';
 import { ListMachines } from './Machine/ListMachines';
 import { ListPackageUpdates } from './Machine/ListPackageUpdates';
+import { ListSetupProfiles } from './Machine/ListSetupProfiles';
 import { ListVulnerabilities } from './Machine/ListVulnerabilities';
 import { OpenPort } from './Machine/OpenPort';
 import { RebootMachine } from './Machine/RebootMachine';
@@ -66,6 +72,12 @@ export const MachineTools: ToolGroup = {
         ClosePort,
         AddMachine,
         GetMachineConnectionStatus,
+        ListCloudAccounts,
+        GetCloudAccountOptions,
+        ListSetupProfiles,
+        CreateCloudServer,
+        GetCloudServerOperation,
+        DeleteCloudServer,
         ClearMachineData,
         RemoveMachine,
     ],

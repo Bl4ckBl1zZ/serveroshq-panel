@@ -11,6 +11,7 @@ export type PolicySettings = {
     security_watch: boolean;
     error_reports: boolean;
     status_page_new: boolean;
+    docker_cleanup: boolean;
     updates: UpdateMode;
     pinned_version?: string | null;
 };
@@ -36,6 +37,7 @@ export const policyBaseline: PolicySettings = {
     security_watch: true,
     error_reports: true,
     status_page_new: false,
+    docker_cleanup: true,
     updates: 'automatic',
     pinned_version: null,
 };
@@ -48,6 +50,7 @@ export function policySettings(policy: PolicySettings): PolicySettings {
         security_watch: policy.security_watch,
         error_reports: policy.error_reports ?? true,
         status_page_new: policy.status_page_new,
+        docker_cleanup: policy.docker_cleanup ?? true,
         updates: policy.updates,
         pinned_version: policy.pinned_version ?? null,
     };
@@ -139,6 +142,7 @@ export function policySummary(settings: PolicySettings): string {
     if (!settings.security_watch) parts.push(trans('No security checks'));
     if (!settings.error_reports) parts.push(trans('No error reports'));
     if (settings.status_page_new) parts.push(trans('New services go public'));
+    if (!settings.docker_cleanup) parts.push(trans('Keeps Docker images'));
     parts.push(
         settings.updates === 'pinned'
             ? trans('Stays on :version', {

@@ -16,6 +16,7 @@ export interface MachinePolicySettings {
     security_watch: boolean;
     error_reports: boolean;
     status_page_new: boolean;
+    docker_cleanup: boolean;
     updates: string;
     pinned_version: string | null;
 }
@@ -49,6 +50,8 @@ export interface MachinePolicyAttributes {
     /** rules: provider, region or tier by value, or tag by its id */
     applies_to: { field: string; value: string }[] | null;
     error_reports: boolean;
+    /** whether Docker clean-up may run on the machines that follow it */
+    docker_cleanup: boolean;
     /** ruled policies are tried in this order; the first that matches a machine wins */
     position: number;
 }
@@ -67,6 +70,7 @@ export class MachinePolicy extends Model {
         security_watch: 'boolean',
         error_reports: 'boolean',
         status_page_new: 'boolean',
+        docker_cleanup: 'boolean',
         applies_to: 'array',
         protected_services: 'array',
         position: 'integer',
@@ -79,13 +83,14 @@ export class MachinePolicy extends Model {
         security_watch: true,
         error_reports: true,
         status_page_new: false,
+        docker_cleanup: true,
         updates: 'automatic',
     };
 
     static readonly MASKING = ['off', 'partial', 'hash'] as const;
     static readonly UPDATES = ['automatic', 'approve', 'pinned'] as const;
-    static readonly SETTINGS = ['discovery', 'logs', 'log_ip_masking', 'security_watch', 'error_reports', 'status_page_new', 'updates'] as const;
-    static readonly PRESETS = { own: { discovery: true, logs: true, log_ip_masking: 'off', security_watch: true, error_reports: true, status_page_new: false, updates: 'automatic', pinned_version: null }, agency: { discovery: true, logs: true, log_ip_masking: 'off', security_watch: true, error_reports: true, status_page_new: false, updates: 'automatic', pinned_version: null }, hosting: { discovery: true, logs: false, log_ip_masking: 'partial', security_watch: true, error_reports: true, status_page_new: false, updates: 'approve', pinned_version: null }, exploring: { discovery: true, logs: true, log_ip_masking: 'off', security_watch: true, error_reports: true, status_page_new: false, updates: 'automatic', pinned_version: null } } as const;
+    static readonly SETTINGS = ['discovery', 'logs', 'log_ip_masking', 'security_watch', 'error_reports', 'status_page_new', 'docker_cleanup', 'updates'] as const;
+    static readonly PRESETS = { own: { discovery: true, logs: true, log_ip_masking: 'off', security_watch: true, error_reports: true, status_page_new: false, docker_cleanup: true, updates: 'automatic', pinned_version: null }, agency: { discovery: true, logs: true, log_ip_masking: 'off', security_watch: true, error_reports: true, status_page_new: false, docker_cleanup: true, updates: 'automatic', pinned_version: null }, hosting: { discovery: true, logs: false, log_ip_masking: 'partial', security_watch: true, error_reports: true, status_page_new: false, docker_cleanup: true, updates: 'approve', pinned_version: null }, exploring: { discovery: true, logs: true, log_ip_masking: 'off', security_watch: true, error_reports: true, status_page_new: false, docker_cleanup: true, updates: 'automatic', pinned_version: null } } as const;
 
     workspace(): BelongsTo<Workspace> {
         return this.belongsTo(Workspace, 'workspace_id', 'id');
@@ -108,6 +113,7 @@ export class MachinePolicy extends Model {
             security_watch: this.security_watch,
             error_reports: this.error_reports,
             status_page_new: this.status_page_new,
+            docker_cleanup: this.docker_cleanup,
             updates: this.updates,
             pinned_version: this.updates === 'pinned' ? this.pinned_version : null,
         };

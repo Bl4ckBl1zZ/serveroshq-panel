@@ -99,6 +99,7 @@ type Props = {
     defaultTab?: 'overview' | 'readme';
     readme?: MachineReadmeData;
     cloudServer?: MachineCloudServer | null;
+    dockerCleanup: boolean;
     tailnet?: MachineTailnet | null;
     dokploy?: boolean;
 };
@@ -174,6 +175,7 @@ export default function MachineShow(props: Props) {
         defaultTab,
         readme,
         cloudServer,
+        dockerCleanup,
         tailnet,
         dokploy,
     } = props;
@@ -712,6 +714,7 @@ export default function MachineShow(props: Props) {
                         cloudServer={canManage ? cloudServer : null}
                         tailnet={canManage ? tailnet : null}
                         settingsUrl={settingsUrl}
+                        dockerCleanup={dockerCleanup}
                         onRange={loadHistory}
                         onServer={serverAction}
                         notices={

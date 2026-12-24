@@ -7,6 +7,7 @@ import { McpContext } from '@/server/mcp/McpContext';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import type { Machine } from '@/server/models/Machine';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
 
 type Bag = Record<string, unknown>;
@@ -33,11 +34,13 @@ export class DiskUsage {
         return DaemonJob.query().where('machine_id', machine.id).where('kind', 'disk_usage').latest().first();
     }
 
-    static present(job: DaemonJob): Bag {
+    static async present(job: DaemonJob): Promise<Bag> {
         const result: Bag = isBag(job.result) ? (job.result as Bag) : {};
         const dirs = values(result.dirs).filter((dir): dir is { path: string; bytes: number } => isBag(dir) && typeof dir.path === 'string' && isInt(dir.bytes));
         const docker = values(result.docker).filter((row): row is Bag => isList(row)) as Bag[];
         const empty = Array.isArray(job.result) ? job.result.length === 0 : Object.keys(result).length === 0;
+
+        const cleanup = empty || (await MachinePolicies.for(await job.related<Machine>('machine'))).docker_cleanup;
 
         return {
             jobId: job.id,
@@ -53,7 +56,7 @@ export class DiskUsage {
             dirs: dirs.map((dir) => ({ path: dir.path, bytes: dir.bytes })),
             journal: isInt(result.journal) ? result.journal : null,
             docker,
-            suggestions: empty ? [] : DiskUsage.suggestions(dirs, result.journal ?? null, docker),
+            suggestions: empty ? [] : DiskUsage.suggestions(dirs, result.journal ?? null, cleanup ? docker : []),
         };
     }
 

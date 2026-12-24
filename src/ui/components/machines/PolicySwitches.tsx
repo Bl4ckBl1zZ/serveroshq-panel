@@ -129,6 +129,18 @@ export default function PolicySwitches({ disabled, releases, value: settings, on
                 <ToggleSwitch value={settings.status_page_new} label={trans('Add new services to status pages')} disabled={disabled} onValueChange={(v) => set('status_page_new', v)} />
             </div>
 
+            <div className={row}>
+                <div className="flex grow flex-col">
+                    <span className={title}>{trans('Docker clean-up')}</span>
+                    <span className={body}>
+                        {settings.docker_cleanup
+                            ? trans('People can remove unused images, volumes and build cache from the machine’s page.')
+                            : trans('Off: clean-up is refused, so images no container uses stay.')}
+                    </span>
+                </div>
+                <ToggleSwitch value={settings.docker_cleanup} label={trans('Docker clean-up')} disabled={disabled} onValueChange={(v) => set('docker_cleanup', v)} />
+            </div>
+
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-3">
                 <div className="flex min-w-48 grow basis-0 flex-col">
                     <span className={title}>{trans('Daemon updates')}</span>

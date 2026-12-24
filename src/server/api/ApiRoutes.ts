@@ -13,6 +13,7 @@ export interface ApiRoute {
 const TAGS: Record<string, string> = {
     "Workspace": "The workspace itself, search, issues, activity and your own notification and appearance settings.",
     "Machines": "Servers running the ServerOS daemon: details, maintenance, updates, known vulnerabilities, reboots and the firewall.",
+    "Cloud servers": "Making servers in your connected cloud accounts, which join as machines, and deleting them.",
     "Tags": "Words you put on machines and projects to sort and filter them. Policies and the fleet status page can follow them.",
     "Imports": "Reading another platform, for now Dokploy, to see what would move into ServerOS.",
     "Machine groups": "Deprecated: machine groups are tags now. These work on tags and go away in a later release.",
@@ -74,6 +75,14 @@ const TABLE: Record<string, [string, string, string][]> = {
         ["GET", "machines/{machine}/firewall", "get_firewall"],
         ["POST", "machines/{machine}/firewall/ports", "open_port"],
         ["DELETE", "machines/{machine}/firewall/ports/{port}", "close_port"],
+    ],
+    "Cloud servers": [
+        ["GET", "cloud-accounts", "list_cloud_accounts"],
+        ["GET", "cloud-accounts/{account}/options", "get_cloud_account_options"],
+        ["GET", "setup-profiles", "list_setup_profiles"],
+        ["POST", "cloud-servers", "create_cloud_server"],
+        ["GET", "cloud-servers/operations/{operation}", "get_cloud_server_operation"],
+        ["DELETE", "machines/{machine}/cloud-server", "delete_cloud_server"],
     ],
     "Tags": [
         ["GET", "tags", "list_tags"],

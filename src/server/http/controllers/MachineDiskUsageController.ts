@@ -37,7 +37,7 @@ export const store: Handler = async (req) => {
         return json({ error: e.message }, 503);
     }
 
-    return json(DiskUsage.present(job), 202);
+    return json(await DiskUsage.present(job), 202);
 };
 
 export const show: Handler = async (req) => {
@@ -47,5 +47,5 @@ export const show: Handler = async (req) => {
     abortUnless(machine.workspace_id === workspace.id && job.machine_id === machine.id && job.kind === 'disk_usage', 404);
     await Gate.authorize('manageMachines', workspace);
 
-    return json(DiskUsage.present(job));
+    return json(await DiskUsage.present(job));
 };

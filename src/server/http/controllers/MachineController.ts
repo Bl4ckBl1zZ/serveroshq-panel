@@ -31,6 +31,7 @@ import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
 import { DokployInstalls } from '@/server/support/Imports/Dokploy/DokployInstalls';
 import { CloudServers } from '@/server/support/Integrations/Servers/CloudServers';
 import { TailscaleDevices } from '@/server/support/Integrations/Tailscale/TailscaleDevices';
+import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { MachineReadmes } from '@/server/support/Machines/Readme/MachineReadmes';
 import { SshAccess } from '@/server/support/Machines/SshAccess';
@@ -119,6 +120,7 @@ export const show: Handler = async (req) => {
         readme: onReadme ? readme : Inertia.optional(readme),
         access: () => SshAccess.view(workspace, machine, req.user<User>()),
         cloudServer: () => (seesConsole ? CloudServers.machineProps(machine) : null),
+        dockerCleanup: async () => (await MachinePolicies.for(machine)).docker_cleanup,
         tailnet: () => (seesConsole ? TailscaleDevices.machineProps(machine) : null),
         dokploy: async () => (await Gate.allows('manageSettings', workspace)) && DokployInstalls.on(machine),
         // The workspace's groups that hold something here, each with only what is on this machine.

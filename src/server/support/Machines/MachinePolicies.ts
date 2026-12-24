@@ -35,6 +35,8 @@ function workspaceIdOf(workspace: Workspace | number): number {
 }
 
 export const MachinePolicies = {
+    KEEPS_DOCKER: 'This machine’s policy keeps its Docker images, so clean-up is off.',
+
     async defaultFor(workspace: Workspace): Promise<MachinePolicy> {
         const policy = await workspace.machinePolicies().where('is_default', true).orderBy('id').first();
         if (policy !== null) {

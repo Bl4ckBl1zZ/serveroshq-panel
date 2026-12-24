@@ -50,6 +50,7 @@ import { addAppearanceToUsers } from './2027_01_11_000000_add_appearance_to_user
 import { addLookupIndexes } from './2027_01_11_000001_add_lookup_indexes';
 import { addLogCountHours } from './2027_01_11_000002_add_log_count_hours';
 import { addMarketingEmailsAtToUsers } from './2027_01_12_000000_add_marketing_emails_at_to_users_table';
+import { addDockerCleanupToMachinePolicies } from './2027_01_13_000000_add_docker_cleanup_to_machine_policies';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -93,4 +94,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_11_000001_add_lookup_indexes': addLookupIndexes,
     '2027_01_11_000002_add_log_count_hours': addLogCountHours,
     '2027_01_12_000000_add_marketing_emails_at_to_users_table': addMarketingEmailsAtToUsers,
+    '2027_01_13_000000_add_docker_cleanup_to_machine_policies': addDockerCleanupToMachinePolicies,
 };

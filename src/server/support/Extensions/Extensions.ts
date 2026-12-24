@@ -35,6 +35,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { InvalidArgumentException } from '@/server/models/exceptions';
 import type { Model } from '@/server/orm/Model';
 import type { LoadBalancerDriver } from '@/server/support/Deploys/LoadBalancing/LoadBalancerDriver';
+import type { SetupProfile } from '@/server/support/Servers/SetupProfile';
 import { AdminPages } from '@/server/support/Admin/AdminPages';
 import { CommunityLicense } from '@/server/support/Licensing/CommunityLicense';
 import { registerScim } from '@/server/scim/ScimServiceProvider';
@@ -626,6 +627,19 @@ export class Extensions {
 
     loadBalancerDrivers(): Record<string, LoadBalancerDriver> {
         return this.loadBalancerDriverList;
+    }
+
+    // ------------------------------------------------------------ setup profiles
+
+    private setupProfileList = new Map<string, SetupProfile>();
+
+    /** Extensions::addSetupProfile: something a new cloud server can install on its first start, by its key. */
+    addSetupProfile(profile: SetupProfile): void {
+        this.setupProfileList.set(profile.key, profile);
+    }
+
+    setupProfiles(): Map<string, SetupProfile> {
+        return this.setupProfileList;
     }
 }
 

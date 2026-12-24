@@ -99,7 +99,7 @@ export class AssistantAgent {
         'create_workflow', 'update_workflow', 'run_workflow',
         'invite_member', 'change_member_role', 'update_workspace', 'publish_dashboard_theme',
         'deploy_from_git', 'deploy_template', 'deploy_new_version', 'update_app_settings', 'update_site_settings', 'set_app_domain', 'clone_service', 'connect_project_app',
-        'create_machine_policy', 'update_machine_policy', 'update_backup_settings', 'add_backup_destination', 'update_alert_settings', 'start_maintenance',
+        'create_cloud_server', 'create_machine_policy', 'update_machine_policy', 'update_backup_settings', 'add_backup_destination', 'update_alert_settings', 'start_maintenance',
         'adopt_service', 'mute_monitor', 'pause_monitor', 'post_status_incident', 'update_status_incident',
     ];
     private static readonly SHOWS_PAGE = ['get_machine', 'get_service', 'get_app', 'get_workflow', 'get_workflow_run', 'get_monitor', 'get_status_page'];

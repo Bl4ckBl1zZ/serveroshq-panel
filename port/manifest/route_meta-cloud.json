@@ -1,6 +1,6 @@
 {
     "edition": "cloud",
-    "count": 754,
+    "count": 760,
     "routes": [
         {
             "order": 0,
@@ -16788,6 +16788,118 @@
             "wheres": {},
             "binding_fields": {},
             "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 703,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/cloud-accounts/{account}/options",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "get_cloud_account_options"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 704,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/setup-profiles",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "list_setup_profiles"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 705,
+            "methods": [
+                "POST"
+            ],
+            "uri": "api/v1/cloud-servers",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "create_cloud_server"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 706,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/cloud-servers/operations/{operation}",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "get_cloud_server_operation"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 707,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "api/v1/machines/{machine}/cloud-server",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "delete_cloud_server"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 708,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/cloud-accounts",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "list_cloud_accounts"
+            },
             "without_middleware": [],
             "scope_bindings": false,
             "model_bindings": {}

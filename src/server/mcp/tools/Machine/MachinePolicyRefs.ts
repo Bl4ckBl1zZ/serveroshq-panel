@@ -55,6 +55,7 @@ export const MachinePolicyRefs = {
             securityWatch: policy.security_watch,
             errorReports: policy.error_reports,
             statusPageNewServices: policy.status_page_new,
+            dockerCleanup: policy.docker_cleanup,
             updates: policy.updates,
             pinnedVersion: policy.updates === 'pinned' ? policy.pinned_version : null,
             appliesTo,

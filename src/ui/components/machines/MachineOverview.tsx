@@ -118,6 +118,7 @@ type Props = {
     cloudServer?: MachineCloudServer | null;
     tailnet?: MachineTailnet | null;
     settingsUrl?: string | null;
+    dockerCleanup: boolean;
     /** v-model:metric */
     metric?: Metric;
     onMetricChange?: (metric: Metric) => void;
@@ -197,6 +198,7 @@ export default function MachineOverview({
     cloudServer,
     tailnet,
     settingsUrl,
+    dockerCleanup,
     metric = 'cpu',
     onMetricChange,
     onTab,
@@ -841,7 +843,7 @@ export default function MachineOverview({
                 ) : null}
                 {machine.id && canManage && (machine.inventory?.services ?? []).some((service) => service.key.startsWith('docker:')) ? (
                     <DashTray icon="package-fill" title={trans('Docker images and volumes')} panelClass="px-[18px] pt-3 pb-3.5">
-                        <DockerPanel machineId={machine.id} canManage={canManage} online={online} />
+                        <DockerPanel machineId={machine.id} canManage={canManage} online={online} cleanup={dockerCleanup} />
                     </DashTray>
                 ) : null}
             </div>
