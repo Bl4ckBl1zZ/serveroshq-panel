@@ -4,7 +4,8 @@
  */
 export class CloudInit {
     static userData(hostname: string, install: string): string {
-        const script = ['#!/bin/bash', 'set -e', 'curl -fsSL https://get.docker.com | sh', install, 'rm -f /root/serveros-install.sh'].map((line) => '      ' + line).join('\n');
+        // The script holds the machine's join token, so it deletes itself however the install ends, not only when every step worked.
+        const script = ['#!/bin/bash', "trap 'rm -f /root/serveros-install.sh' EXIT", 'set -e', 'curl -fsSL https://get.docker.com | sh', install].map((line) => '      ' + line).join('\n');
 
         return [
             '#cloud-config',
