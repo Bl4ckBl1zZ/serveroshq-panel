@@ -20,6 +20,7 @@ export default function AiAccount({ account, workspaceSlug, disabled = false }: 
 
             <AiTest
                 provider={account.provider}
+                providerName={account.options.find((o) => o.provider === account.provider)?.label}
                 models={account.models}
                 defaultModel={account.defaultModel}
                 workspaceSlug={workspaceSlug}

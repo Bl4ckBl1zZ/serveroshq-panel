@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import DashTray from '@/ui/components/dash/DashTray';
+import AiModelPicker from '@/ui/components/integrations/AiModelPicker';
+import type { ModelChoice } from '@/ui/components/integrations/AiModelPicker';
 import type { AiModelOption } from '@/ui/components/integrations/ai';
 import { tokens } from '@/ui/components/integrations/ai';
 import { sendJson } from '@/ui/components/integrations/integrations';
-import { SelectMenu } from '@/ui/components/ui/select';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
@@ -21,6 +22,8 @@ type Answer = {
 
 type Props = {
     provider: string;
+    /** What the provider is called ('OpenRouter'): the search finds its models by it. */
+    providerName?: string | null;
     models: AiModelOption[];
     defaultModel?: string | null;
     workspaceSlug: string;
@@ -28,7 +31,7 @@ type Props = {
     onTested?: () => void;
 };
 
-export default function AiTest({ provider, models, defaultModel = null, workspaceSlug, disabled = false, onTested }: Props) {
+export default function AiTest({ provider, providerName = null, models, defaultModel = null, workspaceSlug, disabled = false, onTested }: Props) {
     const [model, setModel] = useState<string>(defaultModel ?? models[0]?.id ?? '');
     const [sending, setSending] = useState(false);
     const [answer, setAnswer] = useState<Answer | null>(null);
@@ -41,9 +44,10 @@ export default function AiTest({ provider, models, defaultModel = null, workspac
         if (defaultChanged || !models.some((m) => m.id === model)) setModel(fallback);
     });
 
-    const choices: { value: string; label: string; hint?: string }[] = models.map((m) => ({
+    const choices: ModelChoice[] = models.map((m) => ({
         value: m.id,
         label: m.label,
+        id: m.id,
         hint: m.label === m.id ? undefined : m.id,
     }));
     if (model && !choices.some((m) => m.value === model)) {
@@ -69,11 +73,11 @@ export default function AiTest({ provider, models, defaultModel = null, workspac
     return (
         <DashTray icon="terminal-fill" title={trans('Test it')} meta={trans('Sends a short prompt on this key')} panelClass="py-0.5">
             <div className="flex flex-wrap items-center gap-2 px-3.5 py-3">
-                <SelectMenu
+                <AiModelPicker
                     value={model}
-                    onValueChange={(value: string) => setModel(value)}
-                    options={choices}
-                    aria-label={trans('Model to test')}
+                    onValueChange={setModel}
+                    groups={[{ label: null, name: providerName ?? provider, options: choices }]}
+                    label={trans('Model to test')}
                     disabled={disabled || sending || choices.length === 0}
                     className="h-8 min-w-[200px] flex-1 rounded-[7px] border-[0.5px] border-edge-field bg-surface-field px-2.5 text-[13px]/5 text-fg-primary shadow-field sm:max-w-[320px]"
                 />

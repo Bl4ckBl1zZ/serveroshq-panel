@@ -1,10 +1,11 @@
 /** resources/js/components/integrations/AiModelChoices.vue */
 import { useState } from 'react';
 import type { AiFeatureRow, AiProviderModels } from '@/ui/components/integrations/ai';
-import { SelectMenu } from '@/ui/components/ui/select';
-import type { SelectMenuGroup, SelectMenuOption } from '@/ui/components/ui/select';
+import AiModelPicker from '@/ui/components/integrations/AiModelPicker';
+import type { ModelChoice } from '@/ui/components/integrations/AiModelPicker';
 import { trans } from '@/ui/lib/i18n';
 import { router } from '@/ui/lib/inertia';
+import type { ModelGroup } from '@/ui/lib/modelSearch';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import aiRoutes from '@/ui/routes/workspace/settings/ai';
@@ -23,13 +24,14 @@ export default function AiModelChoices({
     const [saving, setSaving] = useState<string | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    function choicesFor(feature: AiFeatureRow): (SelectMenuOption<string> | SelectMenuGroup<string>)[] {
-        const groups: SelectMenuGroup<string>[] = options
+    function choicesFor(feature: AiFeatureRow): ModelGroup<ModelChoice>[] {
+        const groups: ModelGroup<ModelChoice>[] = options
             .filter((option) => feature.providers.includes(option.provider))
             .map((option) => {
-                const models: SelectMenuOption<string>[] = option.models.map((model) => ({
+                const models: ModelChoice[] = option.models.map((model) => ({
                     value: `${option.provider}:${model.id}`,
                     label: model.label,
+                    id: model.id,
                     hint: model.label === model.id ? undefined : model.id,
                 }));
                 const chosen = feature.choice?.startsWith(`${option.provider}:`) ? feature.choice : null;
@@ -46,9 +48,14 @@ export default function AiModelChoices({
 
         return [
             {
-                value: '',
-                label: trans('Automatic'),
-                hint: trans('The first key connected, or ServerOS’s own model'),
+                label: null,
+                options: [
+                    {
+                        value: '',
+                        label: trans('Automatic'),
+                        hint: trans('The first key connected, or ServerOS’s own model'),
+                    },
+                ],
             },
             ...groups,
         ];
@@ -93,10 +100,10 @@ export default function AiModelChoices({
                             </span>
                         ) : null}
                     </div>
-                    <SelectMenu<string>
+                    <AiModelPicker
                         value={feature.choice ?? ''}
-                        options={choicesFor(feature)}
-                        aria-label={trans('Model for :feature', { feature: feature.label })}
+                        groups={choicesFor(feature)}
+                        label={trans('Model for :feature', { feature: feature.label })}
                         disabled={!canManage || saving === feature.key}
                         align="end"
                         className="h-8 w-full max-w-[260px] min-w-[200px] rounded-[7px] border-[0.5px] border-edge-field bg-surface-field px-2.5 text-[13px]/5 text-fg-primary shadow-field sm:w-[260px]"
