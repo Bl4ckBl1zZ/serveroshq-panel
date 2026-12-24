@@ -4193,7 +4193,8 @@ CREATE TABLE public.users (
     sessions_ended_at bigint,
     appearance character varying(16),
     appearance_version integer DEFAULT 0 NOT NULL,
-    marketing_emails_at timestamp(0) without time zone
+    marketing_emails_at timestamp(0) without time zone,
+    blur_ips boolean DEFAULT false NOT NULL
 );
 
 

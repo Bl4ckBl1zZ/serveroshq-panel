@@ -136,6 +136,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_11_000001_add_lookup_indexes',
                 'Migrated  2027_01_11_000002_add_log_count_hours',
                 'Migrated  2027_01_12_000000_add_marketing_emails_at_to_users_table',
+                'Migrated  2027_01_13_000000_add_blur_ips_to_users_table',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

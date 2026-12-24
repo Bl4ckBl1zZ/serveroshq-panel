@@ -607,4 +607,5 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.panel-backups.key": {"uri":"{workspace:slug}/settings/panel-backups/key","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.panel-backups.confirm-key": {"uri":"{workspace:slug}/settings/panel-backups/key/confirm","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "marketing-emails.update": {"uri":"settings/profile/marketing-emails","methods":["PUT"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
+    "blur-ips.update": {"uri":"settings/profile/blur-ips","methods":["PUT"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
 };

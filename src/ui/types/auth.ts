@@ -9,6 +9,7 @@ export type User = {
     nav_layout?: 'top' | 'sidebar' | null;
     appearance?: import('@/appearance').Appearance | null;
     appearance_version?: number;
+    blur_ips?: boolean;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

@@ -13,11 +13,13 @@ import Tile from '@/ui/components/workspace/Tile';
 import ToggleSwitch from '@/ui/components/workspace/ToggleSwitch';
 import { getInitials } from '@/ui/composables/useInitials';
 import { appButtonClasses } from '@/ui/lib/appButton';
+import { blursIps, setBlurIps } from '@/ui/lib/blurIps';
 import { trans } from '@/ui/lib/i18n';
 import { Form, Head, Link, router, useForm, useSharedPage } from '@/ui/lib/inertia';
-import { SolarBell as Bell, SolarMail as Mail, SolarTriangleAlert as TriangleAlert, SolarUserRound as UserRound } from '@/ui/lib/solarIcons';
+import { SolarBell as Bell, SolarEyeOff as EyeOff, SolarMail as Mail, SolarTriangleAlert as TriangleAlert, SolarUserRound as UserRound } from '@/ui/lib/solarIcons';
 import { toast } from '@/ui/lib/toast';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
+import blurIpsRoutes from '@/ui/routes/blur-ips';
 import marketingEmailsRoutes from '@/ui/routes/marketing-emails';
 import { destroy as destroyProfile, update } from '@/ui/routes/profile';
 import avatar from '@/ui/routes/profile/avatar';
@@ -102,6 +104,29 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
     const page = useSharedPage();
     const user = page.props.auth.user;
 
+    const [blurIps, setBlur] = useState(() => blursIps(page.props));
+
+    function saveBlurIps(on: boolean): void {
+        setBlur(on);
+        setBlurIps(user.id, on);
+        router.put(
+            blurIpsRoutes.update.url(),
+            { blur: on },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    toast.success(trans('Saved'));
+                },
+                onError: () => {
+                    setBlur(!on);
+                    setBlurIps(user.id, !on);
+                    toast.error(trans('Couldn’t save that. Try again.'));
+                },
+            },
+        );
+    }
+
     return (
         <>
             <Head title={trans('Profile')} />
@@ -152,6 +177,18 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
                             </>
                         )}
                     </Form>
+                </div>
+            </Tile>
+
+            <Tile id="screen-sharing" title={trans('Screen sharing')} description={trans('Only for you, in every workspace.')} icon={EyeOff}>
+                <div className="flex items-center justify-between gap-4">
+                    <span className="flex flex-col">
+                        <span className="text-[13px]/5 font-medium">{trans('Blur IP addresses')}</span>
+                        <span className="text-xs/4 text-(--ds-text-muted)">
+                            {trans('Blurs IP addresses across the dashboard, for screenshots and screen shares. Copying one still copies the real address.')}
+                        </span>
+                    </span>
+                    <ToggleSwitch value={blurIps} label={trans('Blur IP addresses')} onValueChange={saveBlurIps} />
                 </div>
             </Tile>
 

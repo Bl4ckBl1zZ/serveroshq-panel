@@ -16791,6 +16791,22 @@
             "without_middleware": [],
             "scope_bindings": false,
             "model_bindings": {}
+        },
+        {
+            "order": 703,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "settings/profile/blur-ips",
+            "domain": null,
+            "name": "blur-ips.update",
+            "action": "App\\Http\\Controllers\\Settings\\BlurIpsController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
         }
     ]
 }

@@ -52,6 +52,7 @@ export interface UsersTable {
     appearance: string | null;
     appearance_version: Generated<number>;
     marketing_emails_at: Timestamp | null;
+    blur_ips: Generated<Bool>;
 }
 
 export interface PasswordResetTokensTable {
