@@ -15230,6 +15230,23 @@
             "model_bindings": {}
         },
         {
+            "order": 630.5,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "_health",
+            "domain": null,
+            "name": "panel.health",
+            "action": "App\\Http\\Controllers\\PanelHealthController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
             "order": 631,
             "methods": [
                 "GET",

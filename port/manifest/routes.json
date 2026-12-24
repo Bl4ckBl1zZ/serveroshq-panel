@@ -9093,6 +9093,22 @@
         "self-hosted": null
       },
       "method": "GET|HEAD",
+      "uri": "_health",
+      "name": "panel.health",
+      "action": "App\\Http\\Controllers\\PanelHealthController",
+      "middleware": [],
+      "middleware_resolved": [],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
       "uri": "user/confirm-password",
       "name": "password.confirm",
       "action": "Laravel\\Fortify\\Http\\Controllers\\ConfirmablePasswordController@show",

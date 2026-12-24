@@ -91,6 +91,7 @@ export const controllerModules: Record<string, () => Promise<unknown>> = {
     "App\\Http\\Controllers\\OpenBaoAddressController": () => import("./controllers/OpenBaoAddressController"),
     "App\\Http\\Controllers\\OpenBaoPathsController": () => import("./controllers/OpenBaoPathsController"),
     "App\\Http\\Controllers\\PanelBackupController": () => import("./controllers/PanelBackupController"),
+    "App\\Http\\Controllers\\PanelHealthController": () => import("./controllers/PanelHealthController"),
     "App\\Http\\Controllers\\PanelInstallScriptController": () => import("./controllers/PanelInstallScriptController"),
     "App\\Http\\Controllers\\PanelUpdateController": () => import("./controllers/PanelUpdateController"),
     "App\\Http\\Controllers\\PanelVersionController": () => import("./controllers/PanelVersionController"),
