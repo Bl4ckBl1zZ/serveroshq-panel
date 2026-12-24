@@ -39,24 +39,13 @@ export default function DashTray({ icon, title = '', meta = null, as = 'section'
             'aria-labelledby': titled ? headingId : undefined,
         },
         <header className={cn('flex min-h-[43px] min-w-0 items-center gap-[9px] pt-3 pr-[11px] pb-[11px] pl-[13px]', stacked && 'max-sm:flex-wrap max-sm:gap-y-3')}>
-            {stacked ? (
-                <>
-                    {mark ? <span className="flex h-5 shrink-0 items-center self-start">{mark}</span> : null}
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-sm:basis-[calc(100%-24px)]">
-                        {heading}
-                        {detail}
-                    </div>
-                    {actions ? <div className="flex shrink-0 items-center gap-[9px] max-sm:w-full max-sm:pl-6">{actions}</div> : null}
-                </>
-            ) : (
-                <>
-                    {mark}
-                    {heading}
-                    {detail}
-                    <span className="grow" />
-                    {actions}
-                </>
-            )}
+            {mark ? <span className={cn('flex h-5 shrink-0 items-center', stacked && 'self-start')}>{mark}</span> : null}
+            <div className={cn('flex min-w-0', stacked ? 'flex-1 flex-col gap-0.5 max-sm:basis-[calc(100%-24px)]' : 'items-center gap-[9px]')}>
+                {heading}
+                {detail}
+            </div>
+            {!stacked ? <span className="grow" /> : null}
+            {stacked && actions ? <div className="flex shrink-0 items-center gap-[9px] max-sm:w-full max-sm:pl-6">{actions}</div> : actions}
         </header>,
         <div className={cn('flex min-h-0 grow flex-col overflow-hidden rounded-[10px] border-[0.5px] border-edge-tray-panel bg-surface-tray-panel shadow-[0_-0.5px_0_var(--dash-tray-panel-lip)]', panelClass)}>{children}</div>,
     );

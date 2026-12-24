@@ -174,12 +174,12 @@ export default function ServiceListGroupRow({
             </DashTd>
             <DashTd height={47.5} className="border-r-0!">
                 {onEdit || actionable ? (
-                    <span className="ml-auto flex items-center opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 has-data-[state=open]:opacity-100">
+                    <span className="flex w-full justify-end">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <button
                                     type="button"
-                                    className="flex size-7 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-surface-raised hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
+                                    className="flex size-7 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring) data-[state=open]:bg-surface-hover"
                                     aria-label={trans('Actions for :name', { name })}
                                     onClick={(event) => event.stopPropagation()}
                                     onKeyDown={(event) => event.stopPropagation()}

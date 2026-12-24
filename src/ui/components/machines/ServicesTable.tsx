@@ -613,7 +613,7 @@ export default function ServicesTable({
 
             {showOther && other ? (
                 <div className="ds-tile overflow-x-auto" role="table" aria-label={trans('Other processes')}>
-                    <div className={cn('ds-tile-head hidden h-9.5 border-b border-(--ds-divider) px-4 text-xs/4 font-medium text-(--ds-text-muted) md:grid', processColumns)} role="row">
+                    <div className={cn(processColumns, 'ds-tile-head hidden h-9.5 border-b border-(--ds-divider) px-4 text-xs/4 font-medium text-(--ds-text-muted) md:grid')} role="row">
                         <span role="columnheader">{trans('Process')}</span>
                         <span role="columnheader">{trans('User')}</span>
                         <span role="columnheader">{trans('CPU')}</span>
@@ -668,7 +668,7 @@ export default function ServicesTable({
                 </div>
             ) : (
                 <div className="ds-tile overflow-x-auto" role="table" aria-label={trans('Services')}>
-                    <div className={cn('ds-tile-head hidden h-9.5 border-b border-(--ds-divider) px-4 text-xs/4 font-medium text-(--ds-text-muted) md:grid', serviceColumns)} role="row">
+                    <div className={cn(serviceColumns, 'ds-tile-head hidden h-9.5 border-b border-(--ds-divider) px-4 text-xs/4 font-medium text-(--ds-text-muted) md:grid')} role="row">
                         <SortHeader label={trans('Service')} dir={sortDirOf('name')} onSort={() => toggleSort('name')} />
                         <SortHeader label={trans('Status')} dir={sortDirOf('status')} onSort={() => toggleSort('status')} />
                         <SortHeader label={trans('CPU')} dir={sortDirOf('cpu')} onSort={() => toggleSort('cpu')} />
