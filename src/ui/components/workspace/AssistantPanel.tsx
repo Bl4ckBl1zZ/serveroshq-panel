@@ -1,16 +1,18 @@
 /** resources/js/components/workspace/AssistantPanel.vue */
-import { ArrowUp, ArrowUpRight, Check, Eye, EyeOff, ImagePlus, Maximize2, Minimize2, Pause, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Check, Copy, Eye, EyeOff, ImagePlus, Maximize2, Minimize2, Minus, SquarePen, X } from 'lucide-react';
 import { Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { ChangeEvent, ClipboardEvent, CSSProperties, DragEvent, KeyboardEvent, MouseEvent, Ref } from 'react';
+import type { ChangeEvent, ClipboardEvent, CSSProperties, DragEvent, KeyboardEvent, Ref } from 'react';
+import AssistantAnswer, { codeLabels } from '@/ui/components/workspace/AssistantAnswer';
 import AssistantModelPicker from '@/ui/components/workspace/AssistantModelPicker';
 import { useAssistant } from '@/ui/composables/useAssistant';
 import type { AssistantStep } from '@/ui/composables/useAssistant';
+import { createCodeCopier } from '@/ui/lib/codeCopy';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { imageForAi } from '@/ui/lib/imageForAi';
-import { Link, router } from '@/ui/lib/inertia';
-import { renderMarkdown } from '@/ui/lib/markdown';
-import { SolarCopy as Copy, SolarSquare as Square, SolarSquarePen as SquarePen } from '@/ui/lib/solarIcons';
+import { Link } from '@/ui/lib/inertia';
+import { pagePath } from '@/ui/lib/pagePath';
+import { SolarSquare as Square } from '@/ui/lib/solarIcons';
 import { cn } from '@/ui/lib/utils';
 
 /** defineExpose({ focus }) */
@@ -29,17 +31,11 @@ const glows = {
     failed: 'rgb(239 68 68 / 0.16)',
 } as const;
 
-const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)';
+// The header controls are plain icons: a soft background only on hover.
+const headerButton =
+    'flex size-8 cursor-pointer items-center justify-center rounded-[7px] text-(--ds-text-muted) transition-colors hover:bg-(--ds-hover) hover:text-(--ds-text) active:bg-(--ds-active)';
 
-function pagePath(url: string | null | undefined): string | null {
-    if (!url || typeof window === 'undefined') return null;
-    try {
-        const target = new URL(url, window.location.href);
-        return target.origin === window.location.origin ? target.pathname + target.search : null;
-    } catch {
-        return null;
-    }
-}
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)';
 
 function stateLabel(item: AssistantStep): string {
     switch (item.state) {
@@ -58,16 +54,6 @@ function stateLabel(item: AssistantStep): string {
     }
 }
 
-function onProseClick(event: MouseEvent<HTMLDivElement>) {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = (event.target as Element | null)?.closest('a[href]');
-    const path = link ? pagePath(link.getAttribute('href')) : null;
-    if (path && link?.getAttribute('target') !== '_blank') {
-        event.preventDefault();
-        router.visit(path);
-    }
-}
-
 export default function AssistantPanel({ onClose, ref }: Props) {
     const { items, expanded, setExpanded, follow, setFollow, streaming, activity, allowance, send, decide, stop, clear, composer: draft, setComposer: setDraft } = useAssistant();
 
@@ -81,6 +67,14 @@ export default function AssistantPanel({ onClose, ref }: Props) {
     const [attachNote, setAttachNote] = useState<string | null>(null);
     const [dropping, setDropping] = useState(false);
     const [copied, setCopied] = useState<number | null>(null);
+    // The copied state lives on the button itself (see createCodeCopier), so the
+    // answer is not rendered again and keeps focus, selection and scroll.
+    const [codeCopier] = useState(() =>
+        createCodeCopier({
+            write: (text) => navigator.clipboard.writeText(text),
+            labels: codeLabels,
+        }),
+    );
 
     const suggestions = [
         trans('Deploy a web app with Postgres and Redis'),
@@ -96,6 +90,8 @@ export default function AssistantPanel({ onClose, ref }: Props) {
     const waitingOnYou = items.some((item) => item.kind === 'step' && item.state === 'waiting');
 
     const glow = activity ? glows[activity] : 'transparent';
+
+    const allowanceLow = allowance ? allowance.limit - allowance.used <= Math.max(1, Math.ceil(allowance.limit * 0.2)) : false;
 
     const allowanceLine = (() => {
         const a = allowance;
@@ -190,6 +186,8 @@ export default function AssistantPanel({ onClose, ref }: Props) {
         [],
     );
 
+    useEffect(() => () => codeCopier.dispose(), [codeCopier]);
+
     function onScroll() {
         const el = scroller.current;
         if (!el) return;
@@ -219,21 +217,21 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/landing/serveros-logo.svg" alt="" className="size-4 shrink-0 object-contain invert dark:invert-0" />
                 <h2 className="grow text-[14px]/5 font-medium">{trans('Ask AI')}</h2>
-                <div className="assistant-input flex gap-0.5 rounded-[9px] p-px">
+                <div className="flex items-center gap-0.5">
                     <button
                         type="button"
-                        className={cn('assistant-key flex size-7 cursor-pointer items-center justify-center rounded-[7px]', focusRing, follow ? 'text-(--ds-text)!' : '')}
+                        className={cn(headerButton, focusRing, follow ? 'text-(--ds-text)!' : '')}
                         title={follow ? trans('Following along: the page goes where Ask AI works') : trans('Follow along')}
                         aria-label={trans('Follow along')}
                         aria-pressed={follow}
                         onClick={() => setFollow(!follow)}
                     >
-                        {follow ? <Eye className="size-3.5" strokeWidth={1.8} /> : <EyeOff className="size-3.5" strokeWidth={1.8} />}
+                        {follow ? <Eye className="size-3.5" strokeWidth={1.7} /> : <EyeOff className="size-3.5" strokeWidth={1.7} />}
                     </button>
                     {!empty ? (
                         <button
                             type="button"
-                            className={cn('assistant-key flex size-7 cursor-pointer items-center justify-center rounded-[7px]', focusRing)}
+                            className={cn(headerButton, focusRing)}
                             title={trans('New chat')}
                             aria-label={trans('New chat')}
                             onClick={() => {
@@ -241,32 +239,32 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                 focus();
                             }}
                         >
-                            <SquarePen className="size-3.5" strokeWidth={1.6} />
+                            <SquarePen className="size-3.5" strokeWidth={1.7} />
                         </button>
                     ) : null}
                     <button
                         type="button"
-                        className={cn('assistant-key hidden size-7 cursor-pointer items-center justify-center rounded-[7px] lg:flex', focusRing)}
+                        className={cn(headerButton, focusRing, 'max-lg:hidden')}
                         title={expanded ? trans('Shrink') : trans('Expand')}
                         aria-label={expanded ? trans('Shrink panel') : trans('Expand panel')}
                         aria-pressed={expanded}
                         onClick={() => setExpanded(!expanded)}
                     >
-                        {expanded ? <Minimize2 className="mi-shrink size-3.5" strokeWidth={1.6} /> : <Maximize2 className="mi-grow size-3.5" strokeWidth={1.6} />}
+                        {expanded ? <Minimize2 className="mi-shrink size-3.5" strokeWidth={1.7} /> : <Maximize2 className="mi-grow size-3.5" strokeWidth={1.7} />}
                     </button>
                     <button
                         type="button"
-                        className={cn('assistant-key flex size-7 cursor-pointer items-center justify-center rounded-[7px]', focusRing)}
+                        className={cn(headerButton, focusRing)}
                         title={trans('Close')}
                         aria-label={trans('Close')}
                         onClick={() => onClose?.()}
                     >
-                        <X className="mi-close size-3.5" strokeWidth={1.6} />
+                        <X className="mi-close size-3.5" strokeWidth={1.7} />
                     </button>
                 </div>
             </header>
 
-            <div ref={scroller} className="min-h-0 grow overflow-y-auto overscroll-contain px-4" onScroll={onScroll}>
+            <div ref={scroller} className="assistant-scroll min-h-0 grow overflow-y-auto overscroll-contain px-4" onScroll={onScroll}>
                 {empty ? (
                     <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col justify-end pb-4">
                         <p className="text-[20px]/7 font-medium tracking-[-0.01em]">{' ' + trans('What can I do for you?') + ' '}</p>
@@ -315,7 +313,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                                 ))}
                                             </div>
                                         ) : null}
-                                        {item.text ? <p className="assistant-bubble max-w-[85%] rounded-[8px] px-3.5 py-2 text-[13px]/5 whitespace-pre-wrap">{item.text}</p> : null}
+                                        {item.text ? <p className="assistant-bubble max-w-[85%] rounded-[8px] px-3.5 py-2 text-[13px]/5 break-words whitespace-pre-wrap">{item.text}</p> : null}
                                     </>
                                 ) : item.kind === 'error' ? (
                                     <p className="text-[13px]/5 text-(--ds-red)">{item.text}</p>
@@ -334,8 +332,8 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                             <dl className="mx-3.5 mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-[7px] bg-(--ds-panel) px-3 py-2 text-[12px]/4">
                                                 {item.approval.fields.map((field) => (
                                                     <Fragment key={field.label}>
-                                                        <dt className="text-(--ds-text-faint)">{field.label}</dt>
-                                                        <dd className="max-h-60 min-w-0 overflow-y-auto font-mono break-all whitespace-pre-wrap text-(--ds-text-secondary)">{field.value}</dd>
+                                                        <dt className="text-(--ds-text-muted)">{field.label}</dt>
+                                                        <dd className="max-h-60 min-w-0 overflow-y-auto font-mono break-words whitespace-pre-wrap text-(--ds-text-secondary)">{field.value}</dd>
                                                     </Fragment>
                                                 ))}
                                             </dl>
@@ -345,9 +343,11 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                                 type="button"
                                                 data-agent-approve={item.id}
                                                 className={cn(
-                                                    'flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-[12px]/4 font-medium text-white transition-[scale,filter] active:scale-[0.97] disabled:cursor-default disabled:opacity-50',
+                                                    'flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-[12px]/4 font-medium transition-[scale,background-color] active:scale-[0.97] disabled:cursor-default disabled:opacity-50',
                                                     focusRing,
-                                                    item.approval.destructive ? 'bg-(--ds-red) hover:brightness-110' : 'bg-(--ds-blue) hover:brightness-110',
+                                                    item.approval.destructive
+                                                        ? 'bg-(--ds-red) text-white hover:bg-[color-mix(in_srgb,var(--ds-red)_88%,black)] dark:bg-[color-mix(in_srgb,var(--ds-red)_75%,black)] dark:hover:bg-[color-mix(in_srgb,var(--ds-red)_65%,black)]'
+                                                        : 'bg-(--ds-primary-bg) text-(--ds-primary-text) hover:bg-(--ds-primary-bg-hover)',
                                                 )}
                                                 disabled={streaming}
                                                 onClick={() => void decide(item, true)}
@@ -389,27 +389,35 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                             ) : item.state === 'failed' ? (
                                                 <X className="size-3.5 text-(--ds-red)" strokeWidth={2.2} />
                                             ) : (
-                                                <Pause className="size-3 text-(--ds-text-faint)" strokeWidth={2} />
+                                                <Minus className="size-3.5 text-(--ds-text-muted)" strokeWidth={2} />
                                             )}
                                             <span className="sr-only">{stateLabel(item)}</span>
                                         </span>
                                         <div className="min-w-0 grow">
                                             <p className="flex min-w-0 items-baseline gap-1.5">
-                                                <span className={cn('shrink-0', item.state === 'running' ? 'assistant-thinking' : 'text-(--ds-text-secondary)')}>{item.title}</span>
-                                                {item.detail ? <span className="truncate text-(--ds-text-faint)">{item.detail}</span> : null}
+                                                <span title={item.title} className={cn('line-clamp-2 min-w-0', item.state === 'running' ? 'assistant-thinking' : 'text-(--ds-text-secondary)')}>
+                                                    {item.title}
+                                                </span>
+                                                {item.detail ? (
+                                                    <span className="shrink-[2] truncate text-(--ds-text-muted)" title={item.detail}>
+                                                        {item.detail}
+                                                    </span>
+                                                ) : null}
                                             </p>
                                             {item.summary && item.state !== 'done' ? (
-                                                <p className={cn('text-[12px]/4', item.state === 'failed' ? 'text-(--ds-red)' : 'text-(--ds-text-faint)')}>{item.summary}</p>
+                                                <p className={cn('text-[12px]/4', item.state === 'failed' ? 'text-(--ds-red)' : 'text-(--ds-text-muted)')}>{item.summary}</p>
                                             ) : null}
                                         </div>
                                         {item.state === 'done' && item.summary && item.summary !== 'Done' ? (
-                                            <span className="shrink-0 text-[12px]/5 text-(--ds-text-faint)">{item.summary}</span>
+                                            <span className="max-w-2/5 min-w-0 shrink-0 truncate text-right text-[12px]/5 text-(--ds-text-muted)" title={item.summary}>
+                                                {item.summary}
+                                            </span>
                                         ) : null}
                                         {pagePath(item.url) ? (
                                             <Link
                                                 href={pagePath(item.url)!}
                                                 className={cn(
-                                                    'flex size-5 shrink-0 items-center justify-center rounded-[5px] text-(--ds-text-faint) hover:bg-(--ds-hover) hover:text-(--ds-text)',
+                                                    'flex size-5 shrink-0 items-center justify-center rounded-[5px] text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text)',
                                                     focusRing,
                                                 )}
                                                 title={trans('Open')}
@@ -421,18 +429,13 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                     </div>
                                 ) : item.kind === 'text' ? (
                                     <>
-                                        {/* sanitised by DOMPurify */}
-                                        <div
-                                            className="assistant-prose text-[13px]/[1.6] text-(--ds-text-secondary)"
-                                            onClick={onProseClick}
-                                            dangerouslySetInnerHTML={{ __html: renderMarkdown(item.text, true) }}
-                                        />
+                                        <AssistantAnswer text={item.text} index={index} copier={codeCopier} />
                                         {!(streaming && index === items.length - 1) ? (
                                             <div className="mt-1 -ml-1.5 flex items-center">
                                                 <button
                                                     type="button"
                                                     className={cn(
-                                                        'flex size-7 cursor-pointer items-center justify-center rounded-md text-(--ds-text-faint) hover:bg-(--ds-hover) hover:text-(--ds-text)',
+                                                        'flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-[12px]/4 text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text)',
                                                         focusRing,
                                                     )}
                                                     aria-label={copied === index ? trans('Copied') : trans('Copy answer')}
@@ -444,6 +447,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                                     ) : (
                                                         <Copy className="mi-copy size-3.5" strokeWidth={1.75} />
                                                     )}
+                                                    {copied === index ? trans('Copied') : trans('Copy answer')}
                                                 </button>
                                             </div>
                                         ) : null}
@@ -500,7 +504,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                         {attachNote}
                     </p>
                 ) : null}
-                <div className={cn('assistant-input flex items-end gap-2 rounded-[10px] py-1 pr-1 pl-3', dropping && 'outline-2 outline-(--ds-ring)')}>
+                <div className={cn('assistant-input rounded-[10px] px-3 pt-2 pb-1.5', dropping && 'outline-2 outline-(--ds-ring)')}>
                     <label htmlFor="assistant-input" className="sr-only">
                         {trans('Ask or tell Ask AI what to do')}
                     </label>
@@ -510,53 +514,59 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                         value={draft}
                         rows={1}
                         placeholder={waitingOnYou ? trans('Approve above, or say what to do instead…') : trans('Ask, or tell me what to do…')}
-                        className="max-h-37 min-h-8 min-w-0 grow resize-none bg-transparent py-1.5 text-[13px]/5 text-(--ds-text) outline-none placeholder:text-(--ds-text-faint)"
+                        className="block max-h-37 min-h-7 w-full resize-none bg-transparent py-1 text-[13px]/5 text-(--ds-text) outline-none placeholder:text-(--ds-text-muted)"
                         onChange={(e) => setDraft(e.target.value)}
                         onInput={resize}
                         onKeyDown={onKeydown}
                         onPaste={onPaste}
                     />
                     <input ref={filePicker} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="sr-only" tabIndex={-1} onChange={onPick} />
-                    <button
-                        type="button"
-                        className={cn(
-                            'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text) disabled:cursor-default disabled:opacity-50',
-                            focusRing,
-                        )}
-                        disabled={attachments.length >= MAX_IMAGES}
-                        aria-label={trans('Add images')}
-                        title={trans('Add images. You can paste or drop them too.')}
-                        onClick={() => filePicker.current?.click()}
-                    >
-                        <ImagePlus className="size-4" strokeWidth={1.9} />
-                    </button>
-                    <AssistantModelPicker mode="button" />
-                    {streaming ? (
+                    <div className="mt-1 flex items-center gap-1">
                         <button
                             type="button"
-                            className={cn('assistant-key flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px]', focusRing)}
-                            aria-label={trans('Stop')}
-                            title={trans('Stop')}
-                            onClick={stop}
+                            className={cn(
+                                '-ml-1.5 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text) disabled:cursor-default disabled:opacity-50',
+                                focusRing,
+                            )}
+                            disabled={attachments.length >= MAX_IMAGES}
+                            aria-label={trans('Add images')}
+                            title={trans('Add images. You can paste or drop them too.')}
+                            onClick={() => filePicker.current?.click()}
                         >
-                            <Square className="size-3" fill="currentColor" />
+                            <ImagePlus className="size-4" strokeWidth={1.9} />
                         </button>
-                    ) : (
-                        <button
-                            type="submit"
-                            className={cn('assistant-key flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] disabled:cursor-default', focusRing)}
-                            disabled={!draft.trim() && attachments.length === 0}
-                            aria-label={trans('Send')}
-                            title={trans('Send')}
-                        >
-                            <ArrowUp className="size-4" strokeWidth={2.2} />
-                        </button>
-                    )}
+                        <span className="grow" />
+                        <AssistantModelPicker mode="button" />
+                        {streaming ? (
+                            <button
+                                type="button"
+                                className={cn('assistant-key flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px]', focusRing)}
+                                aria-label={trans('Stop')}
+                                title={trans('Stop')}
+                                onClick={stop}
+                            >
+                                <Square className="size-3" fill="currentColor" />
+                            </button>
+                        ) : (
+                            <button
+                                type="submit"
+                                className={cn('assistant-key flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] disabled:cursor-default', focusRing)}
+                                disabled={!draft.trim() && attachments.length === 0}
+                                aria-label={trans('Send')}
+                                title={trans('Send')}
+                            >
+                                <ArrowUp className="size-4" strokeWidth={2.2} />
+                            </button>
+                        )}
+                    </div>
                 </div>
-                <p className="mt-2 text-center text-[11px]/4 text-(--ds-text-faint)">
-                    {' ' + trans('Changes wait for your approval. Answers can be wrong.') + ' '}
-                    {allowanceLine ? ' ' + allowanceLine + ' ' : null} <AssistantModelPicker mode="note" />
-                </p>
+                <div className="mt-2 space-y-0.5 text-center text-[12px]/4 text-(--ds-text-muted)">
+                    <p>
+                        {' ' + trans('Changes wait for your approval. Answers can be wrong.') + ' '}
+                        <AssistantModelPicker mode="note" />
+                    </p>
+                    {allowanceLine ? <p className={cn(allowanceLow && 'text-(--ds-amber)')}>{allowanceLine}</p> : null}
+                </div>
             </form>
         </section>
     );

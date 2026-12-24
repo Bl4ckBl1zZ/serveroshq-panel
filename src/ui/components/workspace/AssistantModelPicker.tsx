@@ -55,7 +55,7 @@ export default function AssistantModelPicker({ mode }: { mode: 'button' | 'note'
                     <button
                         type="button"
                         className={cn(
-                            'flex h-8 max-w-[150px] min-w-0 cursor-pointer items-center gap-1 rounded-[7px] px-2 text-[12px]/4 text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text) disabled:cursor-default disabled:opacity-60',
+                            'flex h-8 max-w-[220px] min-w-0 cursor-pointer items-center gap-1 rounded-[7px] px-2 text-[12px]/4 text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text) disabled:cursor-default disabled:opacity-60',
                             focusRing,
                         )}
                         disabled={streaming}
@@ -71,13 +71,13 @@ export default function AssistantModelPicker({ mode }: { mode: 'button' | 'note'
                         {modelOptions.map((option, index) => (
                             <Fragment key={option.provider}>
                                 {index > 0 ? <DropdownMenuSeparator /> : null}
-                                <DropdownMenuLabel className="text-[11px]/4 font-medium text-(--ds-text-faint)">
+                                <DropdownMenuLabel className="text-[11px]/4 font-medium text-(--ds-text-muted)">
                                     {trans('Your :provider key', { provider: option.label })}
                                 </DropdownMenuLabel>
                                 {option.models.map((m) => (
                                     <DropdownMenuRadioItem key={m.id} value={`${option.provider}:${m.id}`} className="text-[13px]/5">
                                         <span className="truncate">{m.label}</span>
-                                        {m.id === option.default ? <span className="ml-auto pl-2 text-[11px]/4 text-(--ds-text-faint)">{trans('default')}</span> : null}
+                                        {m.id === option.default ? <span className="ml-auto pl-2 text-[11px]/4 text-(--ds-text-muted)">{trans('default')}</span> : null}
                                     </DropdownMenuRadioItem>
                                 ))}
                             </Fragment>
@@ -92,7 +92,7 @@ export default function AssistantModelPicker({ mode }: { mode: 'button' | 'note'
         return (
             <>
                 {' ' + trans('Runs on ServerOS AI.') + ' '}
-                <Link href={mcpHref} className="underline decoration-(--ds-text-faint)/50 underline-offset-2 hover:text-(--ds-text)">
+                <Link href={mcpHref} className="underline decoration-(--ds-text-muted)/50 underline-offset-2 hover:text-(--ds-text)">
                     {trans('Use your own key')}
                 </Link>
                 {' ' + trans('to pick a model.') + ' '}
