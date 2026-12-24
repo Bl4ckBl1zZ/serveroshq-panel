@@ -213,6 +213,31 @@ test('Copy data is off unless switched on: its route, API endpoint, MCP tool and
     expect(toolNames((await mcpRequest(workspace, key, 'tools/list')).json('result.tools'))).toContain('copy_import_data');
 });
 
+test('a Coolify import’s copy names Coolify, and says which databases start empty', async () => {
+    const [workspace, , record] = await dokployCopyImport();
+    const snapshot = structuredClone(record.snapshot) as Bag;
+    const services = snapshot.projects[0].environments[0].services as Bag[];
+    services.find((service) => service.id === 'rd')!.kind = 'valkey';
+    services.push({ ...services.find((service) => service.id === 'gone')!, id: 'ch', kind: 'clickhouse' });
+    await record.forceFill({ platform: 'coolify', snapshot }).save();
+    await ImportItem.query().where('key', 'redis:rd').update({ key: 'valkey:rd' });
+    const gone = await itemOf('mariadb:gone');
+    await ImportItem.query().forceCreate({ import_id: record.id, key: 'clickhouse:ch', project_id: gone.project_id, service: 'events', state: ImportItem.DONE });
+
+    (await actingAs(await ownerOf(workspace)).post(dataUrl(workspace, record))).assertSessionHasNoErrors();
+
+    const moves = await movesOf(record);
+    matchArray(moves['valkey:rd'].data, { state: 'skipped', note: 'Valkey starts empty: it’s a cache. Copy it yourself if it holds more.' });
+    matchArray(moves['clickhouse:ch'].data, { state: 'skipped', note: 'ClickHouse starts empty: ServerOS doesn’t copy its data yet. Copy it yourself.' });
+    matchArray(moves['mariadb:gone'].data, { state: 'failed', note: 'Coolify’s old-db isn’t running on old-box, so there’s nothing to copy from.' });
+
+    await finishCopyJob(await copyJobOf('postgres:pg'), 'succeeded');
+    await finishCopyJob(await copyJobOf('postgres:pg'), 'succeeded', { exit_code: 0 }, ['serveros-copy rows 1']);
+    const note = 'Rows match in 1 table. Counts are from the dump: Coolify keeps taking writes.';
+    matchArray((await movesOf(record))['postgres:pg'].data, { state: 'copied', note });
+    expect(await ActivityLine.sentence(await Activity.query().where('action', 'import.data').sole())).toContain(`copied the data of shop-db from Coolify (${note})`);
+});
+
 test('copying adopts Dokploy’s database container, copies into the ServerOS one the machine reports, checks the rows and lets go after', async () => {
     const [workspace, , record] = await dokployCopyImport();
     const owner = await ownerOf(workspace);

@@ -1,7 +1,7 @@
 /**
  * App\Support\Imports\Dokploy\DokploySnapshot (app/Support/Imports/Dokploy/DokploySnapshot.php):
  * what an import read from Dokploy, in one shape whichever way it was read (its API or an export
- * file): projects, their environments and services, and the servers they run on. Secrets stay
+ * file; CoolifyApi reads Coolify into it too): projects, their environments and services, and the servers they run on. Secrets stay
  * in, which is why the snapshot is only ever stored encrypted and never sent to a page.
  */
 import { __ } from '@/server/laravel/translator';
@@ -48,6 +48,8 @@ export interface SnapshotService {
     domains: SnapshotDomain[];
     mounts: SnapshotMount[];
     ports: SnapshotPort[];
+    /** missing from what was read before Coolify could be */
+    port?: number | null;
     replicas: number;
     redirects: number;
     security: number;
@@ -91,7 +93,7 @@ const nonEmpty = (value: unknown): string | null => (typeof value === 'string' &
 const countOf = (value: unknown): number => (value === null || value === undefined ? 0 : isArray(value) ? asList(value).length : 1);
 
 export const DokploySnapshot = {
-    KINDS: ['application', 'compose', 'postgres', 'mysql', 'mariadb', 'mongo', 'redis', 'libsql'] as readonly string[],
+    KINDS: ['application', 'compose', 'postgres', 'mysql', 'mariadb', 'mongo', 'redis', 'valkey', 'keydb', 'dragonfly', 'clickhouse', 'libsql'] as readonly string[],
 
     /** The most services one import reads. */
     MAX_SERVICES: 300,
@@ -233,6 +235,8 @@ export const DokploySnapshot = {
                 if (!isInt(p.publishedPort) || !isInt(p.targetPort)) return [];
                 return [{ published: p.publishedPort, target: p.targetPort, protocol: (p.protocol ?? 'tcp') === 'udp' ? 'udp' : 'tcp' }];
             }),
+            // The port it listens on, when the platform keeps it apart from its domains (Coolify does).
+            port: isInt(source.port) && source.port > 0 && source.port < 65536 ? source.port : null,
             replicas: isInt(source.replicas) ? Math.max(1, source.replicas) : 1,
             redirects: countOf(source.redirects),
             security: countOf(source.security),

@@ -2399,7 +2399,7 @@
     "cloudServer": null,
     "dockerCleanup": true,
     "tailnet": null,
-    "dokploy": true,
+    "importPlatform": "dokploy",
     "serviceGroups": [
         {
             "id": 1,

@@ -1,8 +1,8 @@
 /**
  * App\Models\Import (app/Models/Import.php), table `imports`.
  *
- * Another platform's setup, read in to move into ServerOS: for now Dokploy,
- * through its API or a project it exported. What was read is kept
+ * Another platform's setup, read in to move into ServerOS: Dokploy,
+ * through its API or a project it exported, or Coolify, through its API. What was read is kept
  * encrypted, since it holds the apps' env and database passwords, and only
  * a preview of it is ever shown.
  */
@@ -21,7 +21,7 @@ export interface ImportAttributes {
     user_id: number | null;
     /** the machine the services move to */
     machine_id: number | null;
-    /** dokploy */
+    /** dokploy or coolify (Platform.ALL) */
     platform: string;
     /** api or file */
     source: string;

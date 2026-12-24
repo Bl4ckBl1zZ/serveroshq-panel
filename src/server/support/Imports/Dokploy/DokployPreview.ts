@@ -53,7 +53,18 @@ export interface Preview {
     warnings: string[];
 }
 
-const DATABASES: Record<string, string> = { postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', mongo: 'MongoDB', redis: 'Redis', libsql: 'LibSQL' };
+export const DATABASES: Record<string, string> = {
+    postgres: 'PostgreSQL',
+    mysql: 'MySQL',
+    mariadb: 'MariaDB',
+    mongo: 'MongoDB',
+    redis: 'Redis',
+    valkey: 'Valkey',
+    keydb: 'KeyDB',
+    dragonfly: 'Dragonfly',
+    clickhouse: 'ClickHouse',
+    libsql: 'LibSQL',
+};
 
 /** Where the daemon keeps each app's folder: a Compose app runs from compose/ in it. */
 const APPS = '/var/lib/serveros/apps';
@@ -119,6 +130,7 @@ export class DokployPreview {
     /**
      * @param own apps this import already put on the machine, which don't count as taken
      * @param pinned the name each service this import is moving or has moved has, by key: it keeps it, and nothing else gets it
+     * @param platform the name of the platform it was read from (Platform.name), in what it says
      */
     constructor(
         private readonly snapshot: Snapshot | Record<string, unknown>,
@@ -126,6 +138,7 @@ export class DokployPreview {
         private readonly machine: Machine | null,
         private readonly own: string[] = [],
         private readonly pinned: Record<string, string> = {},
+        private readonly platform: string = 'Dokploy',
     ) {}
 
     private async boot(): Promise<void> {
@@ -170,7 +183,9 @@ export class DokployPreview {
         if (rows.some((row) => ['application', 'compose'].includes(row.kind) && row.state !== DokployPreview.SKIP)) {
             // Its databases here are new, but what it reaches outside the machine is the one Dokploy's copy uses.
             warnings.push(
-                t('A moved app runs next to Dokploy’s copy with the same env, so both copies use anything outside the machine at once: a managed database, a queue, S3, scheduled jobs, mail.'),
+                t('A moved app runs next to :platform’s copy with the same env, so both copies use anything outside the machine at once: a managed database, a queue, S3, scheduled jobs, mail.', {
+                    platform: this.platform,
+                }),
             );
         }
 
@@ -191,7 +206,7 @@ export class DokployPreview {
         const notes: PreviewNote[] = [];
 
         if (service.server !== null && !has(this.joined, service.server)) {
-            needs.push(t('Runs on the Dokploy server :name. Join it to ServerOS first.', { name: this.serverNames[service.server] ?? service.server }));
+            needs.push(t('Runs on the :platform server :name. Join it to ServerOS first.', { name: this.serverNames[service.server] ?? service.server, platform: this.platform }));
         }
 
         if (kind === 'application' || kind === 'compose') {
@@ -221,6 +236,13 @@ export class DokployPreview {
                 case 'drop':
                     git = [DokployPreview.INPUT, t('It was deployed from an uploaded file. Upload its code again.')];
                     break;
+                case 'inline':
+                    // Coolify: a Dockerfile written into it, with no repository to build from.
+                    git = [
+                        DokployPreview.SKIP,
+                        t('It builds from a Dockerfile kept in :platform, not a repository. Put the Dockerfile in a repository, then read it again.', { platform: this.platform }),
+                    ];
+                    break;
                 default:
                     git = null;
             }
@@ -239,19 +261,21 @@ export class DokployPreview {
         if (kind === 'compose' && DokployPreview.clashes(service.composeFile)) {
             notes.push({
                 tone: 'warn',
-                text: t('Its Compose file publishes ports on the machine or names its containers, which Dokploy’s copy is still using, so it may not start until Dokploy’s copy stops.'),
+                text: t('Its Compose file publishes ports on the machine or names its containers, which :platform’s copy is still using, so it may not start until :platform’s copy stops.', {
+                    platform: this.platform,
+                }),
             });
         }
         const target = this.pinned[`${kind}:${service.id}`] ?? this.target(service.name, service.appName);
         if (kind === 'compose') {
             // Where its data is depends on the folder the daemon runs it from, which is named after the app.
             const data = DokployPreview.composeData(service.composeFile, target);
-            needs.push(...DokployPreview.composeWaits(data));
+            needs.push(...DokployPreview.composeWaits(data, this.platform));
             if (data.own) {
-                notes.push({ tone: 'warn', text: t('Its volumes start empty here. Their files stay with Dokploy’s copy.') });
+                notes.push({ tone: 'warn', text: t('Its volumes start empty here. Their files stay with :platform’s copy.', { platform: this.platform }) });
             }
             for (const path of data.kept) {
-                notes.push({ tone: 'warn', text: t('Its folder :path starts empty here. Dokploy’s copy keeps its files.', { path }) });
+                notes.push({ tone: 'warn', text: t('Its folder :path starts empty here. :platform’s copy keeps its files.', { path, platform: this.platform }) });
             }
         }
         if (kind === 'compose' && service.composeType === 'stack') {
@@ -261,14 +285,19 @@ export class DokployPreview {
         // PostGIS) or from elsewhere may hold data that image can't load.
         if (DokployMove.isDatabase(kind) && service.image !== null && DokployMove.officialTag(service) === null) {
             needs.push(
-                t('It runs :image, not the official :engine image ServerOS uses, so its data might not load here. Move it yourself, or use the official image in Dokploy and read it again.', {
+                t('It runs :image, not the official :engine image ServerOS uses, so its data might not load here. Move it yourself, or use the official image in :platform and read it again.', {
                     image: service.image,
                     engine: DATABASES[kind],
+                    platform: this.platform,
                 }),
             );
         }
         if (kind === 'libsql') {
             notes.push({ tone: 'warn', text: t('Runs from its image, since ServerOS has no LibSQL template.') });
+        }
+        // ServerOS's ClickHouse publishes its HTTP port; Coolify's address for it is the native one.
+        if (kind === 'clickhouse') {
+            notes.push({ tone: 'warn', text: t('It takes HTTP on port 8123 here. Apps that use its native port 9000 need pointing at it once it’s moved.') });
         }
         if (service.replicas > 1) {
             notes.push({ tone: 'warn', text: t('Runs as one container instead of :count replicas.', { count: String(service.replicas) }) });
@@ -286,7 +315,7 @@ export class DokployPreview {
                         ? t('Its bind mount of :from at :to doesn’t come along, so it starts without those files.', { from: mount.hostPath ?? '', to: mount.mountPath })
                         : mount.type === 'file'
                           ? t('Its file at :path doesn’t come along. Add it again after it moves.', { path: mount.mountPath })
-                          : t('Its volume at :path starts empty here. Its files stay with Dokploy’s copy.', { path: mount.mountPath }),
+                          : t('Its volume at :path starts empty here. Its files stay with :platform’s copy.', { path: mount.mountPath, platform: this.platform }),
             });
         }
         const published = service.ports.map((p) => p.published);
@@ -342,7 +371,7 @@ export class DokployPreview {
         const repo = DokployPreview.bare(service.repo);
         if (repo !== null) return service.branch === null ? repo : `${repo} @ ${service.branch}`;
         if (service.image !== null) return service.image;
-        if (service.source === 'raw') return t('Compose file in Dokploy');
+        if (service.source === 'raw') return t('Compose file in :platform', { platform: this.platform });
         if (service.source === 'drop') return t('Uploaded code');
 
         return null;
@@ -502,26 +531,29 @@ export class DokployPreview {
     }
 
     /** Why a Compose app waits, from where it keeps its data: on what Dokploy's copy has open, in the folder every deploy empties, or among other apps'. */
-    static composeWaits(data: ComposeData): string[] {
+    static composeWaits(data: ComposeData, platform = 'Dokploy'): string[] {
         const waits: string[] = [];
         if (data.shared.length > 0) {
             waits.push(
-                t('Its Compose file uses :what, which Dokploy’s copy also uses, and two copies on the same files can corrupt them. Give it volumes of its own in Dokploy, then read it again.', {
+                t('Its Compose file uses :what, which :platform’s copy also uses, and two copies on the same files can corrupt them. Give it volumes of its own in :platform, then read it again.', {
                     what: data.shared.join(', '),
+                    platform,
                 }),
             );
         }
         if (data.wiped.length > 0) {
             waits.push(
-                t('Its Compose file keeps files in :paths, in the folder ServerOS empties on every deploy. Give it a named volume in Dokploy, then read it again.', {
+                t('Its Compose file keeps files in :paths, in the folder ServerOS empties on every deploy. Give it a named volume in :platform, then read it again.', {
                     paths: data.wiped.join(', '),
+                    platform,
                 }),
             );
         }
         if (data.outside.length > 0) {
             waits.push(
-                t('Its Compose file mounts :paths, outside its own folder on the machine, where other apps keep their files. Give it a named volume in Dokploy, then read it again.', {
+                t('Its Compose file mounts :paths, outside its own folder on the machine, where other apps keep their files. Give it a named volume in :platform, then read it again.', {
                     paths: data.outside.join(', '),
+                    platform,
                 }),
             );
         }

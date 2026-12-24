@@ -39,6 +39,7 @@ import { EnvFile } from '@/server/support/Deploys/EnvFile';
 import { HostControl } from '@/server/support/Deploys/HostControl';
 import { ImageReference } from '@/server/support/Images/ImageReference';
 import { Imports } from '@/server/support/Imports/Imports';
+import { Platform } from '@/server/support/Imports/Platform';
 import { mbSubstr } from '@/server/support/Integrations/php';
 import { Placement } from '@/server/support/Projects/Placement';
 import { ProjectActions } from '@/server/support/Projects/ProjectActions';
@@ -86,9 +87,9 @@ export function parseYaml(file: string): unknown {
     return yaml.load(file, { schema: yaml.CORE_SCHEMA });
 }
 
-/** Yaml::dump($value, 8, 2): blocks eight levels deep, then inline. */
-function dumpYaml(value: unknown): string {
-    return yaml.dump(value, { indent: 2, flowLevel: 8, lineWidth: -1, noRefs: true, schema: yaml.CORE_SCHEMA });
+/** Yaml::dump($value, $levels, 2): blocks that many levels deep, then inline. */
+export function dumpYaml(value: unknown, levels = 8): string {
+    return yaml.dump(value, { indent: 2, flowLevel: levels, lineWidth: -1, noRefs: true, schema: yaml.CORE_SCHEMA });
 }
 
 /** The first message of a ValidationException, as collect($e->errors())->flatten()->first() ?? $e->getMessage(). */
@@ -99,17 +100,28 @@ function firstError(e: ValidationException): string {
 export class DokployMove {
     static readonly phpClass = 'App\\Support\\Imports\\Dokploy\\DokployMove';
 
-    /** Dokploy's databases, as ServerOS's templates, the node kind they make, and the official image the template runs. */
-    static readonly DATABASES: Record<string, { template: string; kind: string; image: string }> = {
+    /**
+     * The databases an import moves, as ServerOS's templates, the node kind they make, and the
+     * image the template runs (on Docker Hub, unless it says which registries hand it out).
+     */
+    static readonly DATABASES: Record<string, { template: string; kind: string; image: string; registries?: string[] }> = {
         postgres: { template: 'postgres', kind: 'database', image: 'library/postgres' },
         mysql: { template: 'mysql', kind: 'database', image: 'library/mysql' },
         mariadb: { template: 'mariadb', kind: 'database', image: 'library/mariadb' },
         mongo: { template: 'mongodb', kind: 'database', image: 'library/mongo' },
         redis: { template: 'redis', kind: 'cache', image: 'library/redis' },
+        valkey: { template: 'valkey', kind: 'cache', image: 'valkey/valkey' },
+        keydb: { template: 'keydb', kind: 'cache', image: 'eqalpha/keydb' },
+        // Dragonfly's own registry hands out the image GitHub's does, which the template runs.
+        dragonfly: { template: 'dragonfly', kind: 'cache', image: 'dragonflydb/dragonfly', registries: ['ghcr.io', 'docker.dragonflydb.io'] },
+        clickhouse: { template: 'clickhouse', kind: 'database', image: 'clickhouse/clickhouse-server' },
     };
 
     /** Builders that become Railpack here; Dockerfile stays itself. */
     private static readonly RAILPACK = ['nixpacks', 'heroku_buildpacks', 'paketo_buildpacks', 'static', 'railpack'];
+
+    /** the name of the platform the import was read from, in what it says */
+    private platform = 'Dokploy';
 
     /** a database's Dokploy appName => where apps reach it here, moved or moving in this run */
     private moved: Record<string, Where> = {};
@@ -159,7 +171,8 @@ export class DokployMove {
         }
 
         const workspace = await record.related<Workspace>('workspace');
-        const preview = await new DokployPreview(snapshot, workspace, machine, await Imports.own(record), await Imports.pinned(record)).build();
+        this.platform = Platform.name(record.platform);
+        const preview = await new DokployPreview(snapshot, workspace, machine, await Imports.own(record), await Imports.pinned(record), this.platform).build();
         const rows = new Map<string, PreviewRow>(preview.rows.map((row) => [row.key, row]));
         const items = new Map<string, ImportItem>(((await record.items().with('job').get()) as ImportItem[]).map((item) => [item.key, item]));
         this.ports(snapshot, machine);
@@ -408,7 +421,7 @@ export class DokployMove {
             throw e;
         }
         await item.forceFill({ daemon_job_id: job.id }).save();
-        await Activity.record(workspace, 'import.service', service.name, machine, user, { as: name, project: target.name });
+        await Activity.record(workspace, 'import.service', service.name, machine, user, { as: name, project: target.name, platform: record.platform });
     }
 
     /**
@@ -425,7 +438,7 @@ export class DokployMove {
         env: Record<string, string>,
     ): Promise<[DaemonJob, string | null]> {
         void record;
-        const port = service.domains[0]?.port ?? service.ports[0]?.target ?? null;
+        const port = service.domains[0]?.port ?? service.port ?? service.ports[0]?.target ?? null;
         const repo = service.source === 'github' ? (service.repo === null ? null : `https://github.com/${service.repo}.git`) : service.source === 'git' ? service.repo : null;
         const image = service.source === 'docker' || service.source === null || service.kind === 'libsql' ? service.image : null;
 
@@ -501,7 +514,7 @@ export class DokployMove {
         }
         // Its preview waits on these too: two copies on one data directory corrupt it, and a folder emptied on every
         // deploy, or another app's, loses or mixes its files.
-        const waits = DokployPreview.composeWaits(DokployPreview.composeData(service.composeFile, name));
+        const waits = DokployPreview.composeWaits(DokployPreview.composeData(service.composeFile, name), this.platform);
         if (waits.length > 0) {
             throw new RuntimeException(waits[0]);
         }
@@ -721,10 +734,11 @@ export class DokployMove {
                     let error: string;
                     const sentValues = Array.isArray(sent) ? sent : isRecord(sent) ? Object.values(sent) : null;
                     if (sentValues === null || DokployMove.names(sentValues.map((v) => String(v)).join('\n'), database.appName)) {
-                        error = __(':database moved after this app, so its env still names Dokploy’s :old. Point it at :address and deploy the app again.', {
+                        error = __(':database moved after this app, so its env still names :platform’s :old. Point it at :address and deploy the app again.', {
                             database: name,
                             old: database.appName,
                             address: `${to.host}:${to.port}`,
+                            platform: this.platform,
                         });
                     } else if (from !== null && from !== to.port) {
                         error = __(':database is on port :port now, after this app moved with :old in its env. Change it there and deploy the app again.', {
@@ -769,10 +783,12 @@ export class DokployMove {
      * another image, or Dokploy didn't say.
      */
     static officialTag(service: Pick<SnapshotService, 'kind' | 'image'>): string | null {
-        const official = DokployMove.DATABASES[service.kind]?.image ?? null;
+        const database = DokployMove.isDatabase(service.kind) ? DokployMove.DATABASES[service.kind] : null;
         const image = service.image === null ? null : ImageReference.parse(service.image);
 
-        return official !== null && image !== null && image.registry === ContainerRegistry.DOCKER_HUB && image.repository === official ? image.tag : null;
+        return database !== null && image !== null && image.repository === database.image && (database.registries ?? [ContainerRegistry.DOCKER_HUB]).includes(image.registry)
+            ? image.tag
+            : null;
     }
 
     /** Notes where a database is, for the apps pointed at it. */
@@ -789,6 +805,10 @@ export class DokployMove {
             mariadb: { MARIADB_DATABASE: d.name, MARIADB_USER: d.user, MARIADB_PASSWORD: d.password, MARIADB_ROOT_PASSWORD: d.rootPassword },
             mongo: { MONGO_USER: d.user, MONGO_PASSWORD: d.password },
             redis: { REDIS_PASSWORD: d.password },
+            valkey: { VALKEY_PASSWORD: d.password },
+            keydb: { KEYDB_PASSWORD: d.password },
+            dragonfly: { DRAGONFLY_PASSWORD: d.password },
+            clickhouse: { CLICKHOUSE_DB: d.name, CLICKHOUSE_USER: d.user, CLICKHOUSE_PASSWORD: d.password },
         };
 
         return Object.fromEntries(Object.entries(fields[service.kind] ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''));

@@ -1,4 +1,4 @@
-/** resources/js/components/imports/DokployReadAgainDialog.vue */
+/** resources/js/components/imports/ReadAgainDialog.vue */
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
@@ -11,7 +11,7 @@ import { router } from '@/ui/lib/inertia';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import importRoutes from '@/ui/routes/workspace/imports';
 
-export default function DokployReadAgainDialog({
+export default function ReadAgainDialog({
     workspaceSlug,
     summary,
     open,
@@ -29,6 +29,7 @@ export default function DokployReadAgainDialog({
     const [busy, setBusy] = useState(false);
 
     const api = summary.source === 'api';
+    const coolify = summary.platform === 'coolify';
     const ready = api ? apiKey.trim() !== '' : file !== null && passphrase.length > 0;
 
     // Nothing typed for one read is kept for the next.
@@ -65,8 +66,9 @@ export default function DokployReadAgainDialog({
                         <DialogTitle className="text-base/6 font-semibold">{trans('Read it again?')}</DialogTitle>
                         <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
                             {api
-                                ? trans('ServerOS reads :address again, so what you changed in Dokploy shows here. It doesn’t keep the key, so it needs one again.', {
+                                ? trans('ServerOS reads :address again, so what you changed in :platform shows here. It doesn’t keep the key, so it needs one again.', {
                                       address: summary.label,
+                                      platform: coolify ? 'Coolify' : 'Dokploy',
                                   })
                                 : trans('ServerOS reads a new export of the project, so what you changed in Dokploy shows here.')}
                         </DialogDescription>
@@ -74,10 +76,14 @@ export default function DokployReadAgainDialog({
 
                     {api ? (
                         <label className="flex flex-col gap-1.5">
-                            <span className="text-[13px]/5 font-medium">{trans('API key')}</span>
-                            <Input id="dokploy-read-key" value={apiKey} onChange={(e) => setApiKey(e.target.value)} type="password" maxLength={500} autoComplete="off" />
+                            <span className="text-[13px]/5 font-medium">{coolify ? trans('API token') : trans('API key')}</span>
+                            <Input id="import-read-key" value={apiKey} onChange={(e) => setApiKey(e.target.value)} type="password" maxLength={500} autoComplete="off" />
                             <span className="text-[12px]/4 text-(--ds-text-muted)">
-                                {trans('In Dokploy, go to Settings, Profile, API keys and make one as an owner or admin. ServerOS only reads with it.')}
+                                {coolify
+                                    ? trans(
+                                          'In Coolify, turn on the API under Settings, Advanced, then make a token under Keys & Tokens, API tokens, with read and read:sensitive. ServerOS only reads with it.',
+                                      )
+                                    : trans('In Dokploy, go to Settings, Profile, API keys and make one as an owner or admin. ServerOS only reads with it.')}
                             </span>
                             {errors.api_key ? <span className="text-[12px]/4 text-(--ds-red)">{errors.api_key}</span> : null}
                         </label>

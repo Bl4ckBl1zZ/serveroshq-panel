@@ -8,7 +8,7 @@ import DashTh from '@/ui/components/dash/DashTh';
 import DashTr from '@/ui/components/dash/DashTr';
 import FilterPills from '@/ui/components/dash/FilterPills';
 import SearchWell from '@/ui/components/dash/SearchWell';
-import DokployReadAgainDialog from '@/ui/components/imports/DokployReadAgainDialog';
+import ReadAgainDialog from '@/ui/components/imports/ReadAgainDialog';
 import type { ImportData, ImportMove, ImportNote, ImportPreview, ImportRow, ImportSummary } from '@/ui/components/imports/types';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { SelectMenu } from '@/ui/components/ui/select';
@@ -51,7 +51,7 @@ const dataLook: Record<ImportData['state'], { label: string; tone: string }> = {
 };
 
 // Databases that have moved, whose data Copy data copies.
-const DATABASE_KINDS = ['postgres', 'mysql', 'mariadb', 'mongo', 'redis'];
+const DATABASE_KINDS = ['postgres', 'mysql', 'mariadb', 'mongo', 'redis', 'valkey', 'keydb', 'dragonfly', 'clickhouse'];
 
 const plural = (count: number, one: string, many: string): string => (count === 1 ? trans(one) : trans(many, { count: String(count) }));
 
@@ -78,10 +78,11 @@ export default function ImportShow({
     // Copy data is switched on here.
     canCopyData?: boolean;
 }) {
+    const platform = summary.platform === 'coolify' ? 'Coolify' : 'Dokploy';
     const projectsUrl = onWorkspace(projectRoutes.index(workspace.slug)).url;
     const retryUrl = onWorkspace(
         projectRoutes.index(workspace.slug, {
-            query: { import: 'dokploy', ...(summary.machine ? { machine: summary.machine } : {}) },
+            query: { import: summary.platform, ...(summary.machine ? { machine: summary.machine } : {}) },
         }),
     ).url;
     const importArgs = { workspace: workspace.slug, import: summary.id };
@@ -222,7 +223,7 @@ export default function ImportShow({
     function discard(): void {
         router.delete(onWorkspace(importRoutes.destroy(importArgs)).url, {
             onStart: () => setDiscardBusy(true),
-            // Refused while a copy holds one of Dokploy's containers: it says so.
+            // Refused while a copy holds one of the platform's containers: it says so.
             onError: (errors) => {
                 setDiscarding(false);
                 toast.error(Object.values(errors)[0] ?? trans('Couldn’t discard it.'));
@@ -233,10 +234,10 @@ export default function ImportShow({
 
     return (
         <>
-            <Head title={trans('Import from Dokploy')} />
+            <Head title={trans('Import from :platform', { platform })} />
 
             <DashHeader
-                crumbs={[{ label: trans('Projects'), href: projectsUrl }, { label: trans('Import from Dokploy') }]}
+                crumbs={[{ label: trans('Projects'), href: projectsUrl }, { label: trans('Import from :platform', { platform }) }]}
                 actions={
                     <>
                         {summary.status !== 'reading' && !(summary.status === 'failed' && summary.errorField === 'url') ? (
@@ -251,7 +252,7 @@ export default function ImportShow({
                 <div className="flex flex-col gap-1 border-b-[0.5px] border-edge-tabs px-5 py-4">
                     <p className="text-[13px]/5 text-fg-muted">
                         {summary.source === 'api' ? trans('Read from :address', { address: summary.label }) : trans('Read from the export :file', { file: summary.label })}
-                        {summary.version ? <> · {trans('Dokploy :version', { version: summary.version })}</> : null}
+                        {summary.version ? <> · {trans(':platform :version', { platform, version: summary.version })}</> : null}
                         {/* On a phone the header has room for Discard only. */}
                         {summary.status !== 'reading' && !(summary.status === 'failed' && summary.errorField === 'url') ? (
                             <>
@@ -285,11 +286,11 @@ export default function ImportShow({
 
                 {summary.status === 'reading' ? (
                     <div className="flex flex-col gap-1 px-5 py-8" data-test="import-reading">
-                        <p className="text-[15px]/6 font-medium text-fg-primary">{trans('Reading Dokploy…')}</p>
+                        <p className="text-[15px]/6 font-medium text-fg-primary">{trans('Reading :platform…', { platform })}</p>
                         <p className="text-[13px]/5 text-fg-muted">
                             {summary.source === 'file'
                                 ? trans('Opening an export takes a few seconds. This page updates when it’s done.')
-                                : trans('ServerOS asks Dokploy for each project and service. This page updates when it’s done.')}
+                                : trans('ServerOS asks :platform for each project and service. This page updates when it’s done.', { platform })}
                         </p>
                     </div>
                 ) : summary.status === 'failed' ? (
@@ -313,10 +314,12 @@ export default function ImportShow({
                             <p className="max-w-prose text-[13px]/5 text-fg-secondary">
                                 {canCopyData
                                     ? trans(
-                                          'Move puts each ready service on the machine next to Dokploy, without its domains, so Dokploy keeps serving. Databases start empty: Copy data brings their data over.',
+                                          'Move puts each ready service on the machine next to :platform, without its domains, so :platform keeps serving. Databases start empty: Copy data brings their data over.',
+                                          { platform },
                                       )
                                     : trans(
-                                          'Move puts each ready service on the machine next to Dokploy, without its domains, so Dokploy keeps serving. Databases start empty: their data moves in a later step.',
+                                          'Move puts each ready service on the machine next to :platform, without its domains, so :platform keeps serving. Databases start empty: their data moves in a later step.',
+                                          { platform },
                                       )}
                             </p>
                             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -498,7 +501,8 @@ export default function ImportShow({
                                 <DialogTitle className="text-base/6 font-semibold">{trans('Copy the databases’ data?')}</DialogTitle>
                                 <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
                                     {trans(
-                                        'Each moved database’s copy on ServerOS is emptied and filled with Dokploy’s data. Anything written to those copies on ServerOS is lost. A database whose apps have a domain on ServerOS is skipped. The rows are then checked against the dump, as it was when it was taken, not against Dokploy’s live database: Dokploy keeps taking writes, so copy again right before switching domains.',
+                                        'Each moved database’s copy on ServerOS is emptied and filled with :platform’s data. Anything written to those copies on ServerOS is lost. A database whose apps have a domain on ServerOS is skipped. The rows are then checked against the dump, as it was when it was taken, not against :platform’s live database: :platform keeps taking writes, so copy again right before switching domains.',
+                                        { platform },
                                     )}
                                 </DialogDescription>
                             </div>
@@ -519,10 +523,12 @@ export default function ImportShow({
                             <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
                                 {canCopyData
                                     ? trans(
-                                          'ServerOS makes the projects and deploys each ready service next to Dokploy, with its env but not its domains. Dokploy keeps serving, and nothing in Dokploy changes. Databases start empty: copy their data once they’ve moved.',
+                                          'ServerOS makes the projects and deploys each ready service next to :platform, with its env but not its domains. :platform keeps serving, and nothing in :platform changes. Databases start empty: copy their data once they’ve moved.',
+                                          { platform },
                                       )
                                     : trans(
-                                          'ServerOS makes the projects and deploys each ready service next to Dokploy, with its env but not its domains. Dokploy keeps serving, and nothing in Dokploy changes. Databases start empty: their data moves in a later step.',
+                                          'ServerOS makes the projects and deploys each ready service next to :platform, with its env but not its domains. :platform keeps serving, and nothing in :platform changes. Databases start empty: their data moves in a later step.',
+                                          { platform },
                                       )}
                             </DialogDescription>
                         </div>
@@ -534,7 +540,7 @@ export default function ImportShow({
                 </DialogContent>
             </Dialog>
 
-            <DokployReadAgainDialog open={readingAgain} onOpenChange={setReadingAgain} workspaceSlug={workspace.slug} summary={summary} />
+            <ReadAgainDialog open={readingAgain} onOpenChange={setReadingAgain} workspaceSlug={workspace.slug} summary={summary} />
 
             <Dialog open={discarding} onOpenChange={setDiscarding}>
                 <DialogContent className="workspace-panel ds-modal gap-0 p-0 font-ui text-foreground sm:max-w-md">
@@ -542,7 +548,7 @@ export default function ImportShow({
                         <div className="flex flex-col gap-1">
                             <DialogTitle className="text-base/6 font-semibold">{trans('Discard this import?')}</DialogTitle>
                             <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
-                                {trans('ServerOS forgets what it read from Dokploy. Dokploy and your apps stay as they are.')}
+                                {trans('ServerOS forgets what it read from :platform. :platform and your apps stay as they are.', { platform })}
                             </DialogDescription>
                         </div>
                         <div className="flex justify-end gap-2">

@@ -1,7 +1,9 @@
 /** resources/js/components/imports/types.ts */
+export type ImportPlatform = 'dokploy' | 'coolify';
+
 export type ImportSummary = {
     id: number;
-    platform: string;
+    platform: ImportPlatform;
     source: 'api' | 'file';
     label: string;
     status: 'reading' | 'ready' | 'failed';
@@ -59,6 +61,6 @@ export type ImportMove = {
 };
 
 export type ImportSetup = {
-    machines: { id: number; name: string; dokploy: boolean }[];
+    machines: { id: number; name: string; platform: ImportPlatform | null }[];
     imports: ImportSummary[];
 };

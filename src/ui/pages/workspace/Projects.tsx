@@ -18,8 +18,8 @@ import SearchWell from '@/ui/components/dash/SearchWell';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import ToolbarButton from '@/ui/components/dash/ToolbarButton';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
-import DokployImportDialog from '@/ui/components/imports/DokployImportDialog';
-import type { ImportSetup } from '@/ui/components/imports/types';
+import ImportDialog from '@/ui/components/imports/ImportDialog';
+import type { ImportPlatform, ImportSetup } from '@/ui/components/imports/types';
 import { ago, logoName, stackLabel } from '@/ui/components/projects/format';
 import type { DashStatus, Summary } from '@/ui/components/projects/types';
 import SavedViewCreate from '@/ui/components/saved-views/SavedViewCreate';
@@ -147,9 +147,11 @@ export default function Projects({ workspace, projects, tags, savedViews, active
     const canImport = page.props.workspaceAccess?.permissions.includes('manage-settings') ?? false;
     const [importing, setImporting] = useState(false);
     const [importMachine, setImportMachine] = useState<number | null>(null);
+    const [importPlatform, setImportPlatform] = useState<ImportPlatform | null>(null);
 
-    function openImport(machine: number | null = null): void {
+    function openImport(machine: number | null = null, platform: ImportPlatform | null = null): void {
         setImportMachine(machine);
+        setImportPlatform(platform);
         setImporting(true);
         router.reload({ only: ['importSetup'] });
     }
@@ -306,10 +308,9 @@ export default function Projects({ workspace, projects, tags, savedViews, active
             if (search.has('new') && canManage) {
                 setCreating(true);
             }
-            if (search.get('import') === 'dokploy' && canImport) {
-                setImportMachine(Number(search.get('machine')) || null);
-                setImporting(true);
-                router.reload({ only: ['importSetup'] });
+            const from = search.get('import');
+            if ((from === 'dokploy' || from === 'coolify') && canImport) {
+                openImport(Number(search.get('machine')) || null, from);
             }
         });
         return () => clearTimeout(timer);
@@ -548,7 +549,7 @@ export default function Projects({ workspace, projects, tags, savedViews, active
                 actions={
                     canManage || canImport ? (
                         <>
-                            {canImport ? <DashButton icon="download" label={trans('Import from Dokploy')} onClick={() => openImport()} /> : null}
+                            {canImport ? <DashButton icon="download" label={trans('Import projects')} onClick={() => openImport()} /> : null}
                             {canManage ? <DashButton icon="plug" label={trans('Connect machine')} href={connectUrl} /> : null}
                             {canManage ? <DashButton variant="primary" icon={Plus} label={trans('New project')} onClick={() => setCreating(true)} /> : null}
                         </>
@@ -820,7 +821,16 @@ export default function Projects({ workspace, projects, tags, savedViews, active
                     </div>
                 )}
 
-                {canImport ? <DokployImportDialog open={importing} onOpenChange={setImporting} workspaceSlug={workspace.slug} setup={importSetup ?? null} machine={importMachine} /> : null}
+                {canImport ? (
+                    <ImportDialog
+                        open={importing}
+                        onOpenChange={setImporting}
+                        workspaceSlug={workspace.slug}
+                        setup={importSetup ?? null}
+                        machine={importMachine}
+                        platform={importPlatform}
+                    />
+                ) : null}
 
                 <Dialog open={creating} onOpenChange={setCreating}>
                     <DialogContent className="workspace-panel ds-modal gap-0 p-0 font-ui text-foreground sm:max-w-md">
