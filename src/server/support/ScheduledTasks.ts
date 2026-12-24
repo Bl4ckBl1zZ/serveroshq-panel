@@ -212,7 +212,7 @@ export class ScheduledTasks {
             const m = /^(\d+)(us|ms|s|sec|m|min|h|hr|d|w|month|y)?$/.exec(part);
             if (!m) return null;
             const n = Number.parseInt(m[1], 10);
-            const units: Record<string, string> = { min: 'minute', m: 'minute', h: 'hour', hr: 'hour', d: 'day', w: 'week', month: 'month', y: 'year' };
+            const units: Record<string, string> = { us: 'microsecond', ms: 'millisecond', min: 'minute', m: 'minute', h: 'hour', hr: 'hour', d: 'day', w: 'week', month: 'month', y: 'year' };
             const unit = units[m[2] ?? 's'] ?? 'second';
             words.push(n === 1 ? unit : `${n} ${unit}s`);
         }

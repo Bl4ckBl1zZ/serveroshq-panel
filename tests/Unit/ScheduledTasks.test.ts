@@ -31,6 +31,9 @@ pestTest<[string, string | null]>('timer rules read as plain words, or not at al
     ['Mon..Fri *-*-* 09:30:00', 'every weekday at 09:30'],
     ['daily', 'every day'],
     ['OnUnitActiveSec=1d', 'every day'],
+    ['OnUnitActiveSec=500ms', 'every 500 milliseconds'],
+    ['OnBootSec=250us', '250 microseconds after the machine starts'],
+    ['OnBootSec=1ms', 'millisecond after the machine starts'],
     ['OnBootSec=15min; OnUnitActiveSec=12h', '15 minutes after the machine starts and every 12 hours'],
     ['*-*-* *:00/15:00', null],
 ], (schedule, words) => {
