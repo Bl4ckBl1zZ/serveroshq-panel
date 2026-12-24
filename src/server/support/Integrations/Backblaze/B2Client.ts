@@ -62,9 +62,9 @@ export class B2Client extends ProviderClient {
         const status = response.status();
 
         if (this.auth === null && status === 401) {
-            return new IntegrationFailed(this.t('Backblaze turned the key down. Check the key ID and the application key are copied in full and the key hasn’t been deleted.'), IntegrationFailed.CREDENTIALS, status);
+            return IntegrationFailed.hint(this.t('Backblaze turned the key down. Check the key ID and the application key are copied in full and the key hasn’t been deleted.'), IntegrationFailed.CREDENTIALS, status);
         }
-        if (code === 'bad_auth_token' || code === 'expired_auth_token') return new IntegrationFailed(this.t('Backblaze turned the key down. Check it hasn’t been deleted.'), IntegrationFailed.CREDENTIALS, status);
+        if (code === 'bad_auth_token' || code === 'expired_auth_token') return IntegrationFailed.hint(this.t('Backblaze turned the key down. Check it hasn’t been deleted.'), IntegrationFailed.CREDENTIALS, status);
         if (code === 'unauthorized') {
             return new IntegrationFailed(this.t('Backblaze says this key isn’t allowed to do that. Use the master key, or a key for all buckets with listBuckets, writeBuckets, writeKeys, deleteKeys and listFiles.'), IntegrationFailed.PERMISSION, status);
         }

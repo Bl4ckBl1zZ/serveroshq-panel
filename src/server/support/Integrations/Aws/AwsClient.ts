@@ -217,10 +217,10 @@ export class AwsClient extends ProviderClient {
         const region = this.call.region;
 
         if (UNKNOWN_KEY.includes(code)) {
-            return new IntegrationFailed(this.t('AWS doesn’t know this access key. Check the access key ID is copied in full and the key is still active in IAM.'), IntegrationFailed.CREDENTIALS, status, 'access_key_id');
+            return IntegrationFailed.hint(this.t('AWS doesn’t know this access key. Check the access key ID is copied in full and the key is still active in IAM.'), IntegrationFailed.CREDENTIALS, status, 'access_key_id');
         }
         if (code === 'SignatureDoesNotMatch') {
-            return new IntegrationFailed(this.t('AWS says the secret access key doesn’t match the access key ID. Copy the secret again.'), IntegrationFailed.CREDENTIALS, status, 'secret_access_key');
+            return IntegrationFailed.hint(this.t('AWS says the secret access key doesn’t match the access key ID. Copy the secret again.'), IntegrationFailed.CREDENTIALS, status, 'secret_access_key');
         }
         if (['RequestExpired', 'RequestTimeTooSkewed'].includes(code) || said.toLowerCase().includes('signature expired')) {
             return new IntegrationFailed(this.t('AWS turned the request down because this panel’s clock is off. Check the server’s time is kept in sync.'), IntegrationFailed.UNAVAILABLE, status);

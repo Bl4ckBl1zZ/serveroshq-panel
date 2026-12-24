@@ -123,7 +123,7 @@ test('a refused token, an unknown tailnet and an OAuth secret without its client
     const workspace = await WorkspaceFactory.new().create();
 
     (await actingAs(await owner(workspace)).post(workspace.url('/integrations/connect/tailscale'), { credentials: { token: 'not-the-right-token-at-all', tailnet: '-' } })).assertSessionHasErrors({
-        'credentials.token': 'Tailscale turned the token down. Check it’s copied in full and hasn’t been deleted.',
+        'credentials.token': 'Tailscale turned these details down. Check they’re copied in full and still valid.',
     });
     (await actingAs(await owner(workspace)).post(workspace.url('/integrations/connect/tailscale'), { credentials: { token: FakeTailscale.TOKEN, tailnet: 'other.example' } })).assertSessionHasErrors(
         'credentials.token',

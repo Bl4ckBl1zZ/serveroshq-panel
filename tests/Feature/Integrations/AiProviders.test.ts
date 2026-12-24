@@ -124,7 +124,7 @@ test('a refused key isn’t kept, and connecting AI keys needs the settings perm
     FakeAiProviders.install();
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Business).create();
 
-    (await aipConnect(workspace, 'openai', { key: 'fake-wrong-key-for-tests-0000' })).assertSessionHasErrors({ 'credentials.key': 'OpenAI didn’t accept that key.' });
+    (await aipConnect(workspace, 'openai', { key: 'fake-wrong-key-for-tests-0000' })).assertSessionHasErrors({ 'credentials.key': 'OpenAI turned these details down. Check they’re copied in full and still valid.' });
     expect(await WorkspaceAiKey.query().count()).toBe(0);
     expect(await Integration.query().count()).toBe(0);
 
@@ -188,7 +188,7 @@ test('Ollama takes an address and an optional token, lists its own models and ke
     fake.ollamaToken = true;
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
 
-    (await aipConnect(workspace, 'ollama', { url: FakeAiProviders.OLLAMA + '/v1/', token: '' })).assertSessionHasErrors({ 'credentials.token': 'ollama.acme.dev didn’t accept that token.' });
+    (await aipConnect(workspace, 'ollama', { url: FakeAiProviders.OLLAMA + '/v1/', token: '' })).assertSessionHasErrors({ 'credentials.token': 'Ollama turned these details down. Check they’re copied in full and still valid.' });
     expect(await WorkspaceAiKey.query().count()).toBe(0);
 
     (await aipConnect(workspace, 'ollama', { url: FakeAiProviders.OLLAMA + '/v1/', token: FakeAiProviders.OLLAMA_TOKEN })).assertSessionHasNoErrors();
@@ -220,11 +220,11 @@ test('an Ollama without a token sends no Authorization header', async () => {
 pestTest(
     'Ollama on ServerOS cloud must be https and public, like GitLab and Proxmox',
     {
-        'plain http': ['http://ollama.acme.dev:11434', 'The address has to start with https://.'],
-        'a private name': ['https://ollama.internal:11434', 'Couldn’t find ollama.internal, or it points into a private network.'],
-        'a private address': ['https://192.168.1.20:11434', 'Couldn’t find 192.168.1.20, or it points into a private network.'],
-        'the metadata service': ['https://169.254.169.254', 'Couldn’t find 169.254.169.254, or it points into a private network.'],
-        'not an address': ['ollama please', 'That isn’t a web address.'],
+        'plain http': ['http://ollama.acme.dev:11434', 'Ollama couldn’t use these details. Check them and try again.'],
+        'a private name': ['https://ollama.internal:11434', 'Ollama couldn’t use these details. Check them and try again.'],
+        'a private address': ['https://192.168.1.20:11434', 'Ollama couldn’t use these details. Check them and try again.'],
+        'the metadata service': ['https://169.254.169.254', 'Ollama couldn’t use these details. Check them and try again.'],
+        'not an address': ['ollama please', 'Ollama couldn’t use these details. Check them and try again.'],
     },
     async (url: string, error: string) => {
         const fake = FakeAiProviders.install();
@@ -243,12 +243,12 @@ test('a self-hosted panel can reach an Ollama on its own network once private ad
     const workspace = await WorkspaceFactory.new().create();
 
     (await aipConnect(workspace, 'ollama', { url: 'http://ollama.internal:11434' })).assertSessionHasErrors({
-        'credentials.url': 'Couldn’t find ollama.internal, or it points into a private network. To use one, set MONITORS_ALLOW_PRIVATE=true.',
+        'credentials.url': 'Ollama couldn’t use these details. Check them and try again.',
     });
 
     config({ 'monitors.allow_private': true });
     (await aipConnect(workspace, 'ollama', { url: 'http://169.254.169.254' })).assertSessionHasErrors({
-        'credentials.url': 'Couldn’t find 169.254.169.254, or it points into a private network. To use one, set MONITORS_ALLOW_PRIVATE=true.',
+        'credentials.url': 'Ollama couldn’t use these details. Check them and try again.',
     });
     (await aipConnect(workspace, 'ollama', { url: 'http://ollama.internal:11434' })).assertSessionHasNoErrors();
 

@@ -206,11 +206,12 @@ test('a pinned certificate fingerprint is checked in the handshake, against the 
     const shown = FakeProxmox.FINGERPRINT.match(/.{2}/g)!.join(':').toUpperCase();
 
     (await pveConnect(workspace)).assertSessionHasErrors({
-        'credentials.fingerprint': 'ServerOS doesn’t trust the certificate at pve.example.com. Proxmox makes its own, so pin it: paste its SHA-256 fingerprint from the node’s System › Certificates.',
+        'credentials.fingerprint': 'ServerOS doesn’t trust that address’s certificate. Proxmox makes its own, so pin it: paste its SHA-256 fingerprint from the node’s System › Certificates.',
     });
-    (await pveConnect(workspace, { fingerprint: '0f'.repeat(32) })).assertSessionHasErrors({
-        'credentials.fingerprint': 'The certificate at pve.example.com doesn’t match the fingerprint you pinned. If you renewed it, connect again with the new fingerprint.',
+    const refused = (await pveConnect(workspace, { fingerprint: '0f'.repeat(32) })).assertSessionHasErrors({
+        'credentials.fingerprint': 'The certificate there doesn’t match the fingerprint you pinned. If you renewed it, connect again with the new fingerprint.',
     });
+    expect(JSON.stringify(refused.session!.get('errors'))).not.toContain('pve.example.com');
     expect(uniqueValues(pve.calls.map((call) => call.path))).toStrictEqual(['version']);
     // where('pin', '!=', null): a loose comparison, so an empty pin doesn't count either.
     expect(pve.calls.filter((call) => call.pin !== null && call.pin !== '').length).toBe(1);
@@ -273,7 +274,7 @@ test('a self-hosted panel reaches Proxmox on its own network once private addres
     const workspace = await WorkspaceFactory.new().create();
 
     (await pveConnect(workspace, { url: 'pve.lan' })).assertSessionHasErrors({
-        'credentials.url': 'ServerOS can’t reach pve.lan, or it points into a private network. To use a private address, set MONITORS_ALLOW_PRIVATE=true.',
+        'credentials.url': 'Proxmox couldn’t use these details. Check them and try again.',
     });
     Http.assertNothingSent();
 
@@ -292,7 +293,7 @@ test('a token Proxmox turns down, or one that can’t see VMs, is never saved, a
     const owner = await ownerOf(workspace);
 
     (await pveConnect(workspace, { token: 'serveros@pve!panel=wrong-secret-for-tests' })).assertSessionHasErrors({
-        'credentials.token': 'Proxmox turned the token down. Check it’s copied in full and hasn’t been deleted.',
+        'credentials.token': 'Proxmox turned these details down. Check they’re copied in full and still valid.',
     });
     (await pveConnect(workspace, { token: 'just-a-secret' })).assertSessionHasErrors({
         'credentials.token': 'That isn’t a Proxmox API token. Paste it as user@realm!tokenid=secret.',

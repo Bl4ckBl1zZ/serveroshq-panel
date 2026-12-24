@@ -194,7 +194,7 @@ test('a key n8n turns down is never saved, and only people who manage machines c
     FakeN8n.install();
     const workspace = await WorkspaceFactory.new().create();
 
-    (await n8nConnect(workspace, 'fake-wrong-n8n-key-for-tests')).assertSessionHasErrors({ 'credentials.token': 'n8n turned the API key down. Check it’s copied in full and hasn’t expired.' });
+    (await n8nConnect(workspace, 'fake-wrong-n8n-key-for-tests')).assertSessionHasErrors({ 'credentials.token': 'n8n turned these details down. Check they’re copied in full and still valid.' });
     (await n8nConnect(workspace, FakeN8n.KEY, 'https://acme.app.n8n.cloud', await n8nMember(workspace, 'viewer'))).assertForbidden();
 
     expect(await Integration.query().count()).toBe(0);

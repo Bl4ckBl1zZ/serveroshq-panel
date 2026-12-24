@@ -100,7 +100,7 @@ test('a token NetBird turns down is never saved', async () => {
     const workspace = await WorkspaceFactory.new().create();
 
     (await netbirdConnect(workspace, 'not-the-right-token-at-all')).assertSessionHasErrors({
-        'credentials.token': 'NetBird turned the token down. Check it’s copied in full and hasn’t been deleted.',
+        'credentials.token': 'NetBird turned these details down. Check they’re copied in full and still valid.',
     });
 
     expect(await Integration.query().count()).toBe(0);

@@ -54,7 +54,7 @@ export class R2Client extends ProviderClient {
         if (any([1000, 6003, 6111, 9106])) return new IntegrationFailed(this.t(':provider turned the token down. Check it’s copied in full and hasn’t been deleted.'), IntegrationFailed.CREDENTIALS, status);
         if (any([10042])) return new IntegrationFailed(this.t('R2 isn’t turned on for this Cloudflare account yet. Open R2 in the Cloudflare dashboard and turn it on first.'), IntegrationFailed.PERMISSION, status);
         if (any([10004]) || status === 409) return new IntegrationFailed(this.t('That bucket name is taken in this account.'), IntegrationFailed.CONFLICT, status);
-        if (any([9109, 10000]) || status === 403) return new IntegrationFailed(this.t('Cloudflare says this token isn’t allowed to do that. Give it Account › Workers R2 Storage › Edit.'), IntegrationFailed.PERMISSION, status);
+        if (any([9109, 10000]) || status === 403) return IntegrationFailed.hint(this.t('Cloudflare says this token isn’t allowed to do that. Give it Account › Workers R2 Storage › Edit.'), IntegrationFailed.PERMISSION, status);
 
         return null;
     }

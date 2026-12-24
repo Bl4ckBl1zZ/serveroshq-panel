@@ -42,7 +42,7 @@ export class VultrClient extends ProviderClient {
         const status = response.status();
 
         if (status === 401 && /\bip\b/.test(said)) {
-            return new IntegrationFailed(this.t('Vultr won’t take this key from this panel’s address. Allow it under Access control in Vultr’s API settings.'), IntegrationFailed.PERMISSION, 401);
+            return IntegrationFailed.hint(this.t('Vultr won’t take this key from this panel’s address. Allow it under Access control in Vultr’s API settings.'), IntegrationFailed.PERMISSION, 401);
         }
         if (status === 401) {
             return new IntegrationFailed(this.t('Vultr turned the API key down. Check it’s copied in full and hasn’t been deleted.'), IntegrationFailed.CREDENTIALS, 401);
