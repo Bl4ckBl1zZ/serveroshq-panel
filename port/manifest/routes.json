@@ -29,10 +29,10 @@
       "action": "Inertia\\DevTools\\Http\\EntriesController@show"
     }
   ],
-  "count": 768,
+  "count": 774,
   "count_by_edition": {
-    "cloud": 746,
-    "self-hosted": 760
+    "cloud": 752,
+    "self-hosted": 766
   },
   "routes": [
     {
@@ -33933,6 +33933,138 @@
         "App\\Http\\Middleware\\RequireWorkspaceTwoFactor",
         "App\\Http\\Middleware\\RecordWorkspaceVisit",
         "App\\Http\\Middleware\\SendToCustomDomain"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "api/v1/cloud-accounts",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "api/v1/cloud-accounts/{account}/options",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "api/v1/setup-profiles",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "POST",
+      "uri": "api/v1/cloud-servers",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "GET|HEAD",
+      "uri": "api/v1/cloud-servers/operations/{operation}",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "DELETE",
+      "uri": "api/v1/machines/{machine}/cloud-server",
+      "name": null,
+      "action": "Closure",
+      "middleware": [
+        "api",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
+      ],
+      "middleware_resolved": [
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\AuthenticateApiKey"
       ],
       "editions": [
         "cloud",

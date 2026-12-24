@@ -1097,6 +1097,7 @@ CREATE TABLE `machine_policies` (
   `applies_to` json DEFAULT NULL,
   `position` int unsigned NOT NULL DEFAULT '0',
   `protected_services` json DEFAULT NULL,
+  `docker_cleanup` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`),
   KEY `machine_policies_workspace_id_is_default_index` (`workspace_id`,`is_default`),
   CONSTRAINT `machine_policies_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE

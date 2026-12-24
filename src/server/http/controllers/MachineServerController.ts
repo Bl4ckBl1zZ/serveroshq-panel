@@ -37,7 +37,7 @@ import type { Provider } from '@/server/support/Integrations/Provider';
 import { Inertia } from '../inertia';
 import type { Request } from '../Request';
 import { back, toRoute } from '../redirect';
-import { abortIf, abortUnless, json, type JsonResponse } from '../responses';
+import { abort, abortIf, abortUnless, json, type JsonResponse } from '../responses';
 import type { Handler } from '../types';
 
 export const audit: ControllerAudit = {
@@ -70,11 +70,9 @@ function details(row: IntegrationServer): Record<string, unknown> {
 async function linked(workspace: Workspace, machine: Machine, capability: Capability): Promise<Linked> {
     abortUnless(machine.workspace_id === workspace.id, 404);
     await Gate.authorize('manageMachines', workspace);
-    const found = await CloudServers.of(machine);
-    const integration = found === null ? null : await found[0].related<Integration>('integration');
-    abortIf(found === null || integration === null || !CloudServers.capabilities(integration, Server.fromArray(details(found[0]))).includes(capability), 404);
+    const [row, manager] = (await CloudServers.able(machine, capability)) ?? abort(404);
 
-    return [found![0], found![1], integration!];
+    return [row, manager, await row.related<Integration>('integration')];
 }
 
 /** call(): an IntegrationFailed becomes a validation error on the field. */

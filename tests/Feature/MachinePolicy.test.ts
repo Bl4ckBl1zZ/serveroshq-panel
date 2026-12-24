@@ -372,3 +372,29 @@ test('error reports can be turned off by policy: a daemon that reports them on i
     expect((await MachinePolicies.defaultFor(workspace)).toDaemon()).toHaveProperty('error_reports', false);
     expect((await MachinePolicies.defaultFor(workspace)).toPageProps()).toHaveProperty('error_reports', false);
 });
+
+test('Docker clean-up is set on the policies page and through the API, and stays out of what machines are sent', async () => {
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await policyMachine(workspace);
+    const owner = await ownerOf(workspace);
+    const fallback = await MachinePolicies.defaultFor(workspace);
+    const [, key] = await McpToken.issueKey(workspace, owner, 'CI', [...Scopes.ALL], McpToken.API);
+    expect(fallback.docker_cleanup).toBe(true);
+
+    (await actingAs(owner).put(policyUrl(workspace, `/${fallback.id}`), policyForm(fallback, { docker_cleanup: false }))).assertSessionHasNoErrors();
+    const older = policyForm(fallback);
+    delete older.docker_cleanup;
+    (await actingAs(owner).put(policyUrl(workspace, `/${fallback.id}`), { ...older, name: 'Ours' })).assertSessionHasNoErrors();
+    expect((await fallback.fresh())!.only(['name', 'docker_cleanup'])).toStrictEqual({ name: 'Ours', docker_cleanup: false });
+    (await actingAs(owner).get(policyUrl(workspace))).assertInertia((page: AssertableInertia) => page.where('policies.0.docker_cleanup', false));
+
+    const api = (method: string, path: string, body: Bag = {}) => withToken(key).json(method, `/api/v1/${path}`, body);
+    (await api('PATCH', 'machine-policies/default', { dockerCleanup: true })).assertOk().assertJsonPath('data.policy.dockerCleanup', true).assertJsonPath('data.note', null);
+    const id = (await api('POST', 'machine-policies', { name: 'Hosts', dockerCleanup: false })).assertOk().assertJsonPath('data.policy.dockerCleanup', false).json('data.policy.id');
+    (await api('POST', 'machine-policies', { name: 'Web' })).assertOk().assertJsonPath('data.policy.dockerCleanup', true);
+    (await api('PATCH', `machine-policies/${id}`, { name: 'Hosts 2' })).assertOk().assertJsonPath('data.policy.dockerCleanup', false);
+    (await api('PATCH', `machine-policies/${id}`, { dockerCleanup: 'maybe' })).assertUnprocessable();
+    const listed = (await api('GET', 'machine-policies')).assertOk().json('data.policies') as Bag[];
+    expect(Object.fromEntries(listed.map((policy) => [policy.name, policy.dockerCleanup]))).toStrictEqual({ Ours: true, 'Hosts 2': false, Web: true });
+    expect(policyControls()).toStrictEqual([]);
+});

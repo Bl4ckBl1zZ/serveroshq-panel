@@ -201,6 +201,15 @@ export class CloudServers {
         return limitsServers(provider) ? provider.capabilitiesOf(server) : provider.capabilities();
     }
 
+    /** A machine's server, if its provider can do this to it. */
+    static async able(machine: Machine, capability: Capability): Promise<[IntegrationServer, ManagesServers] | null> {
+        const linked = await CloudServers.of(machine);
+        if (linked === null) return null;
+        const integration = await linked[0].related<Integration>('integration');
+
+        return CloudServers.capabilities(integration, Server.fromArray(asRecord(linked[0].details ?? {}))).includes(capability) ? linked : null;
+    }
+
     static async of(machine: Machine): Promise<[IntegrationServer, ManagesServers] | null> {
         const row = await IntegrationServer.query().where('machine_id', machine.id).with('integration').first();
         if (row === null) return null;

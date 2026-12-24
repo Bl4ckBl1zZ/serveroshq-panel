@@ -2020,7 +2020,8 @@ CREATE TABLE public.machine_policies (
     applies_to json,
     error_reports boolean DEFAULT true NOT NULL,
     "position" integer DEFAULT 0 NOT NULL,
-    protected_services json
+    protected_services json,
+    docker_cleanup boolean DEFAULT true NOT NULL
 );
 
 

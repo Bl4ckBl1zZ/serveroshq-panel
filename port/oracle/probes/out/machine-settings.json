@@ -316,6 +316,7 @@
                 "security_watch": true,
                 "error_reports": true,
                 "status_page_new": false,
+                "docker_cleanup": true,
                 "updates": "automatic",
                 "pinned_version": null,
                 "appliesTo": [],

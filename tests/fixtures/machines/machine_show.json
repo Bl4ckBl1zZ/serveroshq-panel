@@ -2397,6 +2397,7 @@
         ]
     },
     "cloudServer": null,
+    "dockerCleanup": true,
     "tailnet": null,
     "dokploy": true,
     "serviceGroups": [

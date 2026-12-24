@@ -39,7 +39,7 @@ import type { Handler } from '../types';
 
 export const audit: ControllerAudit = { store: Audited, regions: Audited };
 
-const NAME_RULE = ['required', 'string', 'max:63', 'regex:/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i'];
+const NAME_RULE = ['required', 'string', 'max:63', 'regex:' + NewServer.NAME];
 const SSH_KEY = /^(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-nistp\d+|sk-[a-z0-9-]+@openssh\.com) [A-Za-z0-9+/=]+(?: .*)?$/;
 
 /** array_filter() on the errors: only the fields that have one. */
@@ -93,17 +93,10 @@ export const store: Handler = async (req) => {
         throw ValidationException.withMessages({ form: e.message });
     }
     const type = plans.type(String(data.type));
-    const image = plans.image(String(data.image), type?.architecture ?? null);
     const location = plans.location(String(data.location));
-    const keys = plans.keys.map((k) => k.toArray().id);
     const given = Object.values((data.keys ?? []) as Record<string, string>);
-    const errors = errorsOf({
-        location: location === null ? __('Pick a location from the list.') : null,
-        type: type === null || !type.locations.includes(String(data.location)) ? __('That server type can’t be made in this location. Pick another.') : null,
-        image: image === null || (type !== null && image.architecture !== type.architecture) ? __('That system doesn’t run on this server type. Pick another.') : null,
-        keys: given.some((key) => !keys.includes(key)) ? __('One of the SSH keys isn’t in this project any more.') : null,
-    });
-    if (Object.keys(errors).length > 0) {
+    const errors = plans.refusals(String(data.location), String(data.type), String(data.image), given);
+    if (Object.keys(errors).length > 0 || type === null || location === null) {
         throw ValidationException.withMessages(errors);
     }
 
@@ -130,8 +123,8 @@ export const store: Handler = async (req) => {
     await Activity.record(workspace, 'machine.server_create', name, null, user, {
         provider: integration.integrationProvider().name(),
         account: integration.label,
-        type: type!.label,
-        location: location!.city,
+        type: type.label,
+        location: location.city,
     });
 
     return json({ operation: await ServerOperations.props(operation) }, 201);

@@ -3,6 +3,7 @@
  * which system, which SSH keys.
  */
 import { floatval, intval } from '@/server/laravel/php';
+import { __ } from '@/server/laravel/translator';
 import { ServerImage } from './ServerImage';
 import { ServerLocation } from './ServerLocation';
 import { type ServerPrice, ServerType } from './ServerType';
@@ -34,6 +35,20 @@ export class ServerPlans {
 
     location(name: string): ServerLocation | null {
         return this.locations.find((location) => location.name === name) ?? null;
+    }
+
+    /** Why a server can't be made like this, by the choice to change. */
+    refusals(location: string, type: string, image: string, keys: string[] = []): { location?: string; type?: string; image?: string; keys?: string } {
+        const picked = this.type(type);
+        const system = this.image(image, picked?.architecture ?? null);
+        const known = this.keys.map((key) => key.id);
+
+        return {
+            ...(this.location(location) === null ? { location: __('Pick a location from the list.') } : {}),
+            ...(picked === null || !picked.locations.includes(location) ? { type: __('That server type can’t be made in this location. Pick another.') } : {}),
+            ...(system === null || (picked !== null && system.architecture !== picked.architecture) ? { image: __('That system doesn’t run on this server type. Pick another.') } : {}),
+            ...(keys.some((key) => !known.includes(key)) ? { keys: __('One of the SSH keys isn’t in this project any more.') } : {}),
+        };
     }
 
     static fromArray(data: Row): ServerPlans {

@@ -861,6 +861,7 @@ export interface MachinePoliciesTable {
     error_reports: Generated<Bool>;
     position: Generated<number>;
     protected_services: string | null;
+    docker_cleanup: Generated<Bool>;
 }
 
 export interface ThemeSharesTable {

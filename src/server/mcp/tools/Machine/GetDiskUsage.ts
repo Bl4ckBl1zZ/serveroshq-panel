@@ -58,6 +58,6 @@ export class GetDiskUsage extends Tool {
         }
         job = await context.waitForJob(job, Math.trunc(Number(data.wait ?? 0)));
 
-        return { machine: { id: machine.id, name: machine.name }, ...DiskUsage.present(job) };
+        return { machine: { id: machine.id, name: machine.name }, ...(await DiskUsage.present(job)) };
     }
 }

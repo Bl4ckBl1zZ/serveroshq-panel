@@ -68,6 +68,9 @@ export const MACHINES_PROTECTED_SERVICES: ColumnSpec = { name: 'protected_servic
 /** machine_policies.protected_services (2027_01_07_001100_add_update_restarts_and_protected_services). */
 export const MACHINE_POLICIES_PROTECTED_SERVICES: ColumnSpec = { name: 'protected_services', type: 'json', nullable: true };
 
+/** machine_policies.docker_cleanup (2027_01_13_000000_add_docker_cleanup_to_machine_policies). */
+export const MACHINE_POLICIES_DOCKER_CLEANUP: ColumnSpec = { name: 'docker_cleanup', type: 'boolean', default: '1' };
+
 /** package_rollout_machines.held_back (2027_01_07_001100_add_update_restarts_and_protected_services). */
 export const PACKAGE_ROLLOUT_MACHINES_HELD_BACK: ColumnSpec = { name: 'held_back', type: 'json', nullable: true };
 
@@ -107,7 +110,7 @@ export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     imports: [IMPORTS_MOVED_AT],
     import_items: IMPORT_ITEMS_DATA,
     machine_package_updates: [MACHINE_PACKAGE_UPDATES_SERVICES],
-    machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES],
+    machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES, MACHINE_POLICIES_DOCKER_CLEANUP],
     machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_BACKUP_KEEP, MACHINES_BACKUP_KEPT_FROM, MACHINES_DEPLOY_SECRETS, MACHINES_DEPLOY_SECRETS_PATH, MACHINES_PROTECTED_SERVICES],
     package_rollout_machines: [PACKAGE_ROLLOUT_MACHINES_HELD_BACK, PACKAGE_ROLLOUT_MACHINES_RESTARTS],
     daemon_jobs: [DAEMON_JOBS_ACKNOWLEDGED_AT],

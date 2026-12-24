@@ -19,6 +19,9 @@ export interface NewServerInput {
 }
 
 export class NewServer {
+    /** What a server can be called, as a `regex:` rule's pattern. */
+    static readonly NAME = '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/iD';
+
     readonly name: string;
     readonly location: string;
     readonly type: string;
