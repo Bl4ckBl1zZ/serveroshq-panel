@@ -1,6 +1,7 @@
 /** tests/Feature/MailDiagnosticsTest.php */
 import { beforeEach, expect, test } from 'vitest';
 import { db } from '@/server/db';
+import { Cache } from '@/server/laravel/cache';
 import { app } from '@/server/laravel/container';
 import { now } from '@/server/laravel/clock';
 import { setConfig } from '@/server/laravel/config';
@@ -88,6 +89,13 @@ test('a test email goes to the admin who asked, and counts as the last send', as
     expect((await MailHealth.props()).lastSentAt).not.toBeNull();
     expect(await MailFailure.query().count()).toBe(0);
     expect((await Activity.query().where('action', 'panel.mail_test').sole()).meta).toMatchObject({ failed: false });
+});
+
+test('a last send time cached as a string still counts as sent', async () => {
+    setConfig({ 'mail.default': 'smtp' });
+    await Cache.put('mail-health:last-sent', String(now().getTimestamp()), now().addHour());
+
+    expect((await MailHealth.props()).lastSentAt).not.toBeNull();
 });
 
 test('a test email that fails shows the error and is kept in recent failures, without the password', async () => {

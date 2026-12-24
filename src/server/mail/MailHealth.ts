@@ -12,6 +12,7 @@ import { config } from '@/server/laravel/config';
 import { now, time } from '@/server/laravel/clock';
 import { Carbon } from '@/server/laravel/carbon';
 import { Str } from '@/server/laravel/str';
+import { isNumeric } from '@/server/laravel/validation/support';
 import { MailFailure } from '@/server/models/MailFailure';
 import { Mail } from './MailManager';
 import { TestEmail } from './TestEmail';
@@ -91,7 +92,8 @@ export const MailHealth = {
             routes,
             delivers: routes.some((r) => !['log', 'array', ''].includes(r.transport)),
             from: String(config('mail.from.address') ?? '') || null,
-            lastSentAt: typeof lastSent === 'number' && Number.isInteger(lastSent) ? now().setTimestamp(lastSent).toIso8601String() : null,
+            // Redis (and some other stores) return the timestamp as a numeric string rather than an int.
+            lastSentAt: isNumeric(lastSent) ? now().setTimestamp(Math.trunc(Number(lastSent))).toIso8601String() : null,
             failures: failures.map((f) => {
                 const row = f as unknown as { id: number; mailer: string; error: string; created_at: Carbon };
                 return { id: row.id, mailer: row.mailer, error: row.error, at: Carbon.parse(row.created_at).toIso8601String() };
