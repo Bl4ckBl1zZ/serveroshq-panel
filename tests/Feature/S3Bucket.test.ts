@@ -117,7 +117,7 @@ test('the storage’s errors come back in words, a 200 with an error included', 
     expect(e.message).toContain("The keys can't write to panel-test.");
     e = await thrown(() => bucket.finishUpload('team/x', 'upload-9', { 1: '"e"' }));
     expect(e.name).toBe('RuntimeException');
-    expect(e.message).toContain('The storage answered HTTP 200 (InternalError).');
+    expect(e.message).toContain('The storage answered HTTP 200.');
 
     // An abort that fails doesn't hide what went wrong first.
     fake.fail = () => Http.response('', 500);
@@ -175,6 +175,17 @@ test('an endpoint typed with :443 is saved without it, so its requests sign the 
     expect(sent).toHaveLength(1);
     expect(sent[0].getHeaderLine('Host')).toBe('panel-test.storage.example.com');
     expect(sent[0].header('Authorization')[0]).toBe(signedAsSent(sent[0]));
+});
+
+test('an object’s size is read from the list, for its exact key only', async () => {
+    const fake = FakeS3Bucket.fake();
+    const bucket = new S3Bucket(bucketSettings(), hostResolver());
+    fake.objects = { 'team/a.tar.enc.old': 'a longer one', 'team/a&b.tar.enc': 'four', 'team/c.tar.enc': '' };
+
+    expect(await bucket.size('team/a.tar.enc')).toBeNull();
+    expect(await bucket.size('team/a&b.tar.enc')).toBe(4);
+    expect(await bucket.size('team/c.tar.enc')).toBe(0);
+    expect(fake.requests[0]).toBe('GET /?list-type=2&prefix=team%2Fa.tar.enc');
 });
 
 test('listing follows continuation tokens, and stops if the storage sends one it sent before', async () => {

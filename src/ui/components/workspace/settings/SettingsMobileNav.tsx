@@ -1,6 +1,6 @@
 /** resources/js/components/workspace/settings/SettingsMobileNav.vue */
 import SettingsNavIcon from '@/ui/components/workspace/settings/SettingsNavIcon';
-import type { Group } from '@/ui/components/workspace/settingsNav';
+import { prefetchProps, type Group } from '@/ui/components/workspace/settingsNav';
 import { trans } from '@/ui/lib/i18n';
 import { Link } from '@/ui/lib/inertia';
 import { cn } from '@/ui/lib/utils';
@@ -15,6 +15,7 @@ export default function SettingsMobileNav({ groups, className }: { groups: Group
                     <Link
                         key={link.href}
                         href={link.href}
+                        {...prefetchProps(link)}
                         className={cn(
                             'flex h-[30px] shrink-0 items-center gap-2 rounded-[8px] px-2.5 text-[13px]/5 tracking-[-0.01em] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-ring)',
                             link.current ? 'bg-surface-raised font-medium text-fg-primary' : 'text-fg-tertiary hover:bg-surface-hover hover:text-fg-secondary',

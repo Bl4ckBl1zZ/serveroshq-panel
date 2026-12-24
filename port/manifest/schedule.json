@@ -39,6 +39,18 @@
         "evenInMaintenanceMode": false
       },
       {
+        "command": "artisan moves:tick",
+        "description": null,
+        "expression": "* * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 5,
+        "onOneServer": false,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
         "command": "artisan logs:prune",
         "description": null,
         "expression": "0 * * * *",
@@ -462,6 +474,18 @@
       },
       {
         "command": "artisan projects:tick",
+        "description": null,
+        "expression": "* * * * *",
+        "repeatSeconds": null,
+        "timezone": "UTC",
+        "withoutOverlapping": true,
+        "expiresAt_minutes": 5,
+        "onOneServer": false,
+        "runInBackground": false,
+        "evenInMaintenanceMode": false
+      },
+      {
+        "command": "artisan moves:tick",
         "description": null,
         "expression": "* * * * *",
         "repeatSeconds": null,

@@ -9,6 +9,7 @@
 import { app } from '@/server/laravel/container';
 import { BackupDestination } from '@/server/models/BackupDestination';
 import type { Machine } from '@/server/models/Machine';
+import { MachineMove } from '@/server/models/MachineMove';
 import type { User } from '@/server/models/User';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
@@ -27,14 +28,26 @@ export class BackupReceivers {
         return app.make<BackupReceivers>(BackupReceivers.phpClass, () => new BackupReceivers());
     }
 
-    /** The keys every destination on this machine uses. */
-    static async keysFor(machine: Machine): Promise<string[]> {
-        const keys = (await BackupDestination.query()
-            .where('type', 'machine')
-            .where('machine_id', machine.id)
-            .whereNotNull('public_key')
-            .orderBy('id')
-            .pluck('public_key')) as unknown[];
+    /**
+     * The keys every destination on this machine uses, and every move still
+     * sending data to it (but `except`), so neither drops the other's key.
+     */
+    static async keysFor(machine: Machine, except: MachineMove | null = null): Promise<string[]> {
+        const keys = [
+            ...((await BackupDestination.query()
+                .where('type', 'machine')
+                .where('machine_id', machine.id)
+                .whereNotNull('public_key')
+                .orderBy('id')
+                .pluck('public_key')) as unknown[]),
+            ...((await MachineMove.query()
+                .where('to_machine_id', machine.id)
+                .whereIn('receiver_state', ['setting_up', 'ready'])
+                .whereNotNull('public_key')
+                .when(except !== null, (q) => q.whereKeyNot(except?.id))
+                .orderBy('id')
+                .pluck('public_key')) as unknown[]),
+        ];
 
         return [...new Set(keys.filter((key): key is string => typeof key === 'string'))];
     }

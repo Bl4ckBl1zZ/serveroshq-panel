@@ -150,6 +150,7 @@
             "es": "Español",
             "de": "Deutsch",
             "hi": "हिन्दी",
+            "ko": "한국어",
             "zh-CN": "简体中文"
         },
         "githubApp": false,
@@ -316,6 +317,7 @@
                 "security_watch": true,
                 "error_reports": true,
                 "status_page_new": false,
+                "docker_cleanup": true,
                 "updates": "automatic",
                 "pinned_version": null,
                 "appliesTo": [],

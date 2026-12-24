@@ -37,6 +37,17 @@ export class CloudflareTunnel {
         return DaemonJobQueue.canRunTunnel(machine);
     }
 
+    /** The token from what was pasted: the token itself, or the whole install command, whose last word it is. */
+    static tokenFrom(pasted: string): string {
+        if (pasted.includes('cloudflared')) {
+            const words = pasted.trim().split(/\s+/);
+
+            return words[words.length - 1] ?? '';
+        }
+
+        return pasted.replace(/\s+/g, '');
+    }
+
     /**
      * The tunnel's id from its token, or null when it isn't one. A token is
      * base64 JSON with the account (a), the tunnel (t) and its secret (s).

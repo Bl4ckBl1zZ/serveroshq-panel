@@ -7,13 +7,17 @@ import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { bytesLabel } from '@/ui/components/machines/machineFormat';
 import type { WorkspaceService } from '@/ui/components/machines/serviceFilters';
 import UsageMeter from '@/ui/components/machines/UsageMeter';
+import { stackRunning } from '@/ui/components/services/composeStack';
 import { cpuOf, groupStatus, memoryOf, portsLabel } from '@/ui/components/services/serviceList';
 import type { ListMachine } from '@/ui/components/services/serviceList';
 import TreeGuide, { TREE_STEP, TreeGuides } from '@/ui/components/services/TreeGuide';
 import type { Guide } from '@/ui/components/services/TreeGuide';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { trans } from '@/ui/lib/i18n';
+import { SolarPlay as Play, SolarRotateCw as RotateCw, SolarSquare as Square, SolarTrash2 as Trash2 } from '@/ui/lib/solarIcons';
 import { cn } from '@/ui/lib/utils';
+
+export type StackAction = 'start' | 'stop' | 'restart' | 'remove';
 
 const NO_GUIDES: Guide[] = [];
 
@@ -32,11 +36,15 @@ export default function ServiceListGroupRow({
     onEdit,
     onAddInside,
     onDelete,
+    onAction,
+    whole = services,
 }: {
     name: string;
     kind: 'group' | 'stack';
     iconUrl?: string | null;
     services: WorkspaceService[];
+    /** Everything in a stack, also what the page's filters hide: what its menu acts on. */
+    whole?: WorkspaceService[];
     /** How many groups sit directly inside this one. */
     groups?: number;
     /** How many external services it holds, the groups inside it included. */
@@ -53,6 +61,8 @@ export default function ServiceListGroupRow({
     onEdit?: () => void;
     onAddInside?: () => void;
     onDelete?: () => void;
+    /** Set for a Compose stack someone may control: its menu. */
+    onAction?: (action: StackAction) => void;
 }) {
     const offline = machine?.connection === 'offline';
     const status = groupStatus(services, offline);
@@ -61,6 +71,8 @@ export default function ServiceListGroupRow({
     const memory = offline ? null : memoryOf(stats, machine?.memoryBytes ?? null);
     const ports = portsLabel(services.flatMap((service) => service.ports));
     const count = services.length + externals;
+    const { anyRunning, allRunning } = stackRunning(whole);
+    const actionable = onAction && kind === 'stack' && !offline && services.length > 0;
     const machineLabel = machines > 1 ? trans(':count machines', { count: String(machines) }) : machines === 0 ? (externals > 0 ? trans('External') : '') : machine?.name;
 
     return (
@@ -161,7 +173,7 @@ export default function ServiceListGroupRow({
                 )}
             </DashTd>
             <DashTd height={47.5} className="border-r-0!">
-                {onEdit ? (
+                {onEdit || actionable ? (
                     <span className="ml-auto flex items-center opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 has-data-[state=open]:opacity-100">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -176,7 +188,34 @@ export default function ServiceListGroupRow({
                                 </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent className="ds-modal min-w-44 font-ui" align="end" onClick={(event) => event.stopPropagation()}>
-                                <DropdownMenuItem onSelect={() => onEdit()}>{trans('Edit group')}</DropdownMenuItem>
+                                {actionable ? (
+                                    <>
+                                        {!allRunning ? (
+                                            <DropdownMenuItem onSelect={() => onAction('start')}>
+                                                <Play className="size-4" strokeWidth={1.75} />
+                                                {trans('Start all')}
+                                            </DropdownMenuItem>
+                                        ) : null}
+                                        {anyRunning ? (
+                                            <>
+                                                <DropdownMenuItem onSelect={() => onAction('restart')}>
+                                                    <RotateCw className="size-4" strokeWidth={1.75} />
+                                                    {trans('Restart all')}
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onSelect={() => onAction('stop')}>
+                                                    <Square className="size-4" strokeWidth={1.75} />
+                                                    {trans('Stop all')}
+                                                </DropdownMenuItem>
+                                            </>
+                                        ) : null}
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem className="text-(--ds-red) focus:bg-(--ds-red)/10 focus:text-(--ds-red)" onSelect={() => onAction('remove')}>
+                                            <Trash2 className="size-4 text-current" strokeWidth={1.75} />
+                                            {trans('Remove stack…')}
+                                        </DropdownMenuItem>
+                                    </>
+                                ) : null}
+                                {onEdit ? <DropdownMenuItem onSelect={() => onEdit()}>{trans('Edit group')}</DropdownMenuItem> : null}
                                 {onAddInside ? <DropdownMenuItem onSelect={() => onAddInside()}>{trans('New group inside')}</DropdownMenuItem> : null}
                                 {onDelete ? (
                                     <DropdownMenuItem className="text-status-down" onSelect={() => onDelete()}>

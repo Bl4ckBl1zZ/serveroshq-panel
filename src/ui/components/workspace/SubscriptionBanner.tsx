@@ -90,7 +90,13 @@ export default function SubscriptionBanner() {
             {message.external && message.href ? (
                 <a
                     href={message.href}
-                    className="inline-flex h-7 items-center rounded-md bg-white px-2.5 text-[13px] font-medium text-[#1621D1] shadow-[0_1px_2px_rgb(0_0_0/.2)] transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    target={message.newTab ? '_blank' : undefined}
+                    rel={message.newTab ? 'noopener' : undefined}
+                    className={
+                        message.tone === 'brand'
+                            ? 'inline-flex h-7 items-center rounded-md bg-white px-2.5 text-[13px] font-medium text-[#1621D1] shadow-[0_1px_2px_rgb(0_0_0/.2)] transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+                            : appButtonClasses('primary', 'sm')
+                    }
                 >
                     {message.action}
                 </a>
@@ -104,9 +110,14 @@ export default function SubscriptionBanner() {
             {message.dismissible ? (
                 <button
                     type="button"
-                    className="flex size-6 cursor-pointer items-center justify-center rounded-md text-(--ds-text-faint) transition-colors hover:bg-(--ds-hover) hover:text-(--ds-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)"
-                    aria-label={message.dismiss ? trans('Hide') : trans('Hide until tomorrow')}
-                    title={message.dismiss ? trans('Hide') : trans('Hide until tomorrow')}
+                    className={cn(
+                        'flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+                        message.tone === 'brand'
+                            ? 'text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-white'
+                            : 'text-(--ds-text-faint) hover:bg-(--ds-hover) hover:text-(--ds-text) focus-visible:outline-(--ds-ring)',
+                    )}
+                    aria-label={message.dismissLabel ?? (message.dismiss ? trans('Hide') : trans('Hide until tomorrow'))}
+                    title={message.dismissLabel ?? (message.dismiss ? trans('Hide') : trans('Hide until tomorrow'))}
                     onClick={() => (message.dismiss ? message.dismiss() : dismissSubscriptionNotice(page.props.workspace.id))}
                 >
                     <X className="size-3.5" strokeWidth={2} />

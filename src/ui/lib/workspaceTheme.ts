@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { forcedAppearance } from '@/appearance';
 import { router } from '@/ui/lib/inertia';
 import { getStoredAppearance, updateTheme } from '@/ui/composables/useAppearance';
+import { applyThemeStyles } from '@/ui/lib/themeBridge';
 
 export type WorkspaceTheme = {
     css: string | null;
@@ -11,8 +12,6 @@ export type WorkspaceTheme = {
     off: boolean;
     settingsUrl: string;
 };
-
-const STYLE_ID = 'workspace-theme';
 
 let pageCss: string | null = null;
 let preview: string | null = null;
@@ -48,18 +47,7 @@ function apply(): void {
     if (typeof document === 'undefined') return;
     const css = preview ?? pageCss;
     applyAppearance(css);
-    let style = document.getElementById(STYLE_ID);
-    if (!css) {
-        style?.remove();
-        return;
-    }
-    if (!style) {
-        style = document.createElement('style');
-        style.id = STYLE_ID;
-    }
-    if (style.textContent !== css) style.textContent = css;
-    // Last in <head>, so it wins over stylesheets added later.
-    if (style !== document.head.lastElementChild) document.head.append(style);
+    applyThemeStyles(document, css);
 }
 
 function fromPage(props: Record<string, unknown>): void {

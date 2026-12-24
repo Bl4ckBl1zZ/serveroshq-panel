@@ -1,6 +1,6 @@
 {
     "note": "REST routes under /api/v1 generated from MCP tools (app/Api/ApiRoutes.php); route:list shows them as Closure. Also: GET /api/v1/openapi.json, GET /api/v1/, GET /api/v1/tools, POST /api/v1/tools/{name}. Auth: Bearer sos_ key with audience=api (AuthenticateApiKey).",
-    "count": 183,
+    "count": 189,
     "routes": [
         {
             "method": "GET",
@@ -360,6 +360,60 @@
             "tag": "Machines",
             "url": "/api/v1/machines/{machine}/firewall/ports/{port}",
             "tool_class": "App\\Mcp\\Tools\\Machine\\ClosePort",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "cloud-accounts",
+            "tool": "list_cloud_accounts",
+            "tag": "Cloud servers",
+            "url": "/api/v1/cloud-accounts",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListCloudAccounts",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "cloud-accounts/{account}/options",
+            "tool": "get_cloud_account_options",
+            "tag": "Cloud servers",
+            "url": "/api/v1/cloud-accounts/{account}/options",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetCloudAccountOptions",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "GET",
+            "path": "setup-profiles",
+            "tool": "list_setup_profiles",
+            "tag": "Cloud servers",
+            "url": "/api/v1/setup-profiles",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\ListSetupProfiles",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "POST",
+            "path": "cloud-servers",
+            "tool": "create_cloud_server",
+            "tag": "Cloud servers",
+            "url": "/api/v1/cloud-servers",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\CreateCloudServer",
+            "scope": "workspace:write"
+        },
+        {
+            "method": "GET",
+            "path": "cloud-servers/operations/{operation}",
+            "tool": "get_cloud_server_operation",
+            "tag": "Cloud servers",
+            "url": "/api/v1/cloud-servers/operations/{operation}",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\GetCloudServerOperation",
+            "scope": "workspace:read"
+        },
+        {
+            "method": "DELETE",
+            "path": "machines/{machine}/cloud-server",
+            "tool": "delete_cloud_server",
+            "tag": "Cloud servers",
+            "url": "/api/v1/machines/{machine}/cloud-server",
+            "tool_class": "App\\Mcp\\Tools\\Machine\\DeleteCloudServer",
             "scope": "workspace:write"
         },
         {

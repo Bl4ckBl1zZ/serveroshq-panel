@@ -1,6 +1,6 @@
 {
     "edition": "self-hosted",
-    "count": 768,
+    "count": 783,
     "routes": [
         {
             "order": 0,
@@ -15253,6 +15253,23 @@
             "model_bindings": {}
         },
         {
+            "order": 631.5,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "_health",
+            "domain": null,
+            "name": "panel.health",
+            "action": "App\\Http\\Controllers\\PanelHealthController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
             "order": 632,
             "methods": [
                 "GET",
@@ -16989,6 +17006,365 @@
             "scope_bindings": false,
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace"
+            }
+        },
+        {
+            "order": 716,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "settings/profile/marketing-emails",
+            "domain": null,
+            "name": "marketing-emails.update",
+            "action": "App\\Http\\Controllers\\Settings\\MarketingEmailsController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 717,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/cloud-accounts/{account}/options",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "get_cloud_account_options"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 718,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/setup-profiles",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "list_setup_profiles"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 719,
+            "methods": [
+                "POST"
+            ],
+            "uri": "api/v1/cloud-servers",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "create_cloud_server"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 720,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/cloud-servers/operations/{operation}",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "get_cloud_server_operation"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 721,
+            "methods": [
+                "DELETE"
+            ],
+            "uri": "api/v1/machines/{machine}/cloud-server",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "delete_cloud_server"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 722,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "api/v1/cloud-accounts",
+            "domain": null,
+            "name": null,
+            "action": "Closure",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {
+                "tool": "list_cloud_accounts"
+            },
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 723,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "settings/profile/blur-ips",
+            "domain": null,
+            "name": "blur-ips.update",
+            "action": "App\\Http\\Controllers\\Settings\\BlurIpsController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
+        },
+        {
+            "order": 724,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/moves/{move}/cancel",
+            "domain": "localhost",
+            "name": "workspace.machines.moves.cancel",
+            "action": "App\\Http\\Controllers\\MachineMoveController@cancel",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "move": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 725,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/moves/{move}/retry",
+            "domain": "localhost",
+            "name": "workspace.machines.moves.retry",
+            "action": "App\\Http\\Controllers\\MachineMoveController@retry",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "move": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 726,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "{workspace}/machines/{machine}/machine-file",
+            "domain": "localhost",
+            "name": "workspace.machines.machine-file",
+            "action": "App\\Http\\Controllers\\MachineMoveController@file",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 727,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/move-check",
+            "domain": "localhost",
+            "name": "workspace.machines.move-check",
+            "action": "App\\Http\\Controllers\\MachineMoveController@check",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 728,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/moves",
+            "domain": "localhost",
+            "name": "workspace.machines.moves.store",
+            "action": "App\\Http\\Controllers\\MachineMoveController@store",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 729,
+            "methods": [
+                "GET",
+                "HEAD"
+            ],
+            "uri": "{workspace}/machines/{machine}/moves/{move}",
+            "domain": "localhost",
+            "name": "workspace.machines.moves.show",
+            "action": "App\\Http\\Controllers\\MachineMoveController@show",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "move": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 730,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/moves/{move}/switch",
+            "domain": "localhost",
+            "name": "workspace.machines.moves.switch",
+            "action": "App\\Http\\Controllers\\MachineMoveController@switchOver",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "move": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 731,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/moves/{move}/rollback",
+            "domain": "localhost",
+            "name": "workspace.machines.moves.rollback",
+            "action": "App\\Http\\Controllers\\MachineMoveController@rollBack",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "move": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
+            }
+        },
+        {
+            "order": 732,
+            "methods": [
+                "POST"
+            ],
+            "uri": "{workspace}/machines/{machine}/moves/{move}/finish",
+            "domain": "localhost",
+            "name": "workspace.machines.moves.finish",
+            "action": "App\\Http\\Controllers\\MachineMoveController@finish",
+            "wheres": {
+                "workspace": "(?!(?:about|account|accounts|admin|administrator|api|app|apps|ask|assets|auth|billing|blog|build|careers|cdn|changelog|checkout|cloud|console|contact|dashboard|deck|demo|dev|discord|docs|donate|email|feedback|forgot\\-password|ftp|github|health|help|home|imap|install|integrations|internal|invitations|join\\-requests|locale|login|logout|mail|mcp|my|ns1|ns2|oauth|panel|partners|passkeys|pitch|pop|portal|register|reset\\-password|root|scim|security|serveros|settings|shape|shop|signin|signup|smtp|sso|staging|start|startups|static|status|storage|store|support|synteq|system|test|themes|two\\-factor\\-challenge|unsubscribe|user|users|vendor|waitlist|webhooks|workspace|workspaces|www)(?![a-z0-9-]))[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                "move": "[0-9]+"
+            },
+            "binding_fields": {
+                "workspace": "slug"
+            },
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {
+                "workspace": "App\\Models\\Workspace",
+                "machine": "App\\Models\\Machine"
             }
         }
     ]

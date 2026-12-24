@@ -114,7 +114,7 @@ test('a token DigitalOcean turns down is never saved', async () => {
     const workspace = await WorkspaceFactory.new().create();
 
     (await oceanConnect(workspace, 'wrong-digitalocean-token-for-tests')).assertSessionHasErrors({
-        'credentials.token': 'DigitalOcean turned the token down. Check it’s copied in full and hasn’t been deleted.',
+        'credentials.token': 'DigitalOcean turned these details down. Check they’re copied in full and still valid.',
     });
 
     expect(await Integration.query().count()).toBe(0);

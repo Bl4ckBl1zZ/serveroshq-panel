@@ -182,7 +182,7 @@ test('a token Docker Hub turns down, or an organization it can’t see, is never
     const workspace = await WorkspaceFactory.new().create();
 
     (await hubConnect(workspace, { token: 'fake-docker-hub-wrong-token' })).assertSessionHasErrors('credentials.token');
-    (await hubConnect(workspace, { organizations: 'acme, other' })).assertSessionHasErrors({ 'credentials.organizations': 'Docker Hub can’t find the organization other, or this account can’t see it.' });
+    (await hubConnect(workspace, { organizations: 'acme, other' })).assertSessionHasErrors({ 'credentials.organizations': 'Docker Hub turned the request down (HTTP 404).' });
     (await hubConnect(workspace, { username: 'not a name' })).assertSessionHasErrors('credentials.username');
 
     expect(await workspace.integrations().count()).toBe(0);

@@ -1,10 +1,22 @@
 /**
  * App\Support\Integrations\Servers\CloudInit: the cloud-init a server made from ServerOS
- * starts with: Docker, then the panel's install command, so the machine joins on its own.
+ * starts with: Docker, then the panel's install command, so the machine joins on its own, then
+ * the lines of a package's setup profile (SetupProfile), if one was picked.
  */
 export class CloudInit {
-    static userData(hostname: string, install: string): string {
-        const script = ['#!/bin/bash', 'set -e', 'curl -fsSL https://get.docker.com | sh', install, 'rm -f /root/serveros-install.sh'].map((line) => '      ' + line).join('\n');
+    static userData(hostname: string, install: string, setup: string | null = null): string {
+        // The script holds the machine's join token, so it deletes itself however the install ends,
+        // not only when every step worked.
+        const script = [
+            '#!/bin/bash',
+            "trap 'rm -f /root/serveros-install.sh' EXIT",
+            'set -e',
+            'curl -fsSL https://get.docker.com | sh',
+            install,
+            ...CloudInit.lines(setup),
+        ]
+            .map((line) => '      ' + line)
+            .join('\n');
 
         return [
             '#cloud-config',
@@ -20,7 +32,7 @@ export class CloudInit {
     }
 
     /** The same install as a script to run in a server that's already up (through a guest agent). */
-    static script(install: string): string {
+    static script(install: string, setup: string | null = null): string {
         return (
             [
                 '#!/bin/bash',
@@ -28,8 +40,13 @@ export class CloudInit {
                 'cloud-init status --wait >/dev/null 2>&1 || true',
                 'command -v docker >/dev/null 2>&1 || curl -fsSL https://get.docker.com | sh',
                 install,
+                ...CloudInit.lines(setup),
             ].join('\n') + '\n'
         );
+    }
+
+    private static lines(setup: string | null): string[] {
+        return setup === null || setup === '' ? [] : setup.split('\n');
     }
 
     /** The same install as one line to paste into a root shell. */

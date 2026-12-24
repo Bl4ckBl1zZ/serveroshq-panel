@@ -148,6 +148,7 @@
         "es": "Español",
         "de": "Deutsch",
         "hi": "हिन्दी",
+        "ko": "한국어",
         "zh-CN": "简体中文"
     },
     "githubApp": false,
@@ -179,6 +180,7 @@
             "machineCount": 1,
             "machineLimit": 10,
             "canAddMachine": true,
+            "active": true,
             "contract": null
         }
     },
@@ -2397,8 +2399,9 @@
         ]
     },
     "cloudServer": null,
+    "dockerCleanup": true,
     "tailnet": null,
-    "dokploy": true,
+    "importPlatform": "dokploy",
     "serviceGroups": [
         {
             "id": 1,

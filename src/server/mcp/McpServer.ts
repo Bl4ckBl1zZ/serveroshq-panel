@@ -13,6 +13,7 @@ import { NotPortedError } from '@/server/models/hooks/notPorted';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { afterTool } from '@/server/support/Audit/AuditCoverage';
 import { extensions } from '@/server/support/Extensions/Extensions';
+import { McpAnalytics } from '@/server/support/Mcp/McpAnalytics';
 import { McpUsage } from '@/server/support/Mcp/McpUsage';
 import { Visits } from '@/server/support/Stats/Visits';
 import type { McpContext } from './McpContext';
@@ -24,7 +25,7 @@ import type { ToolRegistry } from './ToolRegistry';
 type Message = Record<string, unknown>;
 type Answer = Record<string, unknown>;
 
-const SECRET_ARGUMENTS = ['env', 'extra_env', 'set', 'password', 'secret', 'token', 'authorization', 'headers', 'access_key', 'secret_key', 'webhook', 'webhook_url', 'origin_ca_key', 'origin_ca_cert'];
+const SECRET_ARGUMENTS = ['env', 'extra_env', 'set', 'password', 'secret', 'token', 'authorization', 'headers', 'access_key', 'secret_key', 'webhook', 'webhook_url', 'origin_ca_key', 'origin_ca_cert', 'values'];
 const SECRET_NAME = /(pass(word|wd)?|secret|token|api_?key|private_?key|credential|auth)/i;
 
 /** PHP's is_array(): a JSON object or array. */
@@ -118,63 +119,82 @@ export class McpServer {
     }
 
     private async call(id: unknown, params: Message, context: McpContext): Promise<Answer> {
+        const started = performance.now();
+        const client = McpAnalytics.enabled() && context.token?.kind === 'oauth' ? await context.token.label() : null;
         const name = typeof params.name === 'string' ? params.name : '';
         const args = isArray(params.arguments) ? (params.arguments as Record<string, unknown>) : {};
         const tool = await this.tools.find(name);
-        if (tool === null) return McpServer.error(id, -32602, `Unknown tool: ${name}`);
+        if (tool === null) {
+            const answer = McpServer.error(id, -32602, `Unknown tool: ${name}`);
+            await McpAnalytics.record(McpServer.NAME, McpServer.VERSION, params, answer, started, null, client);
 
-        const [ok, data] = await this.execute(tool, args, context);
+            return answer;
+        }
 
-        return McpServer.result(id, McpServer.content(ok ? data : { error: data }, !ok));
+        const [ok, data, code] = await this.execute(tool, args, context);
+        const answer = McpServer.result(id, McpServer.content(ok ? data : { error: data }, !ok));
+        await McpAnalytics.record(McpServer.NAME, McpServer.VERSION, params, answer, started, code, client);
+
+        return answer;
     }
 
-    async execute(tool: Tool, args: Record<string, unknown>, context: McpContext): Promise<[true, ToolResult] | [false, string]> {
+    /** Whether it worked, then its result or what went wrong, and a code to group failures by. */
+    async execute(tool: Tool, args: Record<string, unknown>, context: McpContext): Promise<[true, ToolResult, null] | [false, string, string]> {
         const name = tool.name();
         const started = performance.now();
         context.startCall(name);
         const denied = await this.tools.denial(tool, context);
         let claimed: string | null = null;
         let message: string;
+        let code: string | null = null;
         try {
-            if (denied !== null) throw new ToolError(denied);
+            if (denied !== null) {
+                code = 'forbidden';
+                throw new ToolError(denied);
+            }
             if (!(context.via === 'assistant' && tool.scope() === Scopes.READ)) {
                 claimed = await McpUsage.claim(context.workspace);
-                if (claimed === null) throw new ToolError(await McpServer.outOfCalls(context));
+                if (claimed === null) {
+                    code = 'limit_reached';
+                    throw new ToolError(await McpServer.outOfCalls(context));
+                }
             }
             AuditContext.forgetRecorded();
             const data = await context.within(() => tool.handle(context, args));
             afterTool(tool);
             await this.log(context, name, args, true, null, started);
 
-            return [true, data];
+            return [true, data, null];
         } catch (e) {
             if (e instanceof NotPortedError) {
                 if (claimed !== null) await this.giveBack(context, claimed);
                 await this.log(context, name, args, false, e.message, started);
                 throw e;
             }
-            message = McpServer.failure(e);
+            const [why, kind] = McpServer.failure(e);
+            message = why;
+            code = e instanceof ToolError ? (code ?? kind) : kind;
         }
 
         if (claimed !== null) await this.giveBack(context, claimed);
         await this.log(context, name, args, false, message, started);
 
-        return [false, message];
+        return [false, message, code];
     }
 
     /** The catch blocks of execute(), shared with ApiRunner's order. */
-    private static failure(e: unknown): string {
-        if (e instanceof ToolError) return e.message;
-        if (e instanceof ValidationException) return 'Invalid arguments: ' + Object.values(e.errors).flat().join(' ');
-        if (e instanceof ModelNotFoundException) return 'That doesn’t exist in this workspace.';
-        if (e instanceof AuthorizationException) return 'Your role doesn’t allow that.';
+    private static failure(e: unknown): [message: string, code: string] {
+        if (e instanceof ToolError) return [e.message, 'tool_error'];
+        if (e instanceof ValidationException) return ['Invalid arguments: ' + Object.values(e.errors).flat().join(' '), 'invalid_arguments'];
+        if (e instanceof ModelNotFoundException) return ['That doesn’t exist in this workspace.', 'not_found'];
+        if (e instanceof AuthorizationException) return ['Your role doesn’t allow that.', 'forbidden'];
         if (e instanceof HttpException) {
-            if (e.status === 404) return 'That doesn’t exist in this workspace.';
-            if (e.status === 403) return 'Your role doesn’t allow that.';
-            return e.message || 'That didn’t work.';
+            if (e.status === 404) return ['That doesn’t exist in this workspace.', 'not_found'];
+            if (e.status === 403) return ['Your role doesn’t allow that.', 'forbidden'];
+            return [e.message || 'That didn’t work.', 'tool_error'];
         }
         report(e);
-        return 'Something went wrong running this tool. It’s been logged; try again, or do it in the ServerOS dashboard.';
+        return ['Something went wrong running this tool. It’s been logged; try again, or do it in the ServerOS dashboard.', 'internal_error'];
     }
 
     private static async outOfCalls(context: McpContext): Promise<string> {

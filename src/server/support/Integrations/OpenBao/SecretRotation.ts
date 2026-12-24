@@ -6,8 +6,10 @@
  *
  * What an account's apps run with is kept in its settings under `apps`, by machine and
  * service: `job`, the deploy those came from, `versions` (secret path to version), `created`
- * (creation times), `newer` (changed versions) and `gone` (unreadable versions). Every write
- * to `apps` happens with the account's row locked, reading it again first.
+ * (creation times), `newer` (changed versions) and `gone`, the secrets whose newest version
+ * can't be read, each with that version and why (deleted, destroyed, or missing: no such
+ * secret any more, version 0). Every write to `apps` happens with the account's row locked,
+ * reading it again first.
  */
 import { isDeepStrictEqual } from 'node:util';
 import { Cache } from '@/server/laravel/cache';
@@ -17,18 +19,52 @@ import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { Integration } from '@/server/models/Integration';
 import { Machine } from '@/server/models/Machine';
+import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import type { SecretMetadata } from './OpenBaoClient';
 import { OpenBaoProvider } from './OpenBaoProvider';
 import { SecretReferences } from './SecretReferences';
 
 type Bag = Record<string, unknown>;
-export type RotationApp = { machine: number; service: string; job: string | null; versions: Record<string, number>; newer: Record<string, number>; created?: Record<string, string>; gone?: Record<string, number> };
+type Gone = { version: number; reason: string | null };
+export type RotationApp = { machine: number; service: string; job: string | null; versions: Record<string, number>; newer: Record<string, number>; created?: Record<string, string>; gone?: Record<string, Gone> };
 type Apps = Record<string, RotationApp>;
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function createdAt(value: unknown): Record<string, string> {
     return Object.fromEntries(Object.entries(isRecord(value) ? value : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''));
+}
+
+/**
+ * Secret path to the version that can't be read and why, from whatever was kept. One kept as
+ * only its version, before the why was, has no reason.
+ */
+function goneOf(kept: unknown): Record<string, Gone> {
+    const out: Record<string, Gone> = {};
+    for (const [path, gone] of Object.entries(isRecord(kept) ? kept : {})) {
+        if (Number.isInteger(gone)) out[path] = { version: gone as number, reason: null };
+        else if (isRecord(gone) && Number.isInteger(gone.version)) out[path] = { version: gone.version as number, reason: typeof gone.reason === 'string' ? gone.reason : null };
+    }
+
+    return out;
+}
+
+/** A time in microseconds (Date.parse alone stops at milliseconds), or NaN when it isn't one. */
+function micros(time: string): number {
+    const fraction = /:\d{2}\.(\d+)/.exec(time)?.[1] ?? '';
+
+    return Date.parse(time.replace(/(:\d{2})\.\d+/, '$1')) * 1000 + Number(fraction.slice(0, 6).padEnd(6, '0'));
+}
+
+/**
+ * How two creation times compare (below 0 when `a` is earlier, 0 when they're the same
+ * moment), as times: OpenBao can write the same moment with another offset or number of
+ * fractional digits. As text only when one isn't a time at all.
+ */
+function madeOrder(a: string, b: string): number {
+    const order = micros(a) - micros(b);
+
+    return Number.isNaN(order) ? Number(a > b) - Number(a < b) : order;
 }
 
 export const SecretRotation = {
@@ -108,6 +144,35 @@ export const SecretRotation = {
         return out;
     },
 
+    /**
+     * What the app's page says about its secrets: the ones newer in OpenBao than it was
+     * deployed with, and the ones that can't be read there any more. Only when what's kept is
+     * for `live`, the job that's live, since after a rollback or a newer deploy it's about
+     * another release. Null for an app with no setting that points at OpenBao.
+     *
+     * `env` is the live deploy's settings.
+     */
+    async forApp(machine: Machine, service: string, env: Bag, live: string): Promise<{ newer: string[]; gone: string[]; account: string | null } | null> {
+        try {
+            if (!Object.keys(SecretReferences.in(env)).length) return null;
+        } catch (e) {
+            if (e instanceof RuntimeException) return null;
+            throw e;
+        }
+        let newer: string[] = [];
+        let gone: string[] = [];
+        let account: string | null = null;
+        const accounts: Integration[] = await Integration.query().where('workspace_id', machine.workspace_id).where('provider', 'openbao').orderBy('id').get();
+        for (const integration of accounts) {
+            const app = SecretRotation.apps(integration)[machine.id + ':' + service];
+            if (!app) continue;
+            account = integration.label;
+            if (app.job === live) [newer, gone] = [Object.keys(app.newer), Object.keys(app.gone ?? {})];
+        }
+
+        return { newer, gone, account };
+    },
+
     async check(integration: Integration): Promise<number> {
         const sampled = SecretRotation.apps(integration);
         if (!Object.keys(sampled).length) return 0;
@@ -128,7 +193,8 @@ export const SecretRotation = {
         }
 
         const unknown = new Set<string>();
-        const notices: { action: string; machine: Machine; service: string; secrets: string[] }[] = [];
+        let twice: string[] = [];
+        const notices: { action: string; machine: Machine; service: string; secrets: string[]; reason?: string }[] = [];
         let waiting = 0;
         let applied = false;
         await SecretRotation.change(integration.id, async (apps) => {
@@ -145,7 +211,7 @@ export const SecretRotation = {
                     continue;
                 }
                 const grown: string[] = [];
-                const gone: string[] = [];
+                const gone: Record<string, string[]> = {};
                 for (const [path, version] of Object.entries(app.versions)) {
                     const current = metadata.get(path);
                     if (!current) {
@@ -153,21 +219,24 @@ export const SecretRotation = {
                         continue;
                     }
                     const created = app.created?.[path];
-                    if (current.version > 0 && created && current.created && current.created !== created) {
+                    if (current.version > 0 && created && current.created && madeOrder(current.created, created) !== 0) {
                         // A recreated secret starts at version 1 again.
-                        if (Date.parse(current.created) < Date.parse(created)) continue;
+                        if (madeOrder(current.created, created) < 0) continue;
                         app.versions[path] = 0;
                         app.created![path] = current.created;
                         delete app.newer[path];
-                    } else if (current.version > 0 && current.version < Math.max(version, app.newer[path] ?? 0, app.gone?.[path] ?? 0)) {
+                    } else if (current.version > 0 && current.version < Math.max(version, app.newer[path] ?? 0, app.gone?.[path]?.version ?? 0)) {
                         continue;
                     }
                     if (!current.readable) {
                         delete app.newer[path];
-                        if (app.gone?.[path] !== current.version) {
-                            gone.push(path);
-                            (app.gone ??= {})[path] = current.version;
-                        }
+                        // Said once for each version and why (deleted, then destroyed, is said twice), and deploying
+                        // again would fail until one can be read. One kept before the why was (no reason) was said
+                        // already, so it only takes the why.
+                        const reason = current.version === 0 ? 'missing' : current.destroyed ? 'destroyed' : 'deleted';
+                        const kept = app.gone?.[path];
+                        if (!kept || kept.version !== current.version || (kept.reason !== null && kept.reason !== reason)) (gone[reason] ??= []).push(path);
+                        (app.gone ??= {})[path] = { version: current.version, reason };
                         continue;
                     }
                     delete app.gone?.[path];
@@ -179,9 +248,16 @@ export const SecretRotation = {
                 }
                 if (app.gone && !Object.keys(app.gone).length) delete app.gone;
                 if (grown.length) notices.push({ action: 'secret.changed', machine, service: app.service, secrets: grown });
-                if (gone.length) notices.push({ action: 'secret.unreadable', machine, service: app.service, secrets: gone });
+                // One entry for each reason (deleted, destroyed, or no such secret: missing), so each says what happened.
+                for (const [reason, secrets] of Object.entries(gone)) notices.push({ action: 'secret.unreadable', machine, service: app.service, secrets, reason });
                 if (Object.keys(app.newer).length) waiting++;
             }
+            // The secrets this check missed, kept here so a check that started later and read them (an empty list)
+            // isn't undone by this one: under the account's lock, and only when this check is applied.
+            const missed = 'openbao:missed:' + integration.id;
+            const before = await Cache.get(missed);
+            twice = [...unknown].filter((path) => Array.isArray(before) && before.includes(path));
+            await Cache.put(missed, [...unknown], 7 * 86400);
 
             return apps;
         }, asked);
@@ -189,18 +265,20 @@ export const SecretRotation = {
             const kept = await Integration.query().find(integration.id);
             return kept ? (await SecretRotation.waiting(kept)).length : 0;
         }
-        for (const { action, machine, service, secrets } of notices) {
+        for (const { action, machine, service, secrets, reason } of notices) {
             try {
-                await Activity.system(integration.workspace_id, action, service, machine, { integration: integration.id, account: integration.label, secrets });
+                await Activity.system(integration.workspace_id, action, service, machine, { integration: integration.id, account: integration.label, secrets, ...(reason === undefined ? {} : { reason }) });
             } catch (e) {
                 report(e);
             }
         }
+        // Said once a day per account, and only for a secret this check and the one before both missed, so one slow
+        // answer says nothing; a read resets it. A write that fails gives the day's slot back, so the next check says it.
         const slot = 'openbao:unchecked:' + integration.id;
-        if (unknown.size && await Cache.add(slot, true, 86400)) {
+        if (twice.length && await Cache.add(slot, true, 86400)) {
             let said = null;
             try {
-                said = await Activity.system(integration.workspace_id, 'secret.unchecked', integration.label, null, { integration: integration.id, secrets: [...unknown], ...(http ? { http } : {}) });
+                said = await Activity.system(integration.workspace_id, 'secret.unchecked', integration.label, null, { integration: integration.id, secrets: twice, ...(http ? { http } : {}) });
             } catch (e) {
                 report(e);
             }
@@ -218,7 +296,7 @@ export const SecretRotation = {
         for (const [key, app] of entries) {
             if (isRecord(app) && Number.isInteger(app.machine) && typeof app.service === 'string') {
                 const created = createdAt(app.created);
-                const gone = SecretRotation.versions(app.gone);
+                const gone = goneOf(app.gone);
                 out[key] = {
                     ...(Object.keys(created).length ? { created } : {}),
                     ...(Object.keys(gone).length ? { gone } : {}),

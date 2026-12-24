@@ -29,7 +29,7 @@ const fixture = (name: string) => JSON.parse(fs.readFileSync(path.resolve(import
 /** What the controller sends (the rest are HandleInertiaRequests' shared props). */
 const PAGE_PROPS = [
     'workspace', 'machine', 'recent', 'day', 'live', 'traffic', 'overview', 'range', 'scheduled', 'issues', 'defaultTab', 'access',
-    'cloudServer', 'tailnet', 'dokploy', 'serviceGroups', 'deployEnabled', 'deployWorkflows', 'jobs', 'files', 'consoleLock',
+    'cloudServer', 'dockerCleanup', 'tailnet', 'importPlatform', 'serviceGroups', 'deployEnabled', 'deployWorkflows', 'jobs', 'files', 'consoleLock',
 ];
 
 const pick = (props: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((key) => key in props).map((key) => [key, props[key]]));

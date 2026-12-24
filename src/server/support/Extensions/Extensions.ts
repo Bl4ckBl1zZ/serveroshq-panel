@@ -35,6 +35,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { InvalidArgumentException } from '@/server/models/exceptions';
 import type { Model } from '@/server/orm/Model';
 import type { LoadBalancerDriver } from '@/server/support/Deploys/LoadBalancing/LoadBalancerDriver';
+import type { SetupProfile } from '@/server/support/Servers/SetupProfile';
 import { AdminPages } from '@/server/support/Admin/AdminPages';
 import { CommunityLicense } from '@/server/support/Licensing/CommunityLicense';
 import { registerScim } from '@/server/scim/ScimServiceProvider';
@@ -223,9 +224,20 @@ export class Extensions {
         this.sharedPropList.push(props);
     }
 
+    /**
+     * Two extensions can share the same prop. The later one's value is used, but
+     * when both give it lazily (a function), one that comes to null leaves the
+     * earlier one's in place: a notice one of them has nothing to say for
+     * doesn't hide the other's.
+     */
     async sharedPropsFor(req: Request): Promise<Record<string, unknown>> {
-        let props: Record<string, unknown> = {};
-        for (const add of this.sharedPropList) props = { ...props, ...(await add(req)) };
+        const props: Record<string, unknown> = {};
+        for (const add of this.sharedPropList) {
+            for (const [key, value] of Object.entries(await add(req))) {
+                const earlier = props[key];
+                props[key] = typeof earlier === 'function' && typeof value === 'function' ? async () => (await value()) ?? (await earlier()) : value;
+            }
+        }
         return props;
     }
 
@@ -626,6 +638,19 @@ export class Extensions {
 
     loadBalancerDrivers(): Record<string, LoadBalancerDriver> {
         return this.loadBalancerDriverList;
+    }
+
+    // ------------------------------------------------------------ setup profiles
+
+    private setupProfileList = new Map<string, SetupProfile>();
+
+    /** Extensions::addSetupProfile: something a new cloud server can install on its first start, by its key. */
+    addSetupProfile(profile: SetupProfile): void {
+        this.setupProfileList.set(profile.key, profile);
+    }
+
+    setupProfiles(): Map<string, SetupProfile> {
+        return this.setupProfileList;
     }
 }
 

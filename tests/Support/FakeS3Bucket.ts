@@ -22,6 +22,8 @@ export class FakeS3Bucket {
 
     requests: string[] = [];
 
+    private uploadIds = 0;
+
     fail: ((request: Request, query: Record<string, string>) => FakeValue | null) | null = null;
 
     static fake(): FakeS3Bucket {
@@ -43,10 +45,14 @@ export class FakeS3Bucket {
         }
 
         if (request.method() === 'POST' && Object.prototype.hasOwnProperty.call(query, 'uploads')) {
-            const id = 'upload-' + Object.keys(this.uploads).length;
+            const id = 'upload-' + this.uploadIds++;
             this.uploads[id] = {};
 
             return Http.response(`<InitiateMultipartUploadResult><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`);
+        }
+        if (query.uploadId !== undefined && this.uploads[query.uploadId] === undefined) {
+            // Finished or called off: S3 no longer knows the upload.
+            return Http.response('<Error><Code>NoSuchUpload</Code></Error>', 404);
         }
         if (request.method() === 'PUT' && query.partNumber !== undefined) {
             this.uploads[query.uploadId][Number(query.partNumber)] = request.bytes().toString('latin1');
@@ -73,7 +79,7 @@ export class FakeS3Bucket {
             const keys = Object.keys(this.objects).filter((k) => k.startsWith(query.prefix ?? ''));
 
             return Http.response(
-                '<ListBucketResult><IsTruncated>false</IsTruncated>' + keys.map((k) => '<Contents><Key>' + xmlEscape(k) + '</Key></Contents>').join('') + '</ListBucketResult>',
+                '<ListBucketResult><IsTruncated>false</IsTruncated>' + keys.map((k) => '<Contents><Key>' + xmlEscape(k) + '</Key><Size>' + this.objects[k].length + '</Size></Contents>').join('') + '</ListBucketResult>',
             );
         }
         if (request.method() === 'DELETE' && query.uploadId !== undefined) {

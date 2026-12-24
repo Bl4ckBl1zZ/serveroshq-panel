@@ -151,6 +151,7 @@ test('tools are listed by what the connection and role allow', async () => {
 });
 
 test('update_backup_settings sets how many backups the machine keeps, once its daemon can', async () => {
+    config({ 'daemon.backup_keep_since': null });
     const [workspace, machine, key] = await backupLogSetup();
     await machine.forceFill({ backup_destination_id: (await backupLogS3(workspace)).id, backup_schedule: 'daily', daemon_version: '0.1.1-pre.53' }).save();
     const keeps = async () => (await machine.fresh())!.backup_keep;

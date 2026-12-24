@@ -9,6 +9,7 @@
  * Laravel's own (Registered -> SendEmailVerificationNotification). Pulse's Logout
  * closure is left out: Pulse isn't ported.
  */
+import { sql } from 'kysely';
 import { scoped } from '@/server/context';
 import { Impersonation } from '@/server/http/impersonation';
 import { LOCALE_COOKIE } from '@/server/http/middleware/app/SetLocale';
@@ -17,6 +18,7 @@ import { config } from '@/server/laravel/config';
 import { Cache } from '@/server/laravel/cache';
 import { time } from '@/server/laravel/clock';
 import type { Dispatcher, Listener } from './Dispatcher';
+import type { EmailUnsubscribed } from './EmailUnsubscribed';
 
 /** MailHealth::sent(): Event::listen(MessageSent::class, fn () => MailHealth::sent()). */
 export const MAIL_HEALTH_LAST_SENT = 'mail-health:last-sent';
@@ -44,6 +46,14 @@ const endImpersonationOnLogout: Listener = async () => {
     if (req?.hasSession()) await Impersonation.end(req, 'signed_out');
 };
 
+/** AppServiceProvider.php: unsubscribing from every email ends a yes to ServerOS's updates and offers too. */
+const endMarketingEmailsOnUnsubscribe: Listener = async (event: unknown) => {
+    const { User } = await import('@/server/models/User');
+    const { MarketingEmails } = await import('@/server/mail/MarketingEmails');
+    const users = await User.query().whereRaw(sql`lower(email) = ${(event as EmailUnsubscribed).email}`).whereNotNull('marketing_emails_at').get();
+    for (const user of users) await MarketingEmails.set(user, false, 'unsubscribe');
+};
+
 export interface EventBinding {
     event: string;
     listeners: Listener[];
@@ -53,6 +63,7 @@ const R = 'App\\Listeners\\RecordAccountEvents';
 
 export const eventBindings: EventBinding[] = [
     { event: 'App\\Events\\DeployQueued', listeners: ['App\\Listeners\\PointDomainsAtCloudflare@handle'] },
+    { event: 'App\\Events\\EmailUnsubscribed', listeners: [endMarketingEmailsOnUnsubscribe] },
     { event: 'Illuminate\\Auth\\Events\\CurrentDeviceLogout', listeners: [`${R}@logout`, endImpersonationOnLogout] },
     { event: 'Illuminate\\Auth\\Events\\Failed', listeners: [`${R}@failed`] },
     { event: 'Illuminate\\Auth\\Events\\Login', listeners: [rememberLocaleOnLogin, `${R}@login`] },

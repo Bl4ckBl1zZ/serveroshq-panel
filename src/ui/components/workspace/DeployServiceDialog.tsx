@@ -70,6 +70,10 @@ export type ServiceTemplate = {
     description: string;
     icon: string;
     kind: 'compose' | 'app' | 'image';
+    /** Optional official Cloudflare setup, alongside the local installation. */
+    cloudflareUrl?: string | null;
+    cloudflareNotes?: string | null;
+    setupWarnings?: string[];
     /** How it builds: null for ready-made stacks. */
     build?: 'railpack' | 'dockerfile' | 'template' | 'compose' | 'image' | null;
     /** The page's machine is too old for it. */
@@ -144,7 +148,7 @@ function request(url: string, body?: unknown): Promise<Response> {
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-type Step = 'pick' | 'configure' | 'follow' | 'done';
+type Step = 'pick' | 'destination' | 'configure' | 'follow' | 'done';
 
 type Capabilities = {
     canDeployBuild: boolean;
@@ -1185,8 +1189,15 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
             baseDir?: string | null;
             name?: string;
         } | null = null,
+        local = false,
     ): void {
         if (!template) {
+            return;
+        }
+
+        if (template.cloudflareUrl && !local) {
+            update({ selected: template, step: 'destination' });
+
             return;
         }
 
@@ -1319,6 +1330,11 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
     });
 
     function back(): void {
+        if (L().step === 'configure' && L().selected?.cloudflareUrl) {
+            update({ step: 'destination' });
+
+            return;
+        }
         if (backCloses) {
             onOpenChange?.(false);
 
@@ -1699,7 +1715,7 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
     const headerLive = s.step === 'done' || (s.step === 'follow' && followState === 'live');
 
     let title: string;
-    if (s.step === 'configure' && selected) {
+    if ((s.step === 'configure' || s.step === 'destination') && selected) {
         title =
             s.fromScan && s.detection
                 ? trans('Deploy :name', {
@@ -1739,7 +1755,9 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
     }
 
     let description: string;
-    if (s.step === 'configure' && selected) {
+    if (s.step === 'destination') {
+        description = trans('Choose where to install it.');
+    } else if (s.step === 'configure' && selected) {
         description = s.fromScan ? trans('Check what ServerOS found, then deploy. Everything can be changed after.') : selected.description;
     } else if (s.step === 'follow') {
         description = followState === 'running' ? trans('On :machine. Closing this doesn’t stop it.', { machine: machineName }) : trans('On :machine.', { machine: machineName });
@@ -1779,7 +1797,7 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
 
                     {/* Header */}
                     <header className="flex shrink-0 flex-wrap items-center gap-x-3.5 gap-y-3 border-b-[0.5px] border-[#e8e8e8] py-[18px] pr-[18px] pl-5 dark:border-[#262626]">
-                        {s.step === 'configure' ? (
+                        {s.step === 'configure' || s.step === 'destination' ? (
                             <button type="button" className={iconButton} aria-label={backCloses ? trans('Back') : trans('Back to the library')} onClick={back}>
                                 <ArrowLeft className="size-4" strokeWidth={1.75} />
                             </button>
@@ -1803,7 +1821,7 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
                                 <CircleAlert className="size-[18px]" strokeWidth={2} />
                             ) : s.step === 'follow' ? (
                                 <LoaderCircle className="size-[18px] animate-spin" strokeWidth={2} />
-                            ) : s.step === 'configure' && selected ? (
+                            ) : (s.step === 'configure' || s.step === 'destination') && selected ? (
                                 <TemplateLogo icon={selected.icon} />
                             ) : isOwnCode ? (
                                 <FilledIcon name="code-fill" size={18} />
@@ -2177,6 +2195,29 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
                                 )}
                             </div>
                         </div>
+                    ) : s.step === 'destination' && selected ? (
+                        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+                            <div className="mx-auto flex max-w-[640px] flex-col gap-5">
+                                <section className="flex flex-col gap-3 rounded-lg border border-(--ds-border) p-4">
+                                    <div className="flex items-center gap-2">
+                                        <BrandLogo name="cloudflare" size={20} />
+                                        <h3 className="text-[14px]/5 font-medium">{trans('Install to Cloudflare')}</h3>
+                                    </div>
+                                    {selected.cloudflareNotes ? <p className="text-[13px]/5 text-fg-tertiary">{trans(selected.cloudflareNotes)}</p> : null}
+                                    <DashButton variant="primary" className="self-start" href={selected.cloudflareUrl ?? undefined} label={trans('Deploy to Cloudflare')} external />
+                                </section>
+                                <section className="flex flex-col gap-3 rounded-lg border border-(--ds-border) p-4">
+                                    <h3 className="text-[14px]/5 font-medium">{trans('Install on your server')}</h3>
+                                    <p className="text-[13px]/5 text-fg-tertiary">{trans(selected.description)}</p>
+                                    {(selected.setupWarnings ?? []).map((warning) => (
+                                        <p key={warning} className="text-[12px]/5 text-fg-muted">
+                                            {trans(warning)}
+                                        </p>
+                                    ))}
+                                    <DashButton variant="primary" className="self-start" label={trans('Set up on your server')} onClick={() => choose(selected, null, true)} />
+                                </section>
+                            </div>
+                        </div>
                     ) : s.step === 'configure' && selected ? (
                         /* Configure */
                         <form
@@ -2190,6 +2231,12 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
                         >
                             <div className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-5 py-5">
                                 {showDocker ? <DockerInstall machineId={s.target} machineName={machineName} message={s.dockerMessage} onInstalled={dockerInstalled} /> : null}
+
+                                {(selected.setupWarnings ?? []).map((warning) => (
+                                    <p key={warning} className="text-[12px]/5 text-fg-muted">
+                                        {trans(warning)}
+                                    </p>
+                                ))}
 
                                 {selected.needsUpdate ? (
                                     <p className="rounded-[8px] border-[0.5px] border-status-pending/30 bg-status-pending/8 px-3 py-2 text-[12.5px]/4 text-fg-secondary">
@@ -2606,6 +2653,7 @@ export default function DeployServiceDialog({ templates, machineId, startWith = 
 
                     {/* Footer */}
                     <footer className="flex h-[60px] shrink-0 items-center gap-2.5 border-t-[0.5px] border-[#e8e8e8] bg-[#fafafa] pr-3.5 pl-5 dark:border-[#262626] dark:bg-[#151515]">
+                        {s.step === 'destination' ? <p className="text-[12px]/5 text-fg-muted">{trans('Cloudflare setup opens in a new tab.')}</p> : null}
                         {s.step === 'pick' || s.step === 'configure' ? (
                             <>
                                 {s.step === 'configure' && selected ? (

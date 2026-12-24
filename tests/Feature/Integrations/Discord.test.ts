@@ -17,6 +17,7 @@ import { Notification } from '@/server/notifications/NotificationManager';
 import { JobAlerts } from '@/server/support/Health/JobAlerts';
 import { ChatLinks } from '@/server/support/Integrations/Chat/ChatLinks';
 import { DiscordClient } from '@/server/support/Integrations/Discord/DiscordClient';
+import { DiscordProvider } from '@/server/support/Integrations/Discord/DiscordProvider';
 import { DiscordSignature } from '@/server/support/Integrations/Discord/DiscordSignature';
 import { WorkspaceIntegrations } from '@/server/support/Integrations/WorkspaceIntegrations';
 import { MonitorAlerts } from '@/server/support/Monitors/MonitorAlerts';
@@ -163,6 +164,7 @@ test('the account page lists the server’s channels, and the picked ones must b
     show.assertInertia((p) => p.component('workspace/IntegrationShow'));
     // loadDeferredProps(fn (Assert $p) => ...): the partial reload the client makes.
     const account = (await deferredOnly(owner, page, show)).account as Row;
+    expect(account.kind).toBe('discord');
     expect(account.channels).toStrictEqual([
         { id: FakeDiscord.ALERTS, name: 'alerts' },
         { id: FakeDiscord.DEPLOYS, name: 'deploys' },
@@ -182,6 +184,27 @@ test('the account page lists the server’s channels, and the picked ones must b
 
     (await actingAs(owner).postJson(workspace.url('/integrations/' + integration.id + '/discord/test'))).assertOk().assertJson({ ok: true });
     expect(Object.values(discord.messages).at(-1)!.channel).toBe(FakeDiscord.ALERTS);
+});
+
+test('the account page lists linked members, without people who left the workspace', async () => {
+    FakeDiscord.install();
+    const workspace = await dcWorkspace();
+    const owner = await ownerOf(workspace);
+    const integration = await dcAccount(workspace);
+    const left = await UserFactory.new().create({ name: 'Lee' });
+    await ChatIdentity.query().create({ workspace_id: workspace.id, user_id: owner.id, chat: 'discord', external_id: '9001', external_name: 'dana' });
+    await ChatIdentity.query().create({ workspace_id: workspace.id, user_id: left.id, chat: 'discord', external_id: '9002', external_name: 'lee' });
+
+    const page = workspace.url('/integrations/' + integration.id);
+    const show = await actingAs(owner).get(page);
+    show.assertInertia((p) => p.component('workspace/IntegrationShow'));
+    const account = (await deferredOnly(owner, page, show)).account as { members: Row[] };
+    expect(account.members).toHaveLength(1);
+    expect(account.members[0]).toMatchObject({ name: 'Dana', discord: 'dana' });
+
+    const provider = new DiscordProvider();
+    expect((await provider.facts(integration)).find((fact) => fact.label === 'Linked members')?.value).toBe('1');
+    expect(await provider.usage(integration)).toContain('1 member has linked their Discord account.');
 });
 
 test('interactions are checked against the app’s Ed25519 key before anything is read', async () => {

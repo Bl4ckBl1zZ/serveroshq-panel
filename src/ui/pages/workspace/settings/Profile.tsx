@@ -1,5 +1,5 @@
 /** resources/js/pages/workspace/settings/Profile.vue */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/ui/components/InputError';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
@@ -13,11 +13,14 @@ import Tile from '@/ui/components/workspace/Tile';
 import ToggleSwitch from '@/ui/components/workspace/ToggleSwitch';
 import { getInitials } from '@/ui/composables/useInitials';
 import { appButtonClasses } from '@/ui/lib/appButton';
+import { blursIps, setBlurIps } from '@/ui/lib/blurIps';
 import { trans } from '@/ui/lib/i18n';
-import { Form, Head, Link, useForm, useSharedPage } from '@/ui/lib/inertia';
-import { SolarBell as Bell, SolarTriangleAlert as TriangleAlert, SolarUserRound as UserRound } from '@/ui/lib/solarIcons';
+import { Form, Head, Link, router, useForm, useSharedPage } from '@/ui/lib/inertia';
+import { SolarBell as Bell, SolarEyeOff as EyeOff, SolarMail as Mail, SolarTriangleAlert as TriangleAlert, SolarUserRound as UserRound } from '@/ui/lib/solarIcons';
 import { toast } from '@/ui/lib/toast';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
+import blurIpsRoutes from '@/ui/routes/blur-ips';
+import marketingEmailsRoutes from '@/ui/routes/marketing-emails';
 import { destroy as destroyProfile, update } from '@/ui/routes/profile';
 import avatar from '@/ui/routes/profile/avatar';
 import { send } from '@/ui/routes/verification';
@@ -34,6 +37,8 @@ type Props = {
         weeklySummary: boolean;
         getsAlerts: boolean;
     };
+    /** Whether they get ServerOS's emails about updates and offers; null where it isn't asked (self-hosted). */
+    marketingEmails: boolean | null;
     deleteAccount: {
         hasPassword: boolean;
         email: string;
@@ -49,7 +54,7 @@ const alertChoices = [
     ['none', 'None'],
 ] as const;
 
-export default function Profile({ workspace, mustVerifyEmail, status, notifications, deleteAccount }: Props) {
+export default function Profile({ workspace, mustVerifyEmail, status, notifications, marketingEmails, deleteAccount }: Props) {
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const deleteForm = useForm({ password: '', confirmation: '' });
     const canConfirm = deleteAccount.hasPassword ? deleteForm.data.password !== '' : deleteForm.data.confirmation === deleteAccount.email;
@@ -75,8 +80,62 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
         });
     }
 
+    const [news, setNews] = useState(marketingEmails === true);
+    const savingNews = useRef(false);
+
+    function saveNews(on: boolean): void {
+        // One save at a time, so the switch always ends on what the server kept.
+        if (savingNews.current) return;
+        savingNews.current = true;
+        let saved = false;
+        setNews(on);
+        router.put(
+            marketingEmailsRoutes.update.url(),
+            { on },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    saved = true;
+                    toast.success(trans('Saved'));
+                },
+                onError: () => {
+                    toast.error(trans('Couldn’t save that. Try again.'));
+                },
+                // A lost connection ends here too, without onError.
+                onFinish: () => {
+                    savingNews.current = false;
+                    if (!saved) setNews(!on);
+                },
+            },
+        );
+    }
+
     const page = useSharedPage();
     const user = page.props.auth.user;
+
+    const [blurIps, setBlur] = useState(() => blursIps(page.props));
+
+    function saveBlurIps(on: boolean): void {
+        setBlur(on);
+        setBlurIps(user.id, on);
+        router.put(
+            blurIpsRoutes.update.url(),
+            { blur: on },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    toast.success(trans('Saved'));
+                },
+                onError: () => {
+                    setBlur(!on);
+                    setBlurIps(user.id, !on);
+                    toast.error(trans('Couldn’t save that. Try again.'));
+                },
+            },
+        );
+    }
 
     return (
         <>
@@ -131,6 +190,18 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
                 </div>
             </Tile>
 
+            <Tile id="screen-sharing" title={trans('Screen sharing')} description={trans('Only for you, in every workspace.')} icon={EyeOff}>
+                <div className="flex items-center justify-between gap-4">
+                    <span className="flex flex-col">
+                        <span className="text-[13px]/5 font-medium">{trans('Blur IP addresses')}</span>
+                        <span className="text-xs/4 text-(--ds-text-muted)">
+                            {trans('Blurs IP addresses across the dashboard, for screenshots and screen shares. Copying one still copies the real address.')}
+                        </span>
+                    </span>
+                    <ToggleSwitch value={blurIps} label={trans('Blur IP addresses')} onValueChange={saveBlurIps} />
+                </div>
+            </Tile>
+
             <Tile id="emails" title={trans('Your emails from this workspace')} description={trans('Only for you; everyone chooses their own.')} icon={Bell}>
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-2">
@@ -174,6 +245,20 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
                     </div>
                 </div>
             </Tile>
+
+            {marketingEmails !== null ? (
+                <Tile id="news" title={trans('Emails from ServerOS')} description={trans('Only for you, in every workspace.')} icon={Mail}>
+                    <div className="flex items-center justify-between gap-4">
+                        <span className="flex flex-col">
+                            <span className="text-[13px]/5 font-medium">{trans('Updates and offers')}</span>
+                            <span className="text-xs/4 text-(--ds-text-muted)">
+                                {trans('Occasional emails about ServerOS updates, new features, community events and exclusive offers.')}
+                            </span>
+                        </span>
+                        <ToggleSwitch value={news} label={trans('Updates and offers')} onValueChange={saveNews} />
+                    </div>
+                </Tile>
+            ) : null}
 
             <Tile id="delete-account" title={trans('Delete your account')} description={trans("Actions here can't be undone.")} icon={TriangleAlert} danger>
                 <div className="flex flex-wrap items-center justify-between gap-4">

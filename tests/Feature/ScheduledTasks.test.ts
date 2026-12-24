@@ -61,6 +61,39 @@ test('the machine page lists cron jobs and timers in plain words, linked to thei
     );
 });
 
+test('the machine page and get_machine keep millisecond and microsecond timer units', async () => {
+    const [workspace, machine] = await scheduledMachine();
+    await machine
+        .forceFill({
+            inventory: {
+                ...(machine.inventory as Record<string, unknown>),
+                scheduled: [
+                    { source: 'systemd-timer', schedule: 'OnUnitActiveSec=500ms', command: 'frequent.service', unit: 'frequent.timer' },
+                    { source: 'systemd-timer', schedule: 'OnBootSec=1ms', command: 'once.service', unit: 'once.timer' },
+                    { source: 'systemd-timer', schedule: 'OnBootSec=250us', command: 'quick.service', unit: 'quick.timer' },
+                ],
+            },
+        })
+        .save();
+
+    (await actingAs((await workspace.related<User>('owner'))!).get(workspace.url() + '/machines/' + machine.id)).assertInertia((page: AssertableInertia) =>
+        page
+            .has('scheduled', 3)
+            .where('scheduled.0.when', 'every 500 milliseconds')
+            .where('scheduled.1.when', 'millisecond after the machine starts')
+            .where('scheduled.2.when', '250 microseconds after the machine starts')
+            .etc(),
+    );
+
+    config({ 'mcp.groups': ['App\\Mcp\\Tools\\MachineTools'] });
+    const tasks = ((await mcpCall(workspace, await mcpKey(workspace), 'get_machine', { machine: 'web-1' })).data as { scheduledTasks: Record<string, unknown>[] }).scheduledTasks;
+
+    expect(tasks).toHaveLength(3);
+    expect(tasks[0].when).toBe('every 500 milliseconds');
+    expect(tasks[1].when).toBe('millisecond after the machine starts');
+    expect(tasks[2].when).toBe('250 microseconds after the machine starts');
+});
+
 test('get_machine includes the scheduled tasks', async () => {
     config({ 'mcp.groups': ['App\\Mcp\\Tools\\MachineTools'] });
     const [workspace] = await scheduledMachine();

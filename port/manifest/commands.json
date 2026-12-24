@@ -288,6 +288,15 @@
     "dev_only": false
   },
   {
+    "name": "moves:tick",
+    "class": "App\\Console\\Commands\\MovesTick",
+    "file": "app/Console/Commands/MovesTick.php:13",
+    "synopsis": "moves:tick",
+    "description": "Move machine moves on: jobs whose finish was missed, data waiting for the destination, keys to take back",
+    "hidden": false,
+    "dev_only": false
+  },
+  {
     "name": "panel:backup-decrypt",
     "class": "App\\Console\\Commands\\PanelBackupDecrypt",
     "file": "app/Console/Commands/PanelBackupDecrypt.php:8",

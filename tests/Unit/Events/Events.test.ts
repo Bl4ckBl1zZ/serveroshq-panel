@@ -124,8 +124,8 @@ describe('the dispatcher', () => {
 });
 
 describe('bindings', () => {
-    it('register all 18 events from the manifest', () => {
-        expect(eventBindings).toHaveLength(18);
+    it('register all 19 events from the manifest', () => {
+        expect(eventBindings).toHaveLength(19);
         const fake = Event.fake();
         fake.assertListening(DeployQueued, 'App\\Listeners\\PointDomainsAtCloudflare');
         fake.assertListening(Registered, 'Illuminate\\Auth\\Listeners\\SendEmailVerificationNotification');

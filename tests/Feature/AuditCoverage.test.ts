@@ -4,11 +4,15 @@ import { allRoutes, routeByName } from '@/server/http/router';
 import type { RouteDef } from '@/server/http/types';
 import { runScoped, setScoped } from '@/server/context';
 import { Request } from '@/server/http/Request';
+import { Activity } from '@/server/models/Activity';
+import type { User } from '@/server/models/User';
 import { toolRegistry } from '@/server/mcp/ToolRegistry';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { afterTool, declaration, inScope, missedRecording, missedToolRecordings, toolDeclaration, type AuditDeclaration } from '@/server/support/Audit/AuditCoverage';
 import { Scopes } from '@/server/mcp/Scopes';
 import { json, RedirectResponse } from '@/server/http/responses';
+import { MachineFactory, WorkspaceFactory } from '@tests/factories';
+import { actingAs } from '@tests/harness';
 
 function auditedScope(): RouteDef[] {
     return allRoutes().filter((route) => inScope(route));
@@ -50,6 +54,19 @@ test('every reason given for not auditing says something', async () => {
     expect(blank).toEqual([]);
 });
 
+test('downloading a machine file is audited, though it only reads', async () => {
+    expect((await declaration(routeByName('workspace.machines.machine-file')!))?.kind).toBe('audited');
+
+    const workspace = await WorkspaceFactory.new().create();
+    const machine = await MachineFactory.new().for(workspace).create();
+    const owner = (await workspace.related<User>('owner'))!;
+    (await actingAs(owner).get(workspace.url(`machines/${machine.id}/machine-file`))).assertOk();
+
+    const activity = (await Activity.query().where('action', 'machine.file').sole()) as Activity;
+    expect(activity.machine_id).toBe(machine.id);
+    expect(activity.user_id).toBe(workspace.owner_id);
+});
+
 test('the not audited list stays short', async () => {
     const declared = new Map<string, AuditDeclaration | null>();
     for (const route of auditedScope()) declared.set(route.action, await declaration(route));
@@ -59,7 +76,7 @@ test('the not audited list stays short', async () => {
     const skipped = values.filter(([action, d]) => d?.kind === 'notAudited' && action.startsWith('App\\')).length;
 
     expect(audited).toBeGreaterThan(notAudited);
-    expect(skipped, 'A new #[NotAudited] write? Record it instead if you can; if not, raise this on purpose.').toBeLessThanOrEqual(43);
+    expect(skipped, 'A new #[NotAudited] write? Record it instead if you can; if not, raise this on purpose.').toBeLessThanOrEqual(44);
 });
 
 test('every MCP tool that can change things records it, unless it says why not', async () => {

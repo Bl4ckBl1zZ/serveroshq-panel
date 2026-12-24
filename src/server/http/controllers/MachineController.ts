@@ -10,6 +10,7 @@ import { Activity } from '@/server/models/Activity';
 import type { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceStatusPage } from '@/server/models/WorkspaceStatusPage';
+import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { Tags } from '@/server/support/Tags/Tags';
 // show()
@@ -28,9 +29,11 @@ import { ExternalServices } from '@/server/support/ExternalServices/ExternalServ
 import { FileJobs } from '@/server/support/Files/FileJobs';
 import { Firewall } from '@/server/support/Firewall';
 import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
-import { DokployInstalls } from '@/server/support/Imports/Dokploy/DokployInstalls';
+import { Installs } from '@/server/support/Imports/Installs';
 import { CloudServers } from '@/server/support/Integrations/Servers/CloudServers';
 import { TailscaleDevices } from '@/server/support/Integrations/Tailscale/TailscaleDevices';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
+import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { MachineReadmes } from '@/server/support/Machines/Readme/MachineReadmes';
 import { SshAccess } from '@/server/support/Machines/SshAccess';
@@ -39,7 +42,7 @@ import { SavedViews } from '@/server/support/SavedViews/SavedViews';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
 import { Impersonation } from '../impersonation';
 import { Inertia, inertia } from '../inertia';
-import { toRoute } from '../redirect';
+import { back, toRoute } from '../redirect';
 import { MachineResource } from '../resources/MachineResource';
 import { abortUnless } from '../responses';
 import type { Handler } from '../types';
@@ -51,13 +54,21 @@ export const index: Handler = async (req) => {
     let views: ReturnType<typeof SavedViews.props> | undefined;
     const saved = () => views ??= SavedViews.props(req, workspace, 'machines');
 
+    let counted: number | null = null;
+
+    // Props are built in this order, so the machines come first and the workspace can count them.
     return inertia('workspace/Machines', {
-        workspace: () => workspace.toPageProps(),
-        // ServerOS's agent machines live on the Agents side.
-        machines: async () => (await MachineResource.collection(await workspace.countedMachines().with('tags').orderBy('name').get()).resolve()).map((machine) => ({
-            ...machine,
-            inventory: MachineResource.listInventory(machine.inventory as Record<string, unknown> | null),
-        })),
+        machines: async () => {
+            // ServerOS's agent machines live on the Agents side.
+            const machines = await workspace.countedMachines().with('tags').orderBy('name').get();
+            counted = machines.length;
+
+            return (await MachineResource.collection(machines).resolve()).map((machine) => ({
+                ...machine,
+                inventory: MachineResource.listInventory(machine.inventory as Record<string, unknown> | null),
+            }));
+        },
+        workspace: () => workspace.toPageProps(counted),
         tags: () => Tags.forPage(workspace),
         savedViews: async () => (await saved()).savedViews,
         activeView: async () => (await saved()).activeView,
@@ -119,8 +130,9 @@ export const show: Handler = async (req) => {
         readme: onReadme ? readme : Inertia.optional(readme),
         access: () => SshAccess.view(workspace, machine, req.user<User>()),
         cloudServer: () => (seesConsole ? CloudServers.machineProps(machine) : null),
+        dockerCleanup: async () => (await MachinePolicies.for(machine)).docker_cleanup,
         tailnet: () => (seesConsole ? TailscaleDevices.machineProps(machine) : null),
-        dokploy: async () => (await Gate.allows('manageSettings', workspace)) && DokployInstalls.on(machine),
+        importPlatform: async () => ((await Gate.allows('manageSettings', workspace)) ? Installs.on(machine) : null),
         // The workspace's groups that hold something here, each with only what is on this machine.
         serviceGroups: async () => {
             const shown = ServiceGroup.onMachine(await ServiceGroup.of(workspace), machine.id);
@@ -237,6 +249,13 @@ export const destroy: Handler = async (req) => {
     const machine = req.routeParameter<Machine>('machine');
     abortUnless(machine.workspace_id === workspace.id, 404);
     await Gate.authorize('manageMachines', workspace);
+    const moving = await MachineMoves.blocksRemoval(machine);
+    if (moving !== null) {
+        AuditContext.nothingChanged();
+        Inertia.flash('toast', { type: 'error', message: moving });
+
+        return back();
+    }
 
     const name = machine.name;
     await Activity.record(workspace, 'machine.remove', name);

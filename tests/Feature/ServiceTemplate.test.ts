@@ -1,11 +1,14 @@
 /** tests/Feature/ServiceTemplateTest.php */
 import crypto, { createHash, createHmac } from 'node:crypto';
+import fs from 'node:fs';
 import yaml from 'js-yaml';
 import { expect, test } from 'vitest';
 import { Http, RequestException, Response as ClientResponse, type Request as ClientRequest } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
+import { resourcePath } from '@/server/laravel/paths';
 import { ToolError } from '@/server/mcp/ToolError';
+import { ListTemplates } from '@/server/mcp/tools/Deploy/ListTemplates';
 import { RefResolver } from '@/server/mcp/tools/Deploy/RefResolver';
 import { AppInstall } from '@/server/models/AppInstall';
 import { Machine } from '@/server/models/Machine';
@@ -14,6 +17,7 @@ import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { RepositoryDetector } from '@/server/support/ServiceTemplates/RepositoryDetector';
 import { ServiceTemplate } from '@/server/support/ServiceTemplates/ServiceTemplate';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
+import templateData from '@/server/support/ServiceTemplates/templates.json';
 import { TemplateDeployment } from '@/server/support/ServiceTemplates/TemplateDeployment';
 import { phpJsonEncode } from '@/server/support/Deploys/php';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
@@ -38,10 +42,10 @@ function sentJob(): Record<string, any> {
     return JSON.parse(command.body()).command.job;
 }
 
-test('the catalog has four hundred and fifty-three valid templates and every compose variable is provided', () => {
+test('the catalog has four hundred and seventy-three valid templates and every compose variable is provided', () => {
     const templates = ServiceTemplateCatalog.make().all();
 
-    expect(templates.size).toBe(470);
+    expect(templates.size).toBe(473);
 
     for (const template of templates.values()) {
         expect((ServiceTemplate.CATEGORIES as readonly string[]).includes(template.category)).toBe(true);
@@ -124,6 +128,53 @@ test('a database template runs another tag of its image when one is asked for, a
     expect(await composeOf('16 && rm')).toBe(template.files['compose.yaml']);
 });
 
+test('OrangePost offers Cloudflare setup and deploys a persistent local SMTP installation', async () => {
+    const [workspace, , url] = await templateMachine();
+    const template = ServiceTemplateCatalog.make().find('orangepost')!;
+    const props = template.toPageProps();
+
+    expect(props.cloudflareUrl).toBe('https://deploy.workers.cloudflare.com/?url=https://github.com/0xpratzyy/orangepost/tree/60ce0d9d5a2f8b56d92c9594efed2cffd8364480');
+    for (const text of ['OrangePost', 'D1']) expect(props.cloudflareNotes).toContain(text);
+    const warnings = (props.setupWarnings as string[]).join(' ');
+    for (const text of ['No published image', '1 to 2 GB', 'public HTTPS domain', 'email links will not work']) expect(warnings).toContain(text);
+    expect(ServiceTemplateCatalog.make().search('orangepost')[0].slug).toBe('orangepost');
+
+    const response = (
+        await actingAs(await ownerOf(workspace)).postJson(url, {
+            template: 'orangepost',
+            service: 'email',
+            domain: 'email.example.com',
+            port: 8788,
+            env: { SMTP_HOST: 'smtp.example.com', SMTP_USER: 'mailer', SMTP_PASSWORD: 'smtp-secret' },
+        })
+    ).assertAccepted();
+
+    const job = sentJob();
+
+    expect(job.env.ADMIN_TOKEN).toHaveLength(64);
+    expect(job.env.PUBLIC_URL).toBe('https://email.example.com');
+    expect(job.env.SMTP_HOST).toBe('smtp.example.com');
+    expect(job.env.SMTP_PASSWORD).toBe('smtp-secret');
+    expect(job.env.SMTP_REQUIRE_TLS).toBe('true');
+    expect(job.env.PORT).toBe('8788');
+    expect(job.health.path).toBe('/health');
+    for (const text of ['build: .', 'data:/data', '127.0.0.1:${PORT}:8787']) expect(job.files['compose.yaml']).toContain(text);
+    for (const text of ['60ce0d9d5a2f8b56d92c9594efed2cffd8364480', 'USER node']) expect(job.files.Dockerfile).toContain(text);
+    // What its Dockerfile copies and runs, as the files in resources/service-templates/orangepost.
+    for (const file of ['server.mjs', 'database.mjs', 'queue.mjs', 'smtp.mjs', 'package.json', 'package-lock.json']) {
+        expect(job.files[`runtime/${file}`]).toBe(fs.readFileSync(resourcePath(`service-templates/orangepost/${file}`), 'utf8'));
+    }
+    expect(response.json('generated.0.value')).toBe(job.env.ADMIN_TOKEN);
+});
+
+test('OrangePost requires an SMTP host before queuing a local installation', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (await actingAs(await ownerOf(workspace)).postJson(url, { template: 'orangepost', service: 'email' })).assertUnprocessable().assertJsonValidationErrors(['env.SMTP_HOST']);
+
+    Http.assertNothingSent();
+});
+
 test('Stalwart 1 keeps its config and publishes the domain as its public URL', async () => {
     const [workspace, machine, url] = await templateMachine();
     await machine.forceFill({ daemon_version: '0.1.1-pre.52' }).save();
@@ -172,6 +223,24 @@ test('a typed Stalwart public URL is kept', async () => {
     expect(sentJob().env.STALWART_PUBLIC_URL).toBe('https://mail.acme.io:8443');
 });
 
+test('ChainOS takes its https domain as its address, and the tunnel address when it has none', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (await actingAs(await ownerOf(workspace)).postJson(url, { template: 'chainos', service: 'flows', domain: 'flows.acme.io' })).assertAccepted();
+
+    const job = sentJob();
+    const compose = job.files['compose.yaml'];
+
+    expect(job.env.APP_URL).toBe('https://flows.acme.io');
+    expect(job.env.PORT).toBe('5690');
+    expect(job.health.path).toBe('/api/auth/ok');
+    expect(compose).toContain('image: ghcr.io/ahm0xc/chainos:latest');
+    expect(compose).toContain('BETTER_AUTH_URL: ${APP_URL}');
+    expect(compose).toContain('export BETTER_AUTH_URL="http://127.0.0.1:${PORT}"');
+    expect(compose).toContain('127.0.0.1:${PORT}:5690');
+    expect(compose).toContain('data:/data');
+});
+
 test('OpenBao keeps its data in raft on the 2.7 image, since OpenBao 2.7.0 has no file storage', async () => {
     const [workspace, , url] = await templateMachine();
 
@@ -190,6 +259,81 @@ test('OpenBao keeps its data in raft on the 2.7 image, since OpenBao 2.7.0 has n
     expect(config).toContain('node_id = "openbao"');
     expect(config).toContain('cluster_addr  = "http://127.0.0.1:8201"');
     expect(config).not.toContain('storage "file"');
+});
+
+test('Next-Identity Server runs its migrations before a pinned release, on https at its domain, with secrets it generates', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    const response = (
+        await actingAs(await ownerOf(workspace)).postJson(url, {
+            template: 'next-identity-server',
+            service: 'auth',
+            domain: 'auth.example.com',
+            port: 3000,
+            env: {
+                EMAIL_FROM: 'Auth <no-reply@example.com>',
+                SMTP_HOST: 'smtp.example.com',
+                SMTP_USER: 'mailer',
+                SMTP_PASSWORD: 'smtp-secret',
+            },
+        })
+    ).assertAccepted();
+
+    const job = sentJob();
+    const compose = job.files['compose.yaml'];
+
+    expect(compose).toContain('image: ghcr.io/sajanv88/auth-server:v1.10.0');
+    expect(compose).not.toContain(':latest');
+    expect(compose).toContain('node packages/db/dist/migrate.mjs && exec node apps/auth-server/server.js');
+    expect(compose).toContain('DATABASE_URL: postgres://auth@db:5432/auth');
+    expect(compose).toContain('PGPASSWORD: ${DB_PASSWORD}');
+    expect(compose).toContain('EMAIL_PROVIDER: smtp');
+    expect(compose).toContain('127.0.0.1:${PORT}:3000');
+    expect(job.env.APP_URL).toBe('https://auth.example.com');
+    expect(job.env.SMTP_PORT).toBe('587');
+    expect(job.env.AUTH_SECRET).toHaveLength(48);
+    expect(job.env.DB_PASSWORD).toHaveLength(24);
+    expect(job.health.path).toBe('/api/ready');
+    expect(job.domains).toEqual(['auth.example.com']);
+    expect(Object.fromEntries((response.json('generated') as { key: string; value: string }[]).map(({ key, value }) => [key, value]))).toEqual({
+        AUTH_SECRET: job.env.AUTH_SECRET,
+        DB_PASSWORD: job.env.DB_PASSWORD,
+    });
+});
+
+test('Next-Identity Server takes a database password with URL characters, since it stays out of the URL', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (
+        await actingAs(await ownerOf(workspace)).postJson(url, {
+            template: 'next-identity-server',
+            service: 'auth',
+            domain: 'auth.example.com',
+            port: 3000,
+            env: {
+                EMAIL_FROM: 'Auth <no-reply@example.com>',
+                SMTP_HOST: 'smtp.example.com',
+                SMTP_USER: 'mailer',
+                SMTP_PASSWORD: 'smtp-secret',
+                DB_PASSWORD: 'p#ss/w@rd:x?y%z',
+            },
+        })
+    ).assertAccepted();
+
+    const job = sentJob();
+
+    expect(job.env.DB_PASSWORD).toBe('p#ss/w@rd:x?y%z');
+    expect(job.files['compose.yaml']).not.toContain(':${DB_PASSWORD}@');
+});
+
+test('Next-Identity Server needs its SMTP settings, since it only sends email over SMTP', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (await actingAs(await ownerOf(workspace)).postJson(url, { template: 'next-identity-server', service: 'auth' }))
+        .assertUnprocessable()
+        .assertJsonValidationErrors(['env.EMAIL_FROM', 'env.SMTP_HOST', 'env.SMTP_USER', 'env.SMTP_PASSWORD']);
+
+    Http.assertNothingSent();
 });
 
 test('Supabase gets its anon and service role keys signed with the JWT secret it generates', async () => {
@@ -674,6 +818,30 @@ test('Laravel Rust and Laravel Go apps are told apart from plain Rust and Go', (
         expect(template.files['.serveros/Dockerfile']).toContain('SERVER_HOST=0.0.0.0');
         expect(template.files['.serveros/Dockerfile']).toContain('migrate --force');
     }
+});
+
+test('Cloudflare setup copy belongs to its template and is optional for other apps', () => {
+    const { cloudflare_notes: _notes, setup_warnings: _warnings, ...data } = templateData.orangepost;
+    const template = ServiceTemplate.fromArray('another-app', {
+        ...data,
+        name: 'Another app',
+        cloudflare_notes: 'Deploy Another app with its own bindings.',
+        setup_warnings: ['This app needs its own public domain.'],
+    });
+
+    expect(template.toPageProps()).toMatchObject({
+        cloudflareNotes: 'Deploy Another app with its own bindings.',
+        setupWarnings: ['This app needs its own public domain.'],
+    });
+    expect(ListTemplates.full(template)).toMatchObject({ cloudflareNotes: template.cloudflareNotes, setupWarnings: template.setupWarnings });
+    expect(ServiceTemplate.fromArray('plain-app', data).toPageProps()).toMatchObject({ cloudflareNotes: null, setupWarnings: [] });
+});
+
+test('both OrangePost deployment destinations use the same immutable upstream revision', () => {
+    const template = ServiceTemplateCatalog.make().find('orangepost')!;
+    const revision = /orangepost\/tar.gz\/([a-f0-9]{40})/.exec(template.files.Dockerfile)![1];
+
+    expect(template.cloudflareUrl!.endsWith(`/tree/${revision}`)).toBe(true);
 });
 
 void Machine;

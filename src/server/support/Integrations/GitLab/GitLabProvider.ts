@@ -77,7 +77,7 @@ export class GitLabProvider extends Provider implements HostsRepositories {
             if (!(e instanceof IntegrationFailed) || e.refusedCredentials()) throw e;
         }
         if (scopes !== null && !scopes.some((scope) => READS_CODE.includes(scope))) {
-            throw new IntegrationFailed(Provider.t('This token can’t read code. Make one with the read_api and read_repository scopes.'), IntegrationFailed.PERMISSION);
+            throw IntegrationFailed.hint(Provider.t('This token can’t read code. Make one with the read_api and read_repository scopes.'), IntegrationFailed.PERMISSION);
         }
 
         const host = GitLabClient.host(instance);

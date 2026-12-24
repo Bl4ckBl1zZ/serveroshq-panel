@@ -1,8 +1,8 @@
 /**
  * App\Jobs\ReadImport (app/Jobs/ReadImport.php): reads what an import was given (a Dokploy
- * address and key, or an export file and its passphrase) into its snapshot. Opening an export
- * takes scrypt, and an API with many services takes a request each, so it runs here rather than
- * in the request.
+ * or Coolify address and key, or a Dokploy export file and its passphrase) into its snapshot.
+ * Opening an export takes scrypt, and an API with many services takes a request each, so it runs
+ * here rather than in the request.
  */
 import { now } from '@/server/laravel/clock';
 import { phpJsonEncode } from '@/server/httpClient';
@@ -10,10 +10,12 @@ import { __ } from '@/server/laravel/translator';
 import { Log } from '@/server/log';
 import { Import } from '@/server/models/Import';
 import { Job } from '@/server/queue/Job';
+import { CoolifyApi } from '@/server/support/Imports/Coolify/CoolifyApi';
 import { DokployApi } from '@/server/support/Imports/Dokploy/DokployApi';
 import { DokployBundle } from '@/server/support/Imports/Dokploy/DokployBundle';
 import { DokploySnapshot, type Snapshot } from '@/server/support/Imports/Dokploy/DokploySnapshot';
 import { ImportFailed } from '@/server/support/Imports/ImportFailed';
+import { Platform } from '@/server/support/Imports/Platform';
 import { mbSubstr } from '@/server/support/Integrations/php';
 
 const t = (text: string): string => __(text);
@@ -33,19 +35,26 @@ export class ReadImport extends Job {
         const record = await Import.query().find(this.importId);
         if (record === null || record.status !== Import.READING) return;
         const credentials = (record.credentials ?? {}) as Record<string, unknown>;
+        const coolify = record.platform === Platform.COOLIFY;
 
         try {
             let snapshot: Snapshot;
-            if (record.source === 'api') {
+            if (coolify && record.source === 'api') {
+                snapshot = await new CoolifyApi(String(credentials.url ?? ''), String(credentials.key ?? '')).read();
+            } else if (!coolify && record.source === 'api') {
                 snapshot = await new DokployApi(String(credentials.url ?? ''), String(credentials.key ?? '')).read();
-            } else if (record.source === 'file') {
+            } else if (!coolify && record.source === 'file') {
                 snapshot = await ReadImport.fromFile(String(credentials.bundle ?? ''), String(credentials.passphrase ?? ''));
             } else {
                 throw new ImportFailed('Unknown import source.');
             }
             // Kept, and decrypted on every look at it, so it has to stay a reasonable size.
             if (Buffer.byteLength(phpJsonEncode(snapshot)) > DokploySnapshot.MAX_BYTES) {
-                throw new ImportFailed(t('That’s more than ServerOS keeps in one import. Export one project from Dokploy and import the file instead.'));
+                throw new ImportFailed(
+                    coolify
+                        ? t('That’s more than ServerOS keeps in one import. Make a token in Coolify for a team with fewer projects and import with that.')
+                        : t('That’s more than ServerOS keeps in one import. Export one project from Dokploy and import the file instead.'),
+                );
             }
             // A new export of the same project, not another one in its place.
             const previous = record.snapshot as Snapshot | null;
@@ -56,7 +65,9 @@ export class ReadImport extends Job {
             }
             if (DokploySnapshot.count(snapshot) === 0) {
                 throw new ImportFailed(
-                    t('Dokploy has no services to import there. Add the key of an owner or admin, who sees every project.'),
+                    coolify
+                        ? t('Coolify has no apps, databases or services to import there. Check the token is for the team that has them.')
+                        : t('Dokploy has no services to import there. Add the key of an owner or admin, who sees every project.'),
                     record.source === 'api' ? 'api_key' : null,
                 );
             }

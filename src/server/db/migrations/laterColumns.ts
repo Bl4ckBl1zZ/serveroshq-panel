@@ -68,6 +68,9 @@ export const MACHINES_PROTECTED_SERVICES: ColumnSpec = { name: 'protected_servic
 /** machine_policies.protected_services (2027_01_07_001100_add_update_restarts_and_protected_services). */
 export const MACHINE_POLICIES_PROTECTED_SERVICES: ColumnSpec = { name: 'protected_services', type: 'json', nullable: true };
 
+/** machine_policies.docker_cleanup (2027_01_13_000000_add_docker_cleanup_to_machine_policies). */
+export const MACHINE_POLICIES_DOCKER_CLEANUP: ColumnSpec = { name: 'docker_cleanup', type: 'boolean', default: '1' };
+
 /** package_rollout_machines.held_back (2027_01_07_001100_add_update_restarts_and_protected_services). */
 export const PACKAGE_ROLLOUT_MACHINES_HELD_BACK: ColumnSpec = { name: 'held_back', type: 'json', nullable: true };
 
@@ -85,6 +88,12 @@ export const IMPORT_ITEMS_DATA: readonly ColumnSpec[] = [
     { name: 'data_at', type: 'timestamp', nullable: true },
     { name: 'data_adopted', type: 'string', length: 191, nullable: true },
 ];
+
+/** users.marketing_emails_at (2027_01_12_000000_add_marketing_emails_at_to_users_table). */
+export const USERS_MARKETING_EMAILS_AT: ColumnSpec = { name: 'marketing_emails_at', type: 'timestamp', nullable: true };
+
+/** users.blur_ips (2027_01_15_000000_add_blur_ips_to_users_table). */
+export const USERS_BLUR_IPS: ColumnSpec = { name: 'blur_ips', type: 'boolean', default: '0' };
 
 export const DAEMON_JOBS_ACKNOWLEDGED_AT: ColumnSpec = { name: 'acknowledged_at', type: 'timestamp', nullable: true };
 
@@ -107,12 +116,12 @@ export const LATER_COLUMNS: Readonly<Record<string, readonly ColumnSpec[]>> = {
     imports: [IMPORTS_MOVED_AT],
     import_items: IMPORT_ITEMS_DATA,
     machine_package_updates: [MACHINE_PACKAGE_UPDATES_SERVICES],
-    machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES],
+    machine_policies: [MACHINE_POLICIES_PROTECTED_SERVICES, MACHINE_POLICIES_DOCKER_CLEANUP],
     machines: [MACHINES_RESTARTS, MACHINES_OTHER_PROCESSES, MACHINES_BACKUP_KEEP, MACHINES_BACKUP_KEPT_FROM, MACHINES_DEPLOY_SECRETS, MACHINES_DEPLOY_SECRETS_PATH, MACHINES_PROTECTED_SERVICES],
     package_rollout_machines: [PACKAGE_ROLLOUT_MACHINES_HELD_BACK, PACKAGE_ROLLOUT_MACHINES_RESTARTS],
     daemon_jobs: [DAEMON_JOBS_ACKNOWLEDGED_AT],
     panel_updates: [PANEL_UPDATES_RUN_AT],
-    users: [USERS_SESSIONS_ENDED_AT, ...USERS_APPEARANCE],
+    users: [USERS_SESSIONS_ENDED_AT, ...USERS_APPEARANCE, USERS_MARKETING_EMAILS_AT, USERS_BLUR_IPS],
     workflows: [WORKFLOWS_HOST_CONTROL, WORKFLOWS_AGENT_ACCESS],
     workflow_runs: [WORKFLOWS_HOST_CONTROL, WORKFLOW_RUNS_AGENT],
     workspaces: [WORKSPACES_REQUIRE_SSO, WORKSPACES_SCIM_DEFAULT_ROLE, WORKSPACES_SCIM_DEFAULT_CUSTOM_ROLE_ID],

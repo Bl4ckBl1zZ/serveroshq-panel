@@ -25,6 +25,7 @@ const loaders: Record<string, () => Promise<{ default: Lines }>> = {
     de: () => import('../../../../lang/de.json'),
     es: () => import('../../../../lang/es.json'),
     hi: () => import('../../../../lang/hi.json'),
+    ko: () => import('../../../../lang/ko.json'),
     'zh-CN': () => import('../../../../lang/zh-CN.json'),
 };
 

@@ -20,13 +20,18 @@ import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { buildingServices } from '@/ui/components/machines/buildingServices';
 import type { DeployJob } from '@/ui/components/machines/buildingServices';
 import { serviceSortOptions, statusTabs } from '@/ui/components/machines/serviceFilters';
-import type { ServiceSortKey, StatusFilter, WorkspaceService } from '@/ui/components/machines/serviceFilters';
-import { passes } from '@/ui/components/machines/serviceFormat';
+import type { StatusFilter, WorkspaceService } from '@/ui/components/machines/serviceFilters';
+import { isManaged, passes } from '@/ui/components/machines/serviceFormat';
+import { groupValue, naturalDir, nextSort, serviceValue, sortRows } from '@/ui/components/machines/serviceSort';
+import type { ServiceSortKey, SortDir, SortState } from '@/ui/components/machines/serviceSort';
 import type { ServiceGroup } from '@/ui/components/machines/ServicesTable';
+import { postAction, stackServices } from '@/ui/components/services/composeStack';
 import { groupTree } from '@/ui/components/services/groupTree';
+import RemoveStackDialog from '@/ui/components/services/RemoveStackDialog';
 import ServiceGroupDialog from '@/ui/components/services/ServiceGroupDialog';
 import ServiceListBuildingRow from '@/ui/components/services/ServiceListBuildingRow';
 import ServiceListGroupRow from '@/ui/components/services/ServiceListGroupRow';
+import type { StackAction } from '@/ui/components/services/ServiceListGroupRow';
 import ServiceListRow from '@/ui/components/services/ServiceListRow';
 import { displayName, imageLabel } from '@/ui/components/services/serviceList';
 import type { AdoptJob, ListMachine } from '@/ui/components/services/serviceList';
@@ -141,6 +146,47 @@ function adoptKey(machineId: number, key: string): string {
     return `${machineId}:${key}`;
 }
 
+/** A service's value for the sorted column, as its row shows it; null is an empty cell, sorted last. */
+function sortValueOf(service: WorkspaceService, name: string, key: ServiceSortKey, machineById: Map<number, ListMachine>, now: number): number | string | null {
+    return serviceValue({ ...service, name }, service.stat, key, machineById.get(service.machine.id)?.connection === 'offline', now);
+}
+
+/** Services in the order of the sorted column. Inside a group or stack (`nested`) a row can show a shorter name. */
+function sortServices(services: WorkspaceService[], sort: SortState, machineById: Map<number, ListMachine>, now: number, nested = false): WorkspaceService[] {
+    return sortRows(
+        services,
+        (service) => sortValueOf(service, displayName(service, nested), sort.key, machineById, now),
+        (service) => displayName(service, nested),
+        sort,
+    );
+}
+
+function rowName(row: Row): string {
+    return row.type === 'service' ? displayName(row.service) : row.type === 'external' ? row.external.name : row.name;
+}
+
+/** Rows in the order of the sorted column: a group by what it holds, as its row shows it. */
+function sortListRows<T extends Row>(rows: T[], sort: SortState, machineById: Map<number, ListMachine>, now: number): T[] {
+    const value = (row: Row): number | string | null => {
+        if (row.type === 'service') return sortValueOf(row.service, displayName(row.service), sort.key, machineById, now);
+        if (sort.key === 'name') return rowName(row).toLocaleLowerCase();
+        if (row.type === 'external') return null;
+        // Like its row, a group reads Offline only when everything in it is on one machine.
+        const machineIds = new Set(row.services.map((service) => service.machine.id));
+        const offline = machineIds.size === 1 && machineById.get([...machineIds][0])?.connection === 'offline';
+
+        return groupValue(
+            row.services,
+            row.services.map((service) => service.stat),
+            sort.key,
+            offline,
+            now,
+        );
+    };
+
+    return sortRows(rows, value, rowName, sort);
+}
+
 function clockNow(): number {
     return Date.now();
 }
@@ -180,7 +226,7 @@ export default function Services({ workspace, services, groups, machines, templa
 
     const [filter, setFilter] = useState<StatusFilter>('all');
     const [search, setSearch] = useState('');
-    const [sort, setSort] = useState<ServiceSortKey>('cpu');
+    const [sort, setSort] = useState<SortState>({ key: 'cpu', dir: 'desc' });
     /** A machine's id, 'external' for the services that aren't on one, or null for all. */
     const [machineFilter, setMachineFilter] = useState<number | 'external' | null>(null);
     const [grouping, setGrouping] = useState<'groups' | 'none'>('groups');
@@ -197,7 +243,16 @@ export default function Services({ workspace, services, groups, machines, templa
 
     const tabs = statusTabs(shown).map((tab) => ({ ...tab, count: tab.count + externals.filter((service) => externalPasses(service, tab.value)).length }));
 
-    const sortLabel = serviceSortOptions.find((o) => o.value === sort)?.label ?? '';
+    const sortLabel = serviceSortOptions.find((o) => o.value === sort.key)?.label ?? '';
+
+    /** Clicking a column header sorts by it, or flips the direction when it already is. */
+    function toggleSort(key: ServiceSortKey): void {
+        setSort((current) => nextSort(current, key));
+    }
+
+    function sortDirOf(key: ServiceSortKey): SortDir | null {
+        return sort.key === key ? sort.dir : null;
+    }
 
     const machineOptions = machines.filter((m) => services.some((s) => s.machine.id === m.id));
 
@@ -213,22 +268,7 @@ export default function Services({ workspace, services, groups, machines, templa
     const [sortNow, setSortNow] = useState(0);
 
     const visible = useMemo(() => {
-        const now = sortNow / 1000;
-        const value = (service: WorkspaceService): number => {
-            if (machineById.get(service.machine.id)?.connection === 'offline') return -2;
-            switch (sort) {
-                case 'cpu':
-                    return service.stat?.cpu ?? -1;
-                case 'memory':
-                    return service.stat?.memUsed ?? -1;
-                case 'uptime':
-                    return service.stat?.startedAt ? now - service.stat.startedAt : -1;
-                default:
-                    return 0;
-            }
-        };
-
-        return shown
+        const matching = shown
             .filter((s) => passes(s, filter))
             .filter((s) => machineFilter === null || s.machine.id === machineFilter)
             .filter(
@@ -238,13 +278,14 @@ export default function Services({ workspace, services, groups, machines, templa
                         .join(' ')
                         .toLowerCase()
                         .includes(needle),
-            )
-            .sort((a, b) => (sort === 'name' ? displayName(a).localeCompare(displayName(b)) : value(b) - value(a)));
+            );
+
+        return sortServices(matching, sort, machineById, sortNow / 1000);
     }, [shown, filter, machineFilter, needle, sort, machineById, sortNow]);
 
     const visibleExternals = useMemo(
-        () =>
-            externals
+        () => {
+            const matching = externals
                 .filter((service) => externalPasses(service, filter))
                 .filter(() => machineFilter === null || machineFilter === 'external')
                 .filter(
@@ -254,8 +295,17 @@ export default function Services({ workspace, services, groups, machines, templa
                             .join(' ')
                             .toLowerCase()
                             .includes(needle),
-                ),
-        [externals, filter, machineFilter, needle],
+                );
+
+            // Only the name column reorders external services; under the others they stay by name.
+            return sortRows(
+                matching,
+                (service) => (sort.key === 'name' ? service.name.toLocaleLowerCase() : null),
+                (service) => service.name,
+                sort,
+            );
+        },
+        [externals, filter, machineFilter, needle, sort],
     );
 
     const building = useMemo(
@@ -286,6 +336,7 @@ export default function Services({ workspace, services, groups, machines, templa
             }));
         }
 
+        const now = sortNow / 1000;
         const tree = groupTree(groups, visible, visibleExternals);
         const showEmpty = !needle && filter === 'all' && machineFilter === null;
         const serviceRow = (service: WorkspaceService): Row => ({ type: 'service', id: `${service.machine.id}:${service.key}`, service });
@@ -293,8 +344,13 @@ export default function Services({ workspace, services, groups, machines, templa
 
         const groupRow = (id: number): GroupRow | null => {
             const group = tree.byId.get(id)!;
-            const children = (tree.children.get(id) ?? []).map(groupRow).filter((row): row is GroupRow => row !== null);
-            const direct = tree.services.get(id) ?? [];
+            const children = sortListRows(
+                (tree.children.get(id) ?? []).map(groupRow).filter((row): row is GroupRow => row !== null),
+                sort,
+                machineById,
+                now,
+            );
+            const direct = sortServices(tree.services.get(id) ?? [], sort, machineById, now, true);
             const outside = tree.externals.get(id) ?? [];
             const services = [...children.flatMap((child) => child.services), ...direct];
             const externals = [...children.flatMap((child) => child.externals), ...outside];
@@ -341,11 +397,11 @@ export default function Services({ workspace, services, groups, machines, templa
                 iconUrl: null,
                 services: list,
                 externals: [],
-                items: list.map(serviceRow),
+                items: sortServices(list, sort, machineById, now, true).map(serviceRow),
             });
         }
 
-        // Groups sit where their first service would; ones with none (only external services, or empty) come after.
+        // Then the top level, groups by their aggregate; ones with none (only external services, or empty) come last.
         const result: Row[] = [];
         const placed = new Set<string>();
         for (const service of visible) {
@@ -361,8 +417,8 @@ export default function Services({ workspace, services, groups, machines, templa
             if (!placed.has(id)) result.push(row);
         }
 
-        return result;
-    }, [grouping, visible, visibleExternals, groups, needle, filter, machineFilter]);
+        return sortListRows(result, sort, machineById, now);
+    }, [grouping, visible, visibleExternals, groups, needle, filter, machineFilter, sort, machineById, sortNow]);
 
     // External services in a group show there, not in the External section.
     const looseExternals = useMemo(() => {
@@ -477,6 +533,41 @@ export default function Services({ workspace, services, groups, machines, templa
                     ),
             },
         );
+    }
+
+    /* A Compose stack's menu: start, stop or restart all of it, or remove it. */
+    const stackBusy = useRef(false);
+    const [removingStack, setRemovingStack] = useState<GroupRow | null>(null);
+
+    async function stackAction(row: GroupRow, action: StackAction): Promise<void> {
+        if (action === 'remove') {
+            setRemovingStack(row);
+
+            return;
+        }
+        if (stackBusy.current) return;
+        const managed = stackServices(row.services, services).filter(isManaged);
+        if (!managed.length) {
+            toast.error(trans('Adopt these services first so ServerOS can control them.'));
+
+            return;
+        }
+
+        stackBusy.current = true;
+        const results = await Promise.all(managed.map((service) => postAction(workspace.slug, service, { action })));
+        stackBusy.current = false;
+
+        const failed = results.find((result) => !result.ok);
+        if (failed) toast.error(failed.error);
+        if (results.some((result) => result.ok)) {
+            const started = {
+                start: trans('Starting :name…', { name: row.name }),
+                stop: trans('Stopping :name…', { name: row.name }),
+                restart: trans('Restarting :name…', { name: row.name }),
+            };
+            toast.success(started[action]);
+            refresh();
+        }
     }
 
     const [pendingAdopts, setPendingAdopts] = useState<Record<string, PendingAdopt>>({});
@@ -698,6 +789,8 @@ export default function Services({ workspace, services, groups, machines, templa
                     onEdit={editable ? () => openGroupDialog(group) : undefined}
                     onAddInside={editable ? () => openGroupDialog(null, group.id) : undefined}
                     onDelete={editable ? () => deleteGroup(group) : undefined}
+                    whole={row.kind === 'stack' ? stackServices(row.services, services) : undefined}
+                    onAction={canManage && row.kind === 'stack' ? (action) => void stackAction(row, action) : undefined}
                 />
                 {expanded
                     ? row.items.map((item, index) => {
@@ -856,11 +949,13 @@ export default function Services({ workspace, services, groups, machines, templa
                             <DropdownMenuContent className="ds-modal min-w-40 font-ui" align="start">
                                 <DropdownMenuLabel className="text-[11.5px]/4 font-medium text-fg-muted">{trans('Sort by')}</DropdownMenuLabel>
                                 {serviceSortOptions.map((option) => (
-                                    <DropdownMenuItem key={option.value} onSelect={() => setSort(option.value)}>
+                                    <DropdownMenuItem key={option.value} onSelect={() => setSort({ key: option.value, dir: naturalDir(option.value) })}>
                                         {option.label}
-                                        {sort === option.value ? <Check className="ml-auto size-3.5" /> : null}
+                                        {sort.key === option.value ? <Check className="ml-auto size-3.5" /> : null}
                                     </DropdownMenuItem>
                                 ))}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={() => toggleSort(sort.key)}>{sort.dir === 'asc' ? trans('Descending') : trans('Ascending')}</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
 
@@ -885,22 +980,22 @@ export default function Services({ workspace, services, groups, machines, templa
                     <DashTable
                         head={
                             <>
-                                <DashTh first fill lead={<FilledIcon name="layers-fill" className="-mr-1 text-fg-muted" />}>
+                                <DashTh first fill sortable sortDir={sortDirOf('name')} onSort={() => toggleSort('name')} lead={<FilledIcon name="layers-fill" className="-mr-1 text-fg-muted" />}>
                                     {trans('Service')}
                                 </DashTh>
-                                <DashTh icon="monitors-fill" width={168}>
+                                <DashTh icon="monitors-fill" width={168} sortable sortDir={sortDirOf('status')} onSort={() => toggleSort('status')}>
                                     {trans('Status')}
                                 </DashTh>
                                 <DashTh icon="machines-fill" width={124}>
                                     {trans('Machine')}
                                 </DashTh>
-                                <DashTh icon="monitors-fill" width={112}>
+                                <DashTh icon="monitors-fill" width={112} sortable sortDir={sortDirOf('cpu')} onSort={() => toggleSort('cpu')}>
                                     {trans('CPU')}
                                 </DashTh>
-                                <DashTh icon="package-fill" width={150}>
+                                <DashTh icon="package-fill" width={150} sortable sortDir={sortDirOf('memory')} onSort={() => toggleSort('memory')}>
                                     {trans('Memory')}
                                 </DashTh>
-                                <DashTh icon="globe-fill" width={128}>
+                                <DashTh icon="globe-fill" width={128} sortable sortDir={sortDirOf('ports')} onSort={() => toggleSort('ports')}>
                                     {trans('Ports')}
                                 </DashTh>
                                 <DashTh width={92} className="border-r-0!">
@@ -962,6 +1057,16 @@ export default function Services({ workspace, services, groups, machines, templa
                     groups={groups}
                     editing={groupDialog.editing}
                     initialParent={groupDialog.parent}
+                />
+            ) : null}
+
+            {removingStack ? (
+                <RemoveStackDialog
+                    workspaceSlug={workspace.slug}
+                    name={removingStack.name}
+                    services={stackServices(removingStack.services, services)}
+                    onClose={() => setRemovingStack(null)}
+                    onRemoved={refresh}
                 />
             ) : null}
 

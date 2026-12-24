@@ -1057,10 +1057,12 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
     --dash-underline: #151515;
 
     --dash-blue: #3361ff;
+    --dash-blue-text: #ffffff;
     --dash-blue-from: #3d68ff;
     --dash-blue-to: #2c57f2;
     --dash-blue-hover-from: #4a73ff;
     --dash-blue-hover-to: #3561f7;
+    --dash-button-text: var(--dash-fg-primary);
     --dash-button-from: #ffffff;
     --dash-button-to: #f6f6f6;
     --dash-button-hover-from: #fafafa;
@@ -1125,6 +1127,8 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
     --dash-tree: #333333;
     --dash-underline: #f2f2f2;
 
+    /* Again here, so a dark panel on a light page takes its own text colour. */
+    --dash-button-text: var(--dash-fg-primary);
     --dash-button-from: #272727;
     --dash-button-to: #1d1d1d;
     --dash-button-hover-from: #2d2d2d;
@@ -1263,7 +1267,7 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
             var(--dash-blue-from),
             var(--dash-blue-to)
         );
-        color: #ffffff;
+        color: var(--dash-blue-text);
         box-shadow:
             inset 0 1px 0 rgb(255 255 255 / 0.14),
             0 2px 5px rgb(0 0 0 / 0.4);
@@ -1283,7 +1287,7 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
             var(--dash-button-from),
             var(--dash-button-to)
         );
-        color: var(--dash-fg-primary);
+        color: var(--dash-button-text);
         box-shadow: var(--dash-button-inset), var(--dash-button-shadow);
 
         &:hover:not(:disabled, [aria-disabled='true']) {
@@ -2702,6 +2706,17 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
     }
 }
 
+/* Soft edges where the message list scrolls under the header and composer. */
+.assistant-scroll {
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 14px,
+        #000 calc(100% - 14px),
+        transparent
+    );
+}
+
 .assistant-prose {
     overflow-wrap: anywhere;
 
@@ -2742,6 +2757,15 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
         color: var(--ds-text);
     }
 
+    & h1,
+    & h2 {
+        font-size: 14px;
+    }
+
+    & > * + :is(h1, h2, h3, h4) {
+        margin-top: 1.25em;
+    }
+
     & ul,
     & ol {
         padding-left: 1.25em;
@@ -2760,7 +2784,7 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
     }
 
     & li::marker {
-        color: var(--ds-text-faint);
+        color: var(--ds-text-muted);
     }
 
     & li > ul,
@@ -2772,17 +2796,68 @@ html:has(.marketing-page)::-webkit-scrollbar-thumb:active {
         padding: 1px 5px;
         border-radius: 5px;
         background: var(--ds-hover);
+        box-shadow: 0 0 0 1px var(--ds-border);
         color: var(--ds-text);
         font-family: var(--font-ui-mono, ui-monospace, monospace);
         font-size: 12px;
     }
 
+    /* The copy action under a code block looks like the one under the answer. */
+    & .code-copy {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        margin: 4px 0 0 auto;
+        border-radius: 6px;
+        color: var(--ds-text-muted);
+        cursor: pointer;
+
+        &:hover {
+            background: var(--ds-hover);
+            color: var(--ds-text);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--ds-ring);
+            outline-offset: 2px;
+        }
+
+        &[data-copied] {
+            color: var(--ds-green);
+        }
+    }
+
     & pre {
+        --code-bg: var(--ds-code, var(--ds-hover));
+        --code-edge: color-mix(in srgb, var(--ds-text) 12%, transparent);
+        max-width: 100%;
         overflow-x: auto;
-        padding: 10px 12px;
+        /* Long lines wrap, so everything the copy button copies is on screen. */
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        /* The same wrap where overflow-wrap: anywhere is not known (Safari before 15.4). */
+        word-break: break-word;
+        direction: ltr;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--ds-border-stronger) transparent;
+        tab-size: 4;
+        padding: 12px;
         border-radius: 10px;
-        background: var(--ds-code, var(--ds-hover));
-        box-shadow: 0 0 0 1px var(--ds-border);
+        /* Shadows at the edges, should anything still be wider than the block. */
+        background:
+            linear-gradient(to right, var(--code-bg) 30%, transparent) 0 0 /
+                28px 100% no-repeat local,
+            linear-gradient(to left, var(--code-bg) 30%, transparent) 100% 0 /
+                28px 100% no-repeat local,
+            linear-gradient(to right, var(--code-edge), transparent) 0 0 / 10px
+                100% no-repeat scroll,
+            linear-gradient(to left, var(--code-edge), transparent) 100% 0 /
+                10px 100% no-repeat scroll,
+            var(--code-bg);
+        box-shadow: 0 0 0 1px var(--ds-border-strong);
         font-family: var(--font-ui-mono, ui-monospace, monospace);
         font-size: 12px;
         line-height: 1.55;
@@ -3465,4 +3540,44 @@ html.dark {
     box-shadow:
         var(--tile-edge) 0 0 0 0.5px,
         0 -0.5px 0 var(--dash-tray-panel-lip, rgb(0 0 0 / 0.06));
+}
+
+/* Settings › Profile › Blur IP addresses (lib/blurIps.ts). The text goes clear and its shadow is
+   the blur; where a browser draws no shadow on a highlight, the tint alone still covers it. Fields
+   holding an IP blur their text the same way until you click into them. */
+::highlight(blurred-ip) {
+    color: transparent;
+    background-color: rgb(128 128 128 / 0.16);
+    text-shadow: 0 0 7px rgb(0 0 0 / 0.75);
+}
+
+.dark ::highlight(blurred-ip) {
+    text-shadow: 0 0 7px rgb(255 255 255 / 0.75);
+}
+
+/* Selected text would take the browser's selection colour and be readable: keep the text's own,
+   which on an address is clear. */
+[data-blur-ips] ::selection {
+    color: currentcolor;
+    background-color: rgb(59 130 246 / 0.35);
+}
+
+[data-blur-ips] [data-blur-ip]:not(:focus) {
+    color: transparent !important;
+    text-shadow: 0 0 7px rgb(0 0 0 / 0.75) !important;
+}
+
+[data-blur-ips] [data-blur-ip]:is(.dark *):not(:focus) {
+    text-shadow: 0 0 7px rgb(255 255 255 / 0.75) !important;
+}
+
+/* The server's HTML shows before the script that finds the addresses runs, so the whole page
+   is out of focus until it has. */
+[data-blur-ips='waiting'] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
 }

@@ -51,6 +51,9 @@ import { IntegrationServer } from './IntegrationServer';
 import { LogEntry } from './LogEntry';
 import { Machine } from './Machine';
 import { MachinePackageUpdate } from './MachinePackageUpdate';
+import { MachineMove } from './MachineMove';
+import { MachineMoveApp } from './MachineMoveApp';
+import { MachineMoveCopy } from './MachineMoveCopy';
 import { MachinePolicy } from './MachinePolicy';
 import { MachineReadme } from './MachineReadme';
 import { MachineSample } from './MachineSample';
@@ -163,6 +166,9 @@ export {
     LogEntry,
     Machine,
     MachinePackageUpdate,
+    MachineMove,
+    MachineMoveApp,
+    MachineMoveCopy,
     MachinePolicy,
     MachineReadme,
     MachineSample,
@@ -275,6 +281,9 @@ export type { IntegrationServerAttributes } from './IntegrationServer';
 export type { LogEntryAttributes } from './LogEntry';
 export type { MachineAttributes } from './Machine';
 export type { MachinePackageUpdateAttributes } from './MachinePackageUpdate';
+export type { MachineMoveAttributes } from './MachineMove';
+export type { MachineMoveAppAttributes } from './MachineMoveApp';
+export type { MachineMoveCopyAttributes } from './MachineMoveCopy';
 export type { MachinePolicyAttributes } from './MachinePolicy';
 export type { MachineReadmeAttributes } from './MachineReadme';
 export type { MachineSampleAttributes } from './MachineSample';
@@ -390,6 +399,9 @@ export const allModels: ModelClass[] = [
     LogEntry,
     Machine,
     MachinePackageUpdate,
+    MachineMove,
+    MachineMoveApp,
+    MachineMoveCopy,
     MachinePolicy,
     MachineReadme,
     MachineSample,

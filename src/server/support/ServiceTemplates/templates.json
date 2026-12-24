@@ -1199,6 +1199,29 @@
             ".serveros/Dockerfile": "FROM python:3.12-slim\nENV PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements*.txt ./\nRUN pip install --no-cache-dir -r requirements.txt chainlit\nCOPY . .\nEXPOSE 8000\nCMD [\"sh\", \"-c\", \"exec chainlit run ${CHAINLIT_APP:-app.py} --host 0.0.0.0 --port ${PORT:-8000} --headless\"]"
         }
     },
+    "chainos": {
+        "name": "ChainOS",
+        "category": "Self-hosted",
+        "description": "Lightweight workflow automation with a visual editor, an alternative to n8n.",
+        "icon": "chainos",
+        "kind": "compose",
+        "port": 5690,
+        "web": true,
+        "port_editable": true,
+        "health": "/api/auth/ok",
+        "notes": "Open it straight after deploying to create your account. Webhooks and plugin sign-in need a domain with https. Without one, open it through the tunnel.",
+        "env": [
+            {
+                "key": "APP_URL",
+                "label": "Public URL",
+                "default": "{url}",
+                "hint": "The https address people open. Filled from the domain. Sign-in fails when it differs from the address in the browser."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  chainos:\n    image: ghcr.io/ahm0xc/chainos:latest\n    restart: unless-stopped\n    # ChainOS only starts on an https address or a local one, so anything else falls back to the tunnel address.\n    entrypoint:\n      - /bin/sh\n      - -c\n      - |\n        case \"$$BETTER_AUTH_URL\" in\n          https://*) ;;\n          *) export BETTER_AUTH_URL=\"http://127.0.0.1:${PORT}\" ;;\n        esac\n        exec /app/start.sh\n    environment:\n      BETTER_AUTH_URL: ${APP_URL}\n    ports:\n      - \"127.0.0.1:${PORT}:5690\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
+    },
     "changedetection": {
         "name": "changedetection.io",
         "category": "Self-hosted",
@@ -7297,6 +7320,78 @@
             ".serveros/Dockerfile": "FROM node:22-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci || npm install\nCOPY . .\nRUN npm run build && npm prune --omit=dev\nENV NODE_ENV=production PORT=3000\nEXPOSE 3000\nCMD [\"node\", \"dist/main\"]"
         }
     },
+    "next-identity-server": {
+        "name": "Next-Identity Server",
+        "category": "Infrastructure",
+        "description": "Your own sign-in server: OpenID Connect and OAuth 2.0 for your apps, with two-factor and single sign-on.",
+        "icon": "shield",
+        "kind": "compose",
+        "port": 3000,
+        "web": true,
+        "port_editable": true,
+        "health": "/api/ready",
+        "notes": "Add a domain: it only starts on HTTPS, and it sends its emails over SMTP. Sign up at /signup, then make yourself an admin in the database with update users set role = 'admin' where email = 'you@example.com'; and sign in again. Its rate limits see every visitor as the machine's proxy, so everyone shares them. It runs with Postgres.",
+        "env": [
+            {
+                "key": "APP_URL",
+                "label": "Public URL",
+                "default": "{url}"
+            },
+            {
+                "key": "TRUSTED_ORIGINS",
+                "label": "Trusted app origins",
+                "default": "",
+                "hint": "Optional. Your apps' HTTPS addresses, comma-separated, like https://app.example.com"
+            },
+            {
+                "key": "EMAIL_FROM",
+                "label": "Email from",
+                "default": "",
+                "required": true,
+                "hint": "Like Auth <no-reply@example.com>"
+            },
+            {
+                "key": "SMTP_HOST",
+                "label": "SMTP host",
+                "default": "",
+                "required": true
+            },
+            {
+                "key": "SMTP_PORT",
+                "label": "SMTP port",
+                "default": "587",
+                "hint": "Port 465 uses TLS from the start. Any other port must offer STARTTLS."
+            },
+            {
+                "key": "SMTP_USER",
+                "label": "SMTP username",
+                "default": "",
+                "required": true
+            },
+            {
+                "key": "SMTP_PASSWORD",
+                "label": "SMTP password",
+                "default": "",
+                "secret": true,
+                "required": true
+            },
+            {
+                "key": "AUTH_SECRET",
+                "label": "Auth secret",
+                "default": "{random:48}",
+                "secret": true
+            },
+            {
+                "key": "DB_PASSWORD",
+                "label": "Database password",
+                "default": "{random:24}",
+                "secret": true
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  auth-server:\n    image: ghcr.io/sajanv88/auth-server:v1.10.0\n    restart: unless-stopped\n    depends_on: [db]\n    command: [\"sh\", \"-c\", \"node packages/db/dist/migrate.mjs && exec node apps/auth-server/server.js\"]\n    environment:\n      DATABASE_URL: postgres://auth@db:5432/auth\n      PGPASSWORD: ${DB_PASSWORD}\n      BETTER_AUTH_SECRET: ${AUTH_SECRET}\n      BETTER_AUTH_URL: ${APP_URL}\n      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS}\n      EMAIL_PROVIDER: smtp\n      EMAIL_FROM: ${EMAIL_FROM}\n      SMTP_HOST: ${SMTP_HOST}\n      SMTP_PORT: ${SMTP_PORT}\n      SMTP_USER: ${SMTP_USER}\n      SMTP_PASSWORD: ${SMTP_PASSWORD}\n    ports:\n      - \"127.0.0.1:${PORT}:3000\"\n  db:\n    image: postgres:17\n    restart: unless-stopped\n    environment:\n      POSTGRES_DB: auth\n      POSTGRES_USER: auth\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql/data\nvolumes:\n  db:"
+        }
+    },
     "nextcloud": {
         "name": "Nextcloud",
         "category": "Self-hosted",
@@ -7919,6 +8014,81 @@
         ],
         "files": {
             "compose.yaml": "services:\n  oracle:\n    image: gvenzl/oracle-free:23-slim\n    restart: unless-stopped\n    environment:\n      ORACLE_PASSWORD: ${ORACLE_PASSWORD}\n      APP_USER: ${APP_USER}\n      APP_USER_PASSWORD: ${APP_USER_PASSWORD}\n    ports:\n      - \"127.0.0.1:${PORT}:1521\"\n      - \"${DOCKER_BRIDGE}:${PORT}:1521\"\n    volumes:\n      - data:/opt/oracle/oradata\nvolumes:\n  data:"
+        }
+    },
+    "orangepost": {
+        "name": "OrangePost",
+        "category": "Self-hosted",
+        "description": "Email API and dashboard. Install on your server with SMTP or deploy to Cloudflare.",
+        "icon": "mail",
+        "kind": "compose",
+        "port": 8787,
+        "web": true,
+        "port_editable": true,
+        "health": "/health",
+        "cloudflare_url": "https://deploy.workers.cloudflare.com/?url=https://github.com/0xpratzyy/orangepost/tree/60ce0d9d5a2f8b56d92c9594efed2cffd8364480",
+        "cloudflare_notes": "Run OrangePost in your Cloudflare account with D1, Queues and Email Service. Cloudflare guides you through setup. A sending domain and Workers Paid are needed to email arbitrary recipients.",
+        "setup_warnings": [
+            "No published image is available for this local runtime. Installation builds pinned upstream source, needs network access and can be slow or run out of memory on a 1 to 2 GB server.",
+            "Set a public HTTPS domain for tracking and unsubscribe links. Without a domain, the generated URL is local to this server and email links will not work for recipients.",
+            "Inbound email, delivery feedback, gradual broadcasts and broadcasts to more than 100 recipients require Cloudflare."
+        ],
+        "notes": "Sign in with the generated admin token. Local installs store data on this server and send through your SMTP provider. Cloudflare inbound email and delivery, bounce and complaint events are only available with the Cloudflare install. Gradual broadcasts and broadcasts to more than 100 recipients require Cloudflare delivery feedback. For smaller local broadcasts, select all-at-once delivery. Configure sender DNS with your SMTP provider. Use a public HTTPS domain for tracking and unsubscribe links.",
+        "env": [
+            {
+                "key": "ADMIN_TOKEN",
+                "label": "Admin token",
+                "default": "{random:64}",
+                "secret": true
+            },
+            {
+                "key": "PUBLIC_URL",
+                "label": "Public URL",
+                "default": "{url}"
+            },
+            {
+                "key": "SMTP_HOST",
+                "label": "SMTP host",
+                "required": true
+            },
+            {
+                "key": "SMTP_PORT",
+                "label": "SMTP port",
+                "default": "587"
+            },
+            {
+                "key": "SMTP_USER",
+                "label": "SMTP username"
+            },
+            {
+                "key": "SMTP_PASSWORD",
+                "label": "SMTP password",
+                "secret": true
+            },
+            {
+                "key": "SMTP_SECURE",
+                "label": "SMTP implicit TLS",
+                "default": "false",
+                "hint": "Use true for port 465. Port 587 uses STARTTLS."
+            },
+            {
+                "key": "SMTP_REQUIRE_TLS",
+                "label": "Require SMTP TLS",
+                "default": "true",
+                "hint": "Keep true for remote SMTP servers."
+            }
+        ],
+        "files_from": {
+            "Dockerfile": "orangepost/Dockerfile",
+            "runtime/package.json": "orangepost/package.json",
+            "runtime/package-lock.json": "orangepost/package-lock.json",
+            "runtime/server.mjs": "orangepost/server.mjs",
+            "runtime/database.mjs": "orangepost/database.mjs",
+            "runtime/queue.mjs": "orangepost/queue.mjs",
+            "runtime/smtp.mjs": "orangepost/smtp.mjs"
+        },
+        "files": {
+            "compose.yaml": "services:\n  orangepost:\n    build: .\n    restart: unless-stopped\n    init: true\n    environment:\n      ADMIN_TOKEN: ${ADMIN_TOKEN}\n      PUBLIC_URL: ${PUBLIC_URL}\n      SMTP_HOST: ${SMTP_HOST}\n      SMTP_PORT: ${SMTP_PORT}\n      SMTP_USER: ${SMTP_USER}\n      SMTP_PASSWORD: ${SMTP_PASSWORD}\n      SMTP_SECURE: ${SMTP_SECURE}\n      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS}\n    ports:\n      - \"127.0.0.1:${PORT}:8787\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
         }
     },
     "orientdb": {

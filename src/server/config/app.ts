@@ -16,7 +16,7 @@ const appConfig = (): Cfg => ({
     timezone: 'UTC',
     locale: env('APP_LOCALE', 'en'),
     fallback_locale: env('APP_FALLBACK_LOCALE', 'en'),
-    locales: { en: 'English', es: 'Español', de: 'Deutsch', hi: 'हिन्दी', 'zh-CN': '简体中文' } as Record<string, string>,
+    locales: { en: 'English', es: 'Español', de: 'Deutsch', hi: 'हिन्दी', ko: '한국어', 'zh-CN': '简体中文' } as Record<string, string>,
     faker_locale: env('APP_FAKER_LOCALE', 'en_US'),
     cipher: 'AES-256-CBC',
     key: env('APP_KEY'),

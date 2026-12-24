@@ -197,6 +197,7 @@
                 "es": "Español",
                 "de": "Deutsch",
                 "hi": "हिन्दी",
+                "ko": "한국어",
                 "zh-CN": "简体中文"
             }
         },
@@ -424,8 +425,10 @@
             "read_only_volumes_since": null,
             "shared_storage_since": null,
             "coordinated_rollout_since": null,
-            "backup_keep_since": null,
-            "deploy_secrets_since": null,
+            "backup_keep_since": "0.1.1-pre.59",
+            "deploy_secrets_since": "0.1.1-pre.59",
+            "move_since": "0.1.1-pre.60",
+            "machine_clone_since": "0.1.1-pre.62",
             "install_url": "http://panel.example.com:8080/sub/install.sh",
             "install_script": null,
             "releases_url": "https://releases.serveros.com",
@@ -1361,6 +1364,7 @@
             "dashboard_domain": "cloud.example.com",
             "sign_ups": "closed",
             "agents": true,
+            "moves": false,
             "tunnel": null,
             "tunnel_ready_url": "http://cloudflared:20241/ready",
             "brand": {
@@ -1502,6 +1506,10 @@
             },
             "r2": {
                 "price_per_gb_month": 0.0
+            },
+            "databuddy": {
+                "api_key": null,
+                "website_id": null
             }
         },
         "session": {

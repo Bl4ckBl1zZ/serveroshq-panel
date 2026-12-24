@@ -3,6 +3,7 @@
     "name": "ServerOS",
     "celebrate": false,
     "appUrl": "https://serveros.test",
+    "selfHostedEdition": false,
     "changelogLinks": {
         "page": "https://serveros.test/changelog",
         "feed": "https://serveros.test/changelog/rss"
@@ -37,6 +38,7 @@
         "es": "Español",
         "de": "Deutsch",
         "hi": "हिन्दी",
+        "ko": "한국어",
         "zh-CN": "简体中文"
     },
     "githubApp": false,

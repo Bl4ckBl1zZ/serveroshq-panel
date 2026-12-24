@@ -20,6 +20,7 @@ import type { Workspace } from '@/server/models/Workspace';
 import { Audited, NotAudited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
+import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { isRuntimeException } from '@/server/support/Deploys/php';
 import { abortUnless, json } from '../responses';
 import type { Handler } from '../types';
@@ -141,6 +142,9 @@ export const prune: Handler = async (req) => {
     const cache = Boolean(data.build_cache ?? false) && data.build_cache !== '0' && data.build_cache !== 'false';
     if (images.length === 0 && volumes.length === 0 && !cache) {
         return json({ error: __('Pick something to remove first.') }, 422);
+    }
+    if (!(await MachinePolicies.for(machine)).docker_cleanup) {
+        return json({ error: __(MachinePolicies.KEEPS_DOCKER) }, 409);
     }
     const queue = DaemonJobQueue.make();
     const reason = await unavailable(machine, queue);

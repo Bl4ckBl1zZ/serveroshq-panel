@@ -23,6 +23,8 @@ import { IntegrationOperation } from '@/server/models/IntegrationOperation';
 import { IntegrationServer } from '@/server/models/IntegrationServer';
 import type { DaemonEnrolment } from '@/server/models/DaemonEnrolment';
 import type { Machine } from '@/server/models/Machine';
+import type { MachinePolicy } from '@/server/models/MachinePolicy';
+import type { Tag } from '@/server/models/Tag';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Edition } from '@/server/support/Edition';
@@ -108,18 +110,24 @@ export class ServerOperations {
 
     /**
      * Makes the server now, so a refusal shows in the form, and follows its start and
-     * install in the background.
+     * install in the background. `setup` is a SetupProfile's script, which holds secrets:
+     * only ever kept encrypted.
      *
      * @throws IntegrationFailed
      */
-    async create(integration: Integration, user: User, spec: NewServer): Promise<IntegrationOperation> {
+    async create(
+        integration: Integration,
+        user: User,
+        spec: NewServer,
+        { setup = null, policy = null, tags = [] }: { setup?: string | null; policy?: MachinePolicy | null; tags?: Tag[] } = {},
+    ): Promise<IntegrationOperation> {
         const manager = CloudServers.manager(integration);
         if (manager === null) throw new IntegrationFailed(t('This account can’t make servers.'));
         const workspace = await integration.related<Workspace>('workspace');
 
         let joined;
         try {
-            joined = await this.join.create(workspace, user, { minutes: 60 });
+            joined = await this.join.create(workspace, user, { minutes: 60, policy, tags });
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
             throw new IntegrationFailed(e.message, IntegrationFailed.UNAVAILABLE);
@@ -130,7 +138,7 @@ export class ServerOperations {
 
         let started;
         try {
-            started = await manager.create(integration, spec, CloudInit.userData(CloudInit.hostname(spec.name), joined.command));
+            started = await manager.create(integration, spec, CloudInit.userData(CloudInit.hostname(spec.name), joined.command, setup));
         } catch (e) {
             if (e instanceof IntegrationFailed) await joined.enrolment.update({ expires_at: now() });
             throw e;
@@ -154,7 +162,7 @@ export class ServerOperations {
                 input.type_label = spec.size.label();
             }
             if (implementsContract(manager, 'RunsCommands')) {
-                input.install = encryptString(CloudInit.script(joined.command));
+                input.install = encryptString(CloudInit.script(joined.command, setup));
                 input.command = encryptString(CloudInit.oneLine(joined.command));
             }
             operation = await integration.operations().create({

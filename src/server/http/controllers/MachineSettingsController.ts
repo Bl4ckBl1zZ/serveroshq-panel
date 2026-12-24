@@ -15,6 +15,7 @@
  */
 import { Gate } from '@/server/auth/gate';
 import { MachineEnvironment } from '@/server/enums/MachineEnvironment';
+import { now } from '@/server/laravel/clock';
 import { config } from '@/server/laravel/config';
 import { app } from '@/server/laravel/container';
 import { Str } from '@/server/laravel/str';
@@ -23,7 +24,9 @@ import { Rule, ValidationException } from '@/server/laravel/validation';
 import { inspectFile } from '@/server/laravel/validation/files';
 import { Activity } from '@/server/models/Activity';
 import type { Machine } from '@/server/models/Machine';
+import { MachineMove } from '@/server/models/MachineMove';
 import { StatusPage } from '@/server/models/StatusPage';
+import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Storage } from '@/server/storage';
 import { Audited, NotAudited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
@@ -38,6 +41,7 @@ import { LogSkipRules, type Rules as SkipRules } from '@/server/support/Logs/Log
 import { CloudflareTunnel } from '@/server/support/Machines/CloudflareTunnel';
 import { MachineDataEraser } from '@/server/support/Machines/MachineDataEraser';
 import { MachineMetadata } from '@/server/support/Machines/MachineMetadata';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { MachineName } from '@/server/support/Machines/MachineName';
 import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { StatusReport } from '@/server/support/StatusPages/StatusReport';
@@ -131,6 +135,14 @@ async function skippedLogs(machine: Machine): Promise<{ rule: string; services: 
     return rules.map((rule) => ({ rule, services: stored.filter((s) => LogSkipRules.matchesService(rule, s.service)) }));
 }
 
+/** The machine's last move: under way, or over for less than a week. */
+async function moveProps(machine: Machine): Promise<Bag | null> {
+    const move = await MachineMove.query().where('from_machine_id', machine.id).latest('id').first();
+    if (move === null || (move.finished_at !== null && move.finished_at.lt(now().subDays(7)))) return null;
+
+    return MachineMoves.present(move);
+}
+
 export const show: Handler = async (req) => {
     const [workspace, machine] = await owned(req);
 
@@ -152,6 +164,11 @@ export const show: Handler = async (req) => {
         workspace: await workspace.toPageProps(),
         machine: await new MachineResource(machine).resolve(),
         canManage,
+        moveTargets: canManage
+            ? (await workspace.machines().whereKeyNot(machine.id).orderBy('name').get()).map((m) => ({ id: m.id, name: m.name }))
+            : [],
+        move: canManage ? await moveProps(machine) : null,
+        movesEnabled: MachineMoves.enabled(req.user<User>()),
         deployEnabled: Boolean(config('daemon.commands_enabled')) && filled(config('daemon.gateway_internal_url')),
         detected: {
             provider: DaemonFacts.provider(facts as never),

@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { db } from '@/server/db';
 import { Plan } from '@/server/enums/Plan';
-import { Http } from '@/server/httpClient';
+import { Factory, Http, httpBuildQuery } from '@/server/httpClient';
 import { now } from '@/server/laravel/clock';
 import { Hash } from '@/server/laravel/hash';
 import { __ } from '@/server/laravel/translator';
@@ -21,7 +21,7 @@ import { GoogleTeamAccess } from '@/server/support/Auth/GoogleTeamAccess';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, assertAuthenticatedAs, assertGuest, config, get, matchArray, pestTest, post, testSession } from '@tests/harness';
 import { logout, socialiteReturns } from '@tests/Support/Socialite';
-import { SSO_ISSUER, ssoConnection, ssoFakeOidc, ssoHost, ssoOidcSignIn, ssoQueryString, ssoRoot, ssoWorkspace, time } from '@tests/Support/SsoHelpers';
+import { SSO_ISSUER, ssoConnection, ssoFakeOidc, ssoHost, ssoOidcSignIn, ssoQueryOf, ssoQueryString, ssoRoot, ssoWorkspace, time } from '@tests/Support/SsoHelpers';
 
 beforeEach(() => {
     config({ 'serveros.coming_soon': false });
@@ -273,6 +273,21 @@ test('a failed test sign-in says why', async () => {
         (page) => page.where('sso.test.ok', false).where('sso.test.detail', 'aud doesn’t include the client ID.'),
     );
     expect((await ssoConnection(workspace)).tested_at).toBeNull();
+});
+
+test('a test sign-in the token endpoint turns down shows its error code, not its description, which can repeat the client secret', async () => {
+    const workspace = await ssoWorkspace(undefined, { tested_at: null, client_secret: 'fake-oidc-client-secret-for-tests' });
+    actingAs(await ownerOf(workspace));
+    const start = await get(ssoRoot(`/sso/${workspace.slug}?test=1`));
+    const params = ssoQueryOf(start.headers.get('location'));
+    Http.swap(new Factory());
+    Http.fake({ [`${SSO_ISSUER}/token`]: Http.response({ error: 'invalid_client', error_description: 'client secret fake-oidc-client-secret-for-tests is wrong' }, 401) });
+
+    const result = await get(`${params.redirect_uri}?${httpBuildQuery({ state: params.state, code: 'the-code' })}`);
+
+    (await actingAs(await ownerOf(workspace)).withSession({ 'auth.password_confirmed_at': time() }).get(ssoHost(workspace, `/settings/security?${ssoQueryString(result.headers.get('Location'))}`))).assertInertia(
+        (page) => page.where('sso.test.ok', false).where('sso.test.detail', 'Token endpoint answered 401: invalid_client.'),
+    );
 });
 
 test('only people who manage settings can run a test', async () => {

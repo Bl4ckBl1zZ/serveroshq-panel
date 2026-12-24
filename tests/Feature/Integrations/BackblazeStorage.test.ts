@@ -122,12 +122,12 @@ test('a wrong key, a key for one bucket and a key without writeKeys are turned d
     b2.bucket('photos');
     const one = b2.accountKey('fakeb2onebucket', ['listBuckets', 'writeFiles'], [Object.keys(b2.buckets)[0]]);
     (await b2Connect(workspace, { key_id: 'fakeb2onebucket', application_key: one })).assertSessionHasErrors({
-        'credentials.application_key': 'This key only reaches photos. Use the master key or a key for all buckets, so ServerOS can make a bucket for backups.',
+        'credentials.application_key': 'Backblaze B2 says these details aren’t allowed to do that. Check their permissions.',
     });
 
     const read = b2.accountKey('fakeb2readonly', ['listBuckets', 'listFiles', 'readFiles']);
     (await b2Connect(workspace, { key_id: 'fakeb2readonly', application_key: read })).assertSessionHasErrors({
-        'credentials.application_key': 'This key can’t writeBuckets, writeKeys. Use the master key, or a key with Read and Write for all buckets.',
+        'credentials.application_key': 'Backblaze B2 says these details aren’t allowed to do that. Check their permissions.',
     });
 
     expect(await Integration.query().count()).toBe(0);

@@ -82,6 +82,26 @@ test('the gateway uses the advertised name through the Docker host and only the 
 });
 
 test.each([
+    ['bound to one address (--bind)', '203.0.113.10'],
+    ['bound to an IPv6 address', '2001:db8::10'],
+])('the gateway uses the advertised name for TLS and the configured probe address: %s', async (_name, probe) => {
+    config({ 'daemon.install_ready': true, 'daemon.gateway_host': 'gateway.example.com:8443', 'daemon.gateway_probe_host': probe });
+    const fetch = vi.spyOn(certs, 'fetch');
+    expect(await PanelHealth.gateway(true)).toMatchObject({ status: 'ok', host: 'gateway.example.com:8443' });
+    expect(fetch).toHaveBeenCalledWith('gateway.example.com', 8443, probe);
+});
+
+// PHP builds an ssl:// URL, where IPv6 needs brackets. Node takes the host on its own, without them.
+test.each([
+    ['2001:db8::10', '2001:db8::10'],
+    ['[2001:db8::10]', '2001:db8::10'],
+    ['203.0.113.10', '203.0.113.10'],
+    ['host.docker.internal', 'host.docker.internal'],
+])('the certificate check connects to an IPv6 address without brackets: %s', (host, connectHost) => {
+    expect(TlsCertificates.address(host, 8443)).toEqual({ host: connectHost, port: 8443 });
+});
+
+test.each([
     ['unreachable', 'panel.gateway_unreachable'],
     ['mismatch', 'panel.gateway_certificate_mismatch'],
     ['expired', 'panel.gateway_certificate_expiring'],

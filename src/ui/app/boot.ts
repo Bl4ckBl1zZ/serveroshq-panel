@@ -33,7 +33,7 @@ export function boot(initialProps: Record<string, unknown>): void {
     initializeFlashToast();
     initializeCelebrate();
 
-    // Sidebar and tab links prefetch on hover and keep the page for 30 seconds.
+    // Sidebar and tab links prefetch on hover and keep the page for up to a minute.
     // Anything that changes data makes those copies stale, so drop them.
     router.on('start', (event) => {
         if (event.detail.visit.method !== 'get') router.flushAll();

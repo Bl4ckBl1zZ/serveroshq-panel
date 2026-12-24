@@ -1,5 +1,4 @@
 /** resources/js/components/projects/ProjectServices.vue */
-import { Fragment } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
@@ -8,6 +7,7 @@ import { Link, router } from '@/ui/lib/inertia';
 import { cn } from '@/ui/lib/utils';
 import { ago, kindLabels, linkSettings, nodeLogo, nodeSoftware } from './format';
 import NodeMenuItems from './NodeMenuItems';
+import ResourceApps from './ResourceApps';
 import type { Member, NodeLink, ProjectLink, ProjectNode } from './types';
 
 const head = 'p-0 text-left text-[12px]/4 font-medium whitespace-nowrap text-fg-tertiary';
@@ -173,21 +173,7 @@ export default function ProjectServices({
                                             {!nodeLinks.length ? <span className="text-[13px]/5 text-fg-faint">–</span> : null}
                                         </span>
                                     ) : (
-                                        <span className="flex items-center gap-1.5 pr-3">
-                                            {nodeLinks.length ? (
-                                                <>
-                                                    <span className="text-[13px]/5 tracking-[-0.005em] text-fg-tertiary">{trans('Used by')}</span>
-                                                    {nodeLinks.map((item) => (
-                                                        <Fragment key={item.link.id}>
-                                                            {item.other ? <BrandLogo name={nodeLogo(item.other)} src={item.other.icon} /> : null}
-                                                            <span className="truncate text-[13px]/5 font-medium tracking-[-0.01em] text-fg-secondary">{item.other?.name}</span>
-                                                        </Fragment>
-                                                    ))}
-                                                </>
-                                            ) : (
-                                                <span className="text-[13px]/5 text-fg-faint">–</span>
-                                            )}
-                                        </span>
+                                        <ResourceApps name={node.name} links={nodeLinks} />
                                     )}
                                 </td>
                                 <td className="p-0 pr-3">

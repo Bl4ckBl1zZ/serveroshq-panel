@@ -47,7 +47,7 @@ export const __invoke: Handler = async (req) => {
         images: ['nullable', 'array', 'max:' + AssistantAgent.IMAGES_PER_MESSAGE],
         'images.*': ['string', 'max:' + (Math.ceil((AssistantAgent.IMAGE_BYTES * 4) / 3) + 40), 'regex:/^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\\/=]+$/'],
         path: ['nullable', 'string', 'max:300'],
-        model: ['nullable', 'string', 'max:100', 'regex:/^(anthropic|openai|custom):[A-Za-z0-9._:\\/\\[\\]-]{1,80}$/'],
+        model: ['nullable', 'string', 'max:100', 'regex:/^(' + Object.keys(AiProviders.PROVIDERS).join('|') + '):[A-Za-z0-9._:\\/\\[\\]-]{1,80}$/'],
     });
     const user = req.user<User>() as User;
     let chat = await AssistantAgent.load((data.chat as string | null | undefined) ?? null, workspace, user);

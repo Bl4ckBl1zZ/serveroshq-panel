@@ -17,6 +17,7 @@ import { Integration } from '@/server/models/Integration';
 import { IntegrationOperation } from '@/server/models/IntegrationOperation';
 import { IntegrationServer } from '@/server/models/IntegrationServer';
 import { Machine } from '@/server/models/Machine';
+import { MachineMove } from '@/server/models/MachineMove';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Queue } from '@/server/queue/QueueManager';
@@ -361,6 +362,26 @@ test('deleting the server needs the machine’s name typed, and removes the mach
     expect(await machine.fresh()).not.toBeNull();
     expect(await IntegrationServer.query().count()).toBe(0);
     expect(await ActivityLine.sentence(await Activity.query().where('action', 'machine.server_delete').sole())).toBe(`${owner.name} deleted the server of web-1 at Hetzner Cloud, and kept the machine`);
+});
+
+test('a server a move is under way from or to can’t be deleted, even keeping the machine', async () => {
+    const [workspace, machine, , hetzner] = await hzLinkedMachine();
+    const owner = await ownerOf(workspace);
+    const url = await hzMachineUrl(machine, '');
+    const other = await MachineFactory.new().for(workspace).create({ name: 'web-2' });
+    const move = await MachineMove.query().create({ workspace_id: workspace.id, from_machine_id: other.id, to_machine_id: machine.id, state: 'copying' });
+
+    for (const body of [{ confirm: 'web-1', keep: true }, { confirm: 'web-1' }]) {
+        (await actingAs(owner).delete(url, body)).assertSessionHasErrors({
+            confirm: 'A move from web-2 to web-1 is under way. Finish, roll back or cancel it before removing web-1.',
+        });
+    }
+    same(hetzner.called('DELETE'), []);
+    expect(await machine.fresh()).not.toBeNull();
+
+    await move.forceFill({ state: 'cancelled' }).save();
+    (await actingAs(owner).delete(url, { confirm: 'web-1', keep: true })).assertRedirect();
+    same(hetzner.called('DELETE'), ['DELETE servers/42']);
 });
 
 test('deleting the server removes its machine too, by default', async () => {

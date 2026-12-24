@@ -6,7 +6,8 @@ import UpdateRestartsNote from '@/ui/components/machines/UpdateRestartsNote';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import AppButton from '@/ui/components/workspace/AppButton';
 import TickBox from '@/ui/components/workspace/TickBox';
-import { errorMessage, failIfBad, jobReason, responseError } from '@/ui/lib/errors';
+import { suspectLostReply, watchForRestart } from '@/ui/composables/usePanelRestart';
+import { RequestError, errorMessage, failIfBad, jobReason, responseError } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
 import { router, usePage } from '@/ui/lib/inertia';
 import { SolarPower as Power } from '@/ui/lib/solarIcons';
@@ -416,6 +417,7 @@ export default function UpdatesDialog({
     async function reboot(): Promise<void> {
         try {
             await post(machinesRoutes.reboot(machineArgs()));
+            watchForRestart();
             setStep('rebooting');
             toast.success(
                 trans('Restarting :machineName. Alerts are held for 10 minutes.', {
@@ -423,6 +425,8 @@ export default function UpdatesDialog({
                 }),
             );
         } catch (cause) {
+            // The machine may host the panel and have gone down before the reply got out.
+            suspectLostReply(cause instanceof RequestError ? cause.status : null);
             toast.error(errorMessage(cause));
         }
     }

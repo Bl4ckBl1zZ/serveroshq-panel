@@ -11,6 +11,11 @@
             "broadcasts": false
         },
         {
+            "class": "App\\Events\\MachinesSwapped",
+            "file": "app/Events/MachinesSwapped.php:13",
+            "broadcasts": false
+        },
+        {
             "class": "App\\Events\\WorkspaceCreated",
             "file": "app/Events/WorkspaceCreated.php:8",
             "broadcasts": false
@@ -45,6 +50,12 @@
             "event": "App\\Events\\DeployQueued",
             "listeners": [
                 "App\\Listeners\\PointDomainsAtCloudflare@handle"
+            ]
+        },
+        {
+            "event": "App\\Events\\EmailUnsubscribed",
+            "listeners": [
+                "Closure app/Providers/AppServiceProvider.php:114 (App\\Providers\\AppServiceProvider)"
             ]
         },
         {

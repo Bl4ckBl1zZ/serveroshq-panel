@@ -275,6 +275,7 @@ export class ProxmoxClient extends ProviderClient {
                 IntegrationFailed.INVALID,
                 null,
                 'fingerprint',
+                this.t('The certificate there doesn’t match the fingerprint you pinned. If you renewed it, connect again with the new fingerprint.'),
             );
         }
         if (tls === 'untrusted') {
@@ -285,6 +286,9 @@ export class ProxmoxClient extends ProviderClient {
                 IntegrationFailed.INVALID,
                 null,
                 'fingerprint',
+                this.pinned === null
+                    ? this.t('ServerOS doesn’t trust that address’s certificate. Proxmox makes its own, so pin it: paste its SHA-256 fingerprint from the node’s System › Certificates.')
+                    : null,
             );
         }
 

@@ -29,7 +29,7 @@ test('every fixed first path segment on the dashboard host is a reserved workspa
     expect(taken.filter((segment) => !WorkspaceSlugs.RESERVED.includes(segment))).toEqual([]);
 });
 
-pestTest('reserved words can’t be taken as a workspace slug', [['cloud'], ['login'], ['dashboard'], ['settings'], ['api'], ['oauth'], ['invitations'], ['themes']], async (slug: string) => {
+pestTest('reserved words can’t be taken as a workspace slug', [['cloud'], ['login'], ['dashboard'], ['settings'], ['api'], ['oauth'], ['invitations'], ['themes'], ['creators']], async (slug: string) => {
     expect(await workspaceSlugs().problemWith(slug)).toBe('That name is reserved.');
 });
 

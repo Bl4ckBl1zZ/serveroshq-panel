@@ -21,6 +21,7 @@ import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { WorkspaceStatusPage } from '@/server/models/WorkspaceStatusPage';
 import { Queue } from '@/server/queue';
+import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
@@ -121,8 +122,9 @@ test('tools are listed by what the connection and role allow', async () => {
         'install_updates', 'install_packages', 'reboot_machine', 'add_machine', 'get_machine_connection_status', 'remove_machine',
         'get_firewall', 'open_port', 'close_port', 'get_disk_usage', 'clear_machine_data',
         'list_package_updates', 'create_package_rollout', 'get_package_rollout', 'list_vulnerabilities',
+        'list_cloud_accounts', 'get_cloud_account_options', 'list_setup_profiles', 'create_cloud_server', 'get_cloud_server_operation', 'delete_cloud_server',
     ]);
-    for (const name of ['remove_machine', 'reboot_machine', 'delete_machine_group', 'install_updates', 'close_port', 'clear_machine_data', 'create_package_rollout']) {
+    for (const name of ['remove_machine', 'delete_cloud_server', 'reboot_machine', 'delete_machine_group', 'install_updates', 'close_port', 'clear_machine_data', 'create_package_rollout']) {
         expect(all[name].annotations.destructiveHint).toBe(true);
         expect(all[name].inputSchema.required).toContain('confirm');
     }
@@ -133,7 +135,7 @@ test('tools are listed by what the connection and role allow', async () => {
     expect(all.update_machine.annotations.readOnlyHint).toBe(false);
 
     const read = names((await mcpRequest(workspace, await mcpKey(workspace, null, [Scopes.READ]), 'tools/list')).json('result.tools'));
-    canonical(read, ['list_machines', 'get_machine', 'list_machine_groups', 'list_machine_policies', 'rescan_machine', 'get_updates_result', 'get_machine_connection_status', 'get_firewall', 'list_package_updates', 'get_package_rollout', 'list_vulnerabilities']);
+    canonical(read, ['list_machines', 'get_machine', 'list_machine_groups', 'list_machine_policies', 'rescan_machine', 'get_updates_result', 'get_machine_connection_status', 'get_firewall', 'list_package_updates', 'get_package_rollout', 'list_vulnerabilities', 'list_cloud_accounts', 'get_cloud_account_options', 'list_setup_profiles', 'get_cloud_server_operation']);
     expect(all.check_updates.annotations.readOnlyHint).toBe(false);
 
     const viewer = names((await mcpRequest(workspace, await machineToolsViewer(workspace), 'tools/list')).json('result.tools'));
@@ -859,6 +861,11 @@ test("a disk scan says what's using the disk and what's safe to clear", async ()
     expect((result.data.suggestions[3].title as string).startsWith('Postgres data takes')).toBe(true);
     const db = await machineToolsMachine(workspace, 'db-1');
     expect((await mcpCall(workspace, key, 'get_disk_usage', { machine: db.id, job: scan.data.jobId })).text).toContain('No disk scan');
+
+    await (await MachinePolicies.defaultFor(workspace)).update({ docker_cleanup: false });
+    const kept = await mcpCall(workspace, key, 'get_disk_usage', { machine: 'web-1', job: scan.data.jobId });
+    same((kept.data.suggestions as Bag[]).map((s) => s.command ?? null), ['journalctl --vacuum-size=200M', 'apt-get clean', null]);
+    expect(kept.data.docker).toHaveLength(2);
 
     await mcpCall(workspace, key, 'get_disk_usage', { machine: 'web-1', path: '/var/lib' });
     same(machineToolsSent()[1].command.job, { type: 'disk_usage', path: '/var/lib' });

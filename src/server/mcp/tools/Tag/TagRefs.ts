@@ -8,9 +8,12 @@ import { Schema, type JsonSchema } from '../../Schema';
 import { ToolError } from '../../ToolError';
 import { Projects } from '../Project/Projects';
 
+/** A tag made from a machine label can be longer than a new one: a 40-character key, a colon and a 100-character value. */
+const LONGEST_NAME = 141;
+
 export const TagRefs = {
     schema(description = 'The tag: its id or name (as list_tags shows).'): JsonSchema {
-        return Schema.string(description, null, Tags.MAX_NAME);
+        return Schema.string(description, null, LONGEST_NAME);
     },
 
     async find(context: McpContext, reference: unknown): Promise<Tag> {

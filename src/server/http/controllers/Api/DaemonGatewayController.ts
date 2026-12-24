@@ -53,6 +53,8 @@ import { LogIngest } from '@/server/support/Logs/LogIngest';
 import { LogSkipRules } from '@/server/support/Logs/LogSkipRules';
 import { CloudflareTunnel } from '@/server/support/Machines/CloudflareTunnel';
 import { DaemonUpdateNotices } from '@/server/support/Machines/DaemonUpdateNotices';
+import { MachineClones } from '@/server/support/Machines/MachineClones';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { InventoryShape } from '@/server/support/Machines/InventoryShape';
 import { MachineDisks, type Disk } from '@/server/support/Machines/MachineDisks';
 import { MachineMetadata } from '@/server/support/Machines/MachineMetadata';
@@ -143,7 +145,7 @@ export const hello: Handler = async (req) => {
         'hello.deploy_secrets_path': ['nullable', 'boolean'],
     });
     const said = data.hello as Bag;
-    const machine = await Machine.query().where('certificate_serial', data.serial).where('uid', said.machine_id).first();
+    let machine = await Machine.query().where('certificate_serial', data.serial).where('uid', said.machine_id).first();
     if (machine === null) {
         return json({ error: 'No machine enrolled with that certificate.', code: 'certificate_unknown' }, 403);
     }
@@ -177,6 +179,14 @@ export const hello: Handler = async (req) => {
 
     if (typeof versionBefore === 'string' && versionBefore !== machine.daemon_version) {
         await make('App\\Support\\Machines\\DaemonUpdateNotices', () => new DaemonUpdateNotices()).updated(machine, versionBefore, machine.daemon_version as string);
+    }
+
+    // A machine back from restarting with another's copy takes that machine's row now,
+    // before it reports anything, so its reports land there.
+    try {
+        machine = await MachineMoves.make().saidHello(machine);
+    } catch (e) {
+        report(e);
     }
 
     const reported: Bag = {};
@@ -429,6 +439,14 @@ async function afterJob(job: DaemonJob): Promise<void> {
         if (['service_exec', 'adopt', 'unadopt'].includes(job.kind)) {
             await DokployData.make().jobFinished(job);
         }
+        // A move moves on, and its trouble never stops what follows either.
+        if (['backup_receiver', 'deploy', 'backup_to', 'restore', 'service_action', 'service_remove', 'firewall_rule', 'tunnel', ...MachineClones.KINDS].includes(job.kind)) {
+            try {
+                await MachineMoves.make().jobFinished(job);
+            } catch (e) {
+                report(e);
+            }
+        }
         await PointCloudflareDomains.afterJob(job);
         await make('App\\Support\\Integrations\\Sentry\\SentryReleases', () => new SentryReleases()).jobFinished(job);
         await make('App\\Support\\Integrations\\Slack\\SlackChat', () => new SlackChat()).jobFinished(job);
@@ -483,9 +501,9 @@ export const ingest: Handler = async (req) => {
                 await LogIngest.store(machine, payload);
                 break;
             case 'event':
-                if (payload.kind === SecretReferences.TOKEN_USED) {
-                    await SecretReferences.tokenUsed(machine, payload);
-                }
+                if (payload.kind === SecretReferences.TOKEN_USED) await SecretReferences.tokenUsed(machine, payload);
+                else if (payload.kind === SecretReferences.TOKEN_MISMATCH) await SecretReferences.tokenMismatch(machine, payload);
+                else if (payload.kind === SecretReferences.TOKEN_INVALID) await SecretReferences.tokenInvalid(machine, payload);
                 break;
             case 'facts':
                 changes.facts = payload;
@@ -678,10 +696,11 @@ export const ingest: Handler = async (req) => {
                     changes.proxy = proxy;
                 }
 
-                if (state === 'succeeded' && job.kind === 'firewall_rule' && isRecord(result?.firewall)) {
+                const firewall = state === 'succeeded' && job.kind === 'firewall_rule' ? InventoryShape.firewall(result?.firewall) : null;
+                if (firewall !== null) {
                     const inventory = (changes.inventory ?? machine.inventory) as Bag | null;
                     if (isRecord(inventory)) {
-                        changes.inventory = { ...inventory, firewall: result.firewall };
+                        changes.inventory = { ...inventory, firewall };
                     }
                 }
 

@@ -146,9 +146,9 @@ extensions.addSharedProps((req) => ({
 }));
 ```
 
-They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent.
+They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent. When two packages share the same prop, the later one's value is used; if both give functions and the later one's comes to null, the earlier one's stays.
 
-One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?}` or null). When a package sends one, the bar at the top of the workspace shows it, ahead of any billing notice.
+One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?, tone?, newTab?, dismiss?}` or null; `image` is a background URL). When a package sends one, the bar at the top of the workspace shows it with a link out, ahead of any billing notice. `tone` is `brand` (the default, the brand colour) or `calm` (the plain panel colour); `newTab: true` opens the link in a new tab; `dismiss: {key, days}` adds a close button that hides it for that many days, remembered in the browser under `key` (so every workspace on the same address shares it).
 
 ## Parts of panel pages
 
@@ -245,6 +245,7 @@ Listen with `Event.listen(DeployQueued, async (event) => { ... })` from the serv
 | `DeployQueued`              | A deploy was handed to a machine's daemon, with the domains it asked for. Listeners run before the call returns. |
 | `WorkspaceCreated`          | A workspace was made for its owner. Listeners run before it's returned.                                         |
 | `EmailUnsubscribed`         | Someone asked to stop getting email at an address (the address normalised).                                    |
+| `MachinesSwapped`           | A move of a whole machine swapped the hardware two machine rows describe: each now has the other's daemon, address and provider. Listeners run in the transaction that swaps them, so a package's own links to the hardware (a cloud server) follow it. |
 
 ## Load balancer drivers
 
@@ -257,6 +258,33 @@ onExtensionsBoot((extensions) => {
 ```
 
 Extend `LoadBalancerDriver` (`src/server/support/Deploys/LoadBalancing/LoadBalancerDriver.ts`) and give it its key, name, description, `available()`, `sync()` and `remove()`. It appears alongside the built-in drivers on every app's Scaling tab.
+
+## Setup profiles
+
+A setup profile is something a new cloud server installs on its first start, after ServerOS. The panel ships none. A package adds one, and `create_cloud_server` (`POST /api/v1/cloud-servers`) takes it as `setup`:
+
+```ts
+import { SetupField } from '@/server/support/Servers/SetupField';
+import { SetupProfile } from '@/server/support/Servers/SetupProfile';
+
+onExtensionsBoot((extensions) => {
+    extensions.addSetupProfile(
+        new SetupProfile({
+            key: 'my-agent',
+            label: 'My agent',
+            description: 'Installs my agent and signs it in.',
+            fields: [new SetupField('token', 'The agent’s one-time token.', ['regex:/^agt_[a-z0-9]{32}$/D'])],
+            lines: (values) => [`curl -fsSL https://example.com/agent.sh | bash -s -- --token ${values.token}`],
+        }),
+    );
+});
+```
+
+- `lines` gives shell lines, which cloud-init runs as root in the script that installed ServerOS, so a failed line stops the rest.
+- Each value is checked with its field's rules, and refused if it has a line break or another control character. `lines` gets the values already quoted for the shell: put them in as they are, never inside quotes of your own. An optional field that was left out isn't there.
+- The panel doesn't keep the values. They're in the server's user data at its provider, which programs on the server can read, so ask for tokens that work once.
+
+`list_setup_profiles` (`GET /api/v1/setup-profiles`) shows every workspace the profiles and their fields.
 
 ## Migrations, config, commands, schedule and strings
 

@@ -137,13 +137,13 @@ export class ProxmoxProvider extends Provider implements LimitsServers, ManagesS
         }
         const token = ProxmoxClient.token(credentials.token ?? null);
         if (token === null) {
-            throw new IntegrationFailed(Provider.t('That isn’t a Proxmox API token. Paste it as user@realm!tokenid=secret.'), IntegrationFailed.INVALID, null, 'token');
+            throw IntegrationFailed.hint(Provider.t('That isn’t a Proxmox API token. Paste it as user@realm!tokenid=secret.'), IntegrationFailed.INVALID, null, 'token');
         }
         let fingerprint: string | null = null;
         if (strval(credentials.fingerprint ?? '').trim() !== '') {
             fingerprint = ProxmoxClient.fingerprint(credentials.fingerprint);
             if (fingerprint === null) {
-                throw new IntegrationFailed(Provider.t('That isn’t a SHA-256 fingerprint. It’s 64 hex digits, in pairs like AB:CD:EF.'), IntegrationFailed.INVALID, null, 'fingerprint');
+                throw IntegrationFailed.hint(Provider.t('That isn’t a SHA-256 fingerprint. It’s 64 hex digits, in pairs like AB:CD:EF.'), IntegrationFailed.INVALID, null, 'fingerprint');
             }
         }
 
@@ -165,7 +165,7 @@ export class ProxmoxProvider extends Provider implements LimitsServers, ManagesS
 
         const missing = await this.missingPrivileges(client, version.version);
         if (missing.includes('VM.Audit')) {
-            throw new IntegrationFailed(Provider.t('This token can’t see any VMs. Give it the PVEVMAdmin role on /, or untick Privilege Separation.'), IntegrationFailed.PERMISSION, null, 'token');
+            throw IntegrationFailed.hint(Provider.t('This token can’t see any VMs. Give it the PVEVMAdmin role on /, or untick Privilege Separation.'), IntegrationFailed.PERMISSION, null, 'token');
         }
 
         const guests = values(await client.read('cluster/resources', { type: 'vm' })).filter(isArrayValue);

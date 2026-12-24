@@ -3,6 +3,7 @@ import { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { Import } from '@/server/models/Import';
 import { DokployApi } from '@/server/support/Imports/Dokploy/DokployApi';
 import { Imports } from '@/server/support/Imports/Imports';
+import { Platform } from '@/server/support/Imports/Platform';
 import { filled } from '@/server/support/Integrations/php';
 import type { McpContext } from '../../McpContext';
 import { Schema, type JsonSchema } from '../../Schema';
@@ -89,6 +90,9 @@ export class ImportFromDokploy extends Tool {
         }
         if (record.source !== 'api') {
             throw new ToolError('That import was read from an export file, so it reads again from a new export, on the import page.');
+        }
+        if (record.platform !== Platform.DOKPLOY) {
+            throw new ToolError(`That import is from ${Platform.name(record.platform)}, so it reads again on the import page.`);
         }
         if (record.status === Import.READING || (await Imports.reading(context.workspace))) {
             throw new ToolError('An import is still being read. Wait for it to finish (get_import), then read it again.');

@@ -6,6 +6,7 @@ import { Plan } from '@/server/enums/Plan';
 import { Http, type Request as HttpRequest } from '@/server/httpClient';
 import { now, travel as travelMs } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
+import { setLocale } from '@/server/laravel/translator';
 import { Sleep } from '@/server/laravel/sleep';
 import { Log, type LogSpy } from '@/server/log';
 import { Activity } from '@/server/models/Activity';
@@ -29,7 +30,7 @@ import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretRe
 import { SecretRotation } from '@/server/support/Integrations/OpenBao/SecretRotation';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
-import { config, freezeTime, pestTest, postJson, travel } from '@tests/harness';
+import { actingAs, config, freezeTime, pestTest, postJson, route, travel } from '@tests/harness';
 import { FakeOpenBao } from '@tests/Support/FakeOpenBao';
 import { Exceptions } from '@tests/Support/Socialite';
 
@@ -228,7 +229,7 @@ test('the account’s page counts apps by machine and name, with an app’s copi
     expect(usage[1].startsWith('Last: shop on web-3, ')).toBe(true);
 });
 
-test('a read says what started the deploy: a push held until the one before it finished, a deploy hook, or a retry', async () => {
+test('a read says what started the deploy: a push held until the one before it finished, a deploy hook, or a retry that keeps the cause', async () => {
     secretsBao();
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     await secretsAccount(workspace);
@@ -249,22 +250,80 @@ test('a read says what started the deploy: a push held until the one before it f
     await (await held.refresh()).forceFill({ state: 'succeeded', finished_at: now() }).save();
     // What DeployHooks asks for a push GitLab sent to the app's deploy hook.
     expect((await DeployOnPush.deployCommit((await machine.fresh())!, 'shop', 'd'.repeat(40), 'main', DeployHooks.GENERIC + ':gitlab')).started).toBe(true);
-    await queue.retry(await held.refresh(), owner);
+    expect((await queue.retry(await held.refresh(), owner)).trigger).toBe('push');
 
     const reads = await Activity.query().where('action', 'secret.read').orderBy('id').get();
     expect(reads).toHaveLength(4);
     expect(reads.every((read) => read.user_id === owner.id)).toBe(true);
     const pick = (meta: Bag): Bag => Object.fromEntries(Object.entries(meta).filter(([key]) => ['trigger', 'held', 'retry'].includes(key)));
-    expect(reads.map((read) => pick(read.meta as Bag))).toEqual([{}, { held: true, trigger: 'push' }, { trigger: 'hook:gitlab' }, { retry: true }]);
+    expect(reads.map((read) => pick(read.meta as Bag))).toEqual([{}, { held: true, trigger: 'push' }, { trigger: 'hook:gitlab' }, { retry: true, trigger: 'push' }]);
     expect(reads.map((read) => ActivityLine.describe(read, true).after)).toEqual([
         'DB_PASSWORD from secret/shop (OpenBao at bao.example.com)',
         'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), after a push to its repository, once the deploy before it finished',
         'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), from a GitLab push to its deploy hook',
-        'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), for a deploy sent again',
+        'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), for a deploy sent again, after a push to its repository',
     ]);
     // The deploy's own line says the same, from the same words.
     const deploys = await Activity.query().where('action', 'service.deploy').orderBy('id').get();
-    expect(deploys.map((deploy) => ActivityLine.describe(deploy, true).after)).toEqual([null, 'after a push to its repository', 'from a GitLab push to its deploy hook', null]);
+    expect(deploys.map((deploy) => ActivityLine.describe(deploy, true).after)).toEqual([null, 'after a push to its repository', 'from a GitLab push to its deploy hook', 'after a push to its repository']);
+});
+
+test('the hand-off is newer than the deploy’s own line, sent now, again or by a retry', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    const env = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' };
+
+    const job = await secretsDeploy(machine, env);
+    await DaemonJobQueue.make().retry(await job.refresh(), await ownerOf(workspace));
+    // Sent once a transaction commits, as a request's own deploys are.
+    await DaemonJobQueue.afterCommit(() => secretsDeploy(machine, env));
+
+    const actions = await Activity.query().whereIn('action', ['service.deploy', 'secret.read']).orderBy('id').pluck('action');
+    expect(actions).toEqual(['service.deploy', 'secret.read', 'service.deploy', 'secret.read', 'service.deploy', 'secret.read']);
+});
+
+test('a line names a few settings and secrets, then how many more, in the log and in its export', async () => {
+    const names = Array.from({ length: 12 }, (_, n) => `SETTING_${n + 1}`);
+    const read = new Activity().forceFill({ action: 'secret.read', subject: 'shop', meta: { account: 'bao.example.com', secrets: ['secret/a', 'secret/b'], settings: names } });
+    const few = new Activity().forceFill({ action: 'secret.read', subject: 'shop', meta: { secrets: ['secret/a'], settings: names.slice(0, 5) } });
+    const token = (action: string, meta: Bag = {}) => new Activity().forceFill({ action, subject: 'shop', meta: { host: 'bao.example.com', settings: names, ...meta } });
+
+    expect(ActivityLine.describe(read, true).after).toBe('SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 and 7 more from secret/a, secret/b (OpenBao at bao.example.com)');
+    expect(ActivityLine.describe(few, true).after).toBe('SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 from secret/a');
+    for (const entry of [token('secret.token_used'), token('secret.token_invalid'), token('secret.token_mismatch', { path: 'secret/data/shop', reason: 'other_path' })]) {
+        expect(ActivityLine.describe(entry, true).after).toMatch(/^\(SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 and 7 more from OpenBao at bao\.example\.com\): /);
+    }
+
+    setLocale('de');
+    expect(ActivityLine.describe(read, true).after).toContain('SETTING_5 und 7 weitere');
+});
+
+test('a held push released by someone else’s cancel is recorded apart from that request', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await machine.forceFill({ app_settings: { shop: { deploy_on_push: true } } }).save();
+    const owner = await ownerOf(workspace);
+    const first = await secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' }, { commit: 'b'.repeat(40) });
+    await DeployOnPush.handle([workspace.id], 'acme/shop', 'main', 'c'.repeat(40), (url: string | null) => url === 'https://example.com/acme/shop.git');
+    const held = await DaemonJob.query().where('held', true).sole();
+    await Activity.query().where('action', 'secret.read').delete();
+
+    // The push runs as the workspace owner, who cancels the deploy before it from their browser.
+    actingAs(owner);
+    (await postJson(route('workspace.machines.jobs.abandon', [workspace, machine, first]), {}, { 'User-Agent': 'Owner browser' })).assertOk();
+
+    const read = await Activity.query().where('action', 'secret.read').sole();
+    expect((await held.refresh()).held).toBe(false);
+    expect(read.user_id).toBe(owner.id);
+    expect(read.meta).toMatchObject({ held: true, trigger: 'push', job: held.id });
+    for (const key of ['via', 'client', 'call']) expect(read.meta).not.toHaveProperty(key);
+    expect(read.source).toBe('system');
+    expect([read.ip, read.user_agent, read.request_id]).toEqual([null, null, null]);
+    expect(read.impersonation_session_id).toBeNull();
 });
 
 pestTest(
@@ -359,13 +418,13 @@ test('a recreated secret starts at version one and a deleted version cannot be d
     bao.destroyed = [path];
     expect(await check()).toBe(0);
     expect(await check()).toBe(0);
-    expect(await Activity.query().where('action', 'secret.unreadable').count()).toBe(1);
+    expect(((await Activity.query().where('action', 'secret.unreadable').sole()).meta as Bag).reason).toBe('destroyed');
     await expect(secretsDeploy(machine, env)).rejects.toThrow('was deleted or destroyed');
     expect(bao.wrapped).toHaveLength(1);
     bao.destroyed = [];
     delete bao.versions[path];
     expect(await check()).toBe(0);
-    expect((await appsOf(account))[machine.id + ':shop'].gone).toEqual({ 'secret/shop': 0 });
+    expect((await appsOf(account))[machine.id + ':shop'].gone).toEqual({ 'secret/shop': { version: 0, reason: 'missing' } });
 });
 
 test('inaccessible metadata leaves a pending change intact and reports the gap only once a day', async () => {
@@ -384,6 +443,230 @@ test('inaccessible metadata leaves a pending change intact and reports the gap o
     expect(await Activity.query().where('action', 'secret.unchecked').count()).toBe(1);
     expect((await appsOf(account))[machine.id + ':shop'].newer).toEqual({ 'secret/shop': 4 });
 });
+
+const shopDeployed = async (machine: Machine, env: Record<string, string> = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' }) => secretsSucceeded(await secretsDeploy(machine, env));
+const secretsCheck = async () => artisan('secrets:check').assertSuccessful();
+const saidOf = async (action: string) => (await Activity.query().where('action', action).orderBy('id').get()).map((entry) => entry.meta as Bag);
+
+test('an account still at an http address is said as unchecked once two checks in a row couldn’t ask', async () => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    await shopDeployed(await secretsMachine(workspace));
+    await account.forceFill({ credentials: { ...account.credentials, url: 'http://bao.example.com:8200' }, meta: { ...account.meta, address: 'http://bao.example.com:8200' } }).save();
+    bao.calls = [];
+
+    await secretsCheck();
+    expect(await saidOf('secret.unchecked')).toEqual([]);
+    await secretsCheck();
+    expect(await saidOf('secret.unchecked')).toEqual([expect.objectContaining({ secrets: ['secret/shop'], http: true })]);
+    expect(bao.calls).toEqual([]);
+});
+
+test.each([
+    // The same moment written another way is the same secret, though the text differs.
+    ['the same moment, another offset', '2026-12-01T10:00:00Z', '2026-12-01T11:00:00+01:00', false],
+    ['the same moment, more fractional digits', '2026-12-01T10:00:00.5Z', '2026-12-01T10:00:00.500000000Z', false],
+    // Made again later, though as text it sorts first.
+    ['made again later, sorting first as text', '2026-12-01T10:00:00.9+01:00', '2026-12-01T09:30:00.1Z', true],
+    ['made again within the same millisecond', '2026-12-01T10:00:00.000100Z', '2026-12-01T10:00:00.000200Z', true],
+])('creation times are compared as times, not as text: %s', async (_, kept, made, changed) => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 5 };
+    bao.created = { 'secret/metadata/shop': kept };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    await shopDeployed(await secretsMachine(workspace));
+
+    bao.versions['secret/metadata/shop'] = changed ? 1 : 5;
+    bao.created['secret/metadata/shop'] = made;
+    await secretsCheck();
+
+    expect(await Activity.query().where('action', 'secret.changed').exists()).toBe(changed);
+    expect((await SecretRotation.waiting(await account.refresh())).length > 0).toBe(changed);
+});
+
+const SHOP = 'secret/metadata/shop';
+const DELETED = 'Its newest version was deleted, so deploying it again fails until there is one to read.';
+const DESTROYED = 'Its newest version was destroyed, so deploying it again fails until there is a newer one.';
+const MISSING = 'The secret no longer exists, so deploying it again fails until it’s made again.';
+
+test.each<[string, (bao: FakeOpenBao) => void, string, string]>([
+    ['deleted', (bao) => void (bao.deleted = { [SHOP]: '2026-12-01T10:00:00Z' }), 'deleted', DELETED],
+    ['destroyed', (bao) => void (bao.destroyed = [SHOP]), 'destroyed', DESTROYED],
+    ['deleted, then destroyed', (bao) => void ([bao.deleted, bao.destroyed] = [{ [SHOP]: '2026-12-01T10:00:00Z' }, [SHOP]]), 'destroyed', DESTROYED],
+    ['no such secret', (bao) => void (bao.versions = {}), 'missing', MISSING],
+    ['metadata with no version', (bao) => void (bao.versions = { [SHOP]: 0 }), 'missing', MISSING],
+])('a secret whose newest version can’t be read is said once, saying why, not as a change, and watched again once it can: %s', async (_, remove, reason, why) => {
+    const bao = secretsBao();
+    bao.versions = { [SHOP]: 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await shopDeployed(machine);
+
+    remove(bao);
+    await secretsCheck();
+    await secretsCheck();
+    const said = await Activity.query().where('action', 'secret.unreadable').sole();
+    expect(said.meta).toMatchObject({ secrets: ['secret/shop'], reason });
+    expect(ActivityLine.describe(said, true)).toMatchObject({ verb: 'noticed a secret can’t be read in OpenBao for', after: '(secret/shop). ' + why, tone: 'warn' });
+    expect(await saidOf('secret.changed')).toEqual([]);
+    expect(await SecretRotation.waiting(await account.refresh())).toEqual([]);
+
+    // Readable again: nothing left to say about it.
+    [bao.versions, bao.deleted, bao.destroyed] = [{ [SHOP]: 3 }, {}, []];
+    await secretsCheck();
+    expect((await appsOf(account))[machine.id + ':shop']).not.toHaveProperty('gone');
+    expect(await Activity.query().whereIn('action', ['secret.unreadable', 'secret.changed']).count()).toBe(1);
+});
+
+test('an entry from before it said why reads as a deleted version', async () => {
+    const said = new Activity().forceFill({ action: 'secret.unreadable', subject: 'shop', meta: { account: 'bao.example.com', secrets: ['secret/shop'] } });
+
+    expect(ActivityLine.describe(said, true).after).toBe('(secret/shop). ' + DELETED);
+});
+
+/** An app that reads two secrets, deployed. */
+async function twoSecretsApp(): Promise<FakeOpenBao> {
+    const bao = secretsBao();
+    bao.secrets['secret/data/mail'] = { KEY: 'value-the-panel-never-sees' };
+    bao.versions = { [SHOP]: 3, 'secret/metadata/mail': 2 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    await shopDeployed(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD', MAIL_KEY: 'bao://secret/mail#KEY' });
+
+    return bao;
+}
+
+test('secrets of one app that can’t be read for different reasons get an entry for each reason', async () => {
+    const bao = await twoSecretsApp();
+    bao.destroyed = [SHOP];
+    delete bao.versions['secret/metadata/mail'];
+    await secretsCheck();
+
+    expect((await saidOf('secret.unreadable')).map((meta) => [meta.reason, meta.secrets])).toEqual([['destroyed', ['secret/shop']], ['missing', ['secret/mail']]]);
+});
+
+test('a version said as deleted that is then destroyed gets a second entry, saying so, and nothing more after that', async () => {
+    const [bao, , account, machine] = await rotatingApp();
+    const reasons = async () => (await saidOf('secret.unreadable')).map((meta) => meta.reason);
+
+    bao.deleted = { [SHOP]: '2026-12-01T10:00:00Z' };
+    await secretsCheck();
+    expect(await reasons()).toEqual(['deleted']);
+
+    // The same version 3, now destroyed.
+    bao.destroyed = [SHOP];
+    await secretsCheck();
+    await secretsCheck();
+    expect(await reasons()).toEqual(['deleted', 'destroyed']);
+    expect((await appsOf(account))[machine.id + ':shop'].gone).toEqual({ 'secret/shop': { version: 3, reason: 'destroyed' } });
+});
+
+test('a version kept as unreadable before the reason was kept takes the reason without a second entry, and a new version is said', async () => {
+    const [bao, , account, machine] = await rotatingApp();
+    // What an earlier release kept: the version only, said already.
+    const key = machine.id + ':shop';
+    const apps = await appsOf(account);
+    await account.forceFill({ settings: { ...account.settings, apps: { ...apps, [key]: { ...apps[key], gone: { 'secret/shop': 3 } } } } }).save();
+
+    bao.destroyed = [SHOP];
+    await secretsCheck();
+    expect(await saidOf('secret.unreadable')).toEqual([]);
+    expect((await appsOf(account))[key].gone).toEqual({ 'secret/shop': { version: 3, reason: 'destroyed' } });
+
+    bao.versions[SHOP] = 4;
+    await secretsCheck();
+    expect(await saidOf('secret.unreadable')).toEqual([expect.objectContaining({ secrets: ['secret/shop'], reason: 'destroyed' })]);
+});
+
+test('a secret.unchecked waits for two checks in a row that couldn’t read the secret, and a read in between starts over', async () => {
+    const [bao] = await rotatingApp();
+    const said = async () => (await saidOf('secret.unchecked')).length;
+
+    // One request that timed out says nothing.
+    bao.hanging = [SHOP];
+    await secretsCheck();
+    expect(await said()).toBe(0);
+
+    // A read in between starts over, so the next miss is a first one again.
+    bao.hanging = [];
+    await secretsCheck();
+    bao.hanging = [SHOP];
+    await secretsCheck();
+    expect(await said()).toBe(0);
+
+    // Two in a row say it, still once a day.
+    await secretsCheck();
+    await secretsCheck();
+    expect((await saidOf('secret.unchecked')).map((meta) => meta.secrets)).toEqual([['secret/shop']]);
+});
+
+test('a secret.unchecked that can’t be written doesn’t stop the check, and the next check says it', async () => {
+    const [bao] = await rotatingApp();
+    bao.unreadable = [SHOP];
+    await secretsCheck();
+
+    // Writing it fails, like a database that went away.
+    Exceptions.fake();
+    Activity.creating((activity) => {
+        if (activity.action === 'secret.unchecked') throw new Error('Server has gone away.');
+    });
+    try {
+        await secretsCheck();
+    } finally {
+        Activity.flushEventListeners();
+    }
+    expect(await saidOf('secret.unchecked')).toEqual([]);
+
+    await secretsCheck();
+    expect((await saidOf('secret.unchecked')).map((meta) => meta.secrets)).toEqual([['secret/shop']]);
+});
+
+test('a check that missed a secret never undoes the read of a check that started later and was applied before it finished', async () => {
+    const bao = await twoSecretsApp();
+
+    // The first check can't read shop and sees mail changed. Once it's applied, while it writes its entries, a second
+    // check starts, reads shop and is applied.
+    bao.unreadable = [SHOP];
+    bao.versions['secret/metadata/mail'] = 3;
+    let second = false;
+    Activity.created(async (activity) => {
+        if (activity.action === 'secret.changed' && !second) {
+            second = true;
+            bao.unreadable = [];
+            await secretsCheck();
+        }
+    });
+    try {
+        await secretsCheck();
+    } finally {
+        Activity.flushEventListeners();
+    }
+    expect(second).toBe(true);
+
+    // That read started over, so the next miss is a first one and says nothing.
+    bao.unreadable = [SHOP];
+    await secretsCheck();
+    expect(await saidOf('secret.unchecked')).toEqual([]);
+
+    await secretsCheck();
+    expect((await saidOf('secret.unchecked')).map((meta) => meta.secrets)).toEqual([['secret/shop']]);
+});
+
+/** A deployed app reading DB_PASSWORD from OpenBao at version 3, live. */
+async function rotatingApp(): Promise<[FakeOpenBao, Workspace, Integration, Machine]> {
+    const bao = secretsBao();
+    bao.versions = { [SHOP]: 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await shopDeployed(machine);
+
+    return [bao, workspace, account, machine];
+}
 
 test('a deploy whose versions can’t be kept is still reported as finished, and the rest of the report runs', async () => {
     secretsBao().versions = { 'secret/metadata/shop': 3 };
@@ -642,6 +925,8 @@ pestTest(
     {
         'a daemon that can’t fetch secrets yet': [
             async (w: Workspace) => {
+                // No first release named, so the refusal can’t tell the daemon from the gateway.
+                config({ 'daemon.deploy_secrets_since': null });
                 const machine = await secretsMachine(w, false);
                 await secretsAccount(w);
 
@@ -774,6 +1059,7 @@ pestTest(
 );
 
 test('a daemon says in its hello whether deploys can carry secrets, and one that leaves it out is never sent them', async () => {
+    config({ 'daemon.deploy_secrets_since': null });
     secretsBao();
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     await secretsAccount(workspace);
@@ -887,7 +1173,27 @@ pestTest(
     },
 );
 
-test('a token something else unwrapped first is in the activity log by app, machine and setting, and other events are left alone', async () => {
+pestTest(
+    'unless told otherwise, the panel takes v0.1.1-pre.59 as the first daemon release that says deploy_secrets',
+    {
+        'the release before': ['v0.1.1-pre.58', 'This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.'],
+        'that release': [
+            'v0.1.1-pre.59',
+            'This machine’s daemon can fetch secrets from OpenBao, but the gateway between it and ServerOS is older and leaves that out. Update the gateway, then deploy again.',
+        ],
+    } as Record<string, [string, string]>,
+    async (version, message) => {
+        secretsBao();
+        const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        await secretsAccount(workspace);
+        const machine = await secretsMachine(workspace, false);
+        await machine.forceFill({ daemon_version: version }).save();
+
+        await expect(secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(message);
+    },
+);
+
+test('a token turned down with time left is in the activity log by app, machine and setting, never said to be used, and other events are left alone', async () => {
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     const machine = await secretsMachine(workspace);
     const event = (kind: string) => ({
@@ -910,14 +1216,128 @@ test('a token something else unwrapped first is in the activity log by app, mach
     expect(used.subject).toBe('shop');
     expect(used.machine_id).toBe(machine.id);
     expect(used.user_id).toBeNull();
-    expect(used.meta).toMatchObject({ host: 'bao.example.com:8200', settings: ['API_KEY', 'DB_PASSWORD'] });
+    // What an older daemon sends is kept as it was: the host and the settings, nothing more.
+    expect(used.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY', 'DB_PASSWORD'] });
     expect(await ActivityLine.describe(used, true)).toMatchObject({
-        verb: 'found a one-time OpenBao token already used for',
+        verb: 'stopped a deploy of',
         subject: 'shop',
-        after: '(API_KEY, DB_PASSWORD from OpenBao at bao.example.com:8200). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.',
+        after: '(API_KEY, DB_PASSWORD from OpenBao at bao.example.com:8200): OpenBao turned down its one-time token before it was due to run out, so it may already have been used. Have an OpenBao operator look for its wrap and any unwrap of it in the audit log.',
         tone: 'bad',
     });
 });
+
+/** A daemon's event about a one-time token for the shop app, through the gateway, with `data` added to the host and settings. */
+async function secretTokenEvent(machine: Machine, kind: string, data: Bag = {}, service = 'shop'): Promise<void> {
+    const payload = {
+        kind,
+        severity: 'warning',
+        summary: 'A one-time OpenBao token for API_KEY wasn’t made for the path the panel named',
+        service,
+        detail: 'the one-time token for API_KEY wasn’t made for secret/data/shop. The deploy of shop stopped before anything was built.',
+        data: { host: 'bao.example.com:8200', settings: 'API_KEY', ...data },
+    };
+    (await postJson('/api/gateway/machines/' + machine.uid + '/ingest', { envelopes: [{ v: 1, kind: 'event', payload }] }, { 'X-Gateway-Secret': 'test-gateway-secret' })).assertOk();
+}
+
+test('a token made for another path, or by sys/wrapping/wrap, is in the activity log with the path and why, never said to be used', async () => {
+    const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+
+    await secretTokenEvent(machine, 'secret_token_mismatch', { path: 'secret/data/shop', reason: 'other_path' });
+    await secretTokenEvent(machine, 'secret_token_mismatch', { path: 'secret/data/blog', reason: 'wrap_route' }, 'blog');
+
+    const [other, wrap] = await Activity.query().orderBy('id').get();
+    expect(other.only(['action', 'subject', 'machine_id', 'user_id'])).toEqual({ action: 'secret.token_mismatch', subject: 'shop', machine_id: machine.id, user_id: null });
+    expect(other.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'], path: 'secret/data/shop', reason: 'other_path' });
+    expect(ActivityLine.describe(other, true)).toMatchObject({
+        verb: 'stopped a deploy of',
+        subject: 'shop',
+        after: '(API_KEY from OpenBao at bao.example.com:8200): its one-time token wasn’t made for secret/data/shop, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.',
+        tone: 'bad',
+    });
+    expect(wrap.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'], path: 'secret/data/blog', reason: 'wrap_route' });
+    expect(ActivityLine.describe(wrap, true).after).toBe(
+        '(API_KEY from OpenBao at bao.example.com:8200): its one-time token was made with sys/wrapping/wrap, which wraps whatever it is given, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.',
+    );
+});
+
+pestTest(
+    'a mismatch keeps only a path the panel could have sent and a reason it knows, and nothing else the daemon adds',
+    {
+        neither: [{}, {}],
+        'a reason it doesn’t know': [{ reason: 'someone_else', path: 'secret/data/shop' }, { path: 'secret/data/shop' }],
+        'a path with a space': [{ reason: 'other_path', path: 'secret/data/my shop' }, { reason: 'other_path' }],
+        'a path that climbs out': [{ reason: 'other_path', path: 'secret/../sys/raw' }, { reason: 'other_path' }],
+        'a path with a line break': [{ reason: 'other_path', path: 'secret/data/shop\n' }, { reason: 'other_path' }],
+        'a path longer than the daemon takes': [{ reason: 'other_path', path: 'secret/data/' + 'a'.repeat(501) }, { reason: 'other_path' }],
+        'neither is text': [{ reason: ['other_path'], path: ['secret/data/shop'] }, {}],
+    } as Record<string, [Bag, Bag]>,
+    async (data, kept) => {
+        const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+
+        await SecretReferences.tokenMismatch(machine, {
+            kind: 'secret_token_mismatch',
+            service: 'shop',
+            data: { host: 'bao.example.com:8200', settings: 'API_KEY', ...data, token: 'fake-wrap-token-not-real', value: 'fake-secret-value' },
+        });
+
+        const entry = await Activity.query().sole();
+        expect(entry.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'], ...kept });
+        expect(ActivityLine.describe(entry, true).after).toBe(
+            '(API_KEY from OpenBao at bao.example.com:8200): its one-time token wasn’t made for the path ServerOS read, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.',
+        );
+    },
+);
+
+test('a path as long as the daemon takes is kept', async () => {
+    const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+    const path = 'secret/data/' + 'a'.repeat(500);
+
+    await secretTokenEvent(machine, 'secret_token_mismatch', { path, reason: 'other_path' });
+
+    expect(path.length).toBe(SecretReferences.MAX_PATH + 5);
+    expect(((await Activity.query().sole()).meta as Bag).path).toBe(path);
+});
+
+test('a token OpenBao turned down with no time left is in the activity log as invalid or unavailable, never said to be used', async () => {
+    const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+
+    await secretTokenEvent(machine, 'secret_token_invalid', { path: 'secret/data/shop', reason: 'other_path' });
+
+    const entry = await Activity.query().sole();
+    expect([entry.action, entry.subject]).toEqual(['secret.token_invalid', 'shop']);
+    // Only the host and settings: this kind has no path or reason to keep.
+    expect(entry.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'] });
+    expect(ActivityLine.describe(entry, true)).toMatchObject({
+        verb: 'stopped a deploy of',
+        after: '(API_KEY from OpenBao at bao.example.com:8200): OpenBao says its one-time token is invalid or unavailable. It may have run out, been revoked or been used. Check whether the deploy waited until the token ran out, and look in OpenBao’s audit log for a revoke or unwrap of it.',
+        tone: 'warn',
+    });
+});
+
+pestTest(
+    'each kind of token event gets one entry per app and machine every 5 minutes, and a few names the panel can’t name',
+    {
+        'made elsewhere': ['secret_token_mismatch', 'secret.token_mismatch'],
+        'invalid or unavailable': ['secret_token_invalid', 'secret.token_invalid'],
+    } as Record<string, [string, string]>,
+    async (kind, action) => {
+        const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+        await secretsDeployed(machine, 'shop');
+        const entries = () => Activity.query().where('action', action).orderBy('id').pluck('subject');
+
+        await secretTokenEvent(machine, kind);
+        await secretTokenEvent(machine, kind);
+        // Another kind for the same app has its own slot.
+        await secretTokenEvent(machine, 'secret_token_used');
+        for (let i = 0; i < 10; i++) await secretTokenEvent(machine, kind, {}, `made-up-${i}`);
+        expect(await entries()).toEqual(['shop', 'made-up-0', 'made-up-1', 'made-up-2', 'made-up-3', 'made-up-4']);
+        expect(await Activity.query().where('action', 'secret.token_used').count()).toBe(1);
+
+        travel(SecretReferences.TOKEN_USED_QUIET + 1).seconds();
+        await secretTokenEvent(machine, kind);
+        expect(await entries()).toEqual(['shop', 'made-up-0', 'made-up-1', 'made-up-2', 'made-up-3', 'made-up-4', 'shop']);
+    },
+);
 
 /** A deploy the panel sent for this app on this machine, which is what makes the app's name one the panel knows there. */
 async function secretsDeployed(machine: Machine, service: string): Promise<void> {
@@ -1300,4 +1720,81 @@ test('no lookup of OpenBao’s host is started once the deadline has passed', as
 
     expect(resolver.lookups).toBe(0);
     expect(bao.calls).toEqual([]);
+});
+
+/** The machine's scan lists the app's container, so its page opens. */
+async function shopScanned(machine: Machine): Promise<void> {
+    await machine.forceFill({ inventory: { scanned_at: now().getTimestamp(), complete: true, listeners: [], services: [
+        { key: 'docker:shop00000001', name: 'serveros-shop-0123456789ab', kind: 'container', manager: 'docker', status: 'running', ports: [], confidence: 90, details: { managed: 'true' } },
+    ] } }).save();
+}
+
+test('the app’s page says which secret changed', async () => {
+    const [bao, workspace, , machine] = await rotatingApp();
+    await shopScanned(machine);
+    const owner = await ownerOf(workspace);
+    const page = async () => (await actingAs(owner).get(`${workspace.url()}/machines/${machine.id}/services/app:shop`)).assertOk();
+
+    (await page()).assertInertia((p) => p.component('workspace/ServiceShow').where('app.secrets', { newer: [], gone: [], account: 'bao.example.com' }));
+
+    bao.versions[SHOP] = 4;
+    await secretsCheck();
+    (await page()).assertInertia((p) => p.where('app.secrets.newer', ['secret/shop']));
+
+    // Its newest version deleted or destroyed, or the secret gone: each said on the page too, by the one row for all three.
+    const breaks: Record<string, () => void> = {
+        deleted: () => void (bao.deleted = { [SHOP]: '2026-12-07T09:00:00Z' }),
+        destroyed: () => void (bao.destroyed = [SHOP]),
+        missing: () => void (bao.versions = {}),
+    };
+    for (const [reason, broken] of Object.entries(breaks)) {
+        broken();
+        await secretsCheck();
+        (await page()).assertInertia((p) => p.where('app.secrets', { newer: [], gone: ['secret/shop'], account: 'bao.example.com' }));
+        expect((await saidOf('secret.unreadable')).at(-1)?.reason).toBe(reason);
+        [bao.versions, bao.deleted, bao.destroyed] = [{ [SHOP]: 4 }, {}, []];
+        await secretsCheck();
+        (await page()).assertInertia((p) => p.where('app.secrets.gone', []));
+    }
+
+    // Rolled back, even to the same release: what's kept is about the deploy, not the rollback, so nothing to say about it.
+    const rollback = (at: number) => DaemonJob.query().create({
+        id: randomUUID(), machine_id: machine.id, user_id: workspace.owner_id, service: 'shop', log: [],
+        kind: 'rollback', state: 'succeeded', command: { job: { type: 'rollback', service: 'shop', release: 'a'.repeat(40) } },
+        created_at: now().addSeconds(at), finished_at: now().addSeconds(at),
+    });
+    await rollback(1);
+    (await page()).assertInertia((p) => p.where('app.secrets.newer', []));
+
+    // An app without a bao:// setting has nothing to say.
+    const plain = await secretsDeploy(machine, { APP_ENV: 'production' }, { commit: 'b'.repeat(40) });
+    await plain.forceFill({ state: 'succeeded', finished_at: now().addSeconds(2) }).save();
+    (await page()).assertInertia((p) => p.where('app.secrets', null));
+
+    // Rolled back to the release that reads OpenBao: the card is back, from the live release's settings.
+    await rollback(3);
+    (await page()).assertInertia((p) => p.where('app.secrets.account', 'bao.example.com'));
+});
+
+test('the app’s page doesn’t look up the live release when the workspace has no OpenBao', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const machine = await secretsMachine(workspace);
+    await shopScanned(machine);
+    // Without OpenBao, bao://… is a plain value: nothing on the page is about it.
+    await shopDeployed(machine);
+    const owner = await ownerOf(workspace);
+    const lookup = vi.spyOn(AppNodes, 'liveRelease');
+    const page = async () => (await actingAs(owner).get(`${workspace.url()}/machines/${machine.id}/services/app:shop`)).assertOk();
+    try {
+        (await page()).assertInertia((p) => p.component('workspace/ServiceShow').where('app.secrets', null));
+        const without = lookup.mock.calls.length;
+        lookup.mockClear();
+
+        await secretsAccount(workspace);
+        await page();
+        expect(lookup.mock.calls.length).toBe(without + 1);
+    } finally {
+        lookup.mockRestore();
+    }
 });

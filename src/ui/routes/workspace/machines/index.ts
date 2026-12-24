@@ -8,6 +8,8 @@ export const destroy = defineRoute("workspace.machines.destroy");
 export const domainCheck = defineRoute("workspace.machines.domain-check");
 export const domainDns = defineRoute("workspace.machines.domain-dns");
 export const index = defineRoute("workspace.machines.index");
+export const machineFile = defineRoute("workspace.machines.machine-file");
+export const moveCheck = defineRoute("workspace.machines.move-check");
 export const reboot = defineRoute("workspace.machines.reboot");
 export const refresh = defineRoute("workspace.machines.refresh");
 export const settings = defineRoute("workspace.machines.settings");
@@ -22,6 +24,8 @@ const machines = {
     domainCheck: domainCheck,
     domainDns: domainDns,
     index: index,
+    machineFile: machineFile,
+    moveCheck: moveCheck,
     reboot: reboot,
     refresh: refresh,
     settings: settings,

@@ -28,6 +28,7 @@ import { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { AppDeploys } from './AppDeploys';
 import { AppLimits } from './AppLimits';
 import { AppNodes } from './AppNodes';
@@ -343,6 +344,10 @@ export class Autoscaler {
 
         const unavailable = await AppScaling.unavailableReason(machine, appName, await AppDeploys.spec(machine, appName));
         if (unavailable !== null) return { action: 'refused', from, to: from, reason: unavailable, metrics: null };
+        // A move starts and stops it on its machines until it's over.
+        if ((await MachineMoves.scalingRefusal(machine, appName)) !== null) {
+            return hold(ScalingReason.of('Holding steady: a move is taking the app to another machine.'));
+        }
         // Stopped by hand: it stays stopped, below its minimum too.
         if (await AppScaling.stoppedByHand(machine, appName)) {
             return hold(ScalingReason.of('Holding steady: the app was stopped. Start it again to scale it.'));
@@ -613,7 +618,7 @@ export class Autoscaler {
     private async repair(machine: Machine, appName: string): Promise<Decision | null> {
         // Never back over a limit lowered since.
         const from = Math.min(await AppScaling.running(machine, appName), await AppScaling.most(machine));
-        if ((from < 2 && (await AppNodes.rows(machine, appName)).length === 0) || (await AppScaling.stoppedByHand(machine, appName)) || (await AppScaling.changing(machine, appName))
+        if ((from < 2 && (await AppNodes.rows(machine, appName)).length === 0) || (await AppScaling.stoppedByHand(machine, appName)) || (await MachineMoves.scalingRefusal(machine, appName)) !== null || (await AppScaling.changing(machine, appName))
             || !machine.isReporting() || (await AppScaling.unavailable(machine, appName, await AppDeploys.spec(machine, appName))) !== null
             || (await this.queue.unavailable(machine, 'scale')) !== null || (await AppDeploys.busy(machine, appName)) !== null || (await AppScaling.pending(machine, appName)) !== null) {
             return null;

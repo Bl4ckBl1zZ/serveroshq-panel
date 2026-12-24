@@ -33,7 +33,7 @@ export default function DashBreadcrumb({ crumbs, leading = true, className }: { 
                     <li key={`${index}-${crumb.label}`} className={cn('flex min-w-0 items-center gap-2.5', last ? 'shrink' : 'shrink-0')}>
                         {leading || index > 0 ? <span className="flex h-[9px] w-1 shrink-0 overflow-visible text-fg-faint" aria-hidden="true" dangerouslySetInnerHTML={{ __html: separator }} /> : null}
                         {crumb.href && !last ? (
-                            <Link href={crumb.href} className={linkClass}>
+                            <Link href={crumb.href} prefetch cacheFor={['15s', '60s']} className={linkClass}>
                                 {inner}
                             </Link>
                         ) : (

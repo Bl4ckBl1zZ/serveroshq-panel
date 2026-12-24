@@ -23,7 +23,7 @@ import { S3Probe } from '@/server/support/Backups/S3Probe';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
 import { artisan } from '@/server/console/kernel';
-import { actingAs, config, matchArray, mcpCall, mcpKey, postJson, travel } from '@tests/harness';
+import { actingAs, config, matchArray, mcpCall, mcpKey, pestTest, postJson, travel } from '@tests/harness';
 
 type Row = Record<string, unknown>;
 
@@ -604,6 +604,8 @@ test('only the backups still kept on the machine can be restored', async () => {
 });
 
 test('while no daemon release can keep another number, the page doesn’t offer one and a request says it can’t be chosen yet', async () => {
+    // Set empty: no release named.
+    config({ 'daemon.backup_keep_since': null });
     const [workspace, machine, base] = await backupWorkspace();
     const me = await owner(workspace);
     const destination = await s3Destination(workspace);
@@ -641,6 +643,26 @@ test('once a daemon release can, a machine on an older daemon is told to update 
     });
     expect((await fresh(machine)).backup_keep).toBe(7);
 });
+
+pestTest(
+    'unless told otherwise, the panel takes v0.1.1-pre.59 as the first daemon release that keeps another number',
+    {
+        'the release before': ['v0.1.1-pre.58', false],
+        'that release': ['v0.1.1-pre.59', true],
+    } as Record<string, [string, boolean]>,
+    async (version, canChoose) => {
+        const [workspace, machine, base] = await backupWorkspace();
+        const me = await owner(workspace);
+        const destination = await s3Destination(workspace);
+        await machine.forceFill({ backup_destination_id: destination.id, daemon_version: version }).save();
+
+        (await actingAs(me).get(base + '/backups')).assertInertia((page) => page.where('keepReleased', true).where('machines.0.canChooseKeep', canChoose).etc());
+        const response = await actingAs(me).put(base + `/machines/${machine.id}/backups`, { destination_id: destination.id, schedule: 'daily', keep: 2 });
+        if (canChoose) response.assertSessionHasNoErrors();
+        else response.assertSessionHasErrors({ keep: 'game-box keeps the last 7 backups of each service. Update its daemon to choose a different number.' });
+        expect((await fresh(machine)).backup_keep).toBe(canChoose ? 2 : 7);
+    },
+);
 
 test('the oldest backup a machine keeps can’t be restored on a daemon whose pre-restore snapshot would remove it', async () => {
     const [workspace, machine, base] = await backupWorkspace();

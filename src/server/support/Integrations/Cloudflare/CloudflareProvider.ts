@@ -57,7 +57,7 @@ export class CloudflareProvider extends Provider {
         const token = asRecord((await client.get('user/tokens/verify')).result ?? []);
         const status = token.status ?? 'active';
         if (status !== 'active') {
-            throw new IntegrationFailed(
+            throw IntegrationFailed.hint(
                 status === 'expired'
                     ? Provider.t('This token has expired. Make a new one in Cloudflare and connect it.')
                     : Provider.t('This token is turned off in Cloudflare. Turn it on there, or make a new one.'),

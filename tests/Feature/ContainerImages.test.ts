@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { beforeEach, expect, test } from 'vitest';
 import { MachineFactory, UserFactory, WorkspaceFactory } from '@tests/factories';
-import { actingAs, config, travel } from '@tests/harness';
+import { actingAs, config, travel, type AssertableInertia } from '@tests/harness';
 import { artisan } from '@/server/console/kernel';
 import { Http, type Request as ClientRequest } from '@/server/httpClient';
 import { Cache } from '@/server/laravel/cache';
@@ -16,6 +16,7 @@ import { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Vulnerability } from '@/server/models/Vulnerability';
 import type { Workspace } from '@/server/models/Workspace';
+import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { ImageReference } from '@/server/support/Images/ImageReference';
 import { ImageScanner } from '@/server/support/Images/ImageScanner';
 import { ImageUpdates } from '@/server/support/Images/ImageUpdates';
@@ -290,6 +291,36 @@ test('the machine lists Docker’s images and volumes and removes only what was 
 
     const [old, oldMachine] = await imageMachine([], 'v0.1.1-pre.48');
     (await actingAs(await owner(old)).postJson(old.url() + '/machines/' + oldMachine.id + '/docker')).assertConflict();
+});
+
+test('a machine whose policy keeps Docker images can list them, but nothing can clean them up', async () => {
+    Http.fake({ '127.0.0.1:8090/*': Http.response({ queued: true }, 202) });
+    const [workspace, machine] = await imageMachine();
+    const url = workspace.url() + '/machines/' + machine.id;
+    const ownerUser = await owner(workspace);
+    const keeps = await workspace.machinePolicies().create({ name: 'Hosts', docker_cleanup: false });
+    const page = async (cleanup: boolean) =>
+        (await actingAs(ownerUser).get(url)).assertOk().assertInertia((props: AssertableInertia) => props.where('dockerCleanup', cleanup));
+
+    await page(true);
+    await machine.forceFill({ machine_policy_id: keeps.id }).save();
+    await page(false);
+
+    (await actingAs(ownerUser).postJson(`${url}/docker`)).assertAccepted();
+    (await actingAs(ownerUser).postJson(`${url}/docker/prune`, { images: [OLD_PG], build_cache: true }))
+        .assertConflict()
+        .assertExactJson({ error: 'This machine’s policy keeps its Docker images, so clean-up is off.' });
+
+    const prune = { type: 'docker_prune', images: [OLD_PG], volumes: [], build_cache: false };
+    const queue = DaemonJobQueue.make();
+    const fresh = (await machine.fresh())!;
+    await expect(queue.queue(fresh, ownerUser, 'docker_prune', prune, null)).rejects.toThrow('clean-up is off');
+    await expect(queue.queue(fresh, ownerUser, 'discover', { type: 'discover' }, null, 300, { then: { kind: 'docker_prune', job: prune, service: null } })).rejects.toThrow('clean-up is off');
+    expect(await DaemonJob.query().pluck('kind')).toStrictEqual(['docker_resources']);
+    expect(await Activity.query().where('action', 'machine.docker_prune').count()).toBe(0);
+
+    await keeps.update({ docker_cleanup: true });
+    (await actingAs(ownerUser).postJson(`${url}/docker/prune`, { build_cache: true })).assertAccepted();
 });
 
 test('an image’s packages are matched against OSV, keeping only what its distribution has fixed', async () => {

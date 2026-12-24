@@ -17,6 +17,7 @@ type Props = {
     machineId: number;
     canManage: boolean;
     online: boolean;
+    cleanup: boolean;
 };
 
 type DockerImage = {
@@ -90,7 +91,7 @@ function toggle(list: string[], value: string): string[] {
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)';
 
-export default function DockerPanel({ machineId, canManage, online }: Props) {
+export default function DockerPanel({ machineId, canManage, online, cleanup }: Props) {
     const [listing, setListing] = useState<Listing | null>(null);
     const [loading, setLoading] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -274,13 +275,19 @@ export default function DockerPanel({ machineId, canManage, online }: Props) {
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-pretty text-(--ds-text-muted)">
-                    {listing ? summary : trans('See the images and volumes Docker keeps, what each takes, and remove the ones no container uses.')}
+                    {listing
+                        ? summary
+                        : cleanup
+                          ? trans('See the images and volumes Docker keeps, what each takes, and remove the ones no container uses.')
+                          : trans('See the images and volumes Docker keeps, and what each takes.')}
                 </p>
                 <AppButton size="sm" disabled={loading || removing || !online} title={online ? undefined : trans('The machine is offline.')} onClick={() => void load()}>
                     {loading ? <LoaderCircle className="size-3.5 animate-spin opacity-60" /> : <Box className="size-3.5 opacity-60" />}
                     {loading ? trans('Reading Docker') : listing ? trans('Read again') : trans('See images and volumes')}
                 </AppButton>
             </div>
+
+            {!cleanup ? <p className="text-[13px]/5 text-pretty text-(--ds-text-muted)">{trans('This machine’s policy keeps its Docker images, so clean-up is off.')}</p> : null}
 
             {problem ? (
                 <p className="text-sm text-(--ds-red)" role="alert">
@@ -309,7 +316,7 @@ export default function DockerPanel({ machineId, canManage, online }: Props) {
                                 {trans('All')}
                             </button>
                         </div>
-                        {listing.buildCache.reclaimable > 0 ? (
+                        {cleanup && listing.buildCache.reclaimable > 0 ? (
                             <label className="ml-auto flex cursor-pointer items-center gap-2 text-[13px]/5">
                                 <TickBox value={clearCache} onValueChange={setClearCache} />
                                 {trans('Clear the build cache (:size)', {
@@ -324,7 +331,9 @@ export default function DockerPanel({ machineId, canManage, online }: Props) {
                             <thead className="text-left text-xs/4 text-(--ds-text-muted)">
                                 <tr className="border-b-2 border-black/5 dark:border-black/30">
                                     <th className="w-10 py-2 pl-4">
-                                        <TickBox value={allPicked} disabled={kind === 'images' ? !unusedImages.length : !unusedVolumes.length} onValueChange={toggleAll} />
+                                        {cleanup ? (
+                                            <TickBox value={allPicked} disabled={kind === 'images' ? !unusedImages.length : !unusedVolumes.length} onValueChange={toggleAll} />
+                                        ) : null}
                                     </th>
                                     <th className="py-2 pr-3 font-medium">{trans('Name')}</th>
                                     <th className="py-2 pr-3 text-right font-medium">{trans('Size')}</th>
@@ -337,7 +346,7 @@ export default function DockerPanel({ machineId, canManage, online }: Props) {
                                     {shownImages.map((image) => (
                                         <tr key={image.id}>
                                             <td className="py-2 pl-4">
-                                                {!image.containers.length ? (
+                                                {cleanup && !image.containers.length ? (
                                                     <TickBox value={pickedImages.includes(image.id)} onValueChange={() => setPickedImages((list) => toggle(list, image.id))} />
                                                 ) : null}
                                             </td>
@@ -369,7 +378,7 @@ export default function DockerPanel({ machineId, canManage, online }: Props) {
                                     {shownVolumes.map((volume) => (
                                         <tr key={volume.name}>
                                             <td className="py-2 pl-4">
-                                                {!volume.containers.length ? (
+                                                {cleanup && !volume.containers.length ? (
                                                     <TickBox value={pickedVolumes.includes(volume.name)} onValueChange={() => setPickedVolumes((list) => toggle(list, volume.name))} />
                                                 ) : null}
                                             </td>
@@ -408,7 +417,7 @@ export default function DockerPanel({ machineId, canManage, online }: Props) {
                         </table>
                     </div>
 
-                    {picked ? (
+                    {cleanup && picked ? (
                         <div className="flex flex-wrap items-center justify-end gap-2 text-[13px]/5">
                             {confirming ? (
                                 <>

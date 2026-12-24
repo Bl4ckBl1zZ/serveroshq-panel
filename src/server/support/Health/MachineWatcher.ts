@@ -137,7 +137,7 @@ export class MachineWatcher {
             // A copy, as PHP's array is: a check that fails halfway leaves the stored state as it was.
             const services: ServiceState = stored !== undefined && stored !== null && !Array.isArray(stored) ? structuredClone(stored) : {};
             // What it reported about its services is the machine's own to write; its offline,
-            // disk and memory alerts above are still kept if reading that fails.
+            // disk, memory and CPU alerts above are still kept if reading that fails.
             try {
                 sent += await this.services.check(machine, services, maintenance);
                 state.services = services;

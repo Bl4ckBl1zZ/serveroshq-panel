@@ -535,15 +535,27 @@
     },
     {
         "env": "DAEMON_BACKUP_KEEP_SINCE",
-        "default": null,
+        "default": "0.1.1-pre.59",
         "config": "daemon.backup_keep_since",
         "file": "config/daemon.php:72"
     },
     {
         "env": "DAEMON_DEPLOY_SECRETS_SINCE",
-        "default": null,
+        "default": "0.1.1-pre.59",
         "config": "daemon.deploy_secrets_since",
         "file": "config/daemon.php:78"
+    },
+    {
+        "env": "DAEMON_MOVE_SINCE",
+        "default": "'0.1.1-pre.60'",
+        "config": "daemon.move_since",
+        "file": "config/daemon.php:116"
+    },
+    {
+        "env": "DAEMON_MACHINE_CLONE_SINCE",
+        "default": "'0.1.1-pre.62'",
+        "config": "daemon.machine_clone_since",
+        "file": "config/daemon.php:122"
     },
     {
         "env": "DAEMON_INSTALL_URL",
@@ -2184,6 +2196,12 @@
         "file": "config/serveros.php:21"
     },
     {
+        "env": "SERVEROS_MOVES",
+        "default": "false",
+        "config": "serveros.moves",
+        "file": "config/serveros.php:27"
+    },
+    {
         "env": "SERVEROS_TUNNEL",
         "default": null,
         "config": "serveros.tunnel",
@@ -2704,6 +2722,24 @@
         "default": "0.015",
         "config": "services.r2.price_per_gb_month",
         "file": "config/services.php:132"
+    },
+    {
+        "env": "DATABUDDY_API_KEY",
+        "default": null,
+        "config": "services.databuddy.api_key",
+        "file": "config/services.php:138"
+    },
+    {
+        "env": "VITE_DATABUDDY_CLIENT_ID",
+        "default": null,
+        "config": "services.databuddy.website_id",
+        "file": "config/services.php:139"
+    },
+    {
+        "env": "DATABUDDY_WEBSITE_ID",
+        "default": null,
+        "config": "services.databuddy.website_id",
+        "file": "config/services.php:139"
     },
     {
         "env": "SESSION_DRIVER",

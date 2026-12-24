@@ -24,8 +24,8 @@ import { AppReleases } from '@/server/support/Deploys/AppReleases';
 import { DeployRequest } from '@/server/support/Deploys/DeployRequest';
 import { filled, truthy } from '@/server/support/Deploys/php';
 import { GitHubApp } from '@/server/support/GitHub/GitHubApp';
-import { DokployInstalls } from '@/server/support/Imports/Dokploy/DokployInstalls';
 import { Imports, type ImportPresent } from '@/server/support/Imports/Imports';
+import { Installs } from '@/server/support/Imports/Installs';
 import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
 import { AppSettings } from '@/server/support/Projects/AppSettings';
 import { Connections } from '@/server/support/Projects/Connections';
@@ -93,15 +93,15 @@ function networkState(states: string[]): string {
 }
 
 /**
- * What the Dokploy import dialog offers: the machines to move to (those running Dokploy first in
- * mind), and the imports to go back to.
+ * What the import dialog offers: the machines to move to (those running Dokploy or Coolify first
+ * in mind), and the imports to go back to.
  */
-async function importSetup(workspace: Workspace): Promise<{ machines: { id: number; name: string; dokploy: boolean }[]; imports: ImportPresent[] }> {
-    const dokploy = await DokployInstalls.machines(workspace);
+async function importSetup(workspace: Workspace): Promise<{ machines: { id: number; name: string; platform: string | null }[]; imports: ImportPresent[] }> {
+    const installs = await Installs.machines(workspace);
     const machines = (await workspace.machines().orderBy('name').get()) as Machine[];
 
     return {
-        machines: machines.map((machine) => ({ id: machine.id, name: machine.name, dokploy: dokploy.includes(machine.id) })),
+        machines: machines.map((machine) => ({ id: machine.id, name: machine.name, platform: installs.get(machine.id) ?? null })),
         imports: await Imports.recent(workspace),
     };
 }

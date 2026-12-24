@@ -96,6 +96,12 @@ const servicesConfig = (): Cfg => ({
     // Published storage prices in US dollars, for the cost estimate on a backup bucket.
     backblaze: { price_per_tb_month: floatval(env('BACKBLAZE_PRICE_PER_TB_MONTH', 6.95)) },
     r2: { price_per_gb_month: floatval(env('R2_PRICE_PER_GB_MONTH', 0.015)) },
+    // Databuddy MCP analytics: which tools AI apps call, how long they take and why they fail.
+    // Never their arguments or results. Off without a key.
+    databuddy: {
+        api_key: env('DATABUDDY_API_KEY'),
+        website_id: orElse(env('VITE_DATABUDDY_CLIENT_ID'), env('DATABUDDY_WEBSITE_ID')),
+    },
 });
 
 export default servicesConfig;

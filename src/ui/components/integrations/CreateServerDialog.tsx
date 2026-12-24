@@ -447,12 +447,12 @@ export default function CreateServerDialog({ integration, open = false, onOpenCh
 
                                 {!custom ? (
                                     <label className="flex flex-col gap-1.5">
-                                        <span className={labelClass}>{trans('System')}</span>
+                                        <span className={labelClass}>{trans('Operating system')}</span>
                                         <SelectMenu
                                             value={image}
                                             onValueChange={(value: string) => setImage(value)}
                                             options={imageOptions}
-                                            aria-label={trans('System')}
+                                            aria-label={trans('Operating system')}
                                             className="h-8 rounded-[7px] border-[0.5px] border-edge-field bg-surface-field px-2.5 text-[13px]/5 text-fg-primary shadow-field"
                                         />
                                         {errors.image ? <span className="text-[12px]/4 text-status-down">{errors.image}</span> : null}
