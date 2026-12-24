@@ -17,7 +17,7 @@ export default function BrandLogo({
     src?: string | null;
     size?: number;
     fallback?: boolean;
-    /** Off where the name is already next to the logo, so hovering it doesn't say it twice. */
+    /** Off where what's around the logo names it (a service's own name), so the brand's title doesn't cover that on hover. */
     titled?: boolean;
     className?: string;
 }) {

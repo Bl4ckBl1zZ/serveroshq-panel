@@ -415,3 +415,18 @@ test('a provider loaded after the extensions were made still boots into them', (
     onExtensionsBoot((e) => e.addMiddleware(Extensions.WORKSPACE_SIGN_IN, LateSignInMiddleware));
     expect(routeByName('workspace.home')?.middleware).toContain('LateSignInMiddleware');
 });
+
+test('two packages sharing a prop: the later one’s value, unless it lazily comes to nothing', async () => {
+    const ext = new Extensions();
+    ext.addSharedProps(() => ({ notice: () => 'first', name: 'first', only: 'first' }));
+    ext.addSharedProps(() => ({ notice: () => null, name: 'second' }));
+
+    const notice = async (props: Record<string, unknown>) => (props.notice as () => unknown)();
+    const props = await ext.sharedPropsFor(new Request('https://serveros.test/'));
+    expect(await notice(props)).toBe('first');
+    expect(props.name).toBe('second');
+    expect(props.only).toBe('first');
+
+    ext.addSharedProps(() => ({ notice: () => 'third' }));
+    expect(await notice(await ext.sharedPropsFor(new Request('https://serveros.test/')))).toBe('third');
+});

@@ -250,6 +250,8 @@ function logosOf(machine: Machine) {
         .map((service) => ({
             key: service.key,
             name: [service.label, service.app, service.name, service.found].filter(Boolean).join(' '),
+            // What someone called it, the app, what was found, then the unit.
+            title: service.label || service.app || service.found || service.name,
             src: service.icon,
         }));
 }

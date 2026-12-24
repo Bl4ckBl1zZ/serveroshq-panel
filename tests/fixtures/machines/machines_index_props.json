@@ -19,6 +19,7 @@
             "machineCount": 6,
             "machineLimit": 10,
             "canAddMachine": true,
+            "active": true,
             "contract": null
         }
     },

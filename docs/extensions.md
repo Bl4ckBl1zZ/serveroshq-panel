@@ -146,7 +146,7 @@ extensions.addSharedProps((req) => ({
 }));
 ```
 
-They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent.
+They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent. When two packages share the same prop, the later one's value is used; if both give functions and the later one's comes to null, the earlier one's stays.
 
 One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?}` or null). When a package sends one, the bar at the top of the workspace shows it, ahead of any billing notice.
 

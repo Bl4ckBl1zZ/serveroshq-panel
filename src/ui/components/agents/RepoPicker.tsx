@@ -2,6 +2,7 @@
 import { ArrowRight, Check, Lock, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import BootLoader from '@/ui/components/dash/BootLoader';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/components/ui/popover';
 import { trans } from '@/ui/lib/i18n';
 import { usePage } from '@/ui/lib/inertia';
@@ -138,7 +139,7 @@ export default function RepoPicker({ repo, onPick, trigger }: { repo: string; on
                     ) : null}
 
                     {loading ? (
-                        [1, 2, 3, 4].map((i) => <div key={i} className="mx-2.5 my-2.5 h-4 animate-pulse rounded bg-(--ds-subtle)" style={{ width: `${50 + ((i * 17) % 40)}%` }} />)
+                        <BootLoader size="sm" className="py-8" label={trans('Fetching from GitHub…')} />
                     ) : github?.connected ? (
                         <>
                             <p className="px-2.5 pt-1.5 pb-1 text-[11.5px]/4 text-(--ds-text-faint)">{trans('Your repositories')}</p>

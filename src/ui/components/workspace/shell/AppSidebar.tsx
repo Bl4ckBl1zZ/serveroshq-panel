@@ -13,6 +13,7 @@ import SidebarSubItem from '@/ui/components/workspace/shell/SidebarSubItem';
 import SidebarUpgrade from '@/ui/components/workspace/shell/SidebarUpgrade';
 import { openGroupFor, useWorkspaceNav } from '@/ui/components/workspace/workspaceNav';
 import type { WorkspaceNavGroupKey, WorkspaceNavItem } from '@/ui/components/workspace/workspaceNav';
+import { useAssistant } from '@/ui/composables/useAssistant';
 import { useCommandPalette } from '@/ui/composables/useCommandPalette';
 import { trans } from '@/ui/lib/i18n';
 import { usePage } from '@/ui/lib/inertia';
@@ -47,6 +48,7 @@ export default function AppSidebar({
     const page = usePage<SharedProps>();
     const items = useWorkspaceNav();
     const palette = useCommandPalette();
+    const { open: assistantOpen, toggle: toggleAssistant } = useAssistant();
 
     const menu = items.filter((item) => item.section === 'menu');
     const other = items.filter((item) => item.section === 'other');
@@ -190,6 +192,18 @@ export default function AppSidebar({
 
                 <div className={cn('flex flex-col gap-1 pt-2.5', collapsed ? 'items-center px-3 pb-3' : 'px-3')}>
                     {!collapsed ? <SectionLabel>{trans('Other')}</SectionLabel> : null}
+                    {page.props.workspace ? (
+                        <SidebarItem
+                            label={trans('Ask AI')}
+                            icon="sparkle-fill"
+                            current={assistantOpen}
+                            expanded={assistantOpen}
+                            collapsed={collapsed}
+                            className={cn(collapsed && 'w-8!')}
+                            data-test="sidebar-ask-ai"
+                            onSelect={toggleAssistant}
+                        />
+                    ) : null}
                     {other.map((item) => (
                         <SidebarItem
                             key={item.key}
