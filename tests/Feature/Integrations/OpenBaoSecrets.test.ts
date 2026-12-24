@@ -288,11 +288,13 @@ test('a line names a few settings and secrets, then how many more, in the log an
     const names = Array.from({ length: 12 }, (_, n) => `SETTING_${n + 1}`);
     const read = new Activity().forceFill({ action: 'secret.read', subject: 'shop', meta: { account: 'bao.example.com', secrets: ['secret/a', 'secret/b'], settings: names } });
     const few = new Activity().forceFill({ action: 'secret.read', subject: 'shop', meta: { secrets: ['secret/a'], settings: names.slice(0, 5) } });
-    const used = new Activity().forceFill({ action: 'secret.token_used', subject: 'shop', meta: { host: 'bao.example.com', settings: names } });
+    const token = (action: string, meta: Bag = {}) => new Activity().forceFill({ action, subject: 'shop', meta: { host: 'bao.example.com', settings: names, ...meta } });
 
     expect(ActivityLine.describe(read, true).after).toBe('SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 and 7 more from secret/a, secret/b (OpenBao at bao.example.com)');
     expect(ActivityLine.describe(few, true).after).toBe('SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 from secret/a');
-    expect(ActivityLine.describe(used, true).after).toMatch(/^\(SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 and 7 more from OpenBao at bao\.example\.com\)/);
+    for (const entry of [token('secret.token_used'), token('secret.token_invalid'), token('secret.token_mismatch', { path: 'secret/data/shop', reason: 'other_path' })]) {
+        expect(ActivityLine.describe(entry, true).after).toMatch(/^\(SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 and 7 more from OpenBao at bao\.example\.com\): /);
+    }
 
     setLocale('de');
     expect(ActivityLine.describe(read, true).after).toContain('SETTING_5 und 7 weitere');
@@ -1168,7 +1170,7 @@ pestTest(
     },
 );
 
-test('a token something else unwrapped first is in the activity log by app, machine and setting, and other events are left alone', async () => {
+test('a token turned down with time left is in the activity log by app, machine and setting, never said to be used, and other events are left alone', async () => {
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     const machine = await secretsMachine(workspace);
     const event = (kind: string) => ({
@@ -1191,14 +1193,128 @@ test('a token something else unwrapped first is in the activity log by app, mach
     expect(used.subject).toBe('shop');
     expect(used.machine_id).toBe(machine.id);
     expect(used.user_id).toBeNull();
-    expect(used.meta).toMatchObject({ host: 'bao.example.com:8200', settings: ['API_KEY', 'DB_PASSWORD'] });
+    // What an older daemon sends is kept as it was: the host and the settings, nothing more.
+    expect(used.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY', 'DB_PASSWORD'] });
     expect(await ActivityLine.describe(used, true)).toMatchObject({
-        verb: 'found a one-time OpenBao token already used for',
+        verb: 'stopped a deploy of',
         subject: 'shop',
-        after: '(API_KEY, DB_PASSWORD from OpenBao at bao.example.com:8200). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.',
+        after: '(API_KEY, DB_PASSWORD from OpenBao at bao.example.com:8200): OpenBao turned down its one-time token before it was due to run out, so it may already have been used. Have an OpenBao operator look for its wrap and any unwrap of it in the audit log.',
         tone: 'bad',
     });
 });
+
+/** A daemon's event about a one-time token for the shop app, through the gateway, with `data` added to the host and settings. */
+async function secretTokenEvent(machine: Machine, kind: string, data: Bag = {}, service = 'shop'): Promise<void> {
+    const payload = {
+        kind,
+        severity: 'warning',
+        summary: 'A one-time OpenBao token for API_KEY wasn’t made for the path the panel named',
+        service,
+        detail: 'the one-time token for API_KEY wasn’t made for secret/data/shop. The deploy of shop stopped before anything was built.',
+        data: { host: 'bao.example.com:8200', settings: 'API_KEY', ...data },
+    };
+    (await postJson('/api/gateway/machines/' + machine.uid + '/ingest', { envelopes: [{ v: 1, kind: 'event', payload }] }, { 'X-Gateway-Secret': 'test-gateway-secret' })).assertOk();
+}
+
+test('a token made for another path, or by sys/wrapping/wrap, is in the activity log with the path and why, never said to be used', async () => {
+    const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+
+    await secretTokenEvent(machine, 'secret_token_mismatch', { path: 'secret/data/shop', reason: 'other_path' });
+    await secretTokenEvent(machine, 'secret_token_mismatch', { path: 'secret/data/blog', reason: 'wrap_route' }, 'blog');
+
+    const [other, wrap] = await Activity.query().orderBy('id').get();
+    expect(other.only(['action', 'subject', 'machine_id', 'user_id'])).toEqual({ action: 'secret.token_mismatch', subject: 'shop', machine_id: machine.id, user_id: null });
+    expect(other.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'], path: 'secret/data/shop', reason: 'other_path' });
+    expect(ActivityLine.describe(other, true)).toMatchObject({
+        verb: 'stopped a deploy of',
+        subject: 'shop',
+        after: '(API_KEY from OpenBao at bao.example.com:8200): its one-time token wasn’t made for secret/data/shop, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.',
+        tone: 'bad',
+    });
+    expect(wrap.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'], path: 'secret/data/blog', reason: 'wrap_route' });
+    expect(ActivityLine.describe(wrap, true).after).toBe(
+        '(API_KEY from OpenBao at bao.example.com:8200): its one-time token was made with sys/wrapping/wrap, which wraps whatever it is given, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.',
+    );
+});
+
+pestTest(
+    'a mismatch keeps only a path the panel could have sent and a reason it knows, and nothing else the daemon adds',
+    {
+        neither: [{}, {}],
+        'a reason it doesn’t know': [{ reason: 'someone_else', path: 'secret/data/shop' }, { path: 'secret/data/shop' }],
+        'a path with a space': [{ reason: 'other_path', path: 'secret/data/my shop' }, { reason: 'other_path' }],
+        'a path that climbs out': [{ reason: 'other_path', path: 'secret/../sys/raw' }, { reason: 'other_path' }],
+        'a path with a line break': [{ reason: 'other_path', path: 'secret/data/shop\n' }, { reason: 'other_path' }],
+        'a path longer than the daemon takes': [{ reason: 'other_path', path: 'secret/data/' + 'a'.repeat(501) }, { reason: 'other_path' }],
+        'neither is text': [{ reason: ['other_path'], path: ['secret/data/shop'] }, {}],
+    } as Record<string, [Bag, Bag]>,
+    async (data, kept) => {
+        const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+
+        await SecretReferences.tokenMismatch(machine, {
+            kind: 'secret_token_mismatch',
+            service: 'shop',
+            data: { host: 'bao.example.com:8200', settings: 'API_KEY', ...data, token: 'fake-wrap-token-not-real', value: 'fake-secret-value' },
+        });
+
+        const entry = await Activity.query().sole();
+        expect(entry.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'], ...kept });
+        expect(ActivityLine.describe(entry, true).after).toBe(
+            '(API_KEY from OpenBao at bao.example.com:8200): its one-time token wasn’t made for the path ServerOS read, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.',
+        );
+    },
+);
+
+test('a path as long as the daemon takes is kept', async () => {
+    const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+    const path = 'secret/data/' + 'a'.repeat(500);
+
+    await secretTokenEvent(machine, 'secret_token_mismatch', { path, reason: 'other_path' });
+
+    expect(path.length).toBe(SecretReferences.MAX_PATH + 5);
+    expect(((await Activity.query().sole()).meta as Bag).path).toBe(path);
+});
+
+test('a token OpenBao turned down with no time left is in the activity log as invalid or unavailable, never said to be used', async () => {
+    const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+
+    await secretTokenEvent(machine, 'secret_token_invalid', { path: 'secret/data/shop', reason: 'other_path' });
+
+    const entry = await Activity.query().sole();
+    expect([entry.action, entry.subject]).toEqual(['secret.token_invalid', 'shop']);
+    // Only the host and settings: this kind has no path or reason to keep.
+    expect(entry.meta).toEqual({ host: 'bao.example.com:8200', settings: ['API_KEY'] });
+    expect(ActivityLine.describe(entry, true)).toMatchObject({
+        verb: 'stopped a deploy of',
+        after: '(API_KEY from OpenBao at bao.example.com:8200): OpenBao says its one-time token is invalid or unavailable. It may have run out, been revoked or been used. Check whether the deploy waited until the token ran out, and look in OpenBao’s audit log for a revoke or unwrap of it.',
+        tone: 'warn',
+    });
+});
+
+pestTest(
+    'each kind of token event gets one entry per app and machine every 5 minutes, and a few names the panel can’t name',
+    {
+        'made elsewhere': ['secret_token_mismatch', 'secret.token_mismatch'],
+        'invalid or unavailable': ['secret_token_invalid', 'secret.token_invalid'],
+    } as Record<string, [string, string]>,
+    async (kind, action) => {
+        const machine = await secretsMachine(await WorkspaceFactory.new().onPlan(Plan.Pro).create());
+        await secretsDeployed(machine, 'shop');
+        const entries = () => Activity.query().where('action', action).orderBy('id').pluck('subject');
+
+        await secretTokenEvent(machine, kind);
+        await secretTokenEvent(machine, kind);
+        // Another kind for the same app has its own slot.
+        await secretTokenEvent(machine, 'secret_token_used');
+        for (let i = 0; i < 10; i++) await secretTokenEvent(machine, kind, {}, `made-up-${i}`);
+        expect(await entries()).toEqual(['shop', 'made-up-0', 'made-up-1', 'made-up-2', 'made-up-3', 'made-up-4']);
+        expect(await Activity.query().where('action', 'secret.token_used').count()).toBe(1);
+
+        travel(SecretReferences.TOKEN_USED_QUIET + 1).seconds();
+        await secretTokenEvent(machine, kind);
+        expect(await entries()).toEqual(['shop', 'made-up-0', 'made-up-1', 'made-up-2', 'made-up-3', 'made-up-4', 'shop']);
+    },
+);
 
 /** A deploy the panel sent for this app on this machine, which is what makes the app's name one the panel knows there. */
 async function secretsDeployed(machine: Machine, service: string): Promise<void> {
