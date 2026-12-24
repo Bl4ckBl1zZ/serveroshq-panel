@@ -19,6 +19,7 @@ type Props = {
     error?: string;
     tabindex?: number;
     hint?: string;
+    className?: string;
 };
 
 function normalize(value: string): string {
@@ -31,7 +32,7 @@ function normalize(value: string): string {
         .slice(0, 32);
 }
 
-export default function WorkspaceSlugInput({ domain, error, tabindex, hint }: Props) {
+export default function WorkspaceSlugInput({ domain, error, tabindex, hint, className }: Props) {
     const [slug, setSlug] = useState('');
     const [status, setStatus] = useState<'idle' | 'checking' | 'available' | 'unavailable'>('idle');
     const [message, setMessage] = useState<string | null>(null);
@@ -116,7 +117,7 @@ export default function WorkspaceSlugInput({ domain, error, tabindex, hint }: Pr
     }
 
     return (
-        <div className="grid gap-2">
+        <div className={cn('grid gap-2', className)}>
             <Label htmlFor="workspace">{trans('Workspace')}</Label>
             <div
                 data-slot="slug-input"

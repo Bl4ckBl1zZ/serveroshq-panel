@@ -34,7 +34,7 @@ function strengthLevels() {
     ];
 }
 
-export default function PasswordStrength({ password, rules }: { password: string; rules?: string }) {
+export default function PasswordStrength({ password, rules, className }: { password: string; rules?: string; className?: string }) {
     const tests = strengthTests();
     const levels = strengthLevels();
 
@@ -69,7 +69,7 @@ export default function PasswordStrength({ password, rules }: { password: string
 
     return (
         <div
-            className={cn('grid transition-[grid-template-rows,opacity] duration-200 ease-out', password ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}
+            className={cn('grid transition-[grid-template-rows,opacity] duration-200 ease-out', password ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0', className)}
             aria-live="polite"
         >
             <div className="min-h-0 overflow-hidden">

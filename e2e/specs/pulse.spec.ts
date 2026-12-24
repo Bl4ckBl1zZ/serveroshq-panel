@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { shotsDir, watchConsole } from '../support';
+import { fillSignIn, shotsDir, watchConsole } from '../support';
 import { PULSE_ADMIN, PULSE_MEMBER } from '../users';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -50,13 +50,12 @@ test('staff see the Pulse cards, switch the period and sort a card', async ({ pa
     const problems = watchConsole(page, info);
 
     await page.goto('/login');
-    await page.locator('#email').fill(PULSE_ADMIN.email);
-    await page.locator('#password').fill(PULSE_ADMIN.password);
+    await fillSignIn(page, PULSE_ADMIN.email, PULSE_ADMIN.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL('**/two-factor-challenge');
-    await page.locator('#otp').click();
+    await page.locator('#code').click();
     await page.keyboard.type(totp(PULSE_ADMIN.totpSecret));
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Verify' }).click();
     await page.waitForURL((url) => !/two-factor-challenge|login/.test(url.pathname));
 
     await page.goto('/admin/pulse');
@@ -101,8 +100,7 @@ test('staff see the Pulse cards, switch the period and sort a card', async ({ pa
 test('people who are not staff are refused', async ({ page }, info) => {
     test.skip(info.project.name !== 'next', 'Signs in as a user e2e/pulseData.ts wrote.');
     await page.goto('/login');
-    await page.locator('#email').fill(PULSE_MEMBER.email);
-    await page.locator('#password').fill(PULSE_MEMBER.password);
+    await fillSignIn(page, PULSE_MEMBER.email, PULSE_MEMBER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => !/login/.test(url.pathname));
     const response = await page.goto('/admin/pulse');

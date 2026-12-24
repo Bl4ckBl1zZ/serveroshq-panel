@@ -1,44 +1,43 @@
 'use client';
 
 /** resources/js/pages/auth/VerifyEmail.vue */
-import TextLink from '@/ui/components/TextLink';
-import { Spinner } from '@/ui/components/ui/spinner';
-import { appButtonClasses } from '@/ui/lib/appButton';
+import { LoaderCircle } from 'lucide-react';
 import { trans } from '@/ui/lib/i18n';
-import { Form, Head } from '@/ui/lib/inertia';
+import { Form, Head, Link } from '@/ui/lib/inertia';
 import { logout } from '@/ui/routes';
 import { send } from '@/ui/routes/verification';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     return (
         <>
-            <Head title={trans('Email verification')} />
+            <Head title={trans('Check your email')} />
 
             {status === 'verification-link-sent' ? (
-                <div className="mb-4 rounded-lg bg-(--ds-green)/10 px-3 py-2 text-center text-[13px] font-medium text-(--ds-green)">
-                    {' ' + trans('A new verification link has been sent to the email address you provided during registration.') + ' '}
-                </div>
+                <p role="status" className="au-notice mt-0! mb-6">
+                    {trans('We sent a new link. Check your inbox.')}
+                </p>
             ) : null}
 
-            <Form {...send.form()} className="space-y-6 text-center">
+            <Form {...send.form()}>
                 {({ processing }) => (
-                    <>
-                        <button className={appButtonClasses('secondary')} disabled={processing}>
-                            {processing ? <Spinner /> : null}
-                            {trans('Resend verification email') + ' '}
-                        </button>
-
-                        <TextLink href={logout()} as="button" className="mx-auto block text-sm">
-                            {' ' + trans('Log out') + ' '}
-                        </TextLink>
-                    </>
+                    <button type="submit" className="au-btn au-btn-secondary" disabled={processing}>
+                        {processing ? <LoaderCircle className="size-4 animate-spin" /> : null}
+                        {trans('Resend the link')}
+                    </button>
                 )}
             </Form>
+
+            <p className="au-foot">
+                {trans('Not you?') + ' '}
+                <Link href={logout.url()} method="post" as="button" className="au-link">
+                    {trans('Sign out')}
+                </Link>
+            </p>
         </>
     );
 }
 
 VerifyEmail.layout = () => ({
-    title: trans('Email verification'),
-    description: trans('Please verify your email address by clicking on the link we just emailed to you.'),
+    title: trans('Check your email'),
+    description: trans('We sent you a link to confirm your email address. Open it to carry on.'),
 });

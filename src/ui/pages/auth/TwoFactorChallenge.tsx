@@ -1,115 +1,128 @@
 'use client';
 
 /** resources/js/pages/auth/TwoFactorChallenge.vue */
-import { useEffect, useState } from 'react';
-import InputError from '@/ui/components/InputError';
-import { Input } from '@/ui/components/ui/input';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/ui/components/ui/input-otp';
-import { appButtonClasses } from '@/ui/lib/appButton';
+import { LoaderCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { trans } from '@/ui/lib/i18n';
-import { Form, Head, setLayoutProps } from '@/ui/lib/inertia';
+import { Form, Head, Link, setLayoutProps } from '@/ui/lib/inertia';
+import { login } from '@/ui/routes';
 import { store } from '@/ui/routes/two-factor/login';
-import type { TwoFactorConfigContent } from '@/ui/types';
 
-function configContent(showRecoveryInput: boolean): TwoFactorConfigContent {
-    if (showRecoveryInput) {
-        return {
-            title: trans('Recovery code'),
-            description: trans('Please confirm access to your account by entering one of your emergency recovery codes.'),
-            buttonText: trans('login using an authentication code'),
-        };
-    }
-
-    return {
-        title: trans('Authentication code'),
-        description: trans('Enter the authentication code provided by your authenticator application.'),
-        buttonText: trans('login using a recovery code'),
-    };
+// The code step of signing in, worded as serveros.com's own sign-in words it.
+function heading(useRecovery: boolean): { title: string; description: string } {
+    return useRecovery
+        ? {
+              title: trans('Use a recovery code'),
+              description: trans('Enter one of the recovery codes you saved when you turned on two-factor authentication.'),
+          }
+        : {
+              title: trans('Enter your code'),
+              description: trans('Open your authenticator app and enter the 6-digit code for ServerOS.'),
+          };
 }
 
-const linkButton =
-    'text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500';
-
 export default function TwoFactorChallenge() {
-    const [showRecoveryInput, setShowRecoveryInput] = useState(false);
+    const [recovery, setRecovery] = useState(false);
     const [code, setCode] = useState('');
+    const field = useRef<HTMLInputElement>(null);
 
-    const authConfigContent = configContent(showRecoveryInput);
-
+    const { title, description } = heading(recovery);
     useEffect(() => {
-        setLayoutProps({
-            title: authConfigContent.title,
-            description: authConfigContent.description,
-        });
-    }, [authConfigContent.title, authConfigContent.description]);
+        setLayoutProps({ title, description });
+    }, [title, description]);
 
-    const toggleRecoveryMode = (clearErrors: () => void): void => {
-        setShowRecoveryInput(!showRecoveryInput);
-        clearErrors();
-        setCode('');
-    };
+    function toggle(clearErrors: () => void): void {
+        flushSync(() => {
+            setRecovery(!recovery);
+            setCode('');
+            clearErrors();
+        });
+        field.current?.focus();
+    }
 
     return (
         <>
             <Head title={trans('Two-factor authentication')} />
 
-            <div className="space-y-6">
-                {!showRecoveryInput ? (
-                    <Form key="code" {...store.form()} className="space-y-4" resetOnError onError={() => setCode('')}>
-                        {({ errors, processing, clearErrors }) => (
-                            <>
-                                <input type="hidden" name="code" value={code} />
-                                <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                                    <div className="flex w-full items-center justify-center">
-                                        <InputOTP id="otp" value={code} onChange={setCode} maxLength={6} disabled={processing} autoFocus>
-                                            <InputOTPGroup>
-                                                {[1, 2, 3, 4, 5, 6].map((index) => (
-                                                    <InputOTPSlot key={index} index={index - 1} />
-                                                ))}
-                                            </InputOTPGroup>
-                                        </InputOTP>
-                                    </div>
-                                    <InputError message={errors.code} />
-                                </div>
-                                <button className={appButtonClasses('primary', 'md', 'w-full')} type="submit" disabled={processing}>
-                                    {' ' + trans('Continue') + ' '}
-                                </button>
-                                <div className="text-center text-sm text-muted-foreground">
-                                    <span>{trans('or you can') + ' '} </span>
-                                    <button type="button" className={linkButton} onClick={() => toggleRecoveryMode(clearErrors)}>
-                                        {authConfigContent.buttonText}
-                                    </button>
-                                </div>
-                            </>
+            <Form {...store.form()} resetOnError noValidate onError={() => setCode('')}>
+                {({ errors, processing, clearErrors }) => (
+                    <>
+                        {!recovery ? (
+                            <div key="code">
+                                <label htmlFor="code" className="sr-only">
+                                    {trans('Authentication code')}
+                                </label>
+                                {/* A pasted or autofilled code is cut down to its six digits. (No maxLength: it would
+                                    cut "123 456" to "123 45" before the space is taken out.) */}
+                                <input
+                                    id="code"
+                                    ref={field}
+                                    name="code"
+                                    className="au-field au-code"
+                                    value={code}
+                                    placeholder={trans('6-digit code')}
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    pattern="[0-9]*"
+                                    autoFocus
+                                    aria-invalid={!!errors.code}
+                                    aria-describedby="code-error"
+                                    onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                                />
+                                {errors.code ? (
+                                    <p id="code-error" className="au-error">
+                                        {errors.code}
+                                    </p>
+                                ) : null}
+                            </div>
+                        ) : (
+                            <div key="recovery">
+                                <label htmlFor="recovery_code" className="sr-only">
+                                    {trans('Recovery code')}
+                                </label>
+                                <input
+                                    id="recovery_code"
+                                    ref={field}
+                                    name="recovery_code"
+                                    className="au-field font-mono placeholder:font-sans"
+                                    placeholder={trans('Recovery code')}
+                                    autoComplete="off"
+                                    autoCapitalize="off"
+                                    spellCheck="false"
+                                    aria-invalid={!!errors.recovery_code}
+                                    aria-describedby="recovery-code-error"
+                                />
+                                {errors.recovery_code ? (
+                                    <p id="recovery-code-error" className="au-error">
+                                        {errors.recovery_code}
+                                    </p>
+                                ) : null}
+                            </div>
                         )}
-                    </Form>
-                ) : (
-                    <Form key="recovery" {...store.form()} className="space-y-4" resetOnError>
-                        {({ errors, processing, clearErrors }) => (
-                            <>
-                                <Input name="recovery_code" type="text" placeholder={trans('Enter recovery code')} autoFocus required />
-                                <InputError message={errors.recovery_code} />
-                                <button className={appButtonClasses('primary', 'md', 'w-full')} type="submit" disabled={processing}>
-                                    {' ' + trans('Continue') + ' '}
-                                </button>
 
-                                <div className="text-center text-sm text-muted-foreground">
-                                    <span>{trans('or you can') + ' '} </span>
-                                    <button type="button" className={linkButton} onClick={() => toggleRecoveryMode(clearErrors)}>
-                                        {authConfigContent.buttonText}
-                                    </button>
-                                </div>
-                            </>
-                        )}
-                    </Form>
+                        <button type="submit" className="au-btn au-btn-primary mt-3" disabled={processing}>
+                            {processing ? <LoaderCircle className="size-4 animate-spin" /> : null}
+                            {trans('Verify')}
+                        </button>
+
+                        <p className="au-foot">
+                            <button type="button" className="au-link" onClick={() => toggle(clearErrors)}>
+                                {recovery ? trans('Use your authenticator app instead') : trans('Use a recovery code instead')}
+                            </button>
+                        </p>
+                    </>
                 )}
-            </div>
+            </Form>
+
+            <p className="mt-3 text-center">
+                <Link href={login.url()} className="au-quiet">
+                    {trans('Back to sign in')}
+                </Link>
+            </p>
         </>
     );
 }
 
 /** The first title and description, so the server render has them (Vue set them during setup). */
-TwoFactorChallenge.layout = () => {
-    const content = configContent(false);
-    return { title: content.title, description: content.description };
-};
+TwoFactorChallenge.layout = () => heading(false);

@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { remove, seed, STATUS_SLUG } from '../observabilityData';
-import { shotsDir, watchConsole } from '../support';
+import { fillSignIn, shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const shots = shotsDir('ui-observability');
@@ -64,8 +64,7 @@ test.beforeAll(async ({ browser }) => {
     for (let attempt = 0; ; attempt++) {
         await page.goto('/login');
         await page.waitForLoadState('networkidle').catch(() => {});
-        await page.locator('#email').fill(MAIN_USER.email);
-        await page.locator('#password').fill(MAIN_USER.password);
+        await fillSignIn(page, MAIN_USER.email, MAIN_USER.password);
         const answer = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/login');
         await page.locator('button[type="submit"]').click();
         const response = await answer;

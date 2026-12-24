@@ -18,7 +18,7 @@
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { shotsDir, watchConsole } from '../support';
+import { fillSignIn, shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const shots = shotsDir('ui-integrations-onboarding');
@@ -118,8 +118,7 @@ async function settle(dialog: Locator): Promise<void> {
 
 async function signIn(page: Page): Promise<void> {
     await page.goto('/login');
-    await page.locator('#email').fill(MAIN_USER.email);
-    await page.locator('#password').fill(MAIN_USER.password);
+    await fillSignIn(page, MAIN_USER.email, MAIN_USER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 }
