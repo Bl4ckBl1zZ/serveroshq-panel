@@ -9953,5 +9953,10 @@
     "Works once · :time left": "Einmalig gültig · noch :time",
     "Your provisioning script needs an API key to add servers.": "Ihr Provisioning-Skript braucht einen API-Schlüssel, um Server hinzuzufügen.",
     "You’ll find it under Machines.": "Sie finden ihn unter Maschinen.",
-    "You’ll find them under Services.": "Sie finden sie unter Dienste."
+    "You’ll find them under Services.": "Sie finden sie unter Dienste.",
+    "Back online": "Wieder online",
+    "Back to :page": "Zurück zu :page",
+    "Every page in this workspace": "Alle Seiten in diesem Workspace",
+    "Refreshing": "Wird aktualisiert",
+    "You’re offline. Showing what you saw at :time.": "Sie sind offline. Angezeigt wird der Stand von :time."
 }

@@ -9953,5 +9953,10 @@
     "Works once · :time left": "एक बार काम करती है · :time बाकी",
     "Your provisioning script needs an API key to add servers.": "सर्वर जोड़ने के लिए आपकी प्रोविज़निंग स्क्रिप्ट को एक API की चाहिए।",
     "You’ll find it under Machines.": "यह आपको मशीनें में मिलेगा।",
-    "You’ll find them under Services.": "ये आपको सर्विस में मिलेंगी।"
+    "You’ll find them under Services.": "ये आपको सर्विस में मिलेंगी।",
+    "Back online": "फिर से ऑनलाइन",
+    "Back to :page": ":page पर वापस जाएँ",
+    "Every page in this workspace": "इस वर्कस्पेस के सभी पेज",
+    "Refreshing": "रीफ़्रेश हो रहा है",
+    "You’re offline. Showing what you saw at :time.": "आप ऑफ़लाइन हैं। :time वाली जानकारी दिख रही है।"
 }

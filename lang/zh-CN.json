@@ -9953,5 +9953,10 @@
     "Works once · :time left": "仅可使用一次 · 剩余 :time",
     "Your provisioning script needs an API key to add servers.": "你的配置脚本需要一个 API 密钥来添加服务器。",
     "You’ll find it under Machines.": "你可以在“机器”中找到它。",
-    "You’ll find them under Services.": "你可以在“服务”中找到它们。"
+    "You’ll find them under Services.": "你可以在“服务”中找到它们。",
+    "Back online": "已重新联网",
+    "Back to :page": "返回 :page",
+    "Every page in this workspace": "此工作区中的所有页面",
+    "Refreshing": "正在刷新",
+    "You’re offline. Showing what you saw at :time.": "你已离线。显示的是 :time 时的内容。"
 }

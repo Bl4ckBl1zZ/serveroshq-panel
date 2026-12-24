@@ -1,7 +1,7 @@
 'use client';
 
 /** resources/js/layouts/WorkspaceLayout.vue (its <style scoped> is in styles/components.css). */
-import { lazy, Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, CSSProperties, ReactNode } from 'react';
 import ExtensionSlot from '@/ui/components/ExtensionSlot';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/ui/components/ui/sheet';
@@ -14,6 +14,11 @@ import PaneledSidebar from '@/ui/components/workspace/shell/PaneledSidebar';
 import ShellPixels from '@/ui/components/workspace/shell/ShellPixels';
 import ShellRail from '@/ui/components/workspace/shell/ShellRail';
 import ShellTopBar from '@/ui/components/workspace/shell/ShellTopBar';
+import ConnectionBar from '@/ui/components/workspace/shell/mobile/ConnectionBar';
+import MobileMoreSheet from '@/ui/components/workspace/shell/mobile/MobileMoreSheet';
+import MobileTabBar from '@/ui/components/workspace/shell/mobile/MobileTabBar';
+import PullIndicator from '@/ui/components/workspace/shell/mobile/PullIndicator';
+import { usePullToRefresh } from '@/ui/components/workspace/shell/mobile/usePullToRefresh';
 import SubscriptionBanner from '@/ui/components/workspace/SubscriptionBanner';
 import ThemeDraftBar from '@/ui/components/workspace/ThemeDraftBar';
 import WorkspacePageSkeleton from '@/ui/components/workspace/WorkspacePageSkeleton';
@@ -21,6 +26,8 @@ import { useAssistant } from '@/ui/composables/useAssistant';
 import { commandPaletteOpen, useCommandPalette } from '@/ui/composables/useCommandPalette';
 import { useDashboardDesign } from '@/ui/composables/useDashboardDesign';
 import { useDashShell } from '@/ui/composables/useDashShell';
+import { useKeyboardInset } from '@/ui/composables/useKeyboardInset';
+import { useMobileLayout } from '@/ui/composables/useMobileLayout';
 import { usePageLoading } from '@/ui/composables/usePageLoading';
 import { usePanelUpdates } from '@/ui/composables/usePanelUpdates';
 import { useShellRail } from '@/ui/composables/useShellRail';
@@ -96,6 +103,14 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
     const { open: searching, setOpen: setSearching } = useCommandPalette();
     const [mobileOpen, setMobileOpen] = useState(false);
 
+    // The phone layout (SERVEROS_MOBILE), under 768px: a tab bar with More for the rest of the
+    // sidebar, pull to refresh on the page, and a line when the panel can't be reached.
+    const phone = useMobileLayout();
+    const [moreOpen, setMoreOpen] = useState(false);
+    const scroller = useRef<HTMLDivElement>(null);
+    const pull = usePullToRefresh(scroller, phone);
+    useKeyboardInset(phone);
+
     // A task's own page keeps the agents sidebar (its other tasks, like threads). The Agents
     // overview is a page of the workspace like any other, on the workspace's sidebar.
     const inAgents = page.component === 'workspace/AgentTaskShow';
@@ -128,6 +143,12 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
         return () => document.documentElement.classList.remove('dash-new');
     }, [paneled]);
 
+    // On <html>, so dialogs, which open outside the layout, turn into bottom sheets too (app.css).
+    useIsoLayoutEffect(() => {
+        document.documentElement.classList.toggle('mobile-ui', phone);
+        return () => document.documentElement.classList.remove('mobile-ui');
+    }, [phone]);
+
     useEffect(() => preloadWorkspacePages(), []);
 
     useEffect(() => {
@@ -152,6 +173,7 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
     useWatch(assistantOpen, (open) => {
         if (open) {
             setMobileOpen(false);
+            setMoreOpen(false);
             focusAssistant();
             return cancelFocus;
         }
@@ -160,11 +182,13 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
     useWatch(searching, (open) => {
         if (open) {
             setMobileOpen(false);
+            setMoreOpen(false);
         }
     });
 
     useWatch(page.url, () => {
         setMobileOpen(false);
+        setMoreOpen(false);
     });
 
     const glowOn = assistantActivity === 'working' || assistantActivity === 'waiting';
@@ -174,6 +198,11 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
     return (
         <div
             className={cn('ds-root flex h-dvh flex-col overflow-hidden', paneled ? 'bg-surface-ground' : subscriptionNotice?.tone === 'urgent' ? 'bg-(--ds-amber-bg)' : 'bg-surface-sidebar')}
+            style={
+                phone
+                    ? ({ paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)', '--mobile-tabbar': '56px' } as CSSProperties)
+                    : undefined
+            }
         >
             <SubscriptionBanner />
             <div
@@ -235,7 +264,12 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                         <AppHeader data-theme-part={paneled ? undefined : 'topbar'} inPanel={paneled} className={cn(ownHeader && 'lg:hidden')} onMenu={() => setMobileOpen(true)} />
 
                         <main id="main" data-theme-part="main" className="relative isolate flex min-h-0 min-w-0 grow flex-col overflow-hidden">
-                            {/* Phone layout: ConnectionBar and PullIndicator go here. */}
+                            {phone ? (
+                                <>
+                                    <ConnectionBar />
+                                    <PullIndicator distance={pull.distance} refreshing={pull.refreshing} />
+                                </>
+                            ) : null}
                             <div
                                 className={cn('assistant-page-glow pointer-events-none absolute inset-0 z-20 rounded-[inherit]', glowOn && 'is-on')}
                                 style={
@@ -245,7 +279,16 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                                 }
                                 aria-hidden="true"
                             />
-                            <div className="min-h-0 grow overflow-y-auto overscroll-contain">{switchingTo ? <WorkspacePageSkeleton /> : children}</div>
+                            <div
+                                ref={scroller}
+                                className={cn(
+                                    'min-h-0 grow overflow-y-auto overscroll-contain',
+                                    !pull.dragging && 'transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+                                )}
+                                style={pull.distance ? { transform: `translateY(${pull.distance}px)` } : undefined}
+                            >
+                                {switchingTo ? <WorkspacePageSkeleton /> : children}
+                            </div>
                             <Transition name="page-skeleton-fade">{pageLoading && !switchingTo ? <PageLoadingSkeleton shape={pageShape} className="absolute inset-0 z-10 overflow-hidden" /> : null}</Transition>
                         </main>
                     </div>
@@ -286,7 +329,12 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                     {paneled && !railHidden ? <ShellRail className="max-lg:hidden" /> : null}
                 </div>
 
-                {/* Phone layout: MobileTabBar and MobileMoreSheet go here. */}
+                {phone ? (
+                    <>
+                        <MobileTabBar moreOpen={moreOpen} onMore={() => setMoreOpen(true)} />
+                        <MobileMoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
+                    </>
+                ) : null}
 
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                     <SheetContent

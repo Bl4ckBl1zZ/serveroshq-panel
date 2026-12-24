@@ -23,6 +23,10 @@ const serverosConfig = (): Cfg => ({
     // move already under way can always be finished, rolled back or cancelled.
     // true, false, or "staff": only the panel's admins, to try moves on real machines first.
     moves: env('SERVEROS_MOVES', false),
+    // The new dashboard's phone layout (tab bar, phone header, pull to refresh, the offline
+    // bar). Off unless SERVEROS_MOBILE is set: true, false, or "staff" for the panel's admins
+    // only, to try it on real phones first.
+    mobile: env('SERVEROS_MOBILE', false),
     // Self-hosted behind a Cloudflare Tunnel (SERVEROS_TUNNEL=cloudflare).
     tunnel: env('SERVEROS_TUNNEL'),
     // cloudflared's ready check, on its metrics port next to the panel.

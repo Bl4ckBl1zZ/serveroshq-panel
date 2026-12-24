@@ -11,6 +11,7 @@ import AccountMenu from '@/ui/components/workspace/AccountMenu';
 import IconTip from '@/ui/components/workspace/IconTip';
 import WorkspaceMenu from '@/ui/components/workspace/WorkspaceMenu';
 import { useCommandPalette } from '@/ui/composables/useCommandPalette';
+import { useMobileLayout } from '@/ui/composables/useMobileLayout';
 import { useShellRail } from '@/ui/composables/useShellRail';
 import { trans } from '@/ui/lib/i18n';
 import { usePage } from '@/ui/lib/inertia';
@@ -34,14 +35,21 @@ export default function ShellTopBar({ collapsed = false, onMenu, onToggle, class
     const page = usePage<SharedProps>();
     const palette = useCommandPalette();
     const rail = useShellRail();
+    // In the phone layout the tab bar replaces the menu button, and the bar pads itself clear of the notch.
+    const phone = useMobileLayout();
     const discord = page.props.brand?.discord ?? null;
 
     return (
-        // In the phone layout the tab bar replaces the menu button (max-md:hidden) and the bar pads
-        // itself clear of the notch (max-md:h-[calc(3rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]).
-        <header {...attrs} className={cn('relative z-10 grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 pr-2 pl-3 font-ui max-md:grid-cols-[1fr_auto]', className)}>
+        <header
+            {...attrs}
+            className={cn(
+                'relative z-10 grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 pr-2 pl-3 font-ui max-md:grid-cols-[1fr_auto]',
+                phone && 'max-md:h-[calc(3rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]',
+                className,
+            )}
+        >
             <div className="flex min-w-0 items-center gap-1">
-                <button type="button" className={cn('lg:hidden', iconButton)} aria-label={trans('Open navigation')} onClick={() => onMenu?.()}>
+                <button type="button" className={cn('lg:hidden', iconButton, phone && 'max-md:hidden')} aria-label={trans('Open navigation')} onClick={() => onMenu?.()}>
                     <Menu className="size-[18px]" strokeWidth={1.6} />
                 </button>
                 <button

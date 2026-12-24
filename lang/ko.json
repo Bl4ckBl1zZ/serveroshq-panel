@@ -9953,5 +9953,10 @@
     "Works once · :time left": "1회용 · :time 남음",
     "Your provisioning script needs an API key to add servers.": "프로비저닝 스크립트가 서버를 추가하려면 API 키가 필요해요.",
     "You’ll find it under Machines.": "머신에서 찾을 수 있어요.",
-    "You’ll find them under Services.": "서비스에서 찾을 수 있어요."
+    "You’ll find them under Services.": "서비스에서 찾을 수 있어요.",
+    "Back online": "다시 연결됐어요",
+    "Back to :page": ":page(으)로 돌아가기",
+    "Every page in this workspace": "이 워크스페이스의 모든 페이지",
+    "Refreshing": "새로 고치는 중",
+    "You’re offline. Showing what you saw at :time.": "오프라인이에요. :time에 본 화면을 보여 드려요."
 }

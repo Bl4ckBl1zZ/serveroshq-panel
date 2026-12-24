@@ -4,12 +4,14 @@
  * GPU checks, favicons, the CSRF meta tag, fonts and app.css).
  */
 import { createElement, type ReactNode } from 'react';
+import type { Viewport } from 'next';
 import { cookies } from 'next/headers';
 import { validAppearance } from '@/appearance';
 import { server } from '@/serverRuntime';
 import { currentPage } from './_server/requirePage';
 import { packageRootView } from '@/ui/extensions';
 import { startsOnNewDesign } from '@/ui/lib/newDesign';
+import { hasMobileLayout, mobileLayoutViewport } from '@/ui/lib/mobileLayoutHead';
 import { savedAppearance } from '@/ui/lib/savedAppearance';
 import { BRIDGE_ID, STYLE_ID } from '@/ui/lib/themeBridge';
 import { workspaceThemeHead } from '@/ui/lib/workspaceThemeHead';
@@ -21,6 +23,17 @@ export const dynamic = 'force-dynamic';
 const SYSTEM_THEME = `(function(){var a=document.documentElement.dataset.appearance||'system';if(a==='system'&&!document.documentElement.dataset.themeAppearance){if(window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.classList.add('dark');}}})();`;
 
 const GPU_CHECK = `(function(){var slow;try{slow=sessionStorage.getItem('so-no-gpu');}catch(e){}if(slow===null||slow===undefined){slow='0';try{var gl=document.createElement('canvas').getContext('webgl',{failIfMajorPerformanceCaveat:true});if(!gl){slow='1';}else{var info=gl.getExtension('WEBGL_debug_renderer_info');var renderer=info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'';if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)){slow='1';}var lose=gl.getExtension('WEBGL_lose_context');if(lose)lose.loseContext();}}catch(e){}try{sessionStorage.setItem('so-no-gpu',slow);}catch(e){}}if(slow==='1'){document.documentElement.classList.add('no-gpu');}})();`;
+
+/**
+ * The viewport tag, which Next writes itself (one in the head below would be a second), and the
+ * phone layout's theme colour.
+ */
+export async function generateViewport(): Promise<Viewport> {
+    const { bootHttp } = await server();
+    await bootHttp();
+    const parked = await currentPage();
+    return mobileLayoutViewport(parked?.page, validAppearance((await cookies()).get('appearance')?.value));
+}
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
     const { bootHttp, config, extensions } = await server();
@@ -40,6 +53,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     const blurIps = (page?.props.auth as { user?: { blur_ips?: boolean } | null } | undefined)?.user?.blur_ips === true;
     // The new dashboard's colours are there from the first paint; the page's layout keeps the class after that.
     const dashNew = startsOnNewDesign(page?.component ?? '', page?.props.auth);
+    const mobileLayout = hasMobileLayout(page);
     const local = config('app.env') === 'local';
     const component = page?.component ?? '';
     const authTitle = ({ 'auth/Login': 'Sign in', 'auth/Register': 'Create account', 'auth/ForgotPassword': 'Forgot password', 'auth/ResetPassword': 'Reset password' } as Record<string, string>)[component];
@@ -47,7 +61,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     return (
         <html
             lang={locale}
-            className={[dark && 'dark', dashNew && 'dash-new'].filter(Boolean).join(' ') || undefined}
+            className={[dark && 'dark', dashNew && 'dash-new', mobileLayout && 'mobile-ui'].filter(Boolean).join(' ') || undefined}
             data-appearance={appearance}
             {...(themeAppearance ? { 'data-theme-appearance': themeAppearance } : {})}
             {...(blurIps ? { 'data-blur-ips': 'waiting' } : {})}
@@ -55,7 +69,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
             <head>
                 <meta charSet="utf-8" />
-                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                {mobileLayout ? (
+                    // Added to the Home Screen, it opens full screen like an app, under the system status bar.
+                    <>
+                        <meta name="mobile-web-app-capable" content="yes" />
+                        <meta name="apple-mobile-web-app-capable" content="yes" />
+                        <meta name="apple-mobile-web-app-title" content={String(config('app.name'))} />
+                    </>
+                ) : null}
                 {parked?.csrfToken ? <meta name="csrf-token" content={parked.csrfToken} /> : null}
                 <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME }} />
                 <script dangerouslySetInnerHTML={{ __html: GPU_CHECK }} />

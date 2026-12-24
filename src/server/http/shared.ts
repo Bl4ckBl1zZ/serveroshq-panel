@@ -25,6 +25,7 @@ import { DashboardRail } from '@/server/support/Workspaces/DashboardRail';
 import { rolePermissions, roleOf } from '@/server/policies/workspaceAccess';
 import { CustomDomains } from '@/server/support/Domains/CustomDomains';
 import { extensions as packageExtensions } from '@/server/support/Extensions/Extensions';
+import { MobileLayout } from '@/server/support/Mobile/MobileLayout';
 import { SetupGuide } from '@/server/support/SetupGuide';
 import { dashboardTheme } from '@/server/support/Theme/DashboardTheme';
 import { canManage as canManageGitHubApp } from './controllers/GitHubAppSetupController';
@@ -240,6 +241,7 @@ export async function sharedProps(req: Request): Promise<Props> {
             return req.routeIs('workspace.*') && isWorkspaceModel(ws) && (await canManageGitHubApp(user() as User | null, ws as unknown as Workspace));
         },
         agentsPreview: Boolean(config('serveros.agents', false)),
+        mobileLayout: () => MobileLayout.enabled(user() as User | null),
         panelVersion: () => (user() === null ? null : panelVersion()),
         sidebarOpen: req.cookie('sidebar_state') === null || req.cookie('sidebar_state') === 'true',
         staff: async () => ({

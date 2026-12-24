@@ -4,7 +4,7 @@
  * finds on the new dashboard (see tests/Unit/Database/Migrations.test.ts).
  */
 import { expect, test } from 'vitest';
-import { wearsNewDashboard } from '@/ui/lib/dashNewHead';
+import { startsOnNewDesign } from '@/ui/lib/newDesign';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, put } from '@tests/harness';
 
@@ -54,11 +54,11 @@ test('the new dashboard wears the website’s colours from the first paint, and 
         const page = (await actingAs(user).get(`${workspace.url()}/settings/appearance`)).assertOk();
 
         // The function src/app/layout.tsx asks before it writes <html>.
-        return wearsNewDashboard({ component: 'workspace/settings/Appearance', props: page.inertiaProps() as Record<string, unknown> });
+        return startsOnNewDesign('workspace/settings/Appearance', (page.inertiaProps() as Record<string, unknown>).auth);
     };
 
     expect(await wears(modern)).toBe(true);
     expect(await wears(classic)).toBe(false);
-    expect(wearsNewDashboard({ component: 'auth/Login', props: { auth: { user: { dashboard_design: 'new' } } } })).toBe(false);
-    expect(wearsNewDashboard({ component: 'workspace/Home', props: { auth: { user: null } } })).toBe(false);
+    expect(startsOnNewDesign('auth/Login', { user: { dashboard_design: 'new' } })).toBe(false);
+    expect(startsOnNewDesign('workspace/Home', { user: null })).toBe(false);
 });

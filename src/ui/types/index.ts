@@ -43,6 +43,8 @@ export type SharedProps = {
     workspaces: WorkspaceSummary[];
     workspaceAccess: WorkspaceAccess | null;
     workspaceBase?: string | null;
+    /** The new dashboard's phone layout (SERVEROS_MOBILE). */
+    mobileLayout?: boolean;
     sidebarOpen: boolean;
     locale?: string;
     errors: Record<string, string>;

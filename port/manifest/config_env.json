@@ -2202,6 +2202,12 @@
         "file": "config/serveros.php:27"
     },
     {
+        "env": "SERVEROS_MOBILE",
+        "default": "false",
+        "config": "serveros.mobile",
+        "file": "config/serveros.php:32"
+    },
+    {
         "env": "SERVEROS_TUNNEL",
         "default": null,
         "config": "serveros.tunnel",
