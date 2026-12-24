@@ -155,6 +155,6 @@ export class DiscordProvider extends Provider implements HasAccountPage {
     }
 
     private static async linked(integration: Integration): Promise<number> {
-        return ChatIdentity.query().where('workspace_id', integration.workspace_id).where('chat', 'discord').count();
+        return ChatIdentity.query().where('workspace_id', integration.workspace_id).where('chat', 'discord').scope('ofMembers').count();
     }
 }

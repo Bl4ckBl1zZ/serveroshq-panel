@@ -114,7 +114,7 @@ export class DiscordChat extends ThreadedChat {
             if (!(e instanceof IntegrationFailed)) throw e;
             error = e.message;
         }
-        const identities = await ChatIdentity.query().where('workspace_id', integration.workspace_id).where('chat', 'discord').with('user').orderBy('created_at').get();
+        const identities = await ChatIdentity.query().where('workspace_id', integration.workspace_id).where('chat', 'discord').scope('ofMembers').with('user').orderBy('created_at').get();
         const members: Record<string, unknown>[] = [];
         for (const identity of identities) {
             const user = await identity.related<User>('user');
@@ -123,6 +123,7 @@ export class DiscordChat extends ThreadedChat {
         const posts = await ChatPost.query().where('integration_id', integration.id).latest('id').limit(8).get();
 
         return {
+            kind: 'discord',
             channels,
             error,
             alerts: integration.setting('alerts'),

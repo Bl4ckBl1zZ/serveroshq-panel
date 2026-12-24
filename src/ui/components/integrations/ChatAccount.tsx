@@ -6,19 +6,23 @@ import DashTray from '@/ui/components/dash/DashTray';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import type { DashStatus } from '@/ui/components/dash/StatusBadge';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
-import type { ChatPostRow, SlackAccount, TeamsAccount } from '@/ui/components/integrations/chat';
+import type { ChatAccountProps, ChatPostRow, DiscordAccount, SlackAccount, TeamsAccount } from '@/ui/components/integrations/chat';
+import { jsonRequest } from '@/ui/components/integrations/request';
 import { SelectMenu } from '@/ui/components/ui/select';
+import { errorMessage } from '@/ui/lib/errors';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { router, useForm, usePage } from '@/ui/lib/inertia';
 import { timeAgo } from '@/ui/lib/timeAgo';
+import { toast } from '@/ui/lib/toast';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import channelRoutes from '@/ui/routes/workspace/integrations/channels';
+import discordRoutes from '@/ui/routes/workspace/integrations/discord';
 import type { Workspace } from '@/ui/types';
 
 type Props = {
-    account: SlackAccount | TeamsAccount | undefined;
+    account: ChatAccountProps | undefined;
     integrationId: number;
     disabled?: boolean;
 };
@@ -30,7 +34,7 @@ const tone: Record<ChatPostRow['state'], DashStatus> = {
     failed: 'down',
 };
 
-function stateLabel(post: ChatPostRow): string {
+function stateLabel(post: Pick<ChatPostRow, 'state'>): string {
     switch (post.state) {
         case 'open':
             return trans('Open');
@@ -51,12 +55,20 @@ function teamsOf(account: Props['account']): TeamsAccount | null {
     return account?.kind === 'teams' ? account : null;
 }
 
+function discordOf(account: Props['account']): DiscordAccount | null {
+    return account?.kind === 'discord' ? account : null;
+}
+
 function slackValues(slack: SlackAccount | null): { alerts: string; deploys: string } {
     return { alerts: slack?.alerts?.id ?? '', deploys: slack?.deploys?.id ?? '' };
 }
 
 function teamsValues(teams: TeamsAccount | null): { alerts: boolean; deploys: boolean } {
     return { alerts: teams?.alerts ?? true, deploys: teams?.deploys ?? true };
+}
+
+function discordValues(discord: DiscordAccount | null): { alerts: string; deploys: string } {
+    return { alerts: discord?.alerts ?? '', deploys: discord?.deploys ?? '' };
 }
 
 const row = 'flex items-start justify-between gap-4 border-t-[0.5px] border-edge-tray-panel px-3.5 py-3 first:border-t-0';
@@ -68,13 +80,16 @@ export default function ChatAccount({ account, integrationId, disabled = false }
     const args = { workspace: page.props.workspace.slug, integration: integrationId };
     const slack = slackOf(account);
     const teams = teamsOf(account);
+    const discord = discordOf(account);
 
     const slackForm = useForm(slackValues(slack));
     const teamsForm = useForm(teamsValues(teams));
+    const discordForm = useForm(discordValues(discord));
 
     useWatch(account, (next) => {
         const nextSlack = slackOf(next);
         const nextTeams = teamsOf(next);
+        const nextDiscord = discordOf(next);
         if (nextSlack) {
             const values = slackValues(nextSlack);
             slackForm.setDefaults(values);
@@ -85,13 +100,21 @@ export default function ChatAccount({ account, integrationId, disabled = false }
             teamsForm.setDefaults(values);
             teamsForm.setData(values);
         }
+        if (nextDiscord) {
+            const values = discordValues(nextDiscord);
+            discordForm.setDefaults(values);
+            discordForm.setData(values);
+        }
     });
 
-    const form = slack ? slackForm : teamsForm;
+    const picker = discord ? discordForm : slackForm;
+    const form = teams ? teamsForm : picker;
+    const channelsError = slack?.channelsError ?? discord?.error ?? null;
 
     const channelOptions = [
         { value: '', label: trans('No channel') },
         ...(slack?.channels ?? []).map((channel) => ({ value: channel.id, label: `${channel.private ? '🔒 ' : '#'}${channel.name}` })),
+        ...(discord?.channels ?? []).map((channel) => ({ value: channel.id, label: `#${channel.name}` })),
     ];
 
     function outside(id: string): string | null {
@@ -101,6 +124,12 @@ export default function ChatAccount({ account, integrationId, disabled = false }
     }
 
     function save(): void {
+        if (discord) {
+            discordForm.transform((data) => ({ alerts: data.alerts || null, deploys: data.deploys || null }));
+            discordForm.put(onWorkspace(discordRoutes.channels(args)).url, { preserveScroll: true });
+
+            return;
+        }
         const url = onWorkspace(channelRoutes.update(args)).url;
         if (slack) {
             slackForm.transform((data) => ({ alerts: data.alerts || null, deploys: data.deploys || null }));
@@ -112,7 +141,21 @@ export default function ChatAccount({ account, integrationId, disabled = false }
 
     const [testing, setTesting] = useState(false);
 
-    function sendTest(): void {
+    async function sendTest(): Promise<void> {
+        if (discord) {
+            setTesting(true);
+            try {
+                const sent = await jsonRequest<{ ok: boolean; error: string | null }>(onWorkspace(discordRoutes.test(args)).url, 'POST');
+                if (sent.ok) toast.success(trans('Sent. Check the channel.'));
+                else toast.error(sent.error ?? trans('The test didn’t go through.'));
+            } catch (cause) {
+                toast.error(errorMessage(cause));
+            } finally {
+                setTesting(false);
+            }
+
+            return;
+        }
         router.post(
             onWorkspace(channelRoutes.test(args)).url,
             {},
@@ -148,6 +191,15 @@ export default function ChatAccount({ account, integrationId, disabled = false }
           ]
         : [];
 
+    const discordCommands = [
+        { text: 'status', help: trans('What’s down: machines, services and monitors') },
+        { text: 'machine web-1', help: trans('How one machine is doing') },
+        { text: 'checknow homepage', help: trans('Checks a monitor now') },
+        { text: 'mute homepage', help: trans('Mutes a monitor’s alerts for a while') },
+        { text: 'link', help: trans('Links your Discord account, with the code from your ServerOS profile') },
+        { text: 'help', help: trans('What ServerOS can do here') },
+    ];
+
     if (account === undefined) {
         return (
             <DashTray icon="sliders" title={trans('Where it posts')} panelClass="py-0.5">
@@ -173,8 +225,8 @@ export default function ChatAccount({ account, integrationId, disabled = false }
                 panelClass="py-0.5"
                 actions={
                     <>
-                        {slack ? <DashButton size="sm" icon="history" aria-label={trans('Look for channels again')} loading={refreshing} onClick={refresh} /> : null}
-                        <DashButton size="sm" label={trans('Send a test')} loading={testing} disabled={disabled} onClick={sendTest} />
+                        {slack || discord ? <DashButton size="sm" icon="history" aria-label={trans('Look for channels again')} loading={refreshing} onClick={refresh} /> : null}
+                        <DashButton size="sm" label={trans('Send a test')} loading={testing} disabled={disabled} onClick={() => void sendTest()} />
                     </>
                 }
             >
@@ -185,23 +237,25 @@ export default function ChatAccount({ account, integrationId, disabled = false }
                         save();
                     }}
                 >
-                    {slack ? (
+                    {slack || discord ? (
                         <>
-                            {slack.channelsError ? (
+                            {channelsError ? (
                                 <p className="px-3.5 py-2.5 text-[12.5px]/[18px] text-status-down" role="alert">
-                                    {slack.channelsError}
+                                    {channelsError}
                                 </p>
                             ) : null}
                             {(['alerts', 'deploys'] as const).map((purpose) => {
-                                const away = outside(slackForm.data[purpose]);
+                                const away = outside(picker.data[purpose]);
                                 return (
-                                    <div key={purpose} className={row}>
+                                    <div key={purpose} className={cn(row, 'max-sm:flex-col max-sm:items-stretch')}>
                                         <span className="flex min-w-0 flex-col gap-0.5">
                                             <span className={rowTitle}>{purpose === 'alerts' ? trans('Alerts') : trans('Deploys')}</span>
                                             <span className={rowHelp}>
                                                 {purpose === 'alerts'
                                                     ? trans('Each alert, with Check now, Restart and Mute 1 hour where they fit. A monitor or machine alert changes to fixed when it’s back.')
-                                                    : trans('Each finished deploy, with a button to roll back to the version before. Failed deploys go here instead of to alerts.')}
+                                                    : discord
+                                                      ? trans('Each finished deploy. Failed deploys go here instead of to alerts.')
+                                                      : trans('Each finished deploy, with a button to roll back to the version before. Failed deploys go here instead of to alerts.')}
                                             </span>
                                             {away ? (
                                                 <span className="text-[12px]/4 text-status-pending">
@@ -210,9 +264,9 @@ export default function ChatAccount({ account, integrationId, disabled = false }
                                             ) : null}
                                         </span>
                                         <SelectMenu
-                                            value={slackForm.data[purpose]}
-                                            onValueChange={(value: string) => slackForm.setData(purpose, value)}
-                                            className="ds-raised-button h-8 w-52 shrink-0 text-[13px]"
+                                            value={picker.data[purpose]}
+                                            onValueChange={(value: string) => picker.setData(purpose, value)}
+                                            className="ds-raised-button h-8 w-52 shrink-0 text-[13px] max-sm:w-full"
                                             options={channelOptions}
                                             placeholder={trans('No channel')}
                                             disabled={disabled}
@@ -288,6 +342,46 @@ export default function ChatAccount({ account, integrationId, disabled = false }
                         {commands.map((command) => (
                             <li key={command.text} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-t-[0.5px] border-edge-tray-panel px-3.5 py-2.5 first:border-t-0">
                                 <code className="font-ui-mono text-[12px]/5 whitespace-nowrap text-fg-primary">{command.text}</code>
+                                <span className="min-w-0 text-[12.5px]/[18px] text-fg-muted">{command.help}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </DashTray>
+            ) : null}
+
+            {discord ? (
+                <DashTray icon="user-fill" title={trans('People')} meta={discord.members.length ? String(discord.members.length) : trans('Nobody linked yet')} panelClass="py-0.5">
+                    <p className={cn('px-3.5 py-2.5 text-[12.5px]/[18px] text-fg-muted', discord.members.length && 'border-b-[0.5px] border-edge-tray-panel')}>
+                        {trans('Buttons and commands run as the person who uses them. Each member links their Discord account once, with /link and the code from their ServerOS profile.')}
+                    </p>
+                    {discord.members.length ? (
+                        <ul className="flex flex-col">
+                            {discord.members.map((member) => (
+                                <li key={member.id} className="flex min-w-0 items-center gap-2.5 border-t-[0.5px] border-edge-tray-panel px-3.5 py-2.5 first:border-t-0">
+                                    <span className="min-w-0 flex-1 truncate text-[13px]/5 text-fg-primary">{member.name}</span>
+                                    <span className="truncate font-ui-mono text-[12px]/4 text-fg-tertiary">@{member.discord ?? '?'}</span>
+                                    <span className="w-24 shrink-0 text-right text-[12px]/4 text-fg-muted max-sm:hidden" suppressHydrationWarning>
+                                        {timeAgo(member.linkedAt)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                </DashTray>
+            ) : null}
+
+            {discord ? (
+                <DashTray
+                    icon="terminal-fill"
+                    title={trans('Commands')}
+                    stacked={!discord.commands}
+                    meta={discord.commands ? trans('Only the person who types it sees the answer') : trans('The server’s commands aren’t registered. Check again to register them.')}
+                    panelClass="py-0.5"
+                >
+                    <ul className="flex flex-col">
+                        {discordCommands.map((command) => (
+                            <li key={command.text} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-t-[0.5px] border-edge-tray-panel px-3.5 py-2.5 first:border-t-0">
+                                <code className="font-ui-mono text-[12px]/5 whitespace-nowrap text-fg-primary">/{command.text}</code>
                                 <span className="min-w-0 text-[12.5px]/[18px] text-fg-muted">{command.help}</span>
                             </li>
                         ))}
