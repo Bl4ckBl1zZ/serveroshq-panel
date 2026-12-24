@@ -501,6 +501,7 @@ CREATE TABLE `daemon_jobs` (
   KEY `daemon_jobs_mcp_call_id_index` (`mcp_call_id`),
   KEY `daemon_jobs_agent_fix_id_foreign` (`agent_fix_id`),
   KEY `daemon_jobs_machine_id_service_held_index` (`machine_id`,`service`,`held`),
+  KEY `daemon_jobs_machine_id_kind_created_at_index` (`machine_id`,`kind`,`created_at`),
   CONSTRAINT `daemon_jobs_agent_fix_id_foreign` FOREIGN KEY (`agent_fix_id`) REFERENCES `agent_fixes` (`id`) ON DELETE SET NULL,
   CONSTRAINT `daemon_jobs_impersonation_session_id_foreign` FOREIGN KEY (`impersonation_session_id`) REFERENCES `impersonation_sessions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `daemon_jobs_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE,
@@ -1077,6 +1078,7 @@ CREATE TABLE `machine_package_updates` (
   `services` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `machine_package_updates_machine_id_name_index` (`machine_id`,`name`),
+  KEY `machine_package_updates_machine_id_security_index` (`machine_id`,`security`),
   CONSTRAINT `machine_package_updates_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `machine_policies` (
@@ -1198,6 +1200,7 @@ CREATE TABLE `machine_vulnerabilities` (
   UNIQUE KEY `machine_vulns_unique` (`machine_id`,`vulnerability_id`,`source`),
   KEY `machine_vulnerabilities_vulnerability_id_foreign` (`vulnerability_id`),
   KEY `machine_vulnerabilities_resolved_at_notified_at_index` (`resolved_at`,`notified_at`),
+  KEY `machine_vulnerabilities_machine_id_resolved_at_index` (`machine_id`,`resolved_at`),
   CONSTRAINT `machine_vulnerabilities_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE,
   CONSTRAINT `machine_vulnerabilities_vulnerability_id_foreign` FOREIGN KEY (`vulnerability_id`) REFERENCES `vulnerabilities` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

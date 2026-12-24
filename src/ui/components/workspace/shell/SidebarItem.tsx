@@ -77,7 +77,7 @@ export default function SidebarItem({
                     {content}
                 </a>
             ) : (
-                <Link href={href} prefetch {...common}>
+                <Link href={href} prefetch cacheFor={['15s', '60s']} {...common}>
                     {content}
                 </Link>
             )}

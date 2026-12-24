@@ -8134,6 +8134,9 @@ CREATE INDEX image_vulnerabilities_vulnerability_id_index ON public.image_vulner
 CREATE INDEX daemon_jobs_workflow_run_id_index ON public.daemon_jobs USING btree (workflow_run_id);
 CREATE INDEX daemon_jobs_agent_fix_id_index ON public.daemon_jobs USING btree (agent_fix_id);
 CREATE INDEX service_samples_ts_index ON public.service_samples USING btree (ts);
+CREATE INDEX daemon_jobs_machine_id_kind_created_at_index ON public.daemon_jobs USING btree (machine_id, kind, created_at);
+CREATE INDEX machine_vulnerabilities_machine_id_resolved_at_index ON public.machine_vulnerabilities USING btree (machine_id, resolved_at);
+CREATE INDEX machine_package_updates_machine_id_security_index ON public.machine_package_updates USING btree (machine_id, security);
 CREATE INDEX machine_samples_machine_id_ts_readings_index ON public.machine_samples USING btree (machine_id, ts) INCLUDE (cpu, cpu_max, mem_used, mem_max, disk_percent, net_rx, net_tx);
 CREATE INDEX machine_samples_ts_index ON public.machine_samples USING btree (ts);
 

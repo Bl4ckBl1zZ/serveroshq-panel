@@ -9,6 +9,7 @@ export default function SidebarSubItem({ label, href, current = false, last = fa
         <Link
             href={href}
             prefetch
+            cacheFor={['15s', '60s']}
             className={cn(
                 'group/sub relative flex h-[30px] w-full shrink-0 items-center pr-2.5 pl-[39px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-ring)',
                 current ? 'rounded-[6px] bg-surface-raised' : 'rounded-[8px] hover:bg-surface-hover',

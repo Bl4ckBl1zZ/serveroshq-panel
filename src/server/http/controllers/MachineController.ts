@@ -51,13 +51,21 @@ export const index: Handler = async (req) => {
     let views: ReturnType<typeof SavedViews.props> | undefined;
     const saved = () => views ??= SavedViews.props(req, workspace, 'machines');
 
+    let counted: number | null = null;
+
+    // Props are built in this order, so the machines come first and the workspace can count them.
     return inertia('workspace/Machines', {
-        workspace: () => workspace.toPageProps(),
-        // ServerOS's agent machines live on the Agents side.
-        machines: async () => (await MachineResource.collection(await workspace.countedMachines().with('tags').orderBy('name').get()).resolve()).map((machine) => ({
-            ...machine,
-            inventory: MachineResource.listInventory(machine.inventory as Record<string, unknown> | null),
-        })),
+        machines: async () => {
+            // ServerOS's agent machines live on the Agents side.
+            const machines = await workspace.countedMachines().with('tags').orderBy('name').get();
+            counted = machines.length;
+
+            return (await MachineResource.collection(machines).resolve()).map((machine) => ({
+                ...machine,
+                inventory: MachineResource.listInventory(machine.inventory as Record<string, unknown> | null),
+            }));
+        },
+        workspace: () => workspace.toPageProps(counted),
         tags: () => Tags.forPage(workspace),
         savedViews: async () => (await saved()).savedViews,
         activeView: async () => (await saved()).activeView,

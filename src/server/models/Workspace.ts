@@ -18,6 +18,8 @@ import { Feature } from '@/server/enums/Feature';
 import { Limit } from '@/server/enums/Limit';
 import { WorkspacePermission } from '@/server/enums/WorkspacePermission';
 import { WorkspaceRole } from '@/server/enums/WorkspaceRole';
+import { scoped } from '@/server/context';
+import { db } from '@/server/db';
 import { Model } from '@/server/orm/Model';
 import { enumCast } from '@/server/orm/casts';
 import { extensions } from '@/server/support/Extensions/Extensions';
@@ -112,6 +114,15 @@ export interface WorkspaceAttributes {
     cloud_credit_used_at?: Carbon | null;
 }
 
+interface MembershipEntry {
+    role: WorkspaceRole | null;
+    customRoleId: number | null;
+    custom?: Promise<WorkspaceCustomRole | null>;
+}
+
+/** What membershipOf() read of each person, per workspace model: it goes with the model. */
+const memberships = new WeakMap<Workspace, Map<number, Promise<MembershipEntry>>>();
+
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging, @typescript-eslint/no-empty-object-type
 export interface Workspace extends WorkspaceAttributes {}
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -159,6 +170,9 @@ export class Workspace extends Model {
     }
 
     members(): BelongsToMany<User> {
+        // Whoever asks for the relation may be about to change it.
+        memberships.delete(this);
+
         return this.belongsToMany(User, 'user_workspace', 'workspace_id', 'user_id').using(Membership).withPivot('role', 'custom_role_id').withTimestamps();
     }
 
@@ -361,18 +375,47 @@ export class Workspace extends Model {
     // ------------------------------------------------------------ members and roles
 
     async hasMember(user: User): Promise<boolean> {
-        return this.members().whereKey(user.id).exists();
+        return (await this.roleOf(user)) !== null;
     }
 
     async roleOf(user: User): Promise<WorkspaceRole | null> {
-        const role = await this.members().whereKey(user.id).value<string>('user_workspace.role');
-        return role === null ? null : WorkspaceRole.tryFrom(role);
+        return (await this.membershipOf(user)).role;
     }
 
     async customRoleOf(user: User): Promise<WorkspaceCustomRole | null> {
         if (!this.hasCustomRoles()) return null;
-        const id = await this.members().whereKey(user.id).value<number>('user_workspace.custom_role_id');
-        return id === null ? null : this.customRoles().whereKey(id).first();
+        const entry = await this.membershipOf(user);
+        if (entry.customRoleId === null) return null;
+        return (entry.custom ??= this.customRoles().whereKey(entry.customRoleId).first());
+    }
+
+    private membershipOf(user: User): Promise<MembershipEntry> {
+        const read = async (): Promise<MembershipEntry> => {
+            const row = await db().selectFrom('user_workspace').select(['role', 'custom_role_id']).where('workspace_id', '=', this.id).where('user_id', '=', user.id).executeTakeFirst();
+            return {
+                role: typeof row?.role === 'string' ? WorkspaceRole.tryFrom(row.role) : null,
+                customRoleId: row?.custom_role_id == null ? null : Number(row.custom_role_id),
+            };
+        };
+        if (!this.remembersMemberships()) return read();
+
+        let known = memberships.get(this);
+        if (known === undefined) memberships.set(this, (known = new Map()));
+        let entry = known.get(user.id);
+        if (entry === undefined) {
+            entry = read();
+            known.set(user.id, entry);
+            // A failed read is not kept.
+            const kept = known;
+            entry.catch(() => kept.delete(user.id));
+        }
+        return entry;
+    }
+
+    /** Only the workspace a page is about, while reading: a page asks for the same role many times. */
+    private remembersMemberships(): boolean {
+        const req = scoped<Request>('request');
+        return req !== undefined && ['GET', 'HEAD'].includes(req.method) && req.routeParameter<unknown>('workspace', null) === this;
     }
 
     async accessOf(user: User): Promise<WorkspaceAccess> {
@@ -445,9 +488,9 @@ export class Workspace extends Model {
 
     // ------------------------------------------------------------ page props
 
-    /** Workspace::billingSummary(). */
-    async billingSummary(): Promise<WorkspaceBillingSummary> {
-        const machineCount = await this.countedMachines().count();
+    /** Workspace::billingSummary(). Pass the number of counted machines when the page has them loaded. */
+    async billingSummary(counted: number | null = null): Promise<WorkspaceBillingSummary> {
+        const machineCount = counted ?? (await this.countedMachines().count());
         const limit = this.machineLimit();
         const onTrial = this.onTrial();
         const summary = await billing().summary(this);
@@ -472,7 +515,7 @@ export class Workspace extends Model {
     }
 
     /** Workspace::toPageProps(): what every workspace page gets as `workspace`. */
-    async toPageProps(): Promise<WorkspacePageProps> {
+    async toPageProps(machineCount: number | null = null): Promise<WorkspacePageProps> {
         return {
             id: this.id,
             name: this.name,
@@ -480,7 +523,7 @@ export class Workspace extends Model {
             host: this.host(),
             url: this.url(),
             logoUrl: this.logoUrl(),
-            billing: await this.billingSummary(),
+            billing: await this.billingSummary(machineCount),
         };
     }
 

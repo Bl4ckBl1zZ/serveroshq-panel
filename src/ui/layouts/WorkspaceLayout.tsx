@@ -1,11 +1,9 @@
 'use client';
 
 /** resources/js/layouts/WorkspaceLayout.vue (its <style scoped> is in styles/components.css). */
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import AgentsSidebar from '@/ui/components/agents/AgentsSidebar';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/ui/components/ui/sheet';
-import type { AssistantPanelHandle } from '@/ui/components/workspace/AssistantPanel';
 import NotchToaster from '@/ui/components/workspace/NotchToaster';
 import PageLoadingSkeleton from '@/ui/components/workspace/PageLoadingSkeleton';
 import AppHeader from '@/ui/components/workspace/shell/AppHeader';
@@ -14,18 +12,21 @@ import SubscriptionBanner from '@/ui/components/workspace/SubscriptionBanner';
 import ThemeDraftBar from '@/ui/components/workspace/ThemeDraftBar';
 import WorkspacePageSkeleton from '@/ui/components/workspace/WorkspacePageSkeleton';
 import { useAssistant } from '@/ui/composables/useAssistant';
-import { useCommandPalette } from '@/ui/composables/useCommandPalette';
+import { commandPaletteOpen, useCommandPalette } from '@/ui/composables/useCommandPalette';
 import { useDashShell } from '@/ui/composables/useDashShell';
 import { usePageLoading } from '@/ui/composables/usePageLoading';
 import { usePanelUpdates } from '@/ui/composables/usePanelUpdates';
 import { useSubscriptionNotice } from '@/ui/composables/useSubscriptionNotice';
 import { useWorkspaceSwitch } from '@/ui/composables/useWorkspaceSwitch';
+import { focusWhenReady } from '@/ui/lib/focusWhenReady';
 import { useMediaQuery, useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { usePage } from '@/ui/lib/inertia';
 import { Transition } from '@/ui/lib/transition';
 import { cn } from '@/ui/lib/utils';
+import { preloadWorkspacePages } from '@/ui/pages/resolve';
 
+const AgentsSidebar = lazy(() => import('@/ui/components/agents/AgentsSidebar'));
 const AssistantPanel = lazy(() => import('@/ui/components/workspace/AssistantPanel'));
 const CommandPalette = lazy(() => import('@/ui/components/workspace/CommandPalette'));
 const WhatsNewDialog = lazy(() => import('@/ui/components/workspace/WhatsNewDialog'));
@@ -91,29 +92,42 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
     const { open: assistantOpen, setOpen: setAssistantOpen, expanded: assistantExpanded, toggle: toggleAssistant, activity: assistantActivity } = useAssistant();
 
     const isDesktop = useMediaQuery('(min-width: 64rem)');
-    const assistantPanel = useRef<AssistantPanelHandle | null>(null);
-    const assistantSheet = useRef<AssistantPanelHandle | null>(null);
+    // On first open the panel's code may still be loading when the slide-in ends, so focus
+    // waits for whichever comes last instead of a fixed timer.
+    const [{ ref: assistantRef, request: focusAssistant, cancel: cancelFocus }] = useState(() => focusWhenReady(220));
+
+    // Mounted, and their code loaded, from the first time they open.
+    const [assistantLoaded, setAssistantLoaded] = useState(assistantOpen);
+    const [paletteLoaded, setPaletteLoaded] = useState(searching);
+    if (assistantOpen && !assistantLoaded) setAssistantLoaded(true);
+    if (searching && !paletteLoaded) setPaletteLoaded(true);
+
+    useEffect(() => preloadWorkspacePages(), []);
 
     useEffect(() => {
         function onShortcut(event: KeyboardEvent): void {
-            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
+            if (!event.metaKey && !event.ctrlKey) return;
+
+            const key = event.key.toLowerCase();
+
+            if (key === 'j') {
                 event.preventDefault();
                 toggleAssistant();
+            } else if (key === 'k') {
+                event.preventDefault();
+                setSearching(!commandPaletteOpen.value);
             }
         }
 
         window.addEventListener('keydown', onShortcut);
         return () => window.removeEventListener('keydown', onShortcut);
-    }, [toggleAssistant]);
+    }, [toggleAssistant, setSearching]);
 
     useWatch(assistantOpen, (open) => {
         if (open) {
             setMobileOpen(false);
-            const timer = setTimeout(() => {
-                assistantPanel.current?.focus();
-                assistantSheet.current?.focus();
-            }, 220);
-            return () => clearTimeout(timer);
+            focusAssistant();
+            return cancelFocus;
         }
     });
 
@@ -154,7 +168,9 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                             <Transition name={inAgents ? 'side-to-agents' : 'side-to-servers'}>
                                 {inAgents ? (
                                     <div key="agents" className="absolute inset-0">
-                                        <AgentsSidebar collapsed={collapsed} collapsible onToggle={toggleCollapsed} />
+                                        <Suspense fallback={null}>
+                                            <AgentsSidebar collapsed={collapsed} collapsible onToggle={toggleCollapsed} />
+                                        </Suspense>
                                     </div>
                                 ) : (
                                     <div key="servers" className="absolute inset-0">
@@ -201,9 +217,11 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                         }}
                     >
                         <div className={cn('h-full overflow-hidden border-l-[0.5px] border-edge bg-surface-main', assistantExpanded ? 'w-full min-w-[400px]' : 'w-[400px]')}>
-                            <Suspense fallback={null}>
-                                <AssistantPanel ref={assistantPanel} onClose={() => setAssistantOpen(false)} />
-                            </Suspense>
+                            {assistantLoaded ? (
+                                <Suspense fallback={null}>
+                                    <AssistantPanel ref={assistantRef} onClose={() => setAssistantOpen(false)} />
+                                </Suspense>
+                            ) : null}
                         </div>
                     </div>
                 ) : null}
@@ -215,7 +233,13 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                     >
                         <SheetTitle className="sr-only">{trans('Navigation')}</SheetTitle>
                         <SheetDescription className="sr-only">{' ' + trans('Workspace navigation and account menu') + ' '}</SheetDescription>
-                        {inAgents ? <AgentsSidebar closable onClose={() => setMobileOpen(false)} /> : <AppSidebar closable onClose={() => setMobileOpen(false)} />}
+                        {inAgents ? (
+                            <Suspense fallback={null}>
+                                <AgentsSidebar closable onClose={() => setMobileOpen(false)} />
+                            </Suspense>
+                        ) : (
+                            <AppSidebar closable onClose={() => setMobileOpen(false)} />
+                        )}
                     </SheetContent>
                 </Sheet>
 
@@ -224,13 +248,17 @@ export default function WorkspaceLayout({ children }: { children?: ReactNode; [p
                         <SheetTitle className="sr-only">{trans('Ask AI')}</SheetTitle>
                         <SheetDescription className="sr-only">{' ' + trans('Ask questions and get things done in your workspace') + ' '}</SheetDescription>
                         <Suspense fallback={null}>
-                            <AssistantPanel ref={assistantSheet} onClose={() => setAssistantOpen(false)} />
+                            <AssistantPanel ref={assistantRef} onClose={() => setAssistantOpen(false)} />
                         </Suspense>
                     </SheetContent>
                 </Sheet>
 
+                {paletteLoaded ? (
+                    <Suspense fallback={null}>
+                        <CommandPalette open={searching} onOpenChange={setSearching} manageShortcut={false} />
+                    </Suspense>
+                ) : null}
                 <Suspense fallback={null}>
-                    <CommandPalette open={searching} onOpenChange={setSearching} />
                     <WhatsNewDialog />
                 </Suspense>
                 <NotchToaster />
