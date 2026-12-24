@@ -925,6 +925,8 @@ pestTest(
     {
         'a daemon that can’t fetch secrets yet': [
             async (w: Workspace) => {
+                // No first release named, so the refusal can’t tell the daemon from the gateway.
+                config({ 'daemon.deploy_secrets_since': null });
                 const machine = await secretsMachine(w, false);
                 await secretsAccount(w);
 
@@ -1057,6 +1059,7 @@ pestTest(
 );
 
 test('a daemon says in its hello whether deploys can carry secrets, and one that leaves it out is never sent them', async () => {
+    config({ 'daemon.deploy_secrets_since': null });
     secretsBao();
     const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
     await secretsAccount(workspace);
@@ -1167,6 +1170,26 @@ pestTest(
         await expect(secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(message);
         expect(((await DaemonJob.query().sole()).error as Bag).message).toBe(message);
         expect(secretsSent()).toEqual([]);
+    },
+);
+
+pestTest(
+    'unless told otherwise, the panel takes v0.1.1-pre.59 as the first daemon release that says deploy_secrets',
+    {
+        'the release before': ['v0.1.1-pre.58', 'This machine’s daemon can’t fetch secrets from OpenBao yet. Update it, then deploy again.'],
+        'that release': [
+            'v0.1.1-pre.59',
+            'This machine’s daemon can fetch secrets from OpenBao, but the gateway between it and ServerOS is older and leaves that out. Update the gateway, then deploy again.',
+        ],
+    } as Record<string, [string, string]>,
+    async (version, message) => {
+        secretsBao();
+        const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+        await secretsAccount(workspace);
+        const machine = await secretsMachine(workspace, false);
+        await machine.forceFill({ daemon_version: version }).save();
+
+        await expect(secretsDeploy(machine, { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' })).rejects.toThrow(message);
     },
 );
 

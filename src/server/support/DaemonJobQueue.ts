@@ -683,7 +683,7 @@ export class DaemonJobQueue {
     /**
      * Why a machine isn't sent secrets. The gateway passes the daemon's hello on, and one older
      * than deploy_secrets drops it, so a missing deploy_secrets can be either side. With the first
-     * daemon release that says it set (DAEMON_DEPLOY_SECRETS_SINCE), a daemon at or past it points
+     * daemon release that says it set (daemon.deploy_secrets_since), a daemon at or past it points
      * at the gateway. Otherwise the panel can't tell, and says both.
      */
     private static whyNoSecrets(machine: Machine): string {
