@@ -2706,6 +2706,24 @@
         "file": "config/services.php:132"
     },
     {
+        "env": "DATABUDDY_API_KEY",
+        "default": null,
+        "config": "services.databuddy.api_key",
+        "file": "config/services.php:138"
+    },
+    {
+        "env": "VITE_DATABUDDY_CLIENT_ID",
+        "default": null,
+        "config": "services.databuddy.website_id",
+        "file": "config/services.php:139"
+    },
+    {
+        "env": "DATABUDDY_WEBSITE_ID",
+        "default": null,
+        "config": "services.databuddy.website_id",
+        "file": "config/services.php:139"
+    },
+    {
         "env": "SESSION_DRIVER",
         "default": "'database'",
         "config": "session.driver",

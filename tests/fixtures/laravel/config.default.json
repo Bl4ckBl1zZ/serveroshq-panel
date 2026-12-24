@@ -1415,6 +1415,10 @@
             },
             "r2": {
                 "price_per_gb_month": 0.015
+            },
+            "databuddy": {
+                "api_key": null,
+                "website_id": null
             }
         },
         "session": {
