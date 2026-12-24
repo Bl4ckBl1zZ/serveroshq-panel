@@ -10,12 +10,15 @@ export default function BrandLogo({
     src,
     size = 16,
     fallback = true,
+    titled = true,
     className,
 }: {
     name?: string | null;
     src?: string | null;
     size?: number;
     fallback?: boolean;
+    /** Off where the name is already next to the logo, so hovering it doesn't say it twice. */
+    titled?: boolean;
     className?: string;
 }) {
     const logo = src ? null : brandMark(name);
@@ -29,7 +32,7 @@ export default function BrandLogo({
             <span
                 className={cn('inline-flex shrink-0 [&>svg]:size-full', className)}
                 style={{ width: `${size}px`, height: `${size}px` }}
-                title={logo.title}
+                title={titled ? logo.title : undefined}
                 aria-hidden="true"
                 dangerouslySetInnerHTML={{ __html: logo.svg }}
             />
@@ -53,7 +56,7 @@ export default function BrandLogo({
                 }
                 aria-hidden="true"
             >
-                <title>{logo.title}</title>
+                {titled ? <title>{logo.title}</title> : null}
                 <path d={logo.path} />
             </svg>
         );

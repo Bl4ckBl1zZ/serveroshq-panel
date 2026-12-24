@@ -1317,6 +1317,24 @@ test('the projects list shows each environment’s app, stack, machine, domain, 
     );
 });
 
+test('a shared database lists each app even if only one has a service page', async () => {
+    const [workspace, web, db, base] = await projectSetup();
+    const project = (await workspace.projects().create({ name: 'Shop' })) as Project;
+    const env = await project.production();
+    const resource = await project.nodes().create({ environment_id: env.id, machine_id: db.id, name: 'shop-db', kind: 'database', template: 'postgres' });
+    for (const name of ['shop', 'worker', 'reports']) {
+        const node = await project.nodes().create({ environment_id: env.id, machine_id: web.id, name, kind: 'app' });
+        await project.links().create({ app_node_id: node.id, resource_node_id: resource.id });
+    }
+
+    const page = (await actingAs(await ownerOf(workspace)).get(`${base}/projects/${project.uid}`)).assertOk();
+    const nodes = new Map((page.inertiaProps('nodes') as { id: number; name: string; href: string | null }[]).map((node) => [node.id, node]));
+    const links = (page.inertiaProps('links') as { app: number; resource: number }[]).filter((link) => link.resource === resource.id);
+    const apps = Object.fromEntries(links.map((link) => [nodes.get(link.app)!.name, nodes.get(link.app)!.href]));
+
+    expect(apps).toEqual({ shop: workspace.url(`machines/${web.id}/services/docker:shop`), worker: null, reports: null });
+});
+
 test('the project list, stack and map link to the web container and share its icon', async () => {
     const [workspace, web, , base] = await projectSetup();
     const owner = await ownerOf(workspace);
