@@ -1,15 +1,16 @@
 /** tests/Unit/SelfHostedSetupTest.php */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import yaml from 'js-yaml';
 import { expect, test } from 'vitest';
 import { basePath } from '@/server/laravel/paths';
+import { installerFunctions } from '../Support/installer';
 
 function selfHostedFile(p: string): string {
     return fs.readFileSync(basePath(p), 'utf8');
 }
 
-type Compose = { services: Record<string, { volumes?: string[]; command?: string[] }>; 'x-panel': { environment: Record<string, unknown> } };
+type Compose = { services: Record<string, { volumes?: string[]; command?: string[]; ports?: string[] }>; 'x-panel': { environment: Record<string, unknown> } };
 
 test('the gateway can’t read Caddy’s data, where its private keys are', () => {
     const compose = yaml.load(selfHostedFile('docker/self-hosted/compose.yaml')) as Compose;
@@ -97,4 +98,49 @@ test('the panel command moves an install to another domain', () => {
     expect(panel).toContain('set_env SERVEROS_DOMAIN "$name"');
     expect(panel).toContain('serveros-panel domain <name> [email]');
     expect(selfHostedFile('docs/self-hosting.md')).toContain('serveros-panel domain panel.example.com you@example.com');
+});
+
+test('with --bind the panel and the gateway listen on that one address, and every address without it', () => {
+    const compose = yaml.load(selfHostedFile('docker/self-hosted/compose.yaml')) as Compose;
+    const script = selfHostedFile('docker/self-hosted/install.sh');
+
+    expect(compose.services.gateway!.ports).toEqual(['${GATEWAY_PUBLISH:-${GATEWAY_PORT:-8443}}:8443']);
+    expect(compose.services.web!.ports).toEqual(['${HTTP_PORT:-80}:80', '${HTTPS_PORT:-443}:443', '${HTTPS_PORT:-443}:443/udp']);
+    expect(compose['x-panel'].environment.DAEMON_GATEWAY_HOST).toBe('${SERVEROS_GATEWAY_HOST:-${SERVEROS_DOMAIN}}:${GATEWAY_PORT:-8443}');
+    expect(script).toContain('--bind=*) BIND="${arg#--bind=}" ;;');
+    expect(script).toContain('set_env SERVEROS_BIND "$BIND"');
+    expect(script).toContain('set_env HTTP_PORT "$on:$(port_number "$http" 80)"');
+    expect(script).toContain('set_env GATEWAY_PUBLISH "$on:$(port_number "$gateway" 8443)"');
+    expect(script).toContain('BIND="${BIND:-$(existing SERVEROS_BIND)}"');
+    expect(selfHostedFile('docs/self-hosting.md')).toContain('--bind=203.0.113.10');
+});
+
+test('with --bind only a program on that address, or on all of them, has a port the panel needs', () => {
+    const run = (call: string): string => execFileSync('bash', ['-c', installerFunctions('only_on', 'port_number') + '\n' + call], { encoding: 'utf8' }).trim();
+    const listening = [
+        'LISTEN 0 511 198.51.100.7:80 0.0.0.0:* users:(("nginx",pid=10,fd=6))',
+        'LISTEN 0 511 203.0.113.10:443 0.0.0.0:* users:(("apache2",pid=11,fd=4))',
+        'LISTEN 0 511 [::]:8443 [::]:* users:(("haproxy",pid=12,fd=5))',
+        'LISTEN 0 511 [2001:db8::10]:80 [::]:* users:(("caddy",pid=13,fd=7))',
+    ].join('\\n');
+    const owners = (address: string): string => run(`printf '${listening}\\n' | only_on 4 '${address}' | sed -n 's/.*(("\\([a-z0-9]*\\)".*/\\1/p' | tr '\\n' ' '`);
+
+    expect(owners('203.0.113.10')).toBe('apache2 haproxy');
+    expect(owners('198.51.100.7')).toBe('nginx haproxy');
+    expect(owners('2001:DB8::10')).toBe('haproxy caddy');
+    expect(owners('')).toBe('nginx apache2 haproxy caddy');
+    expect(run('port_number 203.0.113.10:8080 80')).toBe('8080');
+    expect(run('port_number "[2001:db8::10]:443" 443')).toBe('443');
+    expect(run('port_number "" 8443')).toBe('8443');
+});
+
+test.each([
+    ['not an address', 'panel.example.com', "isn't an IP address"],
+    ['every address', '0.0.0.0', 'Leave it out to listen on all of them'],
+    ['every IPv6 address', '[::]', 'Leave it out to listen on all of them'],
+])('--bind takes one of the server’s addresses, and refuses anything else: %s', (_name, bind, error) => {
+    const result = spawnSync('bash', [basePath('docker/self-hosted/install.sh'), '--check', `--bind=${bind}`], { encoding: 'utf8' });
+
+    expect(result.stdout + result.stderr).toContain(error);
+    expect(result.status).toBe(1);
 });
