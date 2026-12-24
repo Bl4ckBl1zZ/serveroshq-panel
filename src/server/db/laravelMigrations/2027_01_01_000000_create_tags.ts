@@ -23,7 +23,8 @@ type AnyDb = Kysely<any>;
 type Row = Record<string, unknown>;
 
 const COLORS = ['gray', 'red', 'orange', 'amber', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink'];
-const MAX_NAME = 100;
+// A legacy label allows a 40-character key, a colon, and a 100-character value.
+const MAX_NAME = 141;
 
 function table(name: string): TableSpec {
     const spec = baselineTables.find((t) => t.name === name);
@@ -118,7 +119,9 @@ class CreateTags {
 
     async up(): Promise<void> {
         const db = this.db;
-        await createTable(db, table('tags'));
+        // The baseline's columns are 100 long; 2027_01_13_000000_widen_legacy_tag_names has run by now.
+        const tags = table('tags');
+        await createTable(db, { ...tags, columns: tags.columns.map((column) => (column.name === 'name' || column.name === 'key' ? { ...column, length: MAX_NAME } : column)) });
         await createTable(db, table('taggables'));
         await addColumns(db, 'machine_policies', [{ name: 'position', type: 'integer', unsigned: true, default: '0' }]);
         await addColumns(db, 'workspace_status_pages', [{ name: 'tags', type: 'json', nullable: true }]);
