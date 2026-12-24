@@ -84,7 +84,7 @@ test('a token Hetzner turns down is never saved, and the form says why', async (
     FakeHetzner.install();
     const workspace = await WorkspaceFactory.new().create();
 
-    (await hzConnect(workspace, 'wrong-token-0123456789abcdef')).assertSessionHasErrors({ 'credentials.token': 'Hetzner turned the token down. Check it’s copied in full and hasn’t been deleted.' });
+    (await hzConnect(workspace, 'wrong-token-0123456789abcdef')).assertSessionHasErrors({ 'credentials.token': 'Hetzner Cloud turned these details down. Check they’re copied in full and still valid.' });
     (await hzConnect(workspace, '')).assertSessionHasErrors('credentials.token');
 
     expect(await Integration.query().count()).toBe(0);

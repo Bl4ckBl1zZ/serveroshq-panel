@@ -56,12 +56,14 @@ const listId = 'command-palette-list';
 type Props = {
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
+    /** Whether it opens itself on ⌘K. The workspace layout does that, so the palette's code can load on first use. */
+    manageShortcut?: boolean;
 };
 
-export default function CommandPalette({ open = false, onOpenChange }: Props) {
+export default function CommandPalette({ open = false, onOpenChange, manageShortcut = true }: Props) {
     // useEventListener always calls the latest handler, so `open` is current.
     useEventListener(undefined, 'keydown', (event: globalThis.KeyboardEvent) => {
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        if (manageShortcut && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
             event.preventDefault();
             onOpenChange?.(!open);
         }

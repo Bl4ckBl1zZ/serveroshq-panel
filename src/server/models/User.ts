@@ -55,6 +55,8 @@ export interface UserAttributes {
     appearance_version: number;
     /** When they said yes to ServerOS's emails about updates and offers. */
     marketing_emails_at: Carbon | null;
+    /** Whether IP addresses on their screen are blurred. */
+    blur_ips: boolean;
     integrations_promo_seen_at: string | null;
     /** When the account was last signed out everywhere, in microseconds (SessionCutoff). */
     sessions_ended_at: number | null;
@@ -88,6 +90,7 @@ export class User extends Model {
         sessions_ended_at: 'integer',
         appearance_version: 'integer',
         marketing_emails_at: 'datetime',
+        blur_ips: 'boolean',
     } as const;
 
     workspaces(): BelongsToMany<Workspace> {

@@ -208,7 +208,9 @@ export class LogStore {
 
                 return null;
             } catch (e) {
-                Log.info('Log store test failed', { workspace: store.workspace_id, error: LogStore.reason(e) });
+                // Not the server's words: they can repeat the password. Only the kind of error and its SQLSTATE.
+                const kind = e instanceof Error ? e.constructor.name : typeof e;
+                Log.info('Log store test failed', { workspace: store.workspace_id, error: kind, code: String((e as { code?: unknown } | null)?.code ?? '') });
 
                 return LogStore.explain(e, store);
             }
@@ -260,7 +262,8 @@ export class LogStore {
         if (has(raw, 'pg_hba.conf')) return 'Postgres turned ServerOS away. Add ServerOS’s address to pg_hba.conf for this database and user.';
         if (has(raw, 'permission denied')) return 'The user doesn’t have permission. It needs CREATE on the public schema.';
 
-        return `Couldn’t connect: ${LogStore.reason(e)}`;
+        // Not the server's own words for anything else: they can repeat what it was sent.
+        return `Couldn’t connect to ${where}. Check the host, port, user and password.`;
     }
 
     static reason(e: unknown): string {

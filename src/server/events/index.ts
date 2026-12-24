@@ -18,6 +18,7 @@ export { Dispatcher, EventFake, eventName, type EventRef, type Listener, type Li
 export { eventBindings, registerEventBindings } from './EventServiceProvider';
 export { DeployQueued } from './DeployQueued';
 export { EmailUnsubscribed } from './EmailUnsubscribed';
+export { MachinesSwapped } from './MachinesSwapped';
 export { WorkspaceCreated } from './WorkspaceCreated';
 export * from './framework';
 

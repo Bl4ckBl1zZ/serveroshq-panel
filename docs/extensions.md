@@ -146,9 +146,9 @@ extensions.addSharedProps((req) => ({
 }));
 ```
 
-They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent.
+They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent. When two packages share the same prop, the later one's value is used; if both give functions and the later one's comes to null, the earlier one's stays.
 
-One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?}` or null). When a package sends one, the bar at the top of the workspace shows it, ahead of any billing notice.
+One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?, tone?, newTab?, dismiss?}` or null; `image` is a background URL). When a package sends one, the bar at the top of the workspace shows it with a link out, ahead of any billing notice. `tone` is `brand` (the default, the brand colour) or `calm` (the plain panel colour); `newTab: true` opens the link in a new tab; `dismiss: {key, days}` adds a close button that hides it for that many days, remembered in the browser under `key` (so every workspace on the same address shares it).
 
 ## Parts of panel pages
 
@@ -245,6 +245,7 @@ Listen with `Event.listen(DeployQueued, async (event) => { ... })` from the serv
 | `DeployQueued`              | A deploy was handed to a machine's daemon, with the domains it asked for. Listeners run before the call returns. |
 | `WorkspaceCreated`          | A workspace was made for its owner. Listeners run before it's returned.                                         |
 | `EmailUnsubscribed`         | Someone asked to stop getting email at an address (the address normalised).                                    |
+| `MachinesSwapped`           | A move of a whole machine swapped the hardware two machine rows describe: each now has the other's daemon, address and provider. Listeners run in the transaction that swaps them, so a package's own links to the hardware (a cloud server) follow it. |
 
 ## Load balancer drivers
 

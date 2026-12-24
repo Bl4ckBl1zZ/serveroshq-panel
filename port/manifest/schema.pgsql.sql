@@ -1963,6 +1963,139 @@ ALTER SEQUENCE public.log_entries_id_seq OWNED BY public.log_entries.id;
 
 
 --
+-- Name: machine_move_apps; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.machine_move_apps (
+    id bigint NOT NULL,
+    machine_move_id bigint NOT NULL,
+    name character varying(63) NOT NULL,
+    source character varying(10) NOT NULL,
+    state character varying(20) NOT NULL,
+    deploy_job_id uuid,
+    removals json,
+    error text,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: machine_move_apps_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.machine_move_apps_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: machine_move_apps_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.machine_move_apps_id_seq OWNED BY public.machine_move_apps.id;
+
+
+--
+-- Name: machine_move_copies; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.machine_move_copies (
+    id bigint NOT NULL,
+    machine_move_app_id bigint NOT NULL,
+    service character varying(255) NOT NULL,
+    container character varying(255) NOT NULL,
+    method character varying(20) NOT NULL,
+    state character varying(20) NOT NULL,
+    round smallint DEFAULT '1'::smallint NOT NULL,
+    backup_job_id uuid,
+    restore_job_id uuid,
+    snapshot character varying(80),
+    received character varying(500),
+    bytes bigint,
+    error text,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: machine_move_copies_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.machine_move_copies_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: machine_move_copies_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.machine_move_copies_id_seq OWNED BY public.machine_move_copies.id;
+
+
+--
+-- Name: machine_moves; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.machine_moves (
+    id bigint NOT NULL,
+    workspace_id bigint NOT NULL,
+    from_machine_id bigint NOT NULL,
+    to_machine_id bigint NOT NULL,
+    user_id bigint,
+    state character varying(20) NOT NULL,
+    mode character varying(10) DEFAULT 'apps'::character varying NOT NULL,
+    clone json,
+    active_from bigint,
+    round smallint DEFAULT '1'::smallint NOT NULL,
+    error text,
+    private_key text,
+    public_key text,
+    host_key character varying(1000),
+    receiver_state character varying(20),
+    receiver_job_id uuid,
+    receiver_tries smallint DEFAULT '0'::smallint NOT NULL,
+    stopped json,
+    destination_stopped json,
+    handover json,
+    firewall json,
+    tunnel json,
+    tunnel_token text,
+    switched_at timestamp(0) without time zone,
+    finished_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: machine_moves_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.machine_moves_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: machine_moves_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.machine_moves_id_seq OWNED BY public.machine_moves.id;
+
+
+--
 -- Name: machine_package_updates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3849,8 +3982,8 @@ CREATE TABLE public.taggables (
 CREATE TABLE public.tags (
     id bigint NOT NULL,
     workspace_id bigint NOT NULL,
-    name character varying(100) NOT NULL,
-    key character varying(100) NOT NULL,
+    name character varying(141) NOT NULL,
+    key character varying(141) NOT NULL,
     color character varying(20) DEFAULT 'gray'::character varying NOT NULL,
     description character varying(200),
     created_at timestamp(0) without time zone,
@@ -4194,7 +4327,8 @@ CREATE TABLE public.users (
     sessions_ended_at bigint,
     appearance character varying(16),
     appearance_version integer DEFAULT 0 NOT NULL,
-    marketing_emails_at timestamp(0) without time zone
+    marketing_emails_at timestamp(0) without time zone,
+    blur_ips boolean DEFAULT false NOT NULL
 );
 
 
@@ -5340,6 +5474,27 @@ ALTER TABLE ONLY public.jobs ALTER COLUMN id SET DEFAULT nextval('public.jobs_id
 --
 
 ALTER TABLE ONLY public.log_entries ALTER COLUMN id SET DEFAULT nextval('public.log_entries_id_seq'::regclass);
+
+
+--
+-- Name: machine_move_apps id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_move_apps ALTER COLUMN id SET DEFAULT nextval('public.machine_move_apps_id_seq'::regclass);
+
+
+--
+-- Name: machine_move_copies id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_move_copies ALTER COLUMN id SET DEFAULT nextval('public.machine_move_copies_id_seq'::regclass);
+
+
+--
+-- Name: machine_moves id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_moves ALTER COLUMN id SET DEFAULT nextval('public.machine_moves_id_seq'::regclass);
 
 
 --
@@ -6542,6 +6697,46 @@ CREATE UNIQUE INDEX log_count_hours_machine_id_hour_service_level_unique ON publ
 
 ALTER TABLE ONLY public.log_entries
     ADD CONSTRAINT log_entries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: machine_move_apps machine_move_apps_machine_move_id_name_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_move_apps
+    ADD CONSTRAINT machine_move_apps_machine_move_id_name_unique UNIQUE (machine_move_id, name);
+
+
+--
+-- Name: machine_move_apps machine_move_apps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_move_apps
+    ADD CONSTRAINT machine_move_apps_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: machine_move_copies machine_move_copies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_move_copies
+    ADD CONSTRAINT machine_move_copies_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: machine_moves machine_moves_active_from_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_moves
+    ADD CONSTRAINT machine_moves_active_from_unique UNIQUE (active_from);
+
+
+--
+-- Name: machine_moves machine_moves_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_moves
+    ADD CONSTRAINT machine_moves_pkey PRIMARY KEY (id);
 
 
 --
@@ -8109,6 +8304,48 @@ CREATE INDEX log_entries_machine_id_service_id_index ON public.log_entries USING
 
 
 --
+-- Name: machine_move_apps_deploy_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX machine_move_apps_deploy_job_id_index ON public.machine_move_apps USING btree (deploy_job_id);
+
+
+--
+-- Name: machine_move_copies_backup_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX machine_move_copies_backup_job_id_index ON public.machine_move_copies USING btree (backup_job_id);
+
+
+--
+-- Name: machine_move_copies_restore_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX machine_move_copies_restore_job_id_index ON public.machine_move_copies USING btree (restore_job_id);
+
+
+--
+-- Name: machine_moves_from_machine_id_state_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX machine_moves_from_machine_id_state_index ON public.machine_moves USING btree (from_machine_id, state);
+
+
+--
+-- Name: machine_moves_receiver_job_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX machine_moves_receiver_job_id_index ON public.machine_moves USING btree (receiver_job_id);
+
+
+--
+-- Name: machine_moves_state_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX machine_moves_state_index ON public.machine_moves USING btree (state);
+
+
+--
 -- Name: machine_package_updates_machine_id_name_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -8135,6 +8372,9 @@ CREATE INDEX image_vulnerabilities_vulnerability_id_index ON public.image_vulner
 CREATE INDEX daemon_jobs_workflow_run_id_index ON public.daemon_jobs USING btree (workflow_run_id);
 CREATE INDEX daemon_jobs_agent_fix_id_index ON public.daemon_jobs USING btree (agent_fix_id);
 CREATE INDEX service_samples_ts_index ON public.service_samples USING btree (ts);
+CREATE INDEX daemon_jobs_machine_id_kind_created_at_index ON public.daemon_jobs USING btree (machine_id, kind, created_at);
+CREATE INDEX machine_vulnerabilities_machine_id_resolved_at_index ON public.machine_vulnerabilities USING btree (machine_id, resolved_at);
+CREATE INDEX machine_package_updates_machine_id_security_index ON public.machine_package_updates USING btree (machine_id, security);
 CREATE INDEX machine_samples_machine_id_ts_readings_index ON public.machine_samples USING btree (machine_id, ts) INCLUDE (cpu, cpu_max, mem_used, mem_max, disk_percent, net_rx, net_tx);
 CREATE INDEX machine_samples_ts_index ON public.machine_samples USING btree (ts);
 
@@ -9513,6 +9753,54 @@ ALTER TABLE ONLY public.log_count_hours
 
 ALTER TABLE ONLY public.log_entries
     ADD CONSTRAINT log_entries_machine_id_foreign FOREIGN KEY (machine_id) REFERENCES public.machines(id) ON DELETE CASCADE;
+
+
+--
+-- Name: machine_move_apps machine_move_apps_machine_move_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_move_apps
+    ADD CONSTRAINT machine_move_apps_machine_move_id_foreign FOREIGN KEY (machine_move_id) REFERENCES public.machine_moves(id) ON DELETE CASCADE;
+
+
+--
+-- Name: machine_move_copies machine_move_copies_machine_move_app_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_move_copies
+    ADD CONSTRAINT machine_move_copies_machine_move_app_id_foreign FOREIGN KEY (machine_move_app_id) REFERENCES public.machine_move_apps(id) ON DELETE CASCADE;
+
+
+--
+-- Name: machine_moves machine_moves_from_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_moves
+    ADD CONSTRAINT machine_moves_from_machine_id_foreign FOREIGN KEY (from_machine_id) REFERENCES public.machines(id) ON DELETE CASCADE;
+
+
+--
+-- Name: machine_moves machine_moves_to_machine_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_moves
+    ADD CONSTRAINT machine_moves_to_machine_id_foreign FOREIGN KEY (to_machine_id) REFERENCES public.machines(id) ON DELETE CASCADE;
+
+
+--
+-- Name: machine_moves machine_moves_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_moves
+    ADD CONSTRAINT machine_moves_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: machine_moves machine_moves_workspace_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.machine_moves
+    ADD CONSTRAINT machine_moves_workspace_id_foreign FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --

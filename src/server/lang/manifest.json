@@ -4,6 +4,7 @@
         "es",
         "de",
         "hi",
+        "ko",
         "zh-CN"
     ],
     "groups": {
@@ -30,6 +31,14 @@
             "validation"
         ],
         "hi": [
+            "actions",
+            "auth",
+            "http-statuses",
+            "pagination",
+            "passwords",
+            "validation"
+        ],
+        "ko": [
             "actions",
             "auth",
             "http-statuses",

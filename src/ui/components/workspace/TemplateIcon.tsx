@@ -264,6 +264,7 @@ import {
     siZola,
 } from '@/ui/components/workspace/templateMarks';
 import type { SimpleIcon } from 'simple-icons';
+import { siChainos } from '@/ui/lib/customBrandIcons';
 import { cn } from '@/ui/lib/utils';
 
 const brands: Record<string, SimpleIcon> = {
@@ -291,6 +292,7 @@ const brands: Record<string, SimpleIcon> = {
     bun: siBun,
     cakephp: siCakephp,
     calibreweb: siCalibreweb,
+    chainos: siChainos,
     changedetection: siChangedetection,
     chatwoot: siChatwoot,
     clickhouse: siClickhouse,

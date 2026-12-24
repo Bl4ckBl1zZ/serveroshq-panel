@@ -3541,3 +3541,43 @@ html.dark {
         var(--tile-edge) 0 0 0 0.5px,
         0 -0.5px 0 var(--dash-tray-panel-lip, rgb(0 0 0 / 0.06));
 }
+
+/* Settings › Profile › Blur IP addresses (lib/blurIps.ts). The text goes clear and its shadow is
+   the blur; where a browser draws no shadow on a highlight, the tint alone still covers it. Fields
+   holding an IP blur their text the same way until you click into them. */
+::highlight(blurred-ip) {
+    color: transparent;
+    background-color: rgb(128 128 128 / 0.16);
+    text-shadow: 0 0 7px rgb(0 0 0 / 0.75);
+}
+
+.dark ::highlight(blurred-ip) {
+    text-shadow: 0 0 7px rgb(255 255 255 / 0.75);
+}
+
+/* Selected text would take the browser's selection colour and be readable: keep the text's own,
+   which on an address is clear. */
+[data-blur-ips] ::selection {
+    color: currentcolor;
+    background-color: rgb(59 130 246 / 0.35);
+}
+
+[data-blur-ips] [data-blur-ip]:not(:focus) {
+    color: transparent !important;
+    text-shadow: 0 0 7px rgb(0 0 0 / 0.75) !important;
+}
+
+[data-blur-ips] [data-blur-ip]:is(.dark *):not(:focus) {
+    text-shadow: 0 0 7px rgb(255 255 255 / 0.75) !important;
+}
+
+/* The server's HTML shows before the script that finds the addresses runs, so the whole page
+   is out of focus until it has. */
+[data-blur-ips='waiting'] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}

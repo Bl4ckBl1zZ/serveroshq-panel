@@ -121,7 +121,7 @@ test('a key Vultr turns down is never saved, and one limited to other addresses 
     const workspace = await WorkspaceFactory.new().create();
 
     (await vultrConnect(workspace, 'WRONGKEY0123456789ABCDEFGHIJKLMNOPQR')).assertSessionHasErrors({
-        'credentials.api_key': 'Vultr turned the API key down. Check it’s copied in full and hasn’t been deleted.',
+        'credentials.api_key': 'Vultr turned these details down. Check they’re copied in full and still valid.',
     });
     vultr.failNext('GET', 'account', 401, { error: 'Unauthorized IP address: 203.0.113.50', status: 401 });
     (await vultrConnect(workspace)).assertSessionHasErrors({

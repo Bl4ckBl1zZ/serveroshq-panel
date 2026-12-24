@@ -501,6 +501,7 @@ CREATE TABLE `daemon_jobs` (
   KEY `daemon_jobs_mcp_call_id_index` (`mcp_call_id`),
   KEY `daemon_jobs_agent_fix_id_foreign` (`agent_fix_id`),
   KEY `daemon_jobs_machine_id_service_held_index` (`machine_id`,`service`,`held`),
+  KEY `daemon_jobs_machine_id_kind_created_at_index` (`machine_id`,`kind`,`created_at`),
   CONSTRAINT `daemon_jobs_agent_fix_id_foreign` FOREIGN KEY (`agent_fix_id`) REFERENCES `agent_fixes` (`id`) ON DELETE SET NULL,
   CONSTRAINT `daemon_jobs_impersonation_session_id_foreign` FOREIGN KEY (`impersonation_session_id`) REFERENCES `impersonation_sessions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `daemon_jobs_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE,
@@ -1064,6 +1065,85 @@ CREATE TABLE `log_entries` (
   KEY `log_entries_machine_id_logged_at_index` (`machine_id`,`logged_at`),
   CONSTRAINT `log_entries_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `machine_move_apps` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `machine_move_id` bigint unsigned NOT NULL,
+  `name` varchar(63) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `state` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `deploy_job_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `removals` json DEFAULT NULL,
+  `error` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `machine_move_apps_machine_move_id_name_unique` (`machine_move_id`,`name`),
+  KEY `machine_move_apps_deploy_job_id_index` (`deploy_job_id`),
+  CONSTRAINT `machine_move_apps_machine_move_id_foreign` FOREIGN KEY (`machine_move_id`) REFERENCES `machine_moves` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `machine_move_copies` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `machine_move_app_id` bigint unsigned NOT NULL,
+  `service` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `container` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `method` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `state` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `round` tinyint unsigned NOT NULL DEFAULT '1',
+  `backup_job_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `restore_job_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `snapshot` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `received` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `bytes` bigint unsigned DEFAULT NULL,
+  `error` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `machine_move_copies_machine_move_app_id_foreign` (`machine_move_app_id`),
+  KEY `machine_move_copies_backup_job_id_index` (`backup_job_id`),
+  KEY `machine_move_copies_restore_job_id_index` (`restore_job_id`),
+  CONSTRAINT `machine_move_copies_machine_move_app_id_foreign` FOREIGN KEY (`machine_move_app_id`) REFERENCES `machine_move_apps` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `machine_moves` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `workspace_id` bigint unsigned NOT NULL,
+  `from_machine_id` bigint unsigned NOT NULL,
+  `to_machine_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `state` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mode` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'apps',
+  `clone` json DEFAULT NULL,
+  `active_from` bigint unsigned DEFAULT NULL,
+  `round` tinyint unsigned NOT NULL DEFAULT '1',
+  `error` text COLLATE utf8mb4_unicode_ci,
+  `private_key` text COLLATE utf8mb4_unicode_ci,
+  `public_key` text COLLATE utf8mb4_unicode_ci,
+  `host_key` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `receiver_state` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `receiver_job_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `receiver_tries` smallint unsigned NOT NULL DEFAULT '0',
+  `stopped` json DEFAULT NULL,
+  `destination_stopped` json DEFAULT NULL,
+  `handover` json DEFAULT NULL,
+  `firewall` json DEFAULT NULL,
+  `tunnel` json DEFAULT NULL,
+  `tunnel_token` text COLLATE utf8mb4_unicode_ci,
+  `switched_at` timestamp NULL DEFAULT NULL,
+  `finished_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `machine_moves_active_from_unique` (`active_from`),
+  KEY `machine_moves_workspace_id_foreign` (`workspace_id`),
+  KEY `machine_moves_to_machine_id_foreign` (`to_machine_id`),
+  KEY `machine_moves_user_id_foreign` (`user_id`),
+  KEY `machine_moves_from_machine_id_state_index` (`from_machine_id`,`state`),
+  KEY `machine_moves_state_index` (`state`),
+  KEY `machine_moves_receiver_job_id_index` (`receiver_job_id`),
+  CONSTRAINT `machine_moves_from_machine_id_foreign` FOREIGN KEY (`from_machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `machine_moves_to_machine_id_foreign` FOREIGN KEY (`to_machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `machine_moves_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `machine_moves_workspace_id_foreign` FOREIGN KEY (`workspace_id`) REFERENCES `workspaces` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `machine_package_updates` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `machine_id` bigint unsigned NOT NULL,
@@ -1077,6 +1157,7 @@ CREATE TABLE `machine_package_updates` (
   `services` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `machine_package_updates_machine_id_name_index` (`machine_id`,`name`),
+  KEY `machine_package_updates_machine_id_security_index` (`machine_id`,`security`),
   CONSTRAINT `machine_package_updates_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `machine_policies` (
@@ -1199,6 +1280,7 @@ CREATE TABLE `machine_vulnerabilities` (
   UNIQUE KEY `machine_vulns_unique` (`machine_id`,`vulnerability_id`,`source`),
   KEY `machine_vulnerabilities_vulnerability_id_foreign` (`vulnerability_id`),
   KEY `machine_vulnerabilities_resolved_at_notified_at_index` (`resolved_at`,`notified_at`),
+  KEY `machine_vulnerabilities_machine_id_resolved_at_index` (`machine_id`,`resolved_at`),
   CONSTRAINT `machine_vulnerabilities_machine_id_foreign` FOREIGN KEY (`machine_id`) REFERENCES `machines` (`id`) ON DELETE CASCADE,
   CONSTRAINT `machine_vulnerabilities_vulnerability_id_foreign` FOREIGN KEY (`vulnerability_id`) REFERENCES `vulnerabilities` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -2036,8 +2118,8 @@ CREATE TABLE `taggables` (
 CREATE TABLE `tags` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `workspace_id` bigint unsigned NOT NULL,
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `key` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(141) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `key` varchar(141) COLLATE utf8mb4_unicode_ci NOT NULL,
   `color` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'gray',
   `description` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -2224,6 +2306,7 @@ CREATE TABLE `users` (
   `appearance` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `appearance_version` int unsigned NOT NULL DEFAULT '0',
   `marketing_emails_at` timestamp NULL DEFAULT NULL,
+  `blur_ips` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

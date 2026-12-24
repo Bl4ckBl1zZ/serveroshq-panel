@@ -8,6 +8,7 @@ import DashTab from '@/ui/components/dash/DashTab';
 import DashTabs from '@/ui/components/dash/DashTabs';
 import StatusBadge from '@/ui/components/dash/StatusBadge';
 import type { DashStatus } from '@/ui/components/dash/StatusBadge';
+import type { ImportPlatform } from '@/ui/components/imports/types';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { FilledIconName } from '@/ui/components/icons/filledIcons';
 import type { MachineCloudServer } from '@/ui/components/integrations/integrations';
@@ -101,7 +102,7 @@ type Props = {
     cloudServer?: MachineCloudServer | null;
     dockerCleanup: boolean;
     tailnet?: MachineTailnet | null;
-    dokploy?: boolean;
+    importPlatform?: ImportPlatform | null;
 };
 
 type TabKey = 'overview' | 'readme' | 'services' | 'system-updates' | 'backups' | 'firewall' | 'access' | 'terminal';
@@ -177,7 +178,7 @@ export default function MachineShow(props: Props) {
         cloudServer,
         dockerCleanup,
         tailnet,
-        dokploy,
+        importPlatform,
     } = props;
 
     const page = usePage<{ workspaceAccess: WorkspaceAccess | null }>();
@@ -198,11 +199,12 @@ export default function MachineShow(props: Props) {
             machine: machine.id!,
         }),
     ).url;
-    const dokployImportUrl = onWorkspace(
+    const importUrl = onWorkspace(
         projectsRoutes.index(slug, {
-            query: { import: 'dokploy', machine: machine.id! },
+            query: { import: importPlatform ?? 'dokploy', machine: machine.id! },
         }),
     ).url;
+    const importName = importPlatform === 'coolify' ? 'Coolify' : 'Dokploy';
     const machinesUrl = onWorkspace(machinesRoutes.index(slug)).url;
     const settingsUrl = onWorkspace(
         machinesRoutes.settings({
@@ -728,14 +730,15 @@ export default function MachineShow(props: Props) {
                                     />
                                 ) : null}
                                 {issues?.length ? <MachineIssues issues={issues} /> : null}
-                                {dokploy && machine.id ? (
-                                    <div className="dash-card flex flex-wrap items-center justify-between gap-3 px-[18px] py-3" data-test="dokploy-notice">
+                                {importPlatform && machine.id ? (
+                                    <div className="dash-card flex flex-wrap items-center justify-between gap-3 px-[18px] py-3" data-test="import-notice">
                                         <p className="text-[13px]/5 text-fg-secondary">
                                             {trans(
-                                                'Dokploy runs on this machine. ServerOS can read its projects and preview what each one becomes here. Nothing on the machine changes yet.',
+                                                ':platform runs on this machine. ServerOS can read its projects and preview what each one becomes here. Nothing on the machine changes yet.',
+                                                { platform: importName },
                                             )}
                                         </p>
-                                        <DashButton icon="download" label={trans('Import from Dokploy')} href={dokployImportUrl} />
+                                        <DashButton icon="download" label={trans('Import from :platform', { platform: importName })} href={importUrl} />
                                     </div>
                                 ) : null}
                                 {machine.id && machine.plannedMaintenance?.length ? (

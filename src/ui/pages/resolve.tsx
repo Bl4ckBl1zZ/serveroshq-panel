@@ -5,6 +5,7 @@
  */
 import type { ResolvedComponent } from '@inertiajs/react';
 import { packagePage } from '@/ui/extensions';
+import { loadInBackground } from '@/ui/lib/backgroundLoad';
 import { pages } from './index';
 
 type PageComponent = ResolvedComponent;
@@ -35,6 +36,17 @@ export function loadPage(name: string): Promise<PageComponent> {
         });
     }
     return p;
+}
+
+const WORKSPACE_CORE_PAGES = ['workspace/Home', 'workspace/Projects', 'workspace/Machines', 'workspace/Services', 'workspace/Monitors'];
+
+let workspacePreloadScheduled = false;
+
+/** Download the main workspace pages' code while the browser is idle, so opening one doesn't wait for it. */
+export function preloadWorkspacePages(): void {
+    if (workspacePreloadScheduled) return;
+
+    workspacePreloadScheduled = loadInBackground(WORKSPACE_CORE_PAGES.map((name) => () => loadPage(name)));
 }
 
 function notPortedFor(name: string): PageComponent {

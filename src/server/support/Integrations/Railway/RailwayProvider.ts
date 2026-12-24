@@ -62,7 +62,7 @@ export class RailwayProvider extends Provider implements HasAccountPage {
             data = await new RailwayClient(credentials.token ?? '').query(RailwayTokenContext);
         } catch (e) {
             if (e instanceof IntegrationFailed && (e.reason === IntegrationFailed.PERMISSION || e.reason === IntegrationFailed.CREDENTIALS)) {
-                throw new IntegrationFailed(
+                throw IntegrationFailed.hint(
                     Provider.t('Railway turned the token down. Use an account or workspace token, copied in full. Project tokens don’t work here.'),
                     IntegrationFailed.CREDENTIALS,
                     e.status,
@@ -77,7 +77,7 @@ export class RailwayProvider extends Provider implements HasAccountPage {
             .map((workspace) => text(workspace.name).trim())
             .filter((name) => name !== '');
         if (names.length === 0) {
-            throw new IntegrationFailed(
+            throw IntegrationFailed.hint(
                 Provider.t('This token can’t see any Railway workspace. Use an account token, or a token made for the workspace you want to import from.'),
                 IntegrationFailed.INVALID,
                 null,

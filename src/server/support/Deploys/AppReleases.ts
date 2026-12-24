@@ -40,6 +40,19 @@ function commitOf(job: DaemonJob): string | null {
     return AppDeploys.isApp(spec) && isRecord(spec) ? strval(spec.commit ?? '').slice(0, 12) : null;
 }
 
+/** The commit each app's newest deploy or rollback left live, from a machine's jobs, oldest first. */
+function liveOf(jobs: DaemonJob[]): Record<string, string> {
+    const out = Object.create(null) as Record<string, string>;
+    for (const job of jobs) {
+        if (typeof job.service !== 'string') continue;
+        const commit = commitOf(job);
+        if (commit !== null) out[job.service] = commit;
+    }
+    return out;
+}
+
+const releases = () => DaemonJob.query().whereIn('kind', ['deploy', 'rollback']).where('state', 'succeeded').orderBy('created_at').orderBy('id');
+
 export const AppReleases = {
     /**
      * The app and commit of a release's container, and which copy of the release it is:
@@ -115,27 +128,22 @@ export const AppReleases = {
         return live;
     },
 
+    /** Read live() for several machines in one query. */
+    async preload(machines: Machine[]): Promise<void> {
+        const missing = machines.filter((machine) => !liveCache.has(machine));
+        if (missing.length === 0) return;
+        const jobs = new Map<number, DaemonJob[]>(missing.map((machine) => [machine.id, []]));
+        for (const job of await releases().whereIn('machine_id', [...jobs.keys()]).select('machine_id', 'kind', 'service', 'command', 'result').get()) {
+            jobs.get(job.machine_id)?.push(job);
+        }
+        for (const machine of missing) liveCache.set(machine, Promise.resolve(liveOf(jobs.get(machine.id)!)));
+    },
+
     /** The live commit (12 digits) of each app on the machine, by its deploys and rollbacks. */
     live(machine: Machine): Promise<Record<string, string>> {
         let live = liveCache.get(machine);
         if (live === undefined) {
-            live = (async () => {
-                const jobs = await DaemonJob.query()
-                    .where('machine_id', machine.id)
-                    .whereIn('kind', ['deploy', 'rollback'])
-                    .where('state', 'succeeded')
-                    .orderBy('created_at')
-                    .orderBy('id')
-                    .select('kind', 'service', 'command', 'result')
-                    .get();
-                const out = Object.create(null) as Record<string, string>;
-                for (const job of jobs) {
-                    if (typeof job.service !== 'string') continue;
-                    const commit = commitOf(job);
-                    if (commit !== null) out[job.service] = commit;
-                }
-                return out;
-            })();
+            live = (async () => liveOf(await releases().where('machine_id', machine.id).select('kind', 'service', 'command', 'result').get()))();
             liveCache.set(machine, live);
         }
         return live;

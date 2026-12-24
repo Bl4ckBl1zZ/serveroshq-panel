@@ -1,11 +1,13 @@
 /** App\Mcp\Tools\Machine\RemoveMachine (app/Mcp/Tools/Machine/RemoveMachine.php). */
 import { BackupDestination } from '@/server/models/BackupDestination';
 import type { Machine } from '@/server/models/Machine';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { ServerWork } from './ServerWork';
 import type { McpContext } from '../../McpContext';
 import type { JsonSchema } from '../../Schema';
 import { Scopes } from '../../Scopes';
 import { Tool, type ToolResult } from '../../Tool';
+import { ToolError } from '../../ToolError';
 
 export class RemoveMachine extends Tool {
     static override phpClass = 'App\\Mcp\\Tools\\Machine\\RemoveMachine';
@@ -37,6 +39,8 @@ export class RemoveMachine extends Tool {
     async handle(context: McpContext, args: Record<string, unknown>): Promise<ToolResult> {
         const data = await this.validate(args, { machine: ['required', ServerWork.reference()], confirm: ['nullable', 'string', 'max:200'] });
         const machine = await context.machine(data.machine);
+        const moving = await MachineMoves.blocksRemoval(machine);
+        if (moving !== null) throw new ToolError(`${moving} Nothing was changed.`);
 
         const destinations = await BackupDestination.query().where('workspace_id', context.workspace.id).where('machine_id', machine.id).get();
         const senders: Machine[] =

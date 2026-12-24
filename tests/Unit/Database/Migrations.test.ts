@@ -33,7 +33,8 @@ import { addDeploySecretsPathToMachines } from '@/server/db/migrations/2027_01_0
 import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
-import { columnListing, hasColumn, hasTable } from '@/server/db/migrations/alter';
+import { createMachineMovesTables } from '@/server/db/migrations/2027_01_17_000000_create_machine_moves_tables';
+import { columnListing, dropColumns, hasColumn, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 
 /** Every migration in name order: the baseline, then the ones made after the port. */
@@ -62,6 +63,9 @@ const PORT_TABLES = [
     'app_load_balancers',
     'app_elastic_nodes',
     'log_count_hours',
+    'machine_moves',
+    'machine_move_apps',
+    'machine_move_copies',
 ];
 
 const open: Database[] = [];
@@ -85,7 +89,7 @@ describe('baseline migration on sqlite', () => {
 
         expect(results.map((r) => [r.migrationName, r.status])).toEqual(ALL_MIGRATIONS.map((name) => [name, 'Success']));
         expect(ALL_MIGRATIONS[0]).toBe(BASELINE_MIGRATION);
-        expect(laravelTables).toHaveLength(130);
+        expect(laravelTables).toHaveLength(133);
         const tables = (await listTables(db)).filter((t) => !t.startsWith('kysely_'));
         expect(tables.sort()).toEqual([...laravelTables].sort());
         expect(baselineTables.map((t) => t.name).sort()).toEqual(laravelTables.filter((t) => !PORT_TABLES.includes(t)).sort());
@@ -143,7 +147,7 @@ describe('baseline migration on sqlite', () => {
 
         const users = await sql<{ n: number }>`select count(*) as n from users`.execute(db);
         expect(users.rows[0].n).toBe(0);
-        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(130);
+        expect((await listTables(db)).filter((t) => !t.startsWith('kysely_'))).toHaveLength(133);
         const fk = await sql<{ foreign_keys: number }>`pragma foreign_keys`.execute(db);
         expect(fk.rows[0].foreign_keys).toBe(1);
 
@@ -683,6 +687,29 @@ describe('migrations after the baseline', () => {
         await createAppElasticNodes.up(bare);
         expect(await hasTable(bare, 'app_load_balancers')).toBe(false);
         expect(await hasTable(bare, 'app_elastic_nodes')).toBe(false);
+    });
+
+    it('creates the machine move tables once, adds the columns an older PHP install is missing, and leaves a database without machines alone', async () => {
+        const tables = ['machine_moves', 'machine_move_apps', 'machine_move_copies'];
+        const later = ['mode', 'clone', 'receiver_tries', 'destination_stopped'];
+        const { db } = memoryDb();
+        await migrations[BASELINE_MIGRATION].up(db);
+        await createMachineMovesTables.up(db);
+        const columns = (await columnListing(db, 'machine_moves')).sort();
+        expect(columns).toEqual(expect.arrayContaining(later));
+
+        // An install that ran only the first of the PHP migrations, 2026_12_19_000000_create_machine_moves_tables.php.
+        await dropColumns(db, 'machine_moves', later);
+        await createMachineMovesTables.up(db);
+        await createMachineMovesTables.up(db);
+        expect((await columnListing(db, 'machine_moves')).sort()).toEqual(columns);
+
+        await createMachineMovesTables.down!(db);
+        for (const table of tables) expect(await hasTable(db, table)).toBe(false);
+
+        const { db: bare } = memoryDb();
+        await createMachineMovesTables.up(bare);
+        for (const table of tables) expect(await hasTable(bare, table)).toBe(false);
     });
 });
 

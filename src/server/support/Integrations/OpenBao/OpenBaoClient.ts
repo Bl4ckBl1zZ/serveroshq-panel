@@ -101,13 +101,14 @@ export class OpenBaoClient extends ProviderClient {
                     IntegrationFailed.NOT_FOUND,
                     e.status,
                     'auth_mount',
+                    this.t('OpenBao has no AppRole sign-in at that path. Turn AppRole on there, or check the AppRole path and the namespace.'),
                 );
             }
             if (e.status === 400 && said !== '' && !/invalid (?:role|secret)/.test(said)) {
                 throw new IntegrationFailed(this.t('OpenBao turned the sign-in down: :reason', { reason: e.message }), IntegrationFailed.CREDENTIALS, 400);
             }
             if (e.status === 400) {
-                throw new IntegrationFailed(
+                throw IntegrationFailed.hint(
                     this.t('OpenBao turned the role ID and secret ID down. Check both are copied in full and the secret ID hasn’t expired or run out of uses.'),
                     IntegrationFailed.CREDENTIALS,
                     400,
@@ -131,7 +132,7 @@ export class OpenBaoClient extends ProviderClient {
             data = (await this.get('auth/token/lookup-self')).data ?? [];
         } catch (e) {
             if (e instanceof IntegrationFailed && e.status === 403) {
-                throw new IntegrationFailed(this.t('OpenBao turned the token down. Check it’s copied in full, hasn’t expired and has the default policy.'), IntegrationFailed.CREDENTIALS, 403);
+                throw IntegrationFailed.hint(this.t('OpenBao turned the token down. Check it’s copied in full, hasn’t expired and has the default policy.'), IntegrationFailed.CREDENTIALS, 403);
             }
             throw e;
         }
@@ -249,6 +250,7 @@ export class OpenBaoClient extends ProviderClient {
                 IntegrationFailed.NOT_FOUND,
                 404,
                 'namespace',
+                this.t('OpenBao has no namespace at that path. Check it, or leave it empty for the root namespace.'),
             );
         }
 
@@ -310,7 +312,7 @@ export class OpenBaoClient extends ProviderClient {
     }
 
     protected override async send(method: string, path: string, options: Record<string, unknown>): Promise<Json> {
-        if (!/^https:\/\//i.test(this.address)) throw new IntegrationFailed(this.t(OpenBaoClient.HTTPS_ONLY), IntegrationFailed.INSECURE, null, 'url');
+        if (!/^https:\/\//i.test(this.address)) throw IntegrationFailed.hint(this.t(OpenBaoClient.HTTPS_ONLY), IntegrationFailed.INSECURE, null, 'url');
         try {
             if (this.isQuick) {
                 // The deadline before the host is looked up, and again after: a slow lookup counts too.
@@ -332,6 +334,7 @@ export class OpenBaoClient extends ProviderClient {
                     IntegrationFailed.INVALID,
                     null,
                     'url',
+                    this.t('ServerOS doesn’t trust that address’s certificate. Use an address whose certificate is from a public authority, like Let’s Encrypt, and names that host.'),
                 );
             }
             if (late()) throw this.late();

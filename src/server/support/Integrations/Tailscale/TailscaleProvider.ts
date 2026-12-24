@@ -66,7 +66,7 @@ export class TailscaleProvider extends Provider {
         const token = String(credentials.token ?? '');
         const clientId = String(credentials.client_id ?? '').trim();
         if (clientId === '' && token.startsWith('tskey-client-')) {
-            throw new IntegrationFailed(Provider.t('That’s an OAuth client secret. Add the client’s ID too.'), IntegrationFailed.INVALID, null, 'client_id');
+            throw IntegrationFailed.hint(Provider.t('That’s an OAuth client secret. Add the client’s ID too.'), IntegrationFailed.INVALID, null, 'client_id');
         }
         const tailnet = TailscaleProvider.tailnetOf(credentials);
         const devices = await new TailscaleClient(token, tailnet, clientId === '' ? null : clientId).devices();

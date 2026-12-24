@@ -292,6 +292,7 @@ export async function defineSchedule(schedule: Schedule): Promise<void> {
 
     schedule.command('backups:run-due').hourly().withoutOverlapping();
     schedule.command('projects:tick').everyMinute().withoutOverlapping(5);
+    schedule.command('moves:tick').everyMinute().withoutOverlapping(5);
     schedule.command('logs:prune').hourly().withoutOverlapping();
     schedule.command('logs:roll-up-counts').everyFiveMinutes().withoutOverlapping(30);
     schedule.command('traffic:roll-up').everyTenMinutes().withoutOverlapping(10);

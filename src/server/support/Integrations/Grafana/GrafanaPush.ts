@@ -13,6 +13,7 @@ import { Activity } from '@/server/models/Activity';
 import type { Integration } from '@/server/models/Integration';
 import type { Workspace } from '@/server/models/Workspace';
 import { WorkspaceMetrics } from '@/server/support/Metrics/WorkspaceMetrics';
+import { rawurlencode } from '../cloud';
 import { IntegrationFailed } from '../IntegrationFailed';
 import { mbSubstr } from '../php';
 import { PinnedAddress } from '../PinnedAddress';
@@ -168,8 +169,11 @@ export class GrafanaPush {
                 'endpoint',
             );
         }
+        // An endpoint can echo the request back. What it says is kept for the scheduled push's
+        // error with the token taken out as sent, URL-encoded and in the Basic auth value.
+        const hide = [token, rawurlencode(token), Buffer.from(`${instance}:${token}`).toString('base64')];
         if (!response.successful()) {
-            const said = GrafanaPush.said(response);
+            const said = GrafanaPush.said(response, hide);
 
             throw new IntegrationFailed(
                 said === null ? t('The OTLP endpoint answered :status.', { status: response.status() }) : t('The OTLP endpoint answered :status: :message', { status: response.status(), message: said }),
@@ -181,7 +185,7 @@ export class GrafanaPush {
         const rejected = Math.trunc(Number(response.json('partialSuccess.rejectedDataPoints') ?? 0)) || 0;
         if (rejected > 0) {
             throw new IntegrationFailed(
-                t('The OTLP endpoint turned :count points away: :message', { count: rejected, message: String(response.json('partialSuccess.errorMessage') ?? '') }),
+                t('The OTLP endpoint turned :count points away: :message', { count: rejected, message: GrafanaPush.hide(String(response.json('partialSuccess.errorMessage') ?? ''), hide) }),
                 IntegrationFailed.INVALID,
                 200,
             );
@@ -190,10 +194,15 @@ export class GrafanaPush {
         return WorkspaceMetrics.count(series);
     }
 
-    private static said(response: Response): string | null {
+    private static said(response: Response, hide: string[]): string | null {
         let message: unknown = response.json('message');
-        if (typeof message !== 'string' || message.trim() === '') message = mbSubstr(response.body().trim(), 0, 200);
+        if (typeof message !== 'string' || message.trim() === '') message = mbSubstr(GrafanaPush.hide(response.body(), hide).trim(), 0, 200);
+        const said = GrafanaPush.hide(String(message), hide);
 
-        return message === '' ? null : String(message).replace(/\.+$/, '') + '.';
+        return said === '' ? null : said.replace(/\.+$/, '') + '.';
+    }
+
+    private static hide(text: string, hide: string[]): string {
+        return hide.filter((secret) => secret !== '').reduce((shown, secret) => shown.replaceAll(secret, '…'), text);
     }
 }

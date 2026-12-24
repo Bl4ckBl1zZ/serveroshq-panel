@@ -6,7 +6,7 @@ import { issueHref } from '@/ui/components/home/home';
 import { useAssistant } from '@/ui/composables/useAssistant';
 import type { HealthIssue } from '@/ui/lib/healthIssues';
 import { trans } from '@/ui/lib/i18n';
-import { router, usePage } from '@/ui/lib/inertia';
+import { Link, router, usePage } from '@/ui/lib/inertia';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace, workspacePath } from '@/ui/lib/workspaceRoute';
 import issueRoutes from '@/ui/routes/workspace/issues';
@@ -39,7 +39,6 @@ export default function HomeIssues({ issues, canDismiss }: { issues: HealthIssue
 
     const [expanded, setExpanded] = useState(false);
     const shown = expanded ? issues : issues.slice(0, SHOWN);
-    const [opened, setOpened] = useState<string | null>(null);
     const [dismissing, setDismissing] = useState<string[]>([]);
 
     function href(path: string): string {
@@ -91,15 +90,13 @@ export default function HomeIssues({ issues, canDismiss }: { issues: HealthIssue
                     const ago = since(issue.since);
 
                     return (
-                        <li key={issue.id} className="flex items-center gap-3 border-t-[0.5px] border-edge-tabs px-[18px] py-3">
+                        <li key={issue.id} className="relative flex items-center gap-3 border-t-[0.5px] border-edge-tabs px-[18px] py-3 transition-colors hover:bg-surface-hover">
                             <span className="flex size-5 shrink-0 items-center justify-center" aria-label={issue.severity}>
                                 <span className={cn('size-2 rounded-full', tone[issue.severity])} />
                             </span>
-                            <button
-                                type="button"
-                                className="flex min-w-0 grow cursor-pointer flex-col items-start text-left focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
-                                aria-expanded={opened === issue.id}
-                                onClick={() => setOpened(opened === issue.id ? null : issue.id)}
+                            <Link
+                                href={href(issue.href)}
+                                className="flex min-w-0 grow flex-col items-start text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-(--ds-ring)"
                             >
                                 <span className="max-w-full truncate text-[13px]/5 font-medium text-fg-primary">
                                     {issue.title}{' '}
@@ -109,9 +106,9 @@ export default function HomeIssues({ issues, canDismiss }: { issues: HealthIssue
                                         </span>
                                     ) : null}
                                 </span>
-                                <span className={cn('max-w-full text-[12px]/4 text-pretty text-fg-tertiary', opened !== issue.id && 'truncate')}>{issue.detail}</span>
-                            </button>
-                            <div className="flex shrink-0 items-center gap-1.5">
+                                <span className="max-w-full truncate text-[12px]/4 text-pretty text-fg-tertiary">{issue.detail}</span>
+                            </Link>
+                            <div className="relative flex shrink-0 items-center gap-1.5">
                                 {issue.ask ? (
                                     <DashButton
                                         size="sm"

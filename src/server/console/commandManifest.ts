@@ -44,6 +44,7 @@ export const commandManifest: CommandManifestEntry[] = [
     { name: 'machines:watch', class: 'App\\Console\\Commands\\WatchMachines', synopsis: 'machines:watch', description: 'Alert when a server stops reporting or its disk nearly fills' },
     { name: 'maintenance:tick', class: 'App\\Console\\Commands\\MaintenanceTick', synopsis: 'maintenance:tick', description: 'Start planned maintenance on time, move its work along, and finish it' },
     { name: 'monitors:run', class: 'App\\Console\\Commands\\RunMonitors', synopsis: 'monitors:run [--prune]', description: 'Check every uptime monitor that is due' },
+    { name: 'moves:tick', class: 'App\\Console\\Commands\\MovesTick', synopsis: 'moves:tick', description: 'Move machine moves on: jobs whose finish was missed, data waiting for the destination, keys to take back' },
     { name: 'panel:backup-decrypt', class: 'App\\Console\\Commands\\PanelBackupDecrypt', synopsis: 'panel:backup-decrypt', description: 'Decrypt a backup of the install with the recovery key on the first line of stdin' },
     { name: 'panel:backup-schedule', class: 'App\\Console\\Commands\\PanelBackupSchedule', synopsis: 'panel:backup-schedule', description: 'Tell the server when to back the install up and how many backups to keep, as chosen in the panel' },
     { name: 'panel:check-health', class: 'App\\Console\\Commands\\CheckPanelHealth', synopsis: 'panel:check-health', description: 'Check the panel’s HTTPS, gateway, tunnel, disk and background processes' },

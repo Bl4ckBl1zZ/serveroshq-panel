@@ -59,9 +59,11 @@ export default function DashButton({
     // A link can't be disabled, so an inactive one swallows the click.
     const linkClick = inactive ? (event: MouseEvent<Element>) => event.preventDefault() : onClick;
 
-    if (href && external) {
+    // Inertia's Link only visits the panel's own pages: a mail or phone link it would
+    // turn into a page address under the workspace, so those are plain anchors.
+    if (href && (external || /^(mailto|tel):/i.test(href))) {
         return (
-            <a {...attrs} href={href} target="_blank" rel="noopener" className={classes} aria-disabled={inactive || undefined} onClick={linkClick}>
+            <a {...attrs} href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined} className={classes} aria-disabled={inactive || undefined} onClick={linkClick}>
                 {iconNode}
                 {content}
             </a>

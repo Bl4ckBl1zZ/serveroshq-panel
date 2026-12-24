@@ -43,6 +43,8 @@ export class OidcClient {
 
     static readonly ALGORITHMS = ['RS256', 'RS384', 'RS512', 'PS256', 'ES256', 'ES384'];
     private static readonly CACHE_SECONDS = 86400;
+    /** OAuth's token endpoint error codes (RFC 6749, 5.2): the only part of a refusal that's shown. */
+    private static readonly TOKEN_ERRORS = ['invalid_request', 'invalid_client', 'invalid_grant', 'unauthorized_client', 'unsupported_grant_type', 'invalid_scope'];
     private static readonly KEY_REFRESH_SECONDS = 60;
     private static readonly LOGOUT_TOKEN_MAX_AGE = 600;
     static readonly BACKCHANNEL_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
@@ -313,7 +315,8 @@ export class OidcClient {
 
         const body: unknown = jsonOrNull(response);
         if (!response.successful() || !isObject(body)) {
-            const error = isObject(body) ? `${String(body.error ?? '')} ${String(body.error_description ?? '')}`.trim() : '';
+            // Only a standard error code: the provider's own description can repeat the client secret it was sent.
+            const error = isObject(body) && typeof body.error === 'string' && OidcClient.TOKEN_ERRORS.includes(body.error) ? body.error : '';
             throw new SsoException('The provider turned down the sign-in. Check the client ID and secret.', `Token endpoint answered ${response.status()}${error !== '' ? `: ${error}` : ''}.`);
         }
         return body;

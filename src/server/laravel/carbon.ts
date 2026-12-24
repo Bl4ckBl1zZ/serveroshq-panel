@@ -580,6 +580,16 @@ const HUMAN_LANGS: Record<string, HumanLang> = {
             ago: ':time पहले', from_now: ':time में', after: ':time के बाद', before: ':time के पहले',
         },
     },
+    ko: {
+        plural: () => 0,
+        lines: {
+            year: ':count년', y: ':count년', month: ':count개월', m: ':count개월',
+            week: ':count주', w: ':count주일', day: ':count일', d: ':count일',
+            hour: ':count시간', h: ':count시간', minute: ':count분', min: ':count분',
+            second: ':count초', s: ':count초',
+            ago: ':time 전', from_now: ':time 후', after: ':time 후', before: ':time 전',
+        },
+    },
     'zh-CN': {
         plural: () => 0,
         lines: {

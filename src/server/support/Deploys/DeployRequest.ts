@@ -166,7 +166,7 @@ export class DeployRequest {
     }
 
     /** Every domain the other live apps on the machine serve, and which app. */
-    private static async domainOwners(machine: Machine, except: string): Promise<Record<string, string>> {
+    static async domainOwners(machine: Machine, except: string): Promise<Record<string, string>> {
         const jobs = await DaemonJob.query()
             .where('machine_id', machine.id)
             .where('kind', 'deploy')
@@ -290,8 +290,21 @@ export class DeployRequest {
      * not stopped. A listener we cannot name is left for the daemon, which sees the live ports.
      */
     private static assertPortsFree(machine: Machine, proxy: string, current: string): void {
+        const held = DeployRequest.portsHeld(machine, proxy, current);
+        if (held.size === 0) return;
+
+        const who = [...held].map(([port, name]) => `${name} is using port ${port}`).join(' and ');
+        const next = DaemonJobQueue.canUseExternalProxy(machine)
+            ? 'Choose None as the reverse proxy and point your tunnel or proxy at the app’s port, or free ports 80 and 443.'
+            : 'Free ports 80 and 443, or update this machine’s daemon and choose None. It updates itself, or run “sudo serverosd update” on the server.';
+
+        throw ValidationException.withMessages({ proxy: `${who}. ServerOS will not stop it. ${next}` });
+    }
+
+    /** What listens on 80 and 443, by port, other than the proxy asked for and the one the machine has. */
+    static portsHeld(machine: Machine, proxy: string, current: string): Map<number, string> {
         const listeners = (machine.inventory as Bag | null)?.listeners ?? null;
-        if (listeners === null || typeof listeners !== 'object') return;
+        if (listeners === null || typeof listeners !== 'object') return new Map();
 
         const held = new Map<number, string>();
         for (const listener of values(listeners)) {
@@ -302,14 +315,8 @@ export class DeployRequest {
             if (name === null || DeployRequest.proxyOwns(name, proxy) || DeployRequest.proxyOwns(name, current)) continue;
             held.set(port, name);
         }
-        if (held.size === 0) return;
 
-        const who = [...held].map(([port, name]) => `${name} is using port ${port}`).join(' and ');
-        const next = DaemonJobQueue.canUseExternalProxy(machine)
-            ? 'Choose None as the reverse proxy and point your tunnel or proxy at the app’s port, or free ports 80 and 443.'
-            : 'Free ports 80 and 443, or update this machine’s daemon and choose None. It updates itself, or run “sudo serverosd update” on the server.';
-
-        throw ValidationException.withMessages({ proxy: `${who}. ServerOS will not stop it. ${next}` });
+        return held;
     }
 
     private static listenerName(listener: Bag): string | null {

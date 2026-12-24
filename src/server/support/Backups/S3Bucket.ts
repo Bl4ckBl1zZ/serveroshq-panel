@@ -178,7 +178,8 @@ export class S3Bucket {
             case 'IllegalLocationConstraintException':
                 return 'The region looks wrong for this bucket.';
             default:
-                return `The storage answered HTTP ${response.status()}` + (code ? ` (${code})` : '') + '.';
+                // Only codes it knows: the storage's own words can repeat the access key it was sent.
+                return `The storage answered HTTP ${response.status()}.`;
         }
     }
 

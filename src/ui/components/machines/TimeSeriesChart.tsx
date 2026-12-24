@@ -20,6 +20,8 @@ type Props = {
     format: (value: number) => string;
     minMax?: number;
     max?: number;
+    /** One point a day: the tooltip names the day, without a time. */
+    daily?: boolean;
     className?: string;
 };
 
@@ -64,8 +66,9 @@ function clock(ts: number, multiDay: boolean): string {
     return multiDay ? date.toLocaleDateString([], { day: 'numeric', month: 'short' }) : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function stamp(ts: number, multiDay: boolean): string {
+export function stamp(ts: number, multiDay: boolean, daily = false): string {
     const date = new Date(ts * 1000);
+    if (daily) return date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
     const time = date.toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
@@ -74,7 +77,7 @@ function stamp(ts: number, multiDay: boolean): string {
 }
 
 function draw(chart: EChartsType, lib: typeof LineCharts, props: Props): void {
-    const { timestamps, series, format, minMax = 1, max } = props;
+    const { timestamps, series, format, minMax = 1, max, daily = false } = props;
     const top = topOf(series, minMax, max);
     const multiDay = isMultiDay(timestamps);
     const first = timestamps[0] ?? 0;
@@ -90,7 +93,7 @@ function draw(chart: EChartsType, lib: typeof LineCharts, props: Props): void {
         const rows = series
             .map((item) => tooltipRow(item.label, item.color, show(item.values[index])) + (item.peaks ? tooltipRow(`${item.label} peak`, item.color + '66', show(item.peaks[index])) : ''))
             .join('');
-        return '<div style="min-width:128px;font:12px/1.4 Inter,sans-serif;color:#f4f4f5">' + '<div style="color:#a1a1aa">' + escapeHtml(ts === undefined ? '' : stamp(ts, multiDay)) + '</div>' + rows + '</div>';
+        return '<div style="min-width:128px;font:12px/1.4 Inter,sans-serif;color:#f4f4f5">' + '<div style="color:#a1a1aa">' + escapeHtml(ts === undefined ? '' : stamp(ts, multiDay, daily)) + '</div>' + rows + '</div>';
     }
 
     function band(item: Series): object[] {
@@ -270,7 +273,7 @@ export default function TimeSeriesChart(props: Props) {
         };
     }, []);
 
-    const key = JSON.stringify([timestamps, series, minMax, max]);
+    const key = JSON.stringify([timestamps, series, minMax, max, props.daily]);
     useEffect(() => {
         if (chart.current && lib.current) draw(chart.current, lib.current, latest.current);
     }, [key]);

@@ -5,7 +5,7 @@
  *   dismiss   POST  {workspace}/issues/dismiss  workspace.issues.dismiss  #[Audited]
  *
  * PHP's closure props (overview, issues, busiest, security, backups) are function
- * props here; issues and security are built once and shared, as PHP's `??=` does.
+ * props here; issues, security, the monitors and the recent backups are read once and shared, as PHP's `??=` does.
  * `railway` (the services imported from Railway, and what they cost) is new in the port.
  */
 import { sql } from 'kysely';
@@ -23,7 +23,7 @@ import { DaemonJob } from '@/server/models/DaemonJob';
 import { ExternalService } from '@/server/models/ExternalService';
 import { Integration } from '@/server/models/Integration';
 import { IntegrationIncident } from '@/server/models/IntegrationIncident';
-import type { Machine } from '@/server/models/Machine';
+import { Machine } from '@/server/models/Machine';
 import { MachinePackageUpdate } from '@/server/models/MachinePackageUpdate';
 import { MachineVulnerability } from '@/server/models/MachineVulnerability';
 import type { Monitor } from '@/server/models/Monitor';
@@ -185,22 +185,52 @@ export const __invoke: Handler = async (req) => {
     let security: Promise<Security> | null = null;
     const securityOf = () => (security ??= securityFor(machines));
     let issues: Promise<HomeIssue[]> | null = null;
-    const issuesOf = () => (issues ??= securityOf().then((found) => issuesFor(workspace, machines, health, found)));
+    let monitors: Promise<Monitor[]> | null = null;
+    const monitorsOf = () => (monitors ??= monitorsFor(workspace, machines));
+    let recent: Promise<Backup[]> | null = null;
+    const recentBackupsOf = () => (recent ??= recentBackups(machines));
+    const issuesOf = () => (issues ??= (async () => issuesFor(workspace, machines, health, await securityOf(), await monitorsOf(), await recentBackupsOf()))());
 
     return inertia('workspace/Home', {
-        workspace: await workspace.toPageProps(),
-        overview: async () => overview(workspace, machines, await issuesOf()),
+        workspace: await workspace.toPageProps(machines.length),
+        overview: async () => overview(machines, await monitorsOf(), await issuesOf()),
         issues: issuesOf,
         recentDeploys: () => recentDeploys(machines),
         busiest: () => busiest(machines),
         security: securityOf,
-        backups: () => backups(machines),
+        backups: async () => backups(machines, await recentBackupsOf()),
         railway: () => railwayFor(workspace),
         panelUpdate: (await Edition.installAdmin(user, workspace)) ? await PanelUpdates.notice() : null,
         supportAsk: await SupportAsk.for(workspace, user, machines.length),
         ...(await extensions().pagePropsFor('workspace/Home', req, workspace)),
     });
 };
+
+/** The workspace's monitors, each with its machine: from the ones the page has, and one query for any others (hosted ones). */
+async function monitorsFor(workspace: Workspace, machines: Machine[]): Promise<Monitor[]> {
+    const monitors = await workspace.monitors().get();
+    const byId = new Map(machines.map((machine) => [machine.id, machine]));
+    const missing = [...new Set(monitors.map((monitor) => monitor.machine_id))].filter((id): id is number => id != null && !byId.has(id));
+    if (missing.length > 0) {
+        for (const machine of await Machine.query().whereIn('id', missing).get()) byId.set(machine.id, machine);
+    }
+    for (const monitor of monitors) monitor.setRelation('machine', monitor.machine_id == null ? null : (byId.get(monitor.machine_id) ?? null));
+
+    return monitors;
+}
+
+/** The backups that ended in the last two weeks, newest first. */
+async function recentBackups(machines: Machine[]): Promise<Backup[]> {
+    if (machines.length === 0) return [];
+
+    return Backup.query()
+        .whereIn('machine_id', machines.map((machine) => machine.id))
+        .whereIn('state', ['succeeded', 'failed'])
+        .where('created_at', '>=', now().subDays(BACKUP_LOOKBACK_DAYS))
+        .orderByDesc('id')
+        .select('id', 'machine_id', 'state', 'error', 'finished_at', 'created_at')
+        .get();
+}
 
 async function recentDeploys(machines: Machine[]) {
     if (!machines.length) return [];
@@ -222,6 +252,7 @@ async function recentDeploys(machines: Machine[]) {
     });
     const candidates = await sql<Record<string, unknown>>`${sql.join(queries, sql` union all `)}`.execute(db());
     const apps = new Set(DaemonJob.hydrate(candidates.rows).filter((job) => AppDeploys.isApp(job.command?.job)).map(key));
+    await AppReleases.preload([...new Set(jobs.filter((job) => apps.has(key(job))).map((job) => byId.get(job.machine_id)!))]);
     return Promise.all(jobs.map(async (job) => {
         const machine = byId.get(job.machine_id)!;
         const app = job.service!;
@@ -238,11 +269,10 @@ async function recentDeploys(machines: Machine[]) {
     }));
 }
 
-async function overview(workspace: Workspace, machines: Machine[], issues: HomeIssue[]) {
+function overview(machines: Machine[], monitors: Monitor[], issues: HomeIssue[]) {
     const connections = new Map(machines.map((machine) => [machine.id, MachineResource.connection(machine)]));
     const offline = machines.filter((machine) => connections.get(machine.id) === 'offline');
     const reporting = machines.filter((machine) => machine.cpu_percent != null && machine.isReporting());
-    const monitors = await workspace.monitors().get();
     const watched = monitors.filter((monitor) => !monitor.paused);
 
     return {
@@ -297,8 +327,12 @@ function busiest(machines: Machine[]): { id: number; name: string; cpu: number }
 
 async function securityFor(machines: Machine[]): Promise<Security> {
     const ids = machines.map((machine) => machine.id);
+    if (ids.length === 0) {
+        return { package: null, severity: null, cves: 0, exploited: 0, machines: [], affected: 0, critical: 0, high: 0, updates: 0, checkedAt: null };
+    }
+
     const findings = await MachineVulnerability.query().whereIn('machine_id', ids).whereNull('resolved_at').with('vulnerability').get();
-    const updates = await MachinePackageUpdate.query().whereIn('machine_id', ids).where('security', true).get();
+    const updates = await MachinePackageUpdate.query().whereIn('machine_id', ids).where('security', true).select('machine_id', 'name').get();
     const vulnerabilityOf = (finding: MachineVulnerability) => finding.getRelation('vulnerability') as Vulnerability;
     const vulnerabilities = uniqueVulnerabilities(findings.map(vulnerabilityOf));
     const order = new Map<string, number>((Vulnerability.SEVERITIES as readonly string[]).map((severity, i) => [severity, i]));
@@ -377,15 +411,11 @@ function uniqueVulnerabilities(list: Vulnerability[]): Vulnerability[] {
     });
 }
 
-async function backups(machines: Machine[]) {
+async function backups(machines: Machine[], recent: Backup[]) {
     const ids = machines.map((machine) => machine.id);
+    if (ids.length === 0) return { machines: 0, covered: 0, failed: 0, schedule: null, lastRunAt: null, sources: [], destinations: [] };
+
     const covered = machines.filter((machine) => machine.backup_destination_id != null && machine.backup_schedule !== 'off');
-    const recent = await Backup.query()
-        .whereIn('machine_id', ids)
-        .whereIn('state', ['succeeded', 'failed'])
-        .where('created_at', '>=', now().subDays(BACKUP_LOOKBACK_DAYS))
-        .orderByDesc('id')
-        .get();
     const latest = new Map<number, Backup>();
     for (const backup of recent) if (!latest.has(backup.machine_id)) latest.set(backup.machine_id, backup);
     const failed = new Set([...latest.values()].filter((backup) => backup.state === 'failed').map((backup) => backup.machine_id));
@@ -395,7 +425,7 @@ async function backups(machines: Machine[]) {
     for (const machine of covered) used.set(machine.backup_destination_id as number, (used.get(machine.backup_destination_id as number) ?? 0) + 1);
 
     const schedules = ['daily', 'weekly'].filter((schedule) => covered.some((machine) => machine.backup_schedule === schedule));
-    const destinations = await BackupDestination.query().whereIn('id', [...used.keys()]).with('machine').get();
+    const destinations = used.size === 0 ? [] : await BackupDestination.query().whereIn('id', [...used.keys()]).with('machine').get();
 
     return {
         machines: machines.length,
@@ -525,7 +555,7 @@ function periodOf(value: unknown): HomeRailway['cost']['period'] {
     return typeof start === 'string' && typeof end === 'string' ? { start, end } : null;
 }
 
-async function issuesFor(workspace: Workspace, machines: Machine[], health: WorkspaceHealth, security: Security): Promise<HomeIssue[]> {
+async function issuesFor(workspace: Workspace, machines: Machine[], health: WorkspaceHealth, security: Security, monitors: Monitor[], recent: Backup[]): Promise<HomeIssue[]> {
     const issues: HomeIssue[] = [];
     if (security.package !== null && ((Vulnerability.ALERTING as readonly (string | null)[]).includes(security.severity) || security.exploited > 0)) {
         issues.push(securityIssue(workspace, security));
@@ -570,20 +600,21 @@ async function issuesFor(workspace: Workspace, machines: Machine[], health: Work
         });
     }
 
-    const monitors = new Map((await workspace.monitors().get()).map((monitor) => [monitor.id, monitor]));
+    const monitorsById = new Map(monitors.map((monitor) => [monitor.id, monitor]));
+    const found = await health.issues(workspace, machines, monitors, recent);
     const linked = new Map<string, { key: string; url: string } | null>();
-    const incidents = await IntegrationIncident.query()
+    const incidents = found.length === 0 ? [] : await IntegrationIncident.query()
         .whereNotNull('open_key')
         .whereNotNull('external_url')
         .whereHas('integration', (q) => q.where('workspace_id', workspace.id))
         .get();
     for (const incident of incidents) linked.set(String(incident.open_key), incident.link());
-    for (const issue of await health.issues(workspace, machines)) {
+    for (const issue of found) {
         const m = /^(monitor|machine)-(\d+)-(down|offline)$/.exec(issue.id);
         const source = m === null ? null : `${m[1]}:${m[2]}`;
         issues.push({
             ...issue,
-            brief: brief(issue, machines, monitors),
+            brief: brief(issue, machines, monitorsById),
             href: workspace.url(issue.href),
             dismissible: true,
             linked: source === null ? null : (linked.get(source) ?? null),

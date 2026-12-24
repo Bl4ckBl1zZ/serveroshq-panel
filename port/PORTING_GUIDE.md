@@ -785,7 +785,7 @@ The auth + workspace + machines slice proved the pattern. What a later agent mus
   (`static accessors`) read through the proxy (`user.avatar` was always null before);
   `Model.getPrevious()`; the baseline migration seeds the `install_identity` row like Laravel's;
   `Workspace.url()` follows the request scheme like `route()`; `Carbon.diffForHumans()` follows
-  the app locale (de, es, hi, zh-CN, pinned by `tests/fixtures/laravel/carbon_locales.json`).
+  the app locale (de, es, hi, ko, zh-CN, pinned by `tests/fixtures/laravel/carbon_locales.json`).
 - **`whereIn(col, subqueryBuilder)` uses the subquery's `select()`**, like Laravel
   (`Builder.toSubquery()`; fixed after wave 2). A subquery with no `select()` compiles bare, so
   `modifyQuery((qb) => qb.select('user_id'))` still works; don't use both. A raw aggregate column is

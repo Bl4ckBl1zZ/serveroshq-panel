@@ -33,7 +33,7 @@ export class WorkspaceSlugs {
     static readonly RESERVED: readonly string[] = [
         'about', 'account', 'accounts', 'admin', 'administrator', 'api', 'app', 'apps', 'ask',
         'assets', 'auth', 'billing', 'blog', 'build', 'careers', 'cdn', 'changelog', 'checkout',
-        'cloud', 'console', 'contact', 'dashboard', 'deck', 'demo', 'dev', 'discord', 'docs',
+        'cloud', 'console', 'contact', 'creators', 'dashboard', 'deck', 'demo', 'dev', 'discord', 'docs',
         'donate', 'email', 'feedback', 'forgot-password', 'ftp', 'github', 'health', 'help', 'home',
         'imap', 'install', 'integrations', 'internal', 'invitations', 'join-requests', 'locale',
         'login', 'logout', 'mail', 'mcp', 'my', 'ns1', 'ns2', 'oauth', 'panel', 'partners',

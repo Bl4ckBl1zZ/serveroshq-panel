@@ -181,7 +181,7 @@ test('a token GitLab turns down, or one that can’t read code, is never saved',
     const gitlab = FakeGitLab.install();
     const workspace = await WorkspaceFactory.new().create();
 
-    (await glConnect(workspace, 'glpat-wrong-token-0123456789abcdef')).assertSessionHasErrors({ 'credentials.token': 'GitLab turned the token down. Check it’s copied in full and hasn’t been deleted.' });
+    (await glConnect(workspace, 'glpat-wrong-token-0123456789abcdef')).assertSessionHasErrors({ 'credentials.token': 'GitLab turned these details down. Check they’re copied in full and still valid.' });
 
     gitlab.scopes = ['read_api'];
     (await glConnect(workspace)).assertSessionHasErrors({ 'credentials.token': 'This token can’t read code. Make one with the read_api and read_repository scopes.' });

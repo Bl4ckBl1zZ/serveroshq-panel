@@ -52,6 +52,7 @@ export interface UsersTable {
     appearance: string | null;
     appearance_version: Generated<number>;
     marketing_emails_at: Timestamp | null;
+    blur_ips: Generated<Bool>;
 }
 
 export interface PasswordResetTokensTable {
@@ -1900,6 +1901,67 @@ export interface ImportItemsTable {
     data_adopted: string | null;
 }
 
+export interface MachineMovesTable {
+    id: Generated<number>;
+    workspace_id: number;
+    from_machine_id: number;
+    to_machine_id: number;
+    user_id: number | null;
+    state: string;
+    mode: Generated<string>;
+    clone: string | null;
+    active_from: number | null;
+    round: Generated<number>;
+    error: string | null;
+    private_key: string | null;
+    public_key: string | null;
+    host_key: string | null;
+    receiver_state: string | null;
+    receiver_job_id: string | null;
+    receiver_tries: Generated<number>;
+    stopped: string | null;
+    destination_stopped: string | null;
+    handover: string | null;
+    firewall: string | null;
+    tunnel: string | null;
+    tunnel_token: string | null;
+    switched_at: Timestamp | null;
+    finished_at: Timestamp | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface MachineMoveAppsTable {
+    id: Generated<number>;
+    machine_move_id: number;
+    name: string;
+    source: string;
+    state: string;
+    deploy_job_id: string | null;
+    removals: string | null;
+    error: string | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
+export interface MachineMoveCopiesTable {
+    id: Generated<number>;
+    machine_move_app_id: number;
+    service: string;
+    container: string;
+    method: string;
+    state: string;
+    round: Generated<number>;
+    backup_job_id: string | null;
+    restore_job_id: string | null;
+    snapshot: string | null;
+    received: string | null;
+    bytes: number | null;
+    error: string | null;
+    created_at: Timestamp | null;
+    updated_at: Timestamp | null;
+}
+
 export interface AppScalingEventsTable {
     id: Generated<number>;
     machine_id: number;
@@ -2218,6 +2280,9 @@ export interface DB {
     mail_failures: MailFailuresTable;
     imports: ImportsTable;
     import_items: ImportItemsTable;
+    machine_moves: MachineMovesTable;
+    machine_move_apps: MachineMoveAppsTable;
+    machine_move_copies: MachineMoveCopiesTable;
     app_scaling_events: AppScalingEventsTable;
     app_remotes: AppRemotesTable;
     app_load_balancers: AppLoadBalancersTable;

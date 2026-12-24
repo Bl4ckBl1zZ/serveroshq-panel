@@ -65,10 +65,11 @@ export const index: Handler = async (req) => {
     const machines: Machine[] = await workspace.countedMachines().orderBy('name').get();
     const ids = machines.map((machine) => machine.id);
 
+    const live = await AppReleases.forList(new Map(machines.map((machine) => [machine.id, machine.inventory])));
     const services: Bag[] = [];
     for (const machine of machines) {
         const stats = machine.serviceStatsNow();
-        for (const service of await AppReleases.visible(machine)) {
+        for (const service of await AppReleases.visible(machine, null, live.get(machine.id))) {
             if (service.key === undefined || service.key === null) continue;
             services.push({
                 ...service,
@@ -79,7 +80,7 @@ export const index: Handler = async (req) => {
     }
 
     return inertia('workspace/Services', {
-        workspace: await workspace.toPageProps(),
+        workspace: await workspace.toPageProps(machines.length),
         services,
         groups: (await ServiceGroup.of(workspace)).map((group) => group.toPageProps()),
         machines: machines.map((machine) => {
@@ -96,7 +97,7 @@ export const index: Handler = async (req) => {
                 memoryBytes: numeric ? Math.trunc(Number(memory)) : null,
             };
         }),
-        deploys: (await deploys(ids)).map((job) => ({
+        deploys: (ids.length === 0 ? [] : await deploys(ids)).map((job) => ({
             id: job.id,
             machineId: job.machine_id,
             service: job.service,
@@ -105,7 +106,7 @@ export const index: Handler = async (req) => {
             progress: job.progress,
             createdAt: job.created_at?.toIso8601String() ?? null,
         })),
-        adopts: (await adopts(ids)).map((job) => ({
+        adopts: (ids.length === 0 ? [] : await adopts(ids)).map((job) => ({
             id: job.id,
             machineId: job.machine_id,
             service: job.service,

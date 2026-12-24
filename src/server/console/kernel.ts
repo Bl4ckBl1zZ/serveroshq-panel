@@ -76,6 +76,7 @@ export const commandModules: Record<string, () => Promise<Partial<CommandModule>
     BackfillAppInstalls: () => import('./commands/BackfillAppInstalls'),
     WatchVulnerabilities: () => import('./commands/WatchVulnerabilities'),
     ProjectsTick: () => import('./commands/ProjectsTick'),
+    MovesTick: () => import('./commands/MovesTick'),
     TidyImports: () => import('./commands/TidyImports'),
     CheckSecrets: () => import('./commands/CheckSecrets'),
     CheckImages: () => import('./commands/CheckImages'),

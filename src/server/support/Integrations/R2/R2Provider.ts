@@ -148,7 +148,7 @@ export class R2Provider extends Provider implements HasAccountPage, StoresBackup
 
         if (usable.length === 1) return usable[0];
         if (usable.length === 0) {
-            throw last ?? new IntegrationFailed(Provider.t('Cloudflare says this token isn’t allowed to do that. Give it Account › Workers R2 Storage › Edit.'), IntegrationFailed.PERMISSION);
+            throw last ?? IntegrationFailed.hint(Provider.t('Cloudflare says this token isn’t allowed to do that. Give it Account › Workers R2 Storage › Edit.'), IntegrationFailed.PERMISSION);
         }
 
         throw new IntegrationFailed(

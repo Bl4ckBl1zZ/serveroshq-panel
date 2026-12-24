@@ -6,7 +6,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import SectionLabel from '@/ui/components/dash/SectionLabel';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import SettingsNavIcon from '@/ui/components/workspace/settings/SettingsNavIcon';
-import type { Group, Result } from '@/ui/components/workspace/settingsNav';
+import { prefetchProps, type Group, type Result } from '@/ui/components/workspace/settingsNav';
 import { trans } from '@/ui/lib/i18n';
 import { Link, router } from '@/ui/lib/inertia';
 import { cn } from '@/ui/lib/utils';
@@ -112,6 +112,8 @@ export default function SettingsSidebar({ groups, backHref, backLabel }: { group
         <div className="flex h-full min-h-0 flex-col gap-0.5 overflow-y-auto px-3 pb-4 font-ui">
             <Link
                 href={backHref}
+                prefetch
+                cacheFor={['15s', '60s']}
                 className="group/back flex h-14 shrink-0 items-center gap-2 rounded-[8px] pl-2 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--ds-ring)"
             >
                 <FilledIcon name="chevron-right" className="rotate-180 text-fg-tertiary transition-colors group-hover/back:text-fg-secondary" />
@@ -169,6 +171,7 @@ export default function SettingsSidebar({ groups, backHref, backLabel }: { group
                                 <Link
                                     key={link.href}
                                     href={link.href}
+                                    {...prefetchProps(link)}
                                     className={cn(row, link.current ? 'bg-surface-raised font-medium text-fg-primary' : 'group/link text-fg-tertiary hover:bg-surface-hover hover:text-fg-secondary')}
                                     aria-current={link.current ? 'page' : undefined}
                                 >

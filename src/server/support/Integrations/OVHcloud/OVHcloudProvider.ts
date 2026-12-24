@@ -256,7 +256,7 @@ export class OVHcloudProvider extends Provider implements LimitsServers, Manages
         if (wanted !== '') {
             const found = projects.find((p) => p.id === wanted);
             if (found === undefined || ['deleted', 'deleting'].includes(found.status)) {
-                throw new IntegrationFailed(
+                throw IntegrationFailed.hint(
                     Provider.t('These keys can’t see a Public Cloud project with that ID. Check it, or leave it empty when the account has one project.'),
                     IntegrationFailed.NOT_FOUND,
                     null,
@@ -267,7 +267,7 @@ export class OVHcloudProvider extends Provider implements LimitsServers, Manages
         } else {
             const usable = projects.filter((p) => ['ok', 'creating', 'suspended'].includes(p.status));
             if (usable.length === 0) {
-                throw new IntegrationFailed(
+                throw IntegrationFailed.hint(
                     Provider.t('This OVHcloud account has no Public Cloud project yet. Make one in the Control Panel, then connect again.'),
                     IntegrationFailed.NOT_FOUND,
                     null,
@@ -283,6 +283,7 @@ export class OVHcloudProvider extends Provider implements LimitsServers, Manages
                     IntegrationFailed.INVALID,
                     null,
                     'project',
+                    Provider.t('This account has more than one Public Cloud project. Paste the ID of the one to connect.'),
                 );
             }
             project = usable[0];

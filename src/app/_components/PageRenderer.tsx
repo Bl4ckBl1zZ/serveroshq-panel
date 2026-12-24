@@ -7,9 +7,10 @@
  * the Vue app did. The App Router only renders the first page of a load.
  */
 import { App } from '@inertiajs/react';
-import { use } from 'react';
+import { use, useEffect } from 'react';
 import type { InertiaPage } from '@/server/http/inertia';
 import { boot } from '@/ui/app/boot';
+import { initializeBlurIps } from '@/ui/lib/blurIps';
 import { setClientEnv, type ClientEnv } from '@/ui/lib/clientEnv';
 import { I18nProvider, LanguageScope } from '@/ui/lib/i18n';
 import { setCurrentPage } from '@/ui/lib/inertia';
@@ -25,6 +26,10 @@ export interface RouteSettings {
 }
 
 export function PageRenderer({ page, routing, clientEnv }: { page: InertiaPage; routing: RouteSettings; clientEnv?: ClientEnv }) {
+    // Once, after hydration: the visits after it are Inertia's, which it listens to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => initializeBlurIps(page.props), []);
+
     const server = typeof window === 'undefined';
     const routes = { ...routing, origin: server ? originOf(page) : window.location.origin };
     // On the server these are per request; module variables would be shared by every request.

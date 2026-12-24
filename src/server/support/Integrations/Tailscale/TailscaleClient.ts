@@ -174,7 +174,7 @@ export class TailscaleClient extends ProviderClient {
             if (response.status() >= 500) {
                 throw new IntegrationFailed(this.t(':provider isn’t answering properly right now. Try again in a few minutes.'), IntegrationFailed.UNAVAILABLE, response.status());
             }
-            throw new IntegrationFailed(
+            throw IntegrationFailed.hint(
                 this.t('Tailscale turned the OAuth client down. Check the client ID and secret are copied in full and the client hasn’t been deleted.'),
                 IntegrationFailed.CREDENTIALS,
                 response.status(),

@@ -485,6 +485,8 @@ serveros-panel upgrade latest
 
 That backs up first, pulls the newest image, and restarts on it. The database migrations run as the panel starts. `serveros-panel upgrade 1.2.0` moves to a version of your choosing. Either one is kept in `.env` as `SERVEROS_IMAGE`, so a plain `serveros-panel upgrade` stays on it until you choose another. An update or rollback from the panel pins the version it installs the same way.
 
+An image you built yourself can't be pulled. Build it under the new tag first, then run `serveros-panel upgrade` with that version: it says the pull failed and uses the image on the server. With no image by that name, or only the one already running, it stops and leaves `.env` as it was.
+
 You can also update from the panel. When a new release is out, Settings › General and the home page say so, with an Update button. The button shows for the install's first account, in the workspaces it owns; to let someone else update, run `serveros-panel artisan admin:grant sam@example.com`. By default, the server starts the update within a minute. It runs `serveros-panel upgrade <version>` for you, so it backs up first, and the panel is unavailable for a minute or two while it restarts. Once it's back, the workspace's machines are sent the newest daemon, unless their machine policy updates them by itself already.
 
 To plan the restart, choose **Later** in Settings › General and enter a time in your local time zone up to 30 days ahead. This works for updates and confirmed rollbacks. The updater picks it up on its first check at or after that time. You can **Cancel** it here until the updater starts. Only one request can wait at a time. If the panel version changes before then, the request fails and you need to choose a version again.

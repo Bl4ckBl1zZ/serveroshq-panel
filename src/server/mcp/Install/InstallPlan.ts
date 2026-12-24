@@ -25,7 +25,8 @@ export class InstallPlan {
         const email = InstallPlan.email(answers.email ?? null);
         const tunnel = (answers.tunnel ?? false) === true;
         const gateway = InstallPlan.domain(answers.gateway_host ?? null);
-        const version = InstallPlan.version(answers.version ?? null) ?? release?.version ?? null;
+        const pinned = InstallPlan.version(answers.version ?? null);
+        const version = pinned ?? release?.version ?? null;
 
         const problems: string[] = [];
         if (typeof answers.ssh === 'string' && answers.ssh !== '' && ssh === null) {
@@ -50,6 +51,7 @@ export class InstallPlan {
             email,
             tunnel: tunnel || null,
             gateway_host: gateway,
+            version: pinned,
         };
         const plan: Row = {
             release: release === null ? { version: 'latest', note: 'GitHub didn’t answer, so this installs the newest image.' } : release,
@@ -257,7 +259,7 @@ export class InstallPlan {
     }
 
     private static version(value: unknown): string | null {
-        const m = typeof value === 'string' ? /^v?(\d+\.\d+\.\d+)$/.exec(trim(value)) : null;
+        const m = typeof value === 'string' ? /^v?(\d+\.\d+\.\d+(?:\.\d+)?)$/.exec(trim(value)) : null;
         return m === null ? null : m[1];
     }
 

@@ -19,6 +19,7 @@ test('the workspaces page lists only your workspaces with counts and your role',
                 .has('workspaces', 2)
                 .where('workspaces.0.name', 'Acme')
                 .where('workspaces.0.role', 'Owner')
+                .where('workspaces.0.billing.active', true)
                 .where('workspaces.0.machineCount', 2)
                 .where('workspaces.0.memberCount', 1)
                 .where('workspaces.0.switchUrl', route('workspace.switch', { workspace: 'acme' }))

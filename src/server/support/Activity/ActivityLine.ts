@@ -15,6 +15,7 @@ import type { ImpersonationSession } from '@/server/models/ImpersonationSession'
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
+import { Platform } from '@/server/support/Imports/Platform';
 import { RailwaySize } from '@/server/support/Integrations/Railway/RailwaySize';
 import { MonitorAlerts } from '@/server/support/Monitors/MonitorAlerts';
 
@@ -113,6 +114,22 @@ function deployCause(trigger: unknown, t: (text: string, values?: Replace) => st
     if (trigger.startsWith('import:')) return t('while moving it from another panel');
 
     return t('after :trigger', { trigger: trigger.replace(/[._\-:]/g, ' ') });
+}
+
+/** A value that should be a list, as text. */
+function listOf(value: unknown): string[] {
+    return (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]).map(strval);
+}
+
+/**
+ * Names for a line or a spreadsheet cell: the first few, then how many more, so an app with a
+ * lot of references doesn't make a line of them.
+ */
+function someNames(value: unknown, t: (text: string, values?: Replace) => string, show = 5): string {
+    const names = listOf(value);
+    if (names.length <= show) return names.join(', ');
+
+    return t(':names and :count more', { names: names.slice(0, show).join(', '), count: names.length - show });
 }
 
 function billed(meta: Record<string, unknown>): string | null {
@@ -279,6 +296,14 @@ export const ActivityLine = {
             case 'machine.ssh_access.failed': set('didn’t get SSH access', null, 'bad'); break;
             case 'machine.ssh_access.end': set('lost SSH access'); break;
             case 'machine.remove': set('removed the machine', null, 'bad'); break;
+            case 'machine.file': set('downloaded the machine file of'); break;
+            // A move of the whole machine, or of only its apps.
+            case 'machine.move_start': set(meta.mode === 'machine' ? 'started moving' : 'started moving the apps of', has('to') ? t('to :name', { name: s('to') }) : null); break;
+            case 'machine.move_switch': set(meta.mode === 'machine' ? 'switched over' : 'switched over the apps of', has('to') ? t('to :name', { name: s('to') }) : null, 'warn'); break;
+            case 'machine.move_rollback': set('rolled back the move of', has('to') ? t('from :name', { name: s('to') }) : null, 'warn'); break;
+            case 'machine.move_finish': set(meta.mode === 'machine' ? 'finished moving' : 'finished moving the apps of', has('to') ? t('to :name', { name: s('to') }) : null, 'good'); break;
+            case 'machine.move_cancel': set('cancelled the move of', has('to') ? t('to :name', { name: s('to') }) : null); break;
+            case 'machine.move_retry': set('tried the move of', has('to') ? t('to :name again', { name: s('to') }) : null); break;
             case 'machine.readme_write': set('asked ServerOS to write the readme again for'); break;
             case 'machine.server_create':
                 set(
@@ -509,18 +534,36 @@ export const ActivityLine = {
                 break;
             case 'machine_policy.default': set('made the default machine policy'); break;
             case 'machine_policy.reorder': set('changed which machine policy comes first'); break;
-            case 'import.create': set(was('source', 'file') ? 'started an import from the Dokploy export' : 'started an import from Dokploy at'); break;
+            case 'import.create':
+                set(
+                    was('source', 'file')
+                        ? 'started an import from the Dokploy export'
+                        : was('platform', Platform.COOLIFY)
+                          ? 'started an import from Coolify at'
+                          : 'started an import from Dokploy at',
+                );
+                break;
             case 'import.update':
                 if (has('machine')) set('chose the machine for the import from', t('(:name)', { name: s('machine') }));
                 else set('cleared the machine for the import from');
                 break;
-            case 'import.read': set(was('source', 'file') ? 'read the import again from the Dokploy export' : 'read the import again from Dokploy at'); break;
+            case 'import.read':
+                set(
+                    was('source', 'file')
+                        ? 'read the import again from the Dokploy export'
+                        : was('platform', Platform.COOLIFY)
+                          ? 'read the import again from Coolify at'
+                          : 'read the import again from Dokploy at',
+                );
+                break;
             case 'import.delete': set('discarded the import from', null, 'warn'); break;
             case 'import.move': set('started moving the services from'); break;
-            case 'import.service': set('started moving', has('as') ? t('from Dokploy, as :name in :project', { name: s('as'), project: s('project') }) : null); break;
-            case 'import.failed': set('couldn’t move', t('from Dokploy'), 'bad'); break;
+            case 'import.service':
+                set('started moving', has('as') ? t('from :platform, as :name in :project', { name: s('as'), project: s('project'), platform: Platform.name(meta.platform) }) : null);
+                break;
+            case 'import.failed': set('couldn’t move', t('from :platform', { platform: Platform.name(meta.platform) }), 'bad'); break;
             case 'import.copy': set('started copying the databases’ data from'); break;
-            case 'import.data': set('copied the data of', t('from Dokploy') + (typeof meta.note === 'string' ? ` (${meta.note})` : '')); break;
+            case 'import.data': set('copied the data of', t('from :platform', { platform: Platform.name(meta.platform) }) + (typeof meta.note === 'string' ? ` (${meta.note})` : '')); break;
             case 'tag.create': set('created the tag'); break;
             case 'tag.update':
                 if (has('from')) set('renamed a tag to', t('(was :name)', { name: s('from') }));
@@ -776,20 +819,27 @@ export const ActivityLine = {
             case 'registry.add': set('added a login for the registry', has('username') ? t('as :username', { username: s('username') }) : null); break;
             case 'registry.update': set('changed the login for the registry', has('username') ? t('to :username', { username: s('username') }) : null); break;
             case 'registry.remove': set('removed the login for the registry', null, 'warn'); break;
+            // What a machine says of a one-time token. None of it shows the token was used, or by whom.
             case 'secret.token_used':
-                set(
-                    'found a one-time OpenBao token already used for',
-                    t('(:settings from OpenBao at :host). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.', {
-                        settings: (Array.isArray(meta.settings) ? meta.settings : meta.settings === undefined || meta.settings === null ? [] : [meta.settings]).map(strval).join(', '),
-                        host: s('host'),
-                    }),
-                    'bad',
-                );
+            case 'secret.token_invalid':
+            case 'secret.token_mismatch': {
+                const words = { settings: someNames(meta.settings, t), host: s('host') };
+                if (a.action === 'secret.token_used') {
+                    set('stopped a deploy of', t('(:settings from OpenBao at :host): OpenBao turned down its one-time token before it was due to run out, so it may already have been used. Have an OpenBao operator look for its wrap and any unwrap of it in the audit log.', words), 'bad');
+                } else if (a.action === 'secret.token_invalid') {
+                    set('stopped a deploy of', t('(:settings from OpenBao at :host): OpenBao says its one-time token is invalid or unavailable. It may have run out, been revoked or been used. Check whether the deploy waited until the token ran out, and look in OpenBao’s audit log for a revoke or unwrap of it.', words), 'warn');
+                } else {
+                    set('stopped a deploy of', t(meta.reason === 'wrap_route'
+                        ? '(:settings from OpenBao at :host): its one-time token was made with sys/wrapping/wrap, which wraps whatever it is given, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.'
+                        : meta.reason === 'other_path' && has('path')
+                          ? '(:settings from OpenBao at :host): its one-time token wasn’t made for :path, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.'
+                          : '(:settings from OpenBao at :host): its one-time token wasn’t made for the path ServerOS read, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.', { ...words, path: s('path') }), 'bad');
+                }
                 break;
+            }
             case 'secret.read': {
-                const list = (key: string): string => (Array.isArray(meta[key]) ? (meta[key] as unknown[]) : meta[key] === undefined || meta[key] === null ? [] : [meta[key]]).map(strval).join(', ');
                 const parts = [
-                    trim(t(':settings from :secrets', { settings: list('settings'), secrets: list('secrets') }) + (has('account') ? ' ' + t('(OpenBao at :account)', { account: s('account') }) : '')),
+                    trim(t(':settings from :secrets', { settings: someNames(meta.settings, t), secrets: someNames(meta.secrets, t) }) + (has('account') ? ' ' + t('(OpenBao at :account)', { account: s('account') }) : '')),
                     // What started the deploy: a push runs as whoever turned it on, so the person alone doesn't say.
                     b('retry') ? t('for a deploy sent again') : null,
                     deployCause(meta.trigger ?? null, t),

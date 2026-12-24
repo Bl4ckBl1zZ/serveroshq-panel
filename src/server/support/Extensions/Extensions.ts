@@ -224,9 +224,20 @@ export class Extensions {
         this.sharedPropList.push(props);
     }
 
+    /**
+     * Two extensions can share the same prop. The later one's value is used, but
+     * when both give it lazily (a function), one that comes to null leaves the
+     * earlier one's in place: a notice one of them has nothing to say for
+     * doesn't hide the other's.
+     */
     async sharedPropsFor(req: Request): Promise<Record<string, unknown>> {
-        let props: Record<string, unknown> = {};
-        for (const add of this.sharedPropList) props = { ...props, ...(await add(req)) };
+        const props: Record<string, unknown> = {};
+        for (const add of this.sharedPropList) {
+            for (const [key, value] of Object.entries(await add(req))) {
+                const earlier = props[key];
+                props[key] = typeof earlier === 'function' && typeof value === 'function' ? async () => (await value()) ?? (await earlier()) : value;
+            }
+        }
         return props;
     }
 

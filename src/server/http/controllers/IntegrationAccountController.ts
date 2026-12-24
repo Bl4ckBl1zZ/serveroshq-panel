@@ -11,6 +11,7 @@
 import { Gate } from '@/server/auth/gate';
 import { config } from '@/server/laravel/config';
 import { now } from '@/server/laravel/clock';
+import { Log } from '@/server/log';
 import { __, transChoice } from '@/server/laravel/translator';
 import { ValidationException } from '@/server/laravel/validation';
 import { Activity } from '@/server/models/Activity';
@@ -172,7 +173,10 @@ export const store: Handler = async (req) => {
         account = await built.verify(credentials);
     } catch (e) {
         if (e instanceof IntegrationFailed) {
-            throw ValidationException.withMessages({ [e.field === null ? first : 'credentials.' + e.field]: e.message });
+            // The details were just sent: the form gets one of the panel's fixed messages, and the log
+            // only the kind of failure. Neither gets the provider's words, which can repeat what was typed.
+            Log.info('Connecting an integration failed', { provider, reason: e.reason, status: e.status });
+            throw ValidationException.withMessages({ [e.field === null ? first : 'credentials.' + e.field]: e.formMessage(built.name()) });
         }
         throw e;
     }

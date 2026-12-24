@@ -1,71 +1,120 @@
 /** resources/js/pages/workspaces/Index.vue */
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import AppButton from '@/ui/components/workspace/AppButton';
+import DashButton from '@/ui/components/dash/DashButton';
+import DashTable from '@/ui/components/dash/DashTable';
+import DashTd from '@/ui/components/dash/DashTd';
+import DashTh from '@/ui/components/dash/DashTh';
+import DashTr from '@/ui/components/dash/DashTr';
+import SearchWell from '@/ui/components/dash/SearchWell';
+import StatusBadge from '@/ui/components/dash/StatusBadge';
+import type { DashStatus } from '@/ui/components/dash/StatusBadge';
+import FilledIcon from '@/ui/components/icons/FilledIcon';
 import CreateWorkspaceDialog from '@/ui/components/workspace/CreateWorkspaceDialog';
-import PlanBadge from '@/ui/components/workspace/PlanBadge';
 import { trans } from '@/ui/lib/i18n';
 import { Head, usePage } from '@/ui/lib/inertia';
-import { SolarSquarePlus as SquarePlus } from '@/ui/lib/solarIcons';
 import { cn } from '@/ui/lib/utils';
 import { workspaceAddress } from '@/ui/lib/workspaceRoute';
 import { workspaceInitial, workspaceTileColor } from '@/ui/lib/workspaceTile';
 import type { SharedProps, Workspace } from '@/ui/types';
 
-type WorkspaceCard = Workspace & {
+// Every workspace the person is in, as a table like the dashboard's other lists: open one, or make
+// another. It's the account's page, not a workspace's, so it brings its own header row.
+
+type WorkspaceRow = Workspace & {
     switchUrl: string;
     role: string | null;
     machineCount: number;
     memberCount: number;
 };
 
-function plural(count: number, word: string): string {
-    return `${count} ${word}${count === 1 ? '' : 's'}`;
+/** Whether it's open for work: a workspace that needs billing sorted is locked until it is. */
+function status(workspace: WorkspaceRow): { status: DashStatus; label: string } {
+    if (!workspace.billing.active) return { status: 'pending', label: trans('Needs billing') };
+    if (workspace.billing.onTrial) return { status: 'deploying', label: trans('Trial') };
+
+    return { status: 'live', label: trans('Active') };
 }
 
-export default function Index({ workspaces }: { workspaces: WorkspaceCard[] }) {
+export function matchingWorkspaces<T extends Pick<Workspace, 'name' | 'slug' | 'url'>>(workspaces: T[], search: string): T[] {
+    const term = search.trim().toLowerCase();
+    if (!term) return workspaces;
+
+    return workspaces.filter((workspace) => [workspace.name, workspace.slug, workspaceAddress(workspace.url)].some((text) => text.toLowerCase().includes(term)));
+}
+
+function open(workspace: WorkspaceRow): void {
+    window.location.href = workspace.switchUrl;
+}
+
+export default function Index({ workspaces }: { workspaces: WorkspaceRow[] }) {
     const page = usePage<SharedProps>();
     const domain = new URL(page.props.dashboardUrl).host;
     const [creating, setCreating] = useState(false);
+    const [search, setSearch] = useState('');
+
+    const shown = matchingWorkspaces(workspaces, search);
+    const summary = workspaces.length === 1 ? trans('1 workspace') : trans(':count workspaces', { count: String(workspaces.length) });
 
     return (
         <>
             <Head title={trans('Workspaces')} />
 
-            <div className="flex min-h-full flex-col pb-10 font-ui text-(--ds-text)">
-                <header className="flex items-center gap-2.5 px-4 pt-4.5 pb-4 sm:px-6">
-                    <h1 className="text-lg/6 font-semibold">{trans('Your workspaces')}</h1>
-                    {workspaces.length ? (
-                        <span className="rounded-md bg-(--ds-hover) px-1.75 py-px text-xs/4.5 font-medium text-(--ds-text-secondary)">{workspaces.length}</span>
-                    ) : null}
+            <div className="flex min-h-full flex-col font-ui">
+                <header className="flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-edge bg-surface-main pr-4 pl-5 max-lg:pl-4">
+                    <h1 className="text-[13px]/5 font-medium tracking-[-0.01em] text-fg-primary">{trans('Your workspaces')}</h1>
+                    <span className="min-w-0 flex-1" />
+                    {workspaces.length ? <DashButton variant="primary" icon={Plus} label={trans('New workspace')} onClick={() => setCreating(true)} /> : null}
                 </header>
 
-                <div className="px-4 sm:px-6">
-                    {workspaces.length === 0 ? (
-                        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-(--ds-border-strong) px-6 py-16 text-center">
-                            <span className="flex size-10 items-center justify-center rounded-[10px] border border-(--ds-border-strong) bg-(--ds-frame)" aria-hidden="true">
-                                <SquarePlus className="size-4.5 text-(--ds-text-secondary)" strokeWidth={1.6} />
-                            </span>
-                            <div className="flex flex-col items-center gap-1">
-                                <h2 className="text-[15px]/5 font-semibold">{' ' + trans('Create a workspace') + ' '}</h2>
-                                <p className="max-w-160 text-[13px]/5 text-balance text-(--ds-text-muted)">{' ' + trans('Keep machines, people and billing in one place.') + ' '}</p>
-                            </div>
-                            <AppButton variant="primary" size="sm" onClick={() => setCreating(true)}>
-                                <Plus className="size-3.5" strokeWidth={2} />
-                                {trans('New workspace') + ' '}
-                            </AppButton>
+                {workspaces.length === 0 ? (
+                    <div className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+                        <span
+                            className="flex size-10 items-center justify-center rounded-[10px] border-[0.5px] border-edge-control bg-surface-raised text-fg-tertiary shadow-tile"
+                            aria-hidden="true"
+                        >
+                            <FilledIcon name="layers-fill" size={20} />
+                        </span>
+                        <h2 className="mt-4 text-[15px]/6 font-medium tracking-[-0.01em] text-fg-primary">{trans('Create a workspace')}</h2>
+                        <p className="mt-1 max-w-md text-[13px]/5 text-fg-tertiary">{trans('Keep machines, people and billing in one place.')}</p>
+                        <DashButton className="mt-5" variant="primary" icon={Plus} label={trans('New workspace')} onClick={() => setCreating(true)} />
+                    </div>
+                ) : (
+                    <>
+                        <div className="flex min-h-14 flex-wrap items-center gap-2 px-5 py-3">
+                            <SearchWell value={search} onValueChange={setSearch} placeholder={trans('Search workspaces')} width={300} className="max-sm:w-full!" />
+                            <span className="min-w-0 flex-1" />
+                            <span className="text-[12px]/4 text-fg-muted">{summary}</span>
                         </div>
-                    ) : (
-                        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {workspaces.map((workspace) => (
-                                <li key={workspace.id}>
-                                    <a
-                                        href={workspace.switchUrl}
-                                        className="flex h-full min-h-36 flex-col justify-between gap-6 rounded-[10px] border border-(--ds-border) bg-(--ds-frame) p-4 transition-colors hover:border-(--ds-border-hover) hover:bg-(--ds-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ring)"
-                                    >
-                                        <span className="flex min-w-0 items-start gap-3">
+
+                        <DashTable
+                            className="border-t-[0.5px] border-edge-tabs"
+                            head={
+                                <>
+                                    <DashTh icon="layers-fill" width={340} first>
+                                        {trans('Workspace')}
+                                    </DashTh>
+                                    <DashTh icon="activity-fill" width={150}>
+                                        {trans('Status')}
+                                    </DashTh>
+                                    <DashTh icon="key-fill" width={140}>
+                                        {trans('Your role')}
+                                    </DashTh>
+                                    <DashTh icon="machines-fill" width={120}>
+                                        {trans('Machines')}
+                                    </DashTh>
+                                    <DashTh icon="user-fill" fill>
+                                        {trans('Members')}
+                                    </DashTh>
+                                </>
+                            }
+                        >
+                            {shown.map((workspace) => (
+                                <DashTr key={workspace.id} clickable onClick={() => open(workspace)}>
+                                    <DashTd first>
+                                        <span className="flex min-w-0 items-center gap-2.5">
                                             <span
-                                                className={cn('flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-sm/5 font-semibold', workspaceTileColor(workspace.id))}
+                                                className={cn('flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] text-[11px]/4 font-semibold', workspaceTileColor(workspace.id))}
                                                 aria-hidden="true"
                                             >
                                                 {workspace.logoUrl ? (
@@ -75,47 +124,39 @@ export default function Index({ workspaces }: { workspaces: WorkspaceCard[] }) {
                                                     workspaceInitial(workspace.name)
                                                 )}
                                             </span>
-                                            <span className="flex min-w-0 grow flex-col">
-                                                <span className="truncate text-[15px]/5 font-medium">{workspace.name}</span>
-                                                <span className="truncate text-[13px]/5 text-(--ds-text-muted)">{workspaceAddress(workspace.url)}</span>
-                                            </span>
-                                            <PlanBadge billing={workspace.billing} className="mt-1" />
+                                            <a
+                                                href={workspace.switchUrl}
+                                                className="max-w-[160px] shrink-0 truncate font-medium tracking-[-0.01em] text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
+                                                onClick={(event) => event.stopPropagation()}
+                                            >
+                                                {workspace.name}
+                                            </a>
+                                            <span className="min-w-0 truncate text-[12px]/4 tracking-[-0.005em] text-fg-faint">{workspaceAddress(workspace.url)}</span>
                                         </span>
-
-                                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs/4 text-(--ds-text-secondary)">
-                                            {workspace.role ? (
-                                                <>
-                                                    <span>{workspace.role}</span>
-                                                    <span className="text-(--ds-text-muted)" aria-hidden="true">
-                                                        ·
-                                                    </span>
-                                                </>
-                                            ) : null}
-                                            <span>{plural(workspace.machineCount, 'machine')}</span>
-                                            <span className="text-(--ds-text-muted)" aria-hidden="true">
-                                                ·
-                                            </span>
-                                            <span>{plural(workspace.memberCount, 'member')}</span>
-                                        </span>
-                                    </a>
-                                </li>
+                                    </DashTd>
+                                    <DashTd>
+                                        <StatusBadge {...status(workspace)} />
+                                    </DashTd>
+                                    <DashTd>
+                                        <span className="truncate text-[12.5px]/4 text-fg-secondary">{workspace.role ?? '–'}</span>
+                                    </DashTd>
+                                    <DashTd>
+                                        <span className="text-[12.5px]/4 text-fg-secondary tabular-nums">{workspace.machineCount}</span>
+                                    </DashTd>
+                                    <DashTd>
+                                        <span className="text-[12.5px]/4 text-fg-secondary tabular-nums">{workspace.memberCount}</span>
+                                    </DashTd>
+                                </DashTr>
                             ))}
+                        </DashTable>
 
-                            <li>
-                                <div className="flex h-full min-h-36 flex-col items-center justify-center gap-3 rounded-[10px] border border-dashed border-(--ds-border-strong) p-4 text-center">
-                                    <div className="flex flex-col items-center gap-1">
-                                        <h2 className="text-[15px]/5 font-semibold">{' ' + trans('Create a workspace') + ' '}</h2>
-                                        <p className="text-[13px]/5 text-(--ds-text-muted)">{' ' + trans('One per client, team or company.') + ' '}</p>
-                                    </div>
-                                    <AppButton size="sm" onClick={() => setCreating(true)}>
-                                        <Plus className="size-3.5" strokeWidth={2} />
-                                        {trans('New workspace') + ' '}
-                                    </AppButton>
-                                </div>
-                            </li>
-                        </ul>
-                    )}
-                </div>
+                        {shown.length === 0 ? (
+                            <p className="px-6 py-10 text-center text-[13px]/5 text-fg-muted">{trans('No workspaces match that.')}</p>
+                        ) : (
+                            <p className="px-6 py-3 text-[12px]/4 text-fg-muted">{trans('One per client, team or company.')}</p>
+                        )}
+                    </>
+                )}
 
                 <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} domain={domain} />
             </div>

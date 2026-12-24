@@ -1,10 +1,13 @@
 /**
  * App\Support\Integrations\IntegrationFailed (app/Support/Integrations/IntegrationFailed.php):
  * a provider call that didn't work, with a message a person can act on. The
- * message is shown as it is, so it never carries a secret.
+ * message is shown as it is, so it never carries a secret. A form that just sent a
+ * credential shows formMessage() instead.
  *
  *   throw new IntegrationFailed(__('Pick a region from the list.'), IntegrationFailed.INVALID, null, 'region');
  */
+import { __ } from '@/server/laravel/translator';
+
 export class IntegrationFailed extends Error {
     static readonly phpClass = 'App\\Support\\Integrations\\IntegrationFailed';
 
@@ -23,6 +26,7 @@ export class IntegrationFailed extends Error {
         readonly reason: string = IntegrationFailed.INVALID,
         readonly status: number | null = null,
         readonly field: string | null = null,
+        readonly hint: string | null = null,
     ) {
         super(message);
         this.name = 'IntegrationFailed';
@@ -42,6 +46,31 @@ export class IntegrationFailed extends Error {
             if (typeof ctor === 'function' && Object.prototype.hasOwnProperty.call(ctor, 'phpClass') && (ctor as { phpClass?: string }).phpClass === this.phpClass) return true;
         }
         return false;
+    }
+
+    /** A failure whose message is the panel's own fixed words, with nothing from the provider or the form in it. */
+    static hint(message: string, reason: string = IntegrationFailed.INVALID, status: number | null = null, field: string | null = null): IntegrationFailed {
+        return new IntegrationFailed(message, reason, status, field, message);
+    }
+
+    /**
+     * What a form that just sent a credential shows: its hint, or one of a
+     * few fixed messages in the panel's words, chosen by the kind of
+     * failure, never the message itself. That can hold a provider's own
+     * words or details, and a provider can repeat what it was sent.
+     */
+    formMessage(provider: string): string {
+        if (this.hint !== null) return this.hint;
+        if (this.reason === IntegrationFailed.CREDENTIALS) return __(':provider turned these details down. Check they’re copied in full and still valid.', { provider });
+        if (this.reason === IntegrationFailed.PERMISSION) return __(':provider says these details aren’t allowed to do that. Check their permissions.', { provider });
+        if (this.status === null) {
+            return this.reason === IntegrationFailed.UNAVAILABLE
+                ? __(':provider couldn’t be reached at that address. Check the address and try again.', { provider })
+                : __(':provider couldn’t use these details. Check them and try again.', { provider });
+        }
+        if (this.status >= 500) return __(':provider isn’t answering properly right now. Try again in a few minutes.', { provider });
+
+        return __(':provider turned the request down (HTTP :status).', { provider, status: this.status });
     }
 
     refusedCredentials(): boolean {

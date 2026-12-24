@@ -51,8 +51,9 @@ export class WorkspaceHealth {
 
     static readonly OFFLINE_AFTER_SECONDS = 120;
 
-    async issues(workspace: Workspace, machines: Machine[] | null = null): Promise<Issue[]> {
-        return keep(await this.all(workspace, machines), workspace.dismissed_issues ?? {});
+    /** Pass what the page has loaded already: the monitors (paused ones too) with their machine, and each machine's backups that ended in the last 14 days, newest first. */
+    async issues(workspace: Workspace, machines: Machine[] | null = null, monitors: Monitor[] | null = null, recentBackups: Backup[] | null = null): Promise<Issue[]> {
+        return keep(await this.all(workspace, machines, monitors, recentBackups), workspace.dismissed_issues ?? {});
     }
 
     async dismiss(workspace: Workspace, ids: string[]): Promise<number> {
@@ -75,12 +76,13 @@ export class WorkspaceHealth {
         return marked;
     }
 
-    private async all(workspace: Workspace, machines: Machine[] | null = null): Promise<Issue[]> {
+    private async all(workspace: Workspace, machines: Machine[] | null = null, monitors: Monitor[] | null = null, recentBackups: Backup[] | null = null): Promise<Issue[]> {
         const list = machines ?? (await workspace.machines().get());
+        const live = await AppReleases.forList(new Map(list.map((machine) => [machine.id, machine.inventory])));
         const issues: Issue[] = [];
 
         for (const machine of list) {
-            let found = await this.machineIssues(machine);
+            let found = await this.machineIssues(machine, live.get(machine.id));
             if (machine.inMaintenance()) {
                 found = found.map((issue) => ({ ...issue, severity: WorkspaceHealth.NOTICE }));
                 found.unshift(
@@ -100,8 +102,8 @@ export class WorkspaceHealth {
             issues.push(...found);
         }
 
-        const monitors = await workspace.monitors().with('machine').where('paused', false).get();
-        for (const monitor of monitors) {
+        const active = monitors === null ? await workspace.monitors().with('machine').where('paused', false).get() : monitors.filter((monitor) => !monitor.paused);
+        for (const monitor of active) {
             let found = this.monitorIssues(monitor);
             if (await monitor.muted()) {
                 found = found.map((issue) => ({ ...issue, severity: WorkspaceHealth.NOTICE, title: `${issue.title} (muted)` }));
@@ -109,7 +111,7 @@ export class WorkspaceHealth {
             issues.push(...found);
         }
 
-        issues.push(...(await this.backupIssues(list)));
+        issues.push(...(await this.backupIssues(list, recentBackups)));
 
         const rank: Record<string, number> = { [WorkspaceHealth.CRITICAL]: 0, [WorkspaceHealth.WARNING]: 1, [WorkspaceHealth.NOTICE]: 2 };
         issues.sort((a, b) => rank[a.severity] - rank[b.severity] || compareStrings(b.since ?? '', a.since ?? ''));
@@ -135,7 +137,7 @@ export class WorkspaceHealth {
         return keep(issues, workspace.dismissed_issues ?? {});
     }
 
-    private async machineIssues(machine: Machine): Promise<Issue[]> {
+    private async machineIssues(machine: Machine, live?: Record<string, string>): Promise<Issue[]> {
         if (machine.uid == null) return [];
 
         const href = `/machines/${machine.id}`;
@@ -223,7 +225,7 @@ export class WorkspaceHealth {
         const alertState = (machine.alert_state ?? {}) as Bag;
         const watched = (alertState.services ?? {}) as Bag;
         const known: Record<string, { name: string; label: string }> = {};
-        const visible = await AppReleases.visible(machine);
+        const visible = await AppReleases.visible(machine, null, live);
         for (const service of visible) {
             if (typeof service.key === 'string' && !service.hidden) {
                 const name = strval(service.name ?? service.key);
@@ -345,9 +347,10 @@ export class WorkspaceHealth {
         return issues;
     }
 
-    private async backupIssues(machines: Machine[]): Promise<Issue[]> {
+    private async backupIssues(machines: Machine[], recent: Backup[] | null = null): Promise<Issue[]> {
+        if (machines.length === 0) return [];
         const issues: Issue[] = [];
-        const rows = await Backup.query()
+        const rows = recent ?? await Backup.query()
             .whereIn(
                 'machine_id',
                 machines.map((m) => m.id),
@@ -355,6 +358,7 @@ export class WorkspaceHealth {
             .whereIn('state', ['succeeded', 'failed'])
             .where('created_at', '>=', now().subDays(14))
             .orderByDesc('id')
+            .select('id', 'machine_id', 'state', 'error', 'finished_at', 'created_at')
             .get();
         const latest = new Map<number, Backup>();
         for (const row of rows) if (!latest.has(row.machine_id)) latest.set(row.machine_id, row);

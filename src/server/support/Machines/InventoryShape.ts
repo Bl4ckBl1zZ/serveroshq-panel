@@ -35,6 +35,10 @@ export class InventoryShape {
 
     private static readonly SERVICE_TEXT = ['key', 'name', 'kind', 'manager', 'status', 'version', 'working_dir', 'user', 'exec', 'data_dir', 'origin'];
 
+    private static readonly VERDICTS = ['allow', 'limit', 'deny', 'reject'];
+
+    private static readonly EXPOSURES = ['open', 'restricted', 'blocked', 'docker', 'unknown'];
+
     /** The report as the protocol has it, or null when it isn't an inventory at all. */
     static clean(payload: Bag): Bag | null {
         if (!isArray(payload.services ?? null) || !isArray(payload.listeners ?? null)) {
@@ -64,8 +68,61 @@ export class InventoryShape {
         if (Object.prototype.hasOwnProperty.call(payload, 'warnings')) {
             clean.warnings = InventoryShape.texts(payload.warnings);
         }
+        const firewall = InventoryShape.firewall(payload.firewall);
+        if (firewall !== null) {
+            clean.firewall = firewall;
+        }
 
         return clean;
+    }
+
+    /**
+     * What the firewall lets in, as the protocol says it is, or null when it isn't a firewall
+     * report. It comes in every scan and in the result of a change to a rule.
+     */
+    static firewall(report: unknown): Bag | null {
+        if (!isArray(report)) return null;
+        const sent = report as Bag;
+        if (typeof sent.backend !== 'string') return null;
+
+        const rules: Bag[] = [];
+        for (const row of isArray(sent.rules) ? first(sent.rules, InventoryShape.MAX_ROWS) : []) {
+            const rule = isArray(row) ? (row as Bag) : {};
+            if (!InventoryShape.VERDICTS.includes(rule.verdict as string)) continue;
+            rules.push({
+                verdict: rule.verdict,
+                ports: InventoryShape.ranges(rule.ports),
+                proto: InventoryShape.text(rule.proto),
+                source: InventoryShape.text(rule.source),
+                ipv6: rule.ipv6 === true,
+                managed: rule.managed === true,
+                opaque: rule.opaque === true,
+                text: InventoryShape.text(rule.text) ?? '',
+            });
+        }
+
+        const ports: Bag[] = [];
+        for (const row of isArray(sent.ports) ? first(sent.ports, InventoryShape.MAX_ROWS) : []) {
+            const port = isArray(row) ? (row as Bag) : {};
+            if (!isNumeric(port.port ?? null) || typeof port.proto !== 'string') continue;
+            ports.push({
+                port: intval(port.port),
+                proto: port.proto,
+                exposure: InventoryShape.EXPOSURES.includes(port.exposure as string) ? port.exposure : 'unknown',
+                because: InventoryShape.text(port.because),
+            });
+        }
+
+        return {
+            backend: sent.backend,
+            installed: sent.installed === true,
+            active: sent.active === true,
+            default_incoming: InventoryShape.VERDICTS.includes(sent.default_incoming as string) ? sent.default_incoming : null,
+            rules,
+            ports,
+            unreadable: isNumeric(sent.unreadable ?? null) ? Math.max(0, intval(sent.unreadable)) : 0,
+            notes: InventoryShape.texts(sent.notes),
+        };
     }
 
     private static service(service: Bag): Bag | null {
@@ -125,6 +182,23 @@ export class InventoryShape {
         }
 
         return clean;
+    }
+
+    /** Port ranges; one with no end is the one port. */
+    private static ranges(ranges: unknown): { start: number; end: number }[] {
+        const clean: { start: number; end: number }[] = [];
+        for (const row of isArray(ranges) ? first(ranges, InventoryShape.MAX_ROWS) : []) {
+            const range = isArray(row) ? (row as Bag) : {};
+            if (!isNumeric(range.start ?? null)) continue;
+            const start = intval(range.start);
+            clean.push({ start, end: isNumeric(range.end ?? null) ? intval(range.end) : start });
+        }
+
+        return clean;
+    }
+
+    private static text(value: unknown): string | null {
+        return typeof value === 'string' ? value : null;
     }
 
     private static texts(values: unknown): string[] {

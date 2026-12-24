@@ -61,7 +61,7 @@ export const push: Handler = async (req) => {
         await GrafanaPush.make().configure(integration, String(data.endpoint), String(data.instance), typeof data.token === 'string' ? data.token : null);
     } catch (e) {
         if (!(e instanceof IntegrationFailed)) throw e;
-        throw ValidationException.withMessages({ [e.field ?? 'endpoint']: e.message });
+        throw ValidationException.withMessages({ [e.field ?? 'endpoint']: e.formMessage('Grafana') });
     }
     Inertia.flash('toast', { type: 'success', message: __('Sent the metrics. ServerOS sends them every minute from now on.') });
 

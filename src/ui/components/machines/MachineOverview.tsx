@@ -27,11 +27,9 @@ import VolumeBars from '@/ui/components/machines/VolumeBars';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { useMounted } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
-import { Link, router } from '@/ui/lib/inertia';
-import { toast } from '@/ui/lib/toast';
+import { Link } from '@/ui/lib/inertia';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
-import workspaceRoutes from '@/ui/routes/workspace';
 import activityRoutes from '@/ui/routes/workspace/activity';
 import integrationRoutes from '@/ui/routes/workspace/integrations';
 import logsRoutes from '@/ui/routes/workspace/logs';
@@ -591,29 +589,6 @@ export default function MachineOverview({
         ...(cloudServer?.can.includes('snapshots') ? [{ key: 'snapshots' as const, label: trans('Snapshots') }] : []),
     ];
 
-    function resize(): void {
-        if (cloudServer?.can.includes('resize')) {
-            onServer?.('resize');
-
-            return;
-        }
-        if (cloudServer) {
-            toast.info(
-                trans('ServerOS can’t resize this :provider server.', {
-                    provider: cloudServer.integration.name,
-                }),
-            );
-
-            return;
-        }
-        toast.info(trans('Connect its cloud account in Integrations to resize it from here.'), {
-            action: {
-                label: trans('Open Integrations'),
-                onClick: () => router.visit(onWorkspace(workspaceRoutes.integrations(workspaceSlug)).url),
-            },
-        });
-    }
-
     const linkClass =
         'group flex h-[34px] items-center gap-2.5 rounded-[8px] px-2.5 text-[13px]/5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-(--ds-ring) dark:hover:bg-[#222]';
     const smallButton =
@@ -907,8 +882,8 @@ export default function MachineOverview({
                 <section className="flex flex-col gap-3">
                     <div className="flex items-center gap-2">
                         <h2 className="flex-1 text-[13px]/5 font-medium tracking-[-0.01em] text-fg-tertiary">{trans('Usage')}</h2>
-                        {canManage ? (
-                            <button type="button" className={smallButton} onClick={resize}>
+                        {cloudServer?.can.includes('resize') ? (
+                            <button type="button" className={smallButton} onClick={() => onServer?.('resize')}>
                                 {trans('Resize')}
                                 <FilledIcon name="chevron-right" className="text-fg-muted" />
                             </button>

@@ -6,6 +6,7 @@ import { IntegrationFailed } from '@/server/support/Integrations/IntegrationFail
 import '@/server/support/Integrations/IntegrationProviders';
 import { CloudServers } from '@/server/support/Integrations/Servers/CloudServers';
 import { ServerOperations } from '@/server/support/Integrations/Servers/ServerOperations';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { ServerWork } from './ServerWork';
 import type { McpContext } from '../../McpContext';
 import { Schema, type JsonSchema } from '../../Schema';
@@ -55,6 +56,8 @@ export class DeleteCloudServer extends Tool {
         if (await ServerOperations.busy(machine)) {
             throw new ToolError('Something else is changing this server. Wait for it to finish.');
         }
+        const moving = await MachineMoves.blocksRemoval(machine);
+        if (moving !== null) throw new ToolError(`${moving} Nothing was changed.`);
 
         const integration = await server.related<Integration>('integration');
         const provider = integration.integrationProvider().name();

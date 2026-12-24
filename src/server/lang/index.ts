@@ -25,6 +25,12 @@ import hi_http_statuses from './hi/http-statuses.json';
 import hi_pagination from './hi/pagination.json';
 import hi_passwords from './hi/passwords.json';
 import hi_validation from './hi/validation.json';
+import ko_actions from './ko/actions.json';
+import ko_auth from './ko/auth.json';
+import ko_http_statuses from './ko/http-statuses.json';
+import ko_pagination from './ko/pagination.json';
+import ko_passwords from './ko/passwords.json';
+import ko_validation from './ko/validation.json';
 import zh_CN_actions from './zh-CN/actions.json';
 import zh_CN_auth from './zh-CN/auth.json';
 import zh_CN_http_statuses from './zh-CN/http-statuses.json';
@@ -64,6 +70,14 @@ export const groups: Record<string, Record<string, LangLines>> = {
         'pagination': hi_pagination as LangLines,
         'passwords': hi_passwords as LangLines,
         'validation': hi_validation as LangLines,
+    },
+    'ko': {
+        'actions': ko_actions as LangLines,
+        'auth': ko_auth as LangLines,
+        'http-statuses': ko_http_statuses as LangLines,
+        'pagination': ko_pagination as LangLines,
+        'passwords': ko_passwords as LangLines,
+        'validation': ko_validation as LangLines,
     },
     'zh-CN': {
         'actions': zh_CN_actions as LangLines,

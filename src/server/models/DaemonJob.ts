@@ -76,6 +76,12 @@ export class DaemonJob extends Model {
     static readonly STALE_AFTER_MINUTES = 10;
     /** Kinds that build or switch an app: quiet for a long while is normal there, so they're only stale once their own time is up. */
     static readonly LONG_KINDS = ['deploy', 'rollback'] as const;
+    /**
+     * Copying a whole machine (for hours, with a big file going quietly)
+     * and putting the copy in place: also stale only once their own time is
+     * up, not after the ten quiet minutes other jobs get.
+     */
+    static readonly QUIET_KINDS = ['clone_send', 'clone_apply'] as const;
     /** Jobs whose output is a console's: shown only to people who see the console. */
     static readonly CONSOLE_KINDS = ['service_exec', 'agent_run'] as const;
     static readonly STOPPED_WAITING = 'Stopped waiting: the daemon never reported back on this job.';
@@ -100,7 +106,7 @@ export class DaemonJob extends Model {
      */
     isStale(): boolean {
         if (!this.isActive() || this.held || this.updated_at == null) return false;
-        const quiet = (DaemonJob.LONG_KINDS as readonly string[]).includes(this.kind)
+        const quiet = ([...DaemonJob.LONG_KINDS, ...DaemonJob.QUIET_KINDS] as string[]).includes(this.kind)
             ? Math.max(DaemonJob.STALE_AFTER_MINUTES * 60, this.timeoutSecs() + 120)
             : DaemonJob.STALE_AFTER_MINUTES * 60;
         return this.updated_at.lt(now().subSeconds(quiet));

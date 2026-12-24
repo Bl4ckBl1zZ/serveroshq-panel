@@ -117,7 +117,7 @@ test('the storage’s errors come back in words, a 200 with an error included', 
     expect(e.message).toContain("The keys can't write to panel-test.");
     e = await thrown(() => bucket.finishUpload('team/x', 'upload-9', { 1: '"e"' }));
     expect(e.name).toBe('RuntimeException');
-    expect(e.message).toContain('The storage answered HTTP 200 (InternalError).');
+    expect(e.message).toContain('The storage answered HTTP 200.');
 
     // An abort that fails doesn't hide what went wrong first.
     fake.fail = () => Http.response('', 500);
