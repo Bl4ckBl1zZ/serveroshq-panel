@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type Request, type Route, type TestInfo } from '@playwright/test';
-import { fillSignIn, shotsDir, watchConsole } from '../support';
+import { shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const shots = shotsDir('ui-projects-agents');
@@ -50,7 +50,8 @@ async function shot(page: Page, info: TestInfo, step: string): Promise<void> {
 
 async function signIn(page: Page): Promise<void> {
     await page.goto('/login');
-    await fillSignIn(page, MAIN_USER.email, MAIN_USER.password);
+    await page.locator('#email').fill(MAIN_USER.email);
+    await page.locator('#password').fill(MAIN_USER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 }
@@ -240,17 +241,23 @@ test('projects: the table, a filter and a project', async ({ page }, info) => {
     expect(own(problems)).toEqual([]);
 });
 
-test('agents: the overview, a starter and the composer', async ({ page }, info) => {
+test('agents: the tasks, a starter and the composer', async ({ page }, info) => {
     const problems = watchConsole(page, info);
     const writes = await serve(page, '/acme/agents', 'agents');
     const fixes = await serve(page, '/acme/fixes', 'agents');
 
     await open(page, '/acme/agents');
 
-    await expect(page.getByRole('heading', { name: 'Agents', level: 1 })).toBeVisible();
-    await expect(page.getByText('1 task is being worked on.')).toBeVisible();
-    await expect(page.getByText('Fix the coupon total at checkout.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'New task' })).toBeVisible();
+    const tasks = page.getByRole('region', { name: 'Tasks', exact: true });
+    await expect(tasks.getByText('Fix the coupon total at checkout.')).toBeVisible();
     await shot(page, info, '10-agents');
+
+    // The pills filter the tasks.
+    await tasks.getByRole('button', { name: /^Done/ }).click();
+    await expect(tasks.getByText('Nothing matches.')).toBeVisible();
+    await tasks.getByRole('button', { name: /^All/ }).click();
+    await expect(tasks.getByText('Fix the coupon total at checkout.')).toBeVisible();
 
     // A starter fills the prompt, ready to finish.
     await page.getByRole('button', { name: 'Add tests' }).click();

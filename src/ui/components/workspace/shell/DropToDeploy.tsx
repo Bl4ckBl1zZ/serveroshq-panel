@@ -121,9 +121,16 @@ export default function DropToDeploy() {
     const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(closing.current), []);
 
+    // Cancelling while the templates load has to stop the deploy dialog from opening: it uploads the files at once.
+    const request = useRef<AbortController | null>(null);
+    useEffect(() => () => request.current?.abort(), []);
+
     function onPickingChange(open: boolean): void {
         setPicking(open);
-        if (!open && !deployOpen && !loading) setFiles(null);
+        if (open) return;
+        request.current?.abort();
+        setLoading(false);
+        setFiles(null);
     }
 
     function onDeployOpenChange(open: boolean): void {
@@ -136,22 +143,26 @@ export default function DropToDeploy() {
 
     async function proceed(): Promise<void> {
         if (chosen === null || loading) return;
+        const controller = new AbortController();
+        request.current = controller;
         setLoading(true);
         try {
             const response = await fetch(onWorkspace(deployRoutes.templates({ workspace: slug, machine: chosen })).url, {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
+                signal: controller.signal,
             });
             if (!response.ok) throw new Error(String(response.status));
             const { templates } = (await response.json()) as { templates?: ServiceTemplate[] };
+            if (controller.signal.aborted) return;
             clearTimeout(closing.current);
             setDeploy({ machineId: chosen, templates: templates ?? [] });
             setPicking(false);
             setDeployOpen(true);
         } catch {
-            toast.error(trans('Couldn’t load the templates. Try again.'));
+            if (!controller.signal.aborted) toast.error(trans('Couldn’t load the templates. Try again.'));
         } finally {
-            setLoading(false);
+            if (!controller.signal.aborted) setLoading(false);
         }
     }
 
