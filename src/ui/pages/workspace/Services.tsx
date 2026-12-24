@@ -21,14 +21,17 @@ import { buildingServices } from '@/ui/components/machines/buildingServices';
 import type { DeployJob } from '@/ui/components/machines/buildingServices';
 import { serviceSortOptions, statusTabs } from '@/ui/components/machines/serviceFilters';
 import type { StatusFilter, WorkspaceService } from '@/ui/components/machines/serviceFilters';
-import { passes } from '@/ui/components/machines/serviceFormat';
+import { isManaged, passes } from '@/ui/components/machines/serviceFormat';
 import { groupValue, naturalDir, nextSort, serviceValue, sortRows } from '@/ui/components/machines/serviceSort';
 import type { ServiceSortKey, SortDir, SortState } from '@/ui/components/machines/serviceSort';
 import type { ServiceGroup } from '@/ui/components/machines/ServicesTable';
+import { postAction, stackServices } from '@/ui/components/services/composeStack';
 import { groupTree } from '@/ui/components/services/groupTree';
+import RemoveStackDialog from '@/ui/components/services/RemoveStackDialog';
 import ServiceGroupDialog from '@/ui/components/services/ServiceGroupDialog';
 import ServiceListBuildingRow from '@/ui/components/services/ServiceListBuildingRow';
 import ServiceListGroupRow from '@/ui/components/services/ServiceListGroupRow';
+import type { StackAction } from '@/ui/components/services/ServiceListGroupRow';
 import ServiceListRow from '@/ui/components/services/ServiceListRow';
 import { displayName, imageLabel } from '@/ui/components/services/serviceList';
 import type { AdoptJob, ListMachine } from '@/ui/components/services/serviceList';
@@ -532,6 +535,41 @@ export default function Services({ workspace, services, groups, machines, templa
         );
     }
 
+    /* A Compose stack's menu: start, stop or restart all of it, or remove it. */
+    const stackBusy = useRef(false);
+    const [removingStack, setRemovingStack] = useState<GroupRow | null>(null);
+
+    async function stackAction(row: GroupRow, action: StackAction): Promise<void> {
+        if (action === 'remove') {
+            setRemovingStack(row);
+
+            return;
+        }
+        if (stackBusy.current) return;
+        const managed = stackServices(row.services, services).filter(isManaged);
+        if (!managed.length) {
+            toast.error(trans('Adopt these services first so ServerOS can control them.'));
+
+            return;
+        }
+
+        stackBusy.current = true;
+        const results = await Promise.all(managed.map((service) => postAction(workspace.slug, service, { action })));
+        stackBusy.current = false;
+
+        const failed = results.find((result) => !result.ok);
+        if (failed) toast.error(failed.error);
+        if (results.some((result) => result.ok)) {
+            const started = {
+                start: trans('Starting :name…', { name: row.name }),
+                stop: trans('Stopping :name…', { name: row.name }),
+                restart: trans('Restarting :name…', { name: row.name }),
+            };
+            toast.success(started[action]);
+            refresh();
+        }
+    }
+
     const [pendingAdopts, setPendingAdopts] = useState<Record<string, PendingAdopt>>({});
     const [sending, setSending] = useState<string | null>(null);
 
@@ -751,6 +789,7 @@ export default function Services({ workspace, services, groups, machines, templa
                     onEdit={editable ? () => openGroupDialog(group) : undefined}
                     onAddInside={editable ? () => openGroupDialog(null, group.id) : undefined}
                     onDelete={editable ? () => deleteGroup(group) : undefined}
+                    onAction={canManage && row.kind === 'stack' ? (action) => void stackAction(row, action) : undefined}
                 />
                 {expanded
                     ? row.items.map((item, index) => {
@@ -1017,6 +1056,16 @@ export default function Services({ workspace, services, groups, machines, templa
                     groups={groups}
                     editing={groupDialog.editing}
                     initialParent={groupDialog.parent}
+                />
+            ) : null}
+
+            {removingStack ? (
+                <RemoveStackDialog
+                    workspaceSlug={workspace.slug}
+                    name={removingStack.name}
+                    services={stackServices(removingStack.services, services)}
+                    onClose={() => setRemovingStack(null)}
+                    onRemoved={refresh}
                 />
             ) : null}
 
