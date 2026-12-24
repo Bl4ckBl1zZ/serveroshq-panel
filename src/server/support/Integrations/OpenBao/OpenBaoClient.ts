@@ -19,7 +19,7 @@ function untrusted(error: string): boolean {
     return /SSL certificate problem|self[- ]signed certificate|unable to get local issuer|certificate verify failed|no alternative certificate subject name|SSL: certificate subject name|cURL error (?:51|60)\b/i.test(error);
 }
 
-export type SecretMetadata = { version: number; created: string | null; readable: boolean };
+export type SecretMetadata = { version: number; created: string | null; readable: boolean; destroyed: boolean };
 
 export class OpenBaoClient extends ProviderClient {
     /** How long a deploy waits for OpenBao, in seconds, once, before it's refused: see quick(). */
@@ -205,19 +205,20 @@ export class OpenBaoClient extends ProviderClient {
         } catch (e) {
             if (e instanceof IntegrationFailed && e.field === null) {
                 if (e.status === 403) return null;
-                if (e.status === 404) return { version: 0, created: null, readable: false };
+                if (e.status === 404) return { version: 0, created: null, readable: false, destroyed: false };
             }
             throw e;
         }
         const version = data.current_version;
         if (typeof version !== 'number' || !Number.isInteger(version)) return null;
         const created = typeof data.created_time === 'string' && data.created_time !== '' ? data.created_time : null;
-        if (version < 1) return { version: 0, created, readable: false };
+        if (version < 1) return { version: 0, created, readable: false, destroyed: false };
         const newest = asRecord(asRecord(data.versions)[version]);
         const deletion = newest.deletion_time;
         const deleted = typeof deletion === 'string' && deletion !== '' && !(Date.parse(deletion) > nowMs());
+        const destroyed = newest.destroyed === true;
 
-        return { version, created, readable: !deleted && newest.destroyed !== true };
+        return { version, created, readable: !deleted && !destroyed, destroyed };
     }
 
     protected baseUrl(): string {

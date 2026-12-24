@@ -115,6 +115,21 @@ export class S3Bucket {
         return keys;
     }
 
+    /** The size of the object at `key` exactly, or null when there's none. */
+    async size(key: string): Promise<number | null> {
+        // Listed by `key` as the prefix: it sorts first, before any longer key that starts with it.
+        const body = (await this.send('GET', '', { 'list-type': '2', prefix: key })).body();
+        for (const [, object] of body.matchAll(/<Contents>(.*?)<\/Contents>/gs)) {
+            const found = /<Key>([^<]*)<\/Key>/.exec(object);
+            if (found === null || xmlDecode(found[1]) !== key) continue;
+            const size = /<Size>(\d{1,19})<\/Size>/.exec(object);
+
+            return size === null ? null : Number(size[1]);
+        }
+
+        return null;
+    }
+
     async delete(key: string): Promise<void> {
         await this.send('DELETE', key, {});
     }

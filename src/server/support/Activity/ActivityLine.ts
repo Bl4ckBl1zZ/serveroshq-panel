@@ -806,7 +806,11 @@ export const ActivityLine = {
                 if (a.action === 'secret.changed') {
                     set('noticed a secret changed in OpenBao for', t('(:secrets). Deploy it again to pick it up.', { secrets }), 'warn');
                 } else if (a.action === 'secret.unreadable') {
-                    set('noticed a secret can’t be read in OpenBao for', t('(:secrets). Its newest version was deleted, so deploying it again fails until there is one to read.', { secrets }), 'warn');
+                    set('noticed a secret can’t be read in OpenBao for', t(meta.reason === 'destroyed'
+                        ? '(:secrets). Its newest version was destroyed, so deploying it again fails until there is a newer one.'
+                        : meta.reason === 'missing'
+                          ? '(:secrets). The secret no longer exists, so deploying it again fails until it’s made again.'
+                          : '(:secrets). Its newest version was deleted, so deploying it again fails until there is one to read.', { secrets }), 'warn');
                 } else {
                     set('couldn’t check secrets in OpenBao with', t(b('http')
                         ? '(:secrets). Its address uses http, so nothing signs in to it, and a change to them isn’t noticed until it’s moved to https.'

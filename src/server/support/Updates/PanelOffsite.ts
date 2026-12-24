@@ -24,7 +24,7 @@ export class PanelOffsite {
     }
 
     private key(stamp: string) {
-        if (!/^\d{8}-\d{6}$/.test(stamp)) throw new Error('Invalid backup name.');
+        if (!/^\d{8}-\d{6}$/.test(stamp)) throw new RuntimeException(`${stamp} isn’t a backup’s name.`);
         return this.prefix + stamp + '.tar.enc';
     }
 
@@ -45,7 +45,7 @@ export class PanelOffsite {
                 bytes += piece.length;
                 for (let at = 0; at < piece.length;) {
                     if (used === part.length) {
-                        upload ??= await this.bucket.startUpload(key);
+                        upload ??= await retry(() => this.bucket.startUpload(key));
                         await sendPart(upload);
                     }
                     const n = Math.min(part.length - used, piece.length - at);
@@ -59,7 +59,13 @@ export class PanelOffsite {
             } else {
                 const id = upload;
                 await sendPart(id);
-                await retry(() => this.bucket.finishUpload(key, id, tags));
+                try {
+                    await retry(() => this.bucket.finishUpload(key, id, tags));
+                } catch (error) {
+                    // The answer to one that finished can get lost, and trying again then
+                    // gets NoSuchUpload: the backup is there, at its size, so it was sent.
+                    if (!(error instanceof RuntimeException) || !(await this.arrived(key, bytes))) throw error;
+                }
             }
         } catch (error) {
             if (upload !== undefined) await this.bucket.abortUpload(key, upload);
@@ -82,7 +88,18 @@ export class PanelOffsite {
         return removed;
     }
 
-    discard(stamp: string) {
-        return this.bucket.delete(this.key(stamp));
+    /** Removes a backup that was sent while the server failed to read it whole, so it can't be mistaken for a good one. */
+    async discard(stamp: string): Promise<void> {
+        const key = this.key(stamp);
+        await retry(() => this.bucket.delete(key));
+    }
+
+    private async arrived(key: string, bytes: number): Promise<boolean> {
+        try {
+            return (await this.bucket.size(key)) === bytes;
+        } catch (error) {
+            if (error instanceof RuntimeException) return false;
+            throw error;
+        }
     }
 }

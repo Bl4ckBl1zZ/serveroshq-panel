@@ -16,9 +16,18 @@ const query = 'permissionGroupKeys=' + encodeURIComponent(JSON.stringify(base.ma
 export function cloudflareGuide(loadBalancers: boolean) {
     const byHand = loadBalancers ? ['Account › Load Balancing: Monitors and Pools › Edit', 'Zone › Load Balancers › Edit'] : [];
     const permissions = [...base.map(({ label }) => label), ...byHand];
-    const hint = loadBalancers
-        ? trans('Cloudflare opens with the permissions filled in and the token set to all accounts and all zones. Under Account Resources, choose the account, and under Zone Resources, only the zones ServerOS may change. Then create the token. Or copy a prompt for your own AI agent.')
-        : trans('Cloudflare opens with the permissions filled in and the token set to all zones. Under Zone Resources, choose only the zones ServerOS may change, then create the token. Or copy a prompt for your own AI agent.');
+    // In the order the person acts: the permissions the link can't fill in are added by hand (an
+    // account permission is what makes the account scope show up), then the scope is narrowed
+    // (Cloudflare's docs call that part of the form Policies), then the token is created.
+    const hint = [
+        trans('Cloudflare opens with the permissions filled in.'),
+        ...(byHand.length ? [trans('The link can’t fill in :permissions. Add them by hand in Cloudflare.', { permissions: byHand.join(', ') })] : []),
+        loadBalancers
+            ? trans('The token is set to all accounts and all zones. Under Policies, set the scope to the account, and to only the zones ServerOS may change.')
+            : trans('The token is set to all zones. Under Policies, set the scope to only the zones ServerOS may change.'),
+        trans('Then create the token. Or copy a prompt for your own AI agent.'),
+        // Chinese and Japanese sentences end in a full-width mark that already leaves room, so no space follows it.
+    ].reduce((text, sentence) => text + (/[。！？]$/.test(text) ? '' : ' ') + sentence);
     const prompt = [
         trans('Make me a Cloudflare API token for ServerOS, a server control panel. Use my Cloudflare dashboard or API access.'),
         '',
@@ -41,7 +50,7 @@ export function cloudflareGuide(loadBalancers: boolean) {
 export default function CloudflareTokenGuide({ link, linkLabel }: { link: string; linkLabel: string | null }) {
     const [loadBalancers, setLoadBalancers] = useState(false);
     const [showPrompt, setShowPrompt] = useState(false);
-    const { permissions, byHand, hint, prompt } = cloudflareGuide(loadBalancers);
+    const { permissions, hint, prompt } = cloudflareGuide(loadBalancers);
 
     async function copyPrompt(): Promise<void> {
         try {
@@ -62,7 +71,7 @@ export default function CloudflareTokenGuide({ link, linkLabel }: { link: string
             {showPrompt ? (
                 <pre className="max-h-[200px] overflow-auto rounded-[8px] border-[0.5px] border-edge-field bg-surface-field px-3 py-2.5 font-ui-mono text-[11.5px]/[17px] break-words whitespace-pre-wrap text-fg-secondary select-all">{prompt}</pre>
             ) : null}
-            <p className="text-[12px]/4 text-fg-muted">{hint}</p>
+            <p aria-live="polite" className="text-[12px]/4 text-fg-muted">{hint}</p>
             <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <legend className="sr-only">{trans('Extra permissions')}</legend>
                 <span className="text-[12px]/4 text-fg-tertiary">{trans('Also add')}</span>
@@ -71,9 +80,6 @@ export default function CloudflareTokenGuide({ link, linkLabel }: { link: string
                     {trans('Load balancers')}
                 </label>
             </fieldset>
-            <div aria-live="polite" className="text-[12px]/4 text-fg-muted empty:hidden">
-                {byHand.length ? trans('The link can’t fill in :permissions. Add them by hand in Cloudflare.', { permissions: byHand.join(', ') }) : null}
-            </div>
             <details className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px]/4 text-fg-tertiary hover:text-fg-primary [&::-webkit-details-marker]:hidden">
                     <FilledIcon name="chevron-right" size={12} className="transition-transform group-open:rotate-90" />
