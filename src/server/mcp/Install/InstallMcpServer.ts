@@ -7,6 +7,7 @@
 import { RateLimiter } from '@/server/laravel/rateLimiter';
 import { filterIp } from '@/server/laravel/ip';
 import { McpServer } from '@/server/mcp/McpServer';
+import { McpAnalytics } from '@/server/support/Mcp/McpAnalytics';
 import { InstallChecks, installChecks } from './InstallChecks';
 import { InstallPlan } from './InstallPlan';
 import { PanelReleases } from './PanelReleases';
@@ -22,6 +23,7 @@ const cut = (value: string, max: number): string => Array.from(value.replace(/^[
 
 export class InstallMcpServer {
     static readonly NAME = 'serveros';
+    static readonly ANALYTICS_NAME = 'serveros-install';
     static readonly TITLE = 'ServerOS';
 
     /** Network checks (DNS, ports, the finished panel) per address, a minute. */
@@ -177,7 +179,7 @@ export class InstallMcpServer {
             case 'tools/list':
                 return McpServer.result(id, { tools: InstallMcpServer.tools() });
             case 'tools/call':
-                return this.call(id, params, ip);
+                return McpAnalytics.track(InstallMcpServer.ANALYTICS_NAME, McpServer.VERSION, params, () => this.call(id, params, ip));
             case 'prompts/list':
                 return McpServer.result(id, { prompts: InstallMcpServer.prompts() });
             case 'prompts/get':

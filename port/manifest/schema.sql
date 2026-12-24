@@ -377,4 +377,7 @@ CREATE INDEX "image_vulnerabilities_vulnerability_id_index" on "image_vulnerabil
 CREATE INDEX "daemon_jobs_workflow_run_id_index" on "daemon_jobs" ("workflow_run_id");
 CREATE INDEX "daemon_jobs_agent_fix_id_index" on "daemon_jobs" ("agent_fix_id");
 CREATE INDEX "service_samples_ts_index" on "service_samples" ("ts");
+CREATE INDEX "daemon_jobs_machine_id_kind_created_at_index" on "daemon_jobs" ("machine_id", "kind", "created_at");
+CREATE INDEX "machine_vulnerabilities_machine_id_resolved_at_index" on "machine_vulnerabilities" ("machine_id", "resolved_at");
+CREATE INDEX "machine_package_updates_machine_id_security_index" on "machine_package_updates" ("machine_id", "security");
 CREATE INDEX "machine_samples_machine_id_ts_readings_index" on "machine_samples" ("machine_id", "ts", "cpu", "cpu_max", "mem_used", "mem_max", "disk_percent", "net_rx", "net_tx");

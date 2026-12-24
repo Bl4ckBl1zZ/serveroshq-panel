@@ -471,7 +471,9 @@ function loadModels(force = false): Promise<void> {
 async function askAbout(text: string): Promise<void> {
     set({ open: true });
     if (state.streaming) return;
-    await Promise.resolve();
+    // The panel loads the models when it first opens, which may be now: the chosen one needs them.
+    if (state.model && !state.modelOptions) await loadModels();
+    else await Promise.resolve();
     await send(text);
 }
 

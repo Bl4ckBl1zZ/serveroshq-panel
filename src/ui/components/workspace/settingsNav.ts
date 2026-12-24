@@ -108,6 +108,15 @@ export function useSettingsNav(): Group[] {
         );
 }
 
+// Pages whose load changes something: GitHub App writes a one-time setup state into the session,
+// so a prefetched copy could carry a state the session no longer holds.
+const NO_PREFETCH = new Set(['workspace/settings/Domains', 'workspace/settings/GitHubApp', 'workspace/settings/Security']);
+
+/** The prefetch props of a settings link: pages are read ahead on hover, except those above. */
+export function prefetchProps(item: NavItem): { prefetch?: true; cacheFor?: string[] } {
+    return NO_PREFETCH.has(item.key) ? {} : { prefetch: true, cacheFor: ['15s', '60s'] };
+}
+
 export function backHref(slug: string): string {
     return onWorkspace(home(slug)).url;
 }
