@@ -38,10 +38,10 @@ function sentJob(): Record<string, any> {
     return JSON.parse(command.body()).command.job;
 }
 
-test('the catalog has four hundred and seventy-one valid templates and every compose variable is provided', () => {
+test('the catalog has four hundred and seventy-two valid templates and every compose variable is provided', () => {
     const templates = ServiceTemplateCatalog.make().all();
 
-    expect(templates.size).toBe(471);
+    expect(templates.size).toBe(472);
 
     for (const template of templates.values()) {
         expect((ServiceTemplate.CATEGORIES as readonly string[]).includes(template.category)).toBe(true);
@@ -170,6 +170,24 @@ test('a typed Stalwart public URL is kept', async () => {
     ).assertAccepted();
 
     expect(sentJob().env.STALWART_PUBLIC_URL).toBe('https://mail.acme.io:8443');
+});
+
+test('ChainOS takes its https domain as its address, and the tunnel address when it has none', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (await actingAs(await ownerOf(workspace)).postJson(url, { template: 'chainos', service: 'flows', domain: 'flows.acme.io' })).assertAccepted();
+
+    const job = sentJob();
+    const compose = job.files['compose.yaml'];
+
+    expect(job.env.APP_URL).toBe('https://flows.acme.io');
+    expect(job.env.PORT).toBe('5690');
+    expect(job.health.path).toBe('/api/auth/ok');
+    expect(compose).toContain('image: ghcr.io/ahm0xc/chainos:latest');
+    expect(compose).toContain('BETTER_AUTH_URL: ${APP_URL}');
+    expect(compose).toContain('export BETTER_AUTH_URL="http://127.0.0.1:${PORT}"');
+    expect(compose).toContain('127.0.0.1:${PORT}:5690');
+    expect(compose).toContain('data:/data');
 });
 
 test('OpenBao keeps its data in raft on the 2.7 image, since OpenBao 2.7.0 has no file storage', async () => {

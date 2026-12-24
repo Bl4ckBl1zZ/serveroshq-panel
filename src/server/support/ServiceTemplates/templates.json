@@ -1199,6 +1199,29 @@
             ".serveros/Dockerfile": "FROM python:3.12-slim\nENV PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements*.txt ./\nRUN pip install --no-cache-dir -r requirements.txt chainlit\nCOPY . .\nEXPOSE 8000\nCMD [\"sh\", \"-c\", \"exec chainlit run ${CHAINLIT_APP:-app.py} --host 0.0.0.0 --port ${PORT:-8000} --headless\"]"
         }
     },
+    "chainos": {
+        "name": "ChainOS",
+        "category": "Self-hosted",
+        "description": "Lightweight workflow automation with a visual editor, an alternative to n8n.",
+        "icon": "chainos",
+        "kind": "compose",
+        "port": 5690,
+        "web": true,
+        "port_editable": true,
+        "health": "/api/auth/ok",
+        "notes": "Open it straight after deploying to create your account. Webhooks and plugin sign-in need a domain with https. Without one, open it through the tunnel.",
+        "env": [
+            {
+                "key": "APP_URL",
+                "label": "Public URL",
+                "default": "{url}",
+                "hint": "The https address people open. Filled from the domain. Sign-in fails when it differs from the address in the browser."
+            }
+        ],
+        "files": {
+            "compose.yaml": "services:\n  chainos:\n    image: ghcr.io/ahm0xc/chainos:latest\n    restart: unless-stopped\n    # ChainOS only starts on an https address or a local one, so anything else falls back to the tunnel address.\n    entrypoint:\n      - /bin/sh\n      - -c\n      - |\n        case \"$$BETTER_AUTH_URL\" in\n          https://*) ;;\n          *) export BETTER_AUTH_URL=\"http://127.0.0.1:${PORT}\" ;;\n        esac\n        exec /app/start.sh\n    environment:\n      BETTER_AUTH_URL: ${APP_URL}\n    ports:\n      - \"127.0.0.1:${PORT}:5690\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
+    },
     "changedetection": {
         "name": "changedetection.io",
         "category": "Self-hosted",
