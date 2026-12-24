@@ -172,7 +172,7 @@ The page shows them through `<ExtensionSlot name="..." parts={slotParts} />` (`s
 | `auth/Login`                  | `auth/Login/notices`                               | nothing                                                             |
 | `auth/Login`                  | `auth/Login/sign-in-options`                       | `lastUsed`                                                          |
 
-The Connect a machine dialog has `workspace/ConnectMachine/footer`, the sign-in layout has `layouts/AuthPanelLayout/art` (beside the form on every sign-in page), and the admin layout has `layouts/AdminLayout/main-end` and `layouts/AdminLayout/after-main`. Add a slot to a page, and a `pagePropsFor` call where it's rendered, when a package needs one.
+The Connect a machine dialog has `workspace/ConnectMachine/footer`, the welcome steps' connect step (`welcome/Welcome`) has `welcome/Welcome/connect` (under the command and its progress, until a server connects), the sign-in layout has `layouts/AuthPanelLayout/art` (beside the form on every sign-in page), and the admin layout has `layouts/AdminLayout/main-end` and `layouts/AdminLayout/after-main`. Add a slot to a page, and a `pagePropsFor` call where it's rendered, when a package needs one.
 
 ## Middleware
 

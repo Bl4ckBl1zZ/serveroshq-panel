@@ -1083,3 +1083,437 @@
     }
 }
 /* end BootLoader */
+
+/* === Welcome steps: resources/js/pages/welcome/Welcome.vue (scoped, under .welcome) === */
+.welcome {
+    --wl-ground: #14131e;
+    --wl-surface: #1a1927;
+    --wl-sunk: #0f0e18;
+    --wl-royal: #4455d9;
+    --wl-muted: #8b8e98;
+    --wl-soft: #b4b6c0;
+    --wl-ok: #7ee2a8;
+    --wl-danger: #ff9592;
+    --wl-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    background: var(--wl-ground);
+}
+
+.wl-title {
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+}
+.wl-lede {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--wl-muted);
+    text-wrap: pretty;
+}
+.wl-alert {
+    margin-top: 24px;
+    border-radius: 8px;
+    background: rgb(255 149 146 / 0.1);
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--wl-danger);
+    box-shadow: inset 0 0 0 0.5px rgb(255 149 146 / 0.25);
+}
+.wl-link {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 0.25);
+    text-underline-offset: 3px;
+}
+.wl-link:hover {
+    text-decoration-color: rgb(255 255 255 / 0.7);
+}
+
+/* Buttons, as the sign-in pages draw them on the navy */
+.wl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding-inline: 14px;
+    border-radius: 8px;
+    border: 0.5px solid transparent;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow:
+        0 1px 2px rgb(0 0 0 / 0.45),
+        0 3px 4px -2px rgb(0 0 0 / 0.3);
+    transition:
+        filter 150ms var(--wl-ease),
+        transform 150ms var(--wl-ease);
+}
+.wl-btn:active {
+    transform: scale(0.97);
+}
+.wl-btn:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+.wl-btn-primary {
+    color: #fff;
+    background: var(--wl-royal);
+    border-color: var(--wl-royal);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.14),
+        0 1px 2px rgb(0 0 0 / 0.45),
+        0 3px 4px -2px rgb(0 0 0 / 0.3);
+}
+.wl-btn-secondary {
+    color: #fff;
+    background: linear-gradient(to bottom, #262536, #1f1e2d);
+    border-color: #343349;
+}
+.wl-btn-sm {
+    flex-shrink: 0;
+    height: 28px;
+    padding-inline: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+.wl-quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--wl-muted);
+    cursor: pointer;
+    transition: color 150ms var(--wl-ease);
+}
+.wl-quiet:hover {
+    color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+    .wl-btn-primary:hover:not(:disabled) {
+        background: #5566e3;
+        border-color: #5566e3;
+    }
+    .wl-btn-secondary:hover:not(:disabled) {
+        filter: brightness(1.12);
+    }
+}
+@media (pointer: coarse) {
+    .wl-btn:not(.wl-btn-sm) {
+        height: 44px;
+    }
+}
+.wl-btn:focus-visible,
+.wl-quiet:focus-visible,
+.wl-link:focus-visible {
+    outline: 2px solid var(--wl-muted);
+    outline-offset: 2px;
+}
+
+/* Progress */
+.wl-bar {
+    flex: 1 1 0%;
+    height: 3px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.1);
+    transition: background-color 300ms var(--wl-ease);
+}
+.wl-bar[data-on] {
+    background: #6d7cf0;
+}
+
+/* Cards on the navy: a raised surface, rows split by hairlines */
+.wl-card {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--wl-surface);
+    box-shadow:
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.1),
+        0 1px 2px rgb(0 0 0 / 0.35);
+}
+.wl-card > :not(legend) + :not(legend) {
+    border-top: 0.5px solid rgb(255 255 255 / 0.07);
+}
+.wl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 10px 10px 10px 14px;
+}
+.wl-row-switch {
+    flex-wrap: nowrap;
+    padding-right: 14px;
+}
+.wl-row-title {
+    display: block;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: #fff;
+}
+.wl-row-body {
+    display: block;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--wl-muted);
+}
+
+/* What they run: one row each, picked like a radio */
+.wl-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px 11px 12px;
+    cursor: pointer;
+    transition: background-color 150ms var(--wl-ease);
+}
+.wl-option:has(:checked) {
+    background: rgb(68 85 217 / 0.14);
+}
+.wl-option:has(:focus-visible) {
+    outline: 2px solid var(--wl-muted);
+    outline-offset: -2px;
+}
+.wl-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--wl-muted);
+    background: #222132;
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+    transition:
+        color 150ms var(--wl-ease),
+        background-color 150ms var(--wl-ease);
+}
+.wl-option:has(:checked) .wl-icon {
+    color: #fff;
+    background: var(--wl-royal);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.wl-radio {
+    position: relative;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+    transition: background-color 150ms var(--wl-ease);
+}
+.wl-radio::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 999px;
+    background: #fff;
+    scale: 0;
+    transition: scale 200ms var(--wl-ease);
+}
+.wl-option:has(:checked) .wl-radio {
+    background: var(--wl-royal);
+    box-shadow: none;
+}
+.wl-option:has(:checked) .wl-radio::after {
+    scale: 1;
+}
+
+/* Segmented control: a well, with the choice raised in it */
+.wl-seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--wl-sunk);
+    box-shadow:
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.08),
+        inset 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.wl-seg-full {
+    display: flex;
+    width: 100%;
+}
+.wl-seg-full > label {
+    flex: 1 1 0%;
+}
+.wl-seg > label {
+    display: grid;
+    place-items: center;
+    height: 28px;
+    min-width: 38px;
+    padding-inline: 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--wl-muted);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 150ms var(--wl-ease);
+}
+.wl-seg > label:has(:checked) {
+    color: #fff;
+    background: linear-gradient(to bottom, #2c2b3e, #252434);
+    box-shadow:
+        inset 0 0 0 0.5px #3a3950,
+        inset 0 1px 0 rgb(255 255 255 / 0.06),
+        0 1px 2px rgb(0 0 0 / 0.4);
+}
+.wl-seg > label:has(:focus-visible) {
+    outline: 2px solid var(--wl-muted);
+    outline-offset: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+    .wl-option:hover:not(:has(:checked)) {
+        background: rgb(255 255 255 / 0.025);
+    }
+    .wl-seg > label:hover {
+        color: #fff;
+    }
+}
+@media (pointer: coarse) {
+    .wl-seg > label {
+        height: 40px;
+        font-size: 14px;
+    }
+}
+
+/* Switch */
+.wl-switch {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background-color: #2a2a3a;
+    box-shadow:
+        inset 0 0 0 0.5px #3a3a4d,
+        inset 0 1px 2px rgb(0 0 0 / 0.4);
+    cursor: pointer;
+    transition: background-color 150ms var(--wl-ease);
+}
+.wl-switch::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background-color: var(--wl-muted);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+    transition:
+        translate 250ms var(--wl-ease),
+        background-color 150ms var(--wl-ease);
+}
+.wl-switch:checked {
+    background-color: var(--wl-royal);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.wl-switch:checked::before {
+    translate: 16px 0;
+    background-color: #fff;
+}
+.wl-switch:focus-visible {
+    outline: 2px solid var(--wl-muted);
+    outline-offset: 2px;
+}
+
+/* The command, sunk into the page like the sign-in fields */
+.wl-well {
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--wl-sunk);
+    box-shadow:
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.1),
+        inset 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.wl-well-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 6px 6px 14px;
+    border-top: 0.5px solid rgb(255 255 255 / 0.07);
+}
+
+/* How it's going: waiting spins, done ticks green, the rest wait their turn */
+.wl-stage {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 10px 11px 14px;
+    color: #fff;
+}
+.wl-stage[data-state='idle'] {
+    color: var(--wl-muted);
+}
+.wl-dot {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.wl-stage[data-state='wait'] .wl-dot {
+    color: #8e9bff;
+    box-shadow: none;
+}
+.wl-stage[data-state='done'] .wl-dot {
+    color: #0b1a10;
+    background: var(--wl-ok);
+    box-shadow: none;
+}
+.wl-stage[data-state='expired'] .wl-dot {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+
+/* The band: one real screen per step, swapped as the steps change */
+.wl-shot {
+    position: absolute;
+    top: 24%;
+    left: 10%;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-right: 0;
+    background: #181818;
+    box-shadow:
+        0 1px 2px rgb(20 19 30 / 0.5),
+        0 32px 80px -24px rgb(20 19 30 / 0.85);
+    opacity: 0;
+    translate: 0 12px;
+    transition:
+        opacity 420ms var(--wl-ease),
+        translate 520ms var(--wl-ease);
+}
+.wl-shot[data-on] {
+    opacity: 1;
+    translate: 0 0;
+}
+.wl-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .wl-shot {
+        translate: 0 0;
+        transition: opacity 200ms linear;
+    }
+}
+/* === end Welcome steps === */
