@@ -359,13 +359,13 @@ test('a recreated secret starts at version one and a deleted version cannot be d
     bao.destroyed = [path];
     expect(await check()).toBe(0);
     expect(await check()).toBe(0);
-    expect(await Activity.query().where('action', 'secret.unreadable').count()).toBe(1);
+    expect(((await Activity.query().where('action', 'secret.unreadable').sole()).meta as Bag).reason).toBe('destroyed');
     await expect(secretsDeploy(machine, env)).rejects.toThrow('was deleted or destroyed');
     expect(bao.wrapped).toHaveLength(1);
     bao.destroyed = [];
     delete bao.versions[path];
     expect(await check()).toBe(0);
-    expect((await appsOf(account))[machine.id + ':shop'].gone).toEqual({ 'secret/shop': 0 });
+    expect((await appsOf(account))[machine.id + ':shop'].gone).toEqual({ 'secret/shop': { version: 0, reason: 'missing' } });
 });
 
 test('inaccessible metadata leaves a pending change intact and reports the gap only once a day', async () => {
@@ -384,6 +384,230 @@ test('inaccessible metadata leaves a pending change intact and reports the gap o
     expect(await Activity.query().where('action', 'secret.unchecked').count()).toBe(1);
     expect((await appsOf(account))[machine.id + ':shop'].newer).toEqual({ 'secret/shop': 4 });
 });
+
+const shopDeployed = async (machine: Machine, env: Record<string, string> = { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD' }) => secretsSucceeded(await secretsDeploy(machine, env));
+const secretsCheck = async () => artisan('secrets:check').assertSuccessful();
+const saidOf = async (action: string) => (await Activity.query().where('action', action).orderBy('id').get()).map((entry) => entry.meta as Bag);
+
+test('an account still at an http address is said as unchecked once two checks in a row couldn’t ask', async () => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    await shopDeployed(await secretsMachine(workspace));
+    await account.forceFill({ credentials: { ...account.credentials, url: 'http://bao.example.com:8200' }, meta: { ...account.meta, address: 'http://bao.example.com:8200' } }).save();
+    bao.calls = [];
+
+    await secretsCheck();
+    expect(await saidOf('secret.unchecked')).toEqual([]);
+    await secretsCheck();
+    expect(await saidOf('secret.unchecked')).toEqual([expect.objectContaining({ secrets: ['secret/shop'], http: true })]);
+    expect(bao.calls).toEqual([]);
+});
+
+test.each([
+    // The same moment written another way is the same secret, though the text differs.
+    ['the same moment, another offset', '2026-12-01T10:00:00Z', '2026-12-01T11:00:00+01:00', false],
+    ['the same moment, more fractional digits', '2026-12-01T10:00:00.5Z', '2026-12-01T10:00:00.500000000Z', false],
+    // Made again later, though as text it sorts first.
+    ['made again later, sorting first as text', '2026-12-01T10:00:00.9+01:00', '2026-12-01T09:30:00.1Z', true],
+    ['made again within the same millisecond', '2026-12-01T10:00:00.000100Z', '2026-12-01T10:00:00.000200Z', true],
+])('creation times are compared as times, not as text: %s', async (_, kept, made, changed) => {
+    const bao = secretsBao();
+    bao.versions = { 'secret/metadata/shop': 5 };
+    bao.created = { 'secret/metadata/shop': kept };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    await shopDeployed(await secretsMachine(workspace));
+
+    bao.versions['secret/metadata/shop'] = changed ? 1 : 5;
+    bao.created['secret/metadata/shop'] = made;
+    await secretsCheck();
+
+    expect(await Activity.query().where('action', 'secret.changed').exists()).toBe(changed);
+    expect((await SecretRotation.waiting(await account.refresh())).length > 0).toBe(changed);
+});
+
+const SHOP = 'secret/metadata/shop';
+const DELETED = 'Its newest version was deleted, so deploying it again fails until there is one to read.';
+const DESTROYED = 'Its newest version was destroyed, so deploying it again fails until there is a newer one.';
+const MISSING = 'The secret no longer exists, so deploying it again fails until it’s made again.';
+
+test.each<[string, (bao: FakeOpenBao) => void, string, string]>([
+    ['deleted', (bao) => void (bao.deleted = { [SHOP]: '2026-12-01T10:00:00Z' }), 'deleted', DELETED],
+    ['destroyed', (bao) => void (bao.destroyed = [SHOP]), 'destroyed', DESTROYED],
+    ['deleted, then destroyed', (bao) => void ([bao.deleted, bao.destroyed] = [{ [SHOP]: '2026-12-01T10:00:00Z' }, [SHOP]]), 'destroyed', DESTROYED],
+    ['no such secret', (bao) => void (bao.versions = {}), 'missing', MISSING],
+    ['metadata with no version', (bao) => void (bao.versions = { [SHOP]: 0 }), 'missing', MISSING],
+])('a secret whose newest version can’t be read is said once, saying why, not as a change, and watched again once it can: %s', async (_, remove, reason, why) => {
+    const bao = secretsBao();
+    bao.versions = { [SHOP]: 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await shopDeployed(machine);
+
+    remove(bao);
+    await secretsCheck();
+    await secretsCheck();
+    const said = await Activity.query().where('action', 'secret.unreadable').sole();
+    expect(said.meta).toMatchObject({ secrets: ['secret/shop'], reason });
+    expect(ActivityLine.describe(said, true)).toMatchObject({ verb: 'noticed a secret can’t be read in OpenBao for', after: '(secret/shop). ' + why, tone: 'warn' });
+    expect(await saidOf('secret.changed')).toEqual([]);
+    expect(await SecretRotation.waiting(await account.refresh())).toEqual([]);
+
+    // Readable again: nothing left to say about it.
+    [bao.versions, bao.deleted, bao.destroyed] = [{ [SHOP]: 3 }, {}, []];
+    await secretsCheck();
+    expect((await appsOf(account))[machine.id + ':shop']).not.toHaveProperty('gone');
+    expect(await Activity.query().whereIn('action', ['secret.unreadable', 'secret.changed']).count()).toBe(1);
+});
+
+test('an entry from before it said why reads as a deleted version', async () => {
+    const said = new Activity().forceFill({ action: 'secret.unreadable', subject: 'shop', meta: { account: 'bao.example.com', secrets: ['secret/shop'] } });
+
+    expect(ActivityLine.describe(said, true).after).toBe('(secret/shop). ' + DELETED);
+});
+
+/** An app that reads two secrets, deployed. */
+async function twoSecretsApp(): Promise<FakeOpenBao> {
+    const bao = secretsBao();
+    bao.secrets['secret/data/mail'] = { KEY: 'value-the-panel-never-sees' };
+    bao.versions = { [SHOP]: 3, 'secret/metadata/mail': 2 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await secretsAccount(workspace);
+    await shopDeployed(await secretsMachine(workspace), { DB_PASSWORD: 'bao://secret/shop#DB_PASSWORD', MAIL_KEY: 'bao://secret/mail#KEY' });
+
+    return bao;
+}
+
+test('secrets of one app that can’t be read for different reasons get an entry for each reason', async () => {
+    const bao = await twoSecretsApp();
+    bao.destroyed = [SHOP];
+    delete bao.versions['secret/metadata/mail'];
+    await secretsCheck();
+
+    expect((await saidOf('secret.unreadable')).map((meta) => [meta.reason, meta.secrets])).toEqual([['destroyed', ['secret/shop']], ['missing', ['secret/mail']]]);
+});
+
+test('a version said as deleted that is then destroyed gets a second entry, saying so, and nothing more after that', async () => {
+    const [bao, , account, machine] = await rotatingApp();
+    const reasons = async () => (await saidOf('secret.unreadable')).map((meta) => meta.reason);
+
+    bao.deleted = { [SHOP]: '2026-12-01T10:00:00Z' };
+    await secretsCheck();
+    expect(await reasons()).toEqual(['deleted']);
+
+    // The same version 3, now destroyed.
+    bao.destroyed = [SHOP];
+    await secretsCheck();
+    await secretsCheck();
+    expect(await reasons()).toEqual(['deleted', 'destroyed']);
+    expect((await appsOf(account))[machine.id + ':shop'].gone).toEqual({ 'secret/shop': { version: 3, reason: 'destroyed' } });
+});
+
+test('a version kept as unreadable before the reason was kept takes the reason without a second entry, and a new version is said', async () => {
+    const [bao, , account, machine] = await rotatingApp();
+    // What an earlier release kept: the version only, said already.
+    const key = machine.id + ':shop';
+    const apps = await appsOf(account);
+    await account.forceFill({ settings: { ...account.settings, apps: { ...apps, [key]: { ...apps[key], gone: { 'secret/shop': 3 } } } } }).save();
+
+    bao.destroyed = [SHOP];
+    await secretsCheck();
+    expect(await saidOf('secret.unreadable')).toEqual([]);
+    expect((await appsOf(account))[key].gone).toEqual({ 'secret/shop': { version: 3, reason: 'destroyed' } });
+
+    bao.versions[SHOP] = 4;
+    await secretsCheck();
+    expect(await saidOf('secret.unreadable')).toEqual([expect.objectContaining({ secrets: ['secret/shop'], reason: 'destroyed' })]);
+});
+
+test('a secret.unchecked waits for two checks in a row that couldn’t read the secret, and a read in between starts over', async () => {
+    const [bao] = await rotatingApp();
+    const said = async () => (await saidOf('secret.unchecked')).length;
+
+    // One request that timed out says nothing.
+    bao.hanging = [SHOP];
+    await secretsCheck();
+    expect(await said()).toBe(0);
+
+    // A read in between starts over, so the next miss is a first one again.
+    bao.hanging = [];
+    await secretsCheck();
+    bao.hanging = [SHOP];
+    await secretsCheck();
+    expect(await said()).toBe(0);
+
+    // Two in a row say it, still once a day.
+    await secretsCheck();
+    await secretsCheck();
+    expect((await saidOf('secret.unchecked')).map((meta) => meta.secrets)).toEqual([['secret/shop']]);
+});
+
+test('a secret.unchecked that can’t be written doesn’t stop the check, and the next check says it', async () => {
+    const [bao] = await rotatingApp();
+    bao.unreadable = [SHOP];
+    await secretsCheck();
+
+    // Writing it fails, like a database that went away.
+    Exceptions.fake();
+    Activity.creating((activity) => {
+        if (activity.action === 'secret.unchecked') throw new Error('Server has gone away.');
+    });
+    try {
+        await secretsCheck();
+    } finally {
+        Activity.flushEventListeners();
+    }
+    expect(await saidOf('secret.unchecked')).toEqual([]);
+
+    await secretsCheck();
+    expect((await saidOf('secret.unchecked')).map((meta) => meta.secrets)).toEqual([['secret/shop']]);
+});
+
+test('a check that missed a secret never undoes the read of a check that started later and was applied before it finished', async () => {
+    const bao = await twoSecretsApp();
+
+    // The first check can't read shop and sees mail changed. Once it's applied, while it writes its entries, a second
+    // check starts, reads shop and is applied.
+    bao.unreadable = [SHOP];
+    bao.versions['secret/metadata/mail'] = 3;
+    let second = false;
+    Activity.created(async (activity) => {
+        if (activity.action === 'secret.changed' && !second) {
+            second = true;
+            bao.unreadable = [];
+            await secretsCheck();
+        }
+    });
+    try {
+        await secretsCheck();
+    } finally {
+        Activity.flushEventListeners();
+    }
+    expect(second).toBe(true);
+
+    // That read started over, so the next miss is a first one and says nothing.
+    bao.unreadable = [SHOP];
+    await secretsCheck();
+    expect(await saidOf('secret.unchecked')).toEqual([]);
+
+    await secretsCheck();
+    expect((await saidOf('secret.unchecked')).map((meta) => meta.secrets)).toEqual([['secret/shop']]);
+});
+
+/** A deployed app reading DB_PASSWORD from OpenBao at version 3, live. */
+async function rotatingApp(): Promise<[FakeOpenBao, Workspace, Integration, Machine]> {
+    const bao = secretsBao();
+    bao.versions = { [SHOP]: 3 };
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const account = await secretsAccount(workspace);
+    const machine = await secretsMachine(workspace);
+    await shopDeployed(machine);
+
+    return [bao, workspace, account, machine];
+}
 
 test('a deploy whose versions can’t be kept is still reported as finished, and the rest of the report runs', async () => {
     secretsBao().versions = { 'secret/metadata/shop': 3 };
