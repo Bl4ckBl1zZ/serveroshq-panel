@@ -9,10 +9,14 @@ import { bytes, passes, processColumns, serviceColumns } from '@/ui/components/m
 import type { OtherProcesses, Service, ServiceFilter, ServiceStat } from '@/ui/components/machines/serviceFormat';
 import ServiceGroupRow from '@/ui/components/machines/ServiceGroupRow';
 import ServiceRow from '@/ui/components/machines/ServiceRow';
+import { serviceSortOptions } from '@/ui/components/machines/serviceFilters';
+import { groupValue, naturalDir, nextSort, serviceValue, sortRows } from '@/ui/components/machines/serviceSort';
+import type { ServiceSortKey, SortDir, SortState } from '@/ui/components/machines/serviceSort';
+import SortHeader from '@/ui/components/machines/SortHeader';
 import InputError from '@/ui/components/InputError';
 import { memberKey, serviceGroupItems, serviceRef } from '@/ui/components/services/groupDialogItems';
 import { descendants, groupParents, groupPath } from '@/ui/components/services/groupTree';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
 import { SelectMenu } from '@/ui/components/ui/select';
 import GroupDialog from '@/ui/components/workspace/GroupDialog';
 import ImageUploadField from '@/ui/components/workspace/ImageUploadField';
@@ -42,7 +46,6 @@ export type ServicesTableHandle = {
 };
 
 type StatusFilter = ServiceFilter;
-type SortKey = 'cpu' | 'memory' | 'uptime' | 'name';
 
 type Entry = {
     id: string;
@@ -58,6 +61,14 @@ type Entry = {
 
 const EMPTY_GROUPS: ServiceGroup[] = [];
 const EMPTY_BUILDING: BuildingService[] = [];
+
+/** Uptime sorts by start time, so any moment after every start gives the same order; render stays free of the clock. */
+const SORT_NOW = Number.MAX_SAFE_INTEGER;
+
+/** The service's own name as its row shows it (label, then app, found, name). */
+function shownName(service: Service): string {
+    return service.label ?? service.app ?? service.found ?? service.name;
+}
 
 /** The group just created: the newest one with that name that wasn't there before. */
 export function createdGroup<T extends { id: number; name: string }>(groups: T[], created: { name: string; before: number[] }): T | null {
@@ -91,7 +102,7 @@ export default function ServicesTable({
 
     const [filter, setFilter] = useState<StatusFilter>('all');
     const [search, setSearch] = useState('');
-    const [sort, setSort] = useState<SortKey>('cpu');
+    const [sort, setSort] = useState<SortState>({ key: 'cpu', dir: 'desc' });
 
     const [showHidden, setShowHidden] = useState(false);
     const hiddenCount = allServices.filter((service) => service.hidden).length;
@@ -149,36 +160,28 @@ export default function ServicesTable({
         count: services.filter((s) => passes(s, value)).length,
     }));
 
-    const sortOptions: { value: SortKey; label: string }[] = [
-        { value: 'cpu', label: trans('CPU usage') },
-        { value: 'memory', label: trans('Memory') },
-        { value: 'uptime', label: trans('Uptime') },
-        { value: 'name', label: trans('Name') },
-    ];
+    const sortLabel = serviceSortOptions.find((o) => o.value === sort.key)?.label ?? '';
 
-    const sortLabel = sortOptions.find((o) => o.value === sort)?.label ?? '';
-
-    function sortValue(list: Service[]): number {
-        const listStats = list.map(statFor);
-
-        switch (sort) {
-            case 'cpu':
-                return listStats.reduce((sum, stat) => sum + (stat?.cpu ?? 0), 0) || -1;
-            case 'memory':
-                return listStats.reduce((sum, stat) => sum + (stat?.memUsed ?? 0), 0) || -1;
-            case 'uptime': {
-                const started = listStats.map((stat) => stat?.startedAt).filter((value): value is number => !!value);
-
-                // Vue's `now - latest start` without the clock (render stays pure): the same order, and none last.
-                return started.length ? -Math.max(...started) : -Number.MAX_SAFE_INTEGER;
-            }
-            default:
-                return 0;
-        }
+    /** Clicking a column header sorts by it, or flips the direction when it already is. */
+    function toggleSort(key: ServiceSortKey): void {
+        setSort((current) => nextSort(current, key));
     }
 
-    function compare(a: { name: string; services: Service[] }, b: { name: string; services: Service[] }): number {
-        return sort === 'name' ? a.name.localeCompare(b.name) : sortValue(b.services) - sortValue(a.services);
+    function sortDirOf(key: ServiceSortKey): SortDir | null {
+        return sort.key === key ? sort.dir : null;
+    }
+
+    function sortedServices(list: Service[]): Service[] {
+        return sortRows(list, (service) => serviceValue({ ...service, name: shownName(service) }, statFor(service), sort.key, false, SORT_NOW), shownName, sort);
+    }
+
+    function sortedGroups(entries: Entry[]): Entry[] {
+        return sortRows(
+            entries,
+            (entry) => (sort.key === 'name' ? entry.name.toLocaleLowerCase() : groupValue(entry.services, entry.services.map(statFor), sort.key, false, SORT_NOW)),
+            (entry) => entry.name,
+            sort,
+        );
     }
 
     const needle = search.trim().toLowerCase();
@@ -238,18 +241,17 @@ export default function ServicesTable({
         return { direct, stackEntries, stackMembers, taken };
     })();
 
-    const byService = (a: Service, b: Service) => compare({ name: a.name, services: [a] }, { name: b.name, services: [b] });
-
     // A group shows what matches, and everything when its name (or an outer group's) does.
     function groupEntry(group: ServiceGroup, shown: boolean): Entry {
         const all = grouping.direct.get(group.id) ?? [];
         const hit = shown || (!!needle && group.name.toLowerCase().includes(needle));
-        const children = groups
-            .filter((child) => parents.get(child.id) === group.id)
-            .map((child) => groupEntry(child, hit))
-            .filter(visibleEntry)
-            .sort(compare);
-        const direct = (hit ? all.filter((s) => passes(s, filter)) : all.filter(matches)).sort(byService);
+        const children = sortedGroups(
+            groups
+                .filter((child) => parents.get(child.id) === group.id)
+                .map((child) => groupEntry(child, hit))
+                .filter(visibleEntry),
+        );
+        const direct = sortedServices(hit ? all.filter((s) => passes(s, filter)) : all.filter(matches));
 
         return {
             id: `g:${group.id}`,
@@ -266,23 +268,20 @@ export default function ServicesTable({
         return entry.services.length > 0 || (entry.kind === 'group' && !needle && filter === 'all');
     }
 
-    const groupRows: Entry[] = [
-        ...groups.filter((group) => !parents.has(group.id)).map((group) => groupEntry(group, false)),
-        ...grouping.stackEntries.map((entry): Entry => {
-            const all = grouping.stackMembers.get(entry.id) ?? [];
-            const nameHit = !!needle && entry.name.toLowerCase().includes(needle);
-            const direct = (nameHit ? all.filter((s) => passes(s, filter)) : all.filter(matches)).sort(byService);
+    const groupRows = sortedGroups(
+        [
+            ...groups.filter((group) => !parents.has(group.id)).map((group) => groupEntry(group, false)),
+            ...grouping.stackEntries.map((entry): Entry => {
+                const all = grouping.stackMembers.get(entry.id) ?? [];
+                const nameHit = !!needle && entry.name.toLowerCase().includes(needle);
+                const direct = sortedServices(nameHit ? all.filter((s) => passes(s, filter)) : all.filter(matches));
 
-            return { ...entry, direct, children: [], services: direct };
-        }),
-    ]
-        .filter(visibleEntry)
-        .sort(compare);
+                return { ...entry, direct, children: [], services: direct };
+            }),
+        ].filter(visibleEntry),
+    );
 
-    const loose = services
-        .filter((service) => !grouping.taken.has(service.key))
-        .filter(matches)
-        .sort(byService);
+    const loose = sortedServices(services.filter((service) => !grouping.taken.has(service.key)).filter(matches));
 
     const empty = groupRows.length === 0 && loose.length === 0 && building.length === 0;
 
@@ -598,12 +597,14 @@ export default function ServicesTable({
                                 </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent className="ds-modal min-w-40 font-ui" align="end">
-                                {sortOptions.map((option) => (
-                                    <DropdownMenuItem key={option.value} onSelect={() => setSort(option.value)}>
+                                {serviceSortOptions.map((option) => (
+                                    <DropdownMenuItem key={option.value} onSelect={() => setSort({ key: option.value, dir: naturalDir(option.value) })}>
                                         {option.label}
-                                        {sort === option.value ? <Check className="ml-auto size-3.5" /> : null}
+                                        {sort.key === option.value ? <Check className="ml-auto size-3.5" /> : null}
                                     </DropdownMenuItem>
                                 ))}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={() => toggleSort(sort.key)}>{sort.dir === 'asc' ? trans('Descending') : trans('Ascending')}</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     ) : null}
@@ -668,12 +669,12 @@ export default function ServicesTable({
             ) : (
                 <div className="ds-tile overflow-x-auto" role="table" aria-label={trans('Services')}>
                     <div className={cn('ds-tile-head hidden h-9.5 border-b border-(--ds-divider) px-4 text-xs/4 font-medium text-(--ds-text-muted) md:grid', serviceColumns)} role="row">
-                        <span role="columnheader">{trans('Service')}</span>
-                        <span role="columnheader">{trans('Status')}</span>
-                        <span role="columnheader">{trans('CPU')}</span>
-                        <span role="columnheader">{trans('Memory')}</span>
-                        <span role="columnheader">{trans('Uptime')}</span>
-                        <span role="columnheader">{trans('Ports')}</span>
+                        <SortHeader label={trans('Service')} dir={sortDirOf('name')} onSort={() => toggleSort('name')} />
+                        <SortHeader label={trans('Status')} dir={sortDirOf('status')} onSort={() => toggleSort('status')} />
+                        <SortHeader label={trans('CPU')} dir={sortDirOf('cpu')} onSort={() => toggleSort('cpu')} />
+                        <SortHeader label={trans('Memory')} dir={sortDirOf('memory')} onSort={() => toggleSort('memory')} />
+                        <SortHeader label={trans('Uptime')} dir={sortDirOf('uptime')} onSort={() => toggleSort('uptime')} />
+                        <SortHeader label={trans('Ports')} dir={sortDirOf('ports')} onSort={() => toggleSort('ports')} />
                         <span role="columnheader">
                             <span className="sr-only">{trans('Details')}</span>
                         </span>

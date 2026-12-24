@@ -11,7 +11,7 @@ import AiAccount from '@/ui/components/integrations/AiAccount';
 import { isAiAccount } from '@/ui/components/integrations/ai';
 import BackupBuckets from '@/ui/components/integrations/BackupBuckets';
 import ChatAccount from '@/ui/components/integrations/ChatAccount';
-import type { SlackAccount, TeamsAccount } from '@/ui/components/integrations/chat';
+import type { ChatAccountProps } from '@/ui/components/integrations/chat';
 import type { CloudflareAccount } from '@/ui/components/integrations/cloudflare';
 import CloudflareZones from '@/ui/components/integrations/CloudflareZones';
 import CloudRegions from '@/ui/components/integrations/CloudRegions';
@@ -452,8 +452,8 @@ export default function IntegrationShow({
                             <N8nAccount account={account as N8nAccountProps | undefined} integrationId={integration.id} disabled={failing} />
                         ) : null}
 
-                        {(integration.provider === 'slack' || integration.provider === 'teams') && account !== null ? (
-                            <ChatAccount account={account as SlackAccount | TeamsAccount | undefined} integrationId={integration.id} disabled={failing} />
+                        {(integration.provider === 'slack' || integration.provider === 'teams' || integration.provider === 'discord') && account !== null ? (
+                            <ChatAccount account={account as ChatAccountProps | undefined} integrationId={integration.id} disabled={failing} />
                         ) : null}
 
                         {integration.provider === 'grafana' && account !== null ? (

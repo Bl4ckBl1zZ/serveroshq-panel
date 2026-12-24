@@ -6,7 +6,9 @@
  */
 import type { Carbon } from '@/server/laravel/carbon';
 import { Model } from '@/server/orm/Model';
+import type { Builder } from '@/server/orm/Builder';
 import type { BelongsTo } from '@/server/orm/relations';
+import { Membership } from './Membership';
 import { User } from './User';
 import { Workspace } from './Workspace';
 
@@ -31,6 +33,14 @@ export class ChatIdentity extends Model {
     static override table = 'chat_identities';
     static override phpClass = 'App\\Models\\ChatIdentity';
     static override guarded = [];
+
+    static override scopes = {
+        /** Only people who are still members of the workspace they linked in. */
+        ofMembers: (query: Builder<ChatIdentity>) =>
+            query.whereExists(
+                Membership.query().whereColumn('user_workspace.workspace_id', 'chat_identities.workspace_id').whereColumn('user_workspace.user_id', 'chat_identities.user_id'),
+            ),
+    };
 
     workspace(): BelongsTo<Workspace> {
         return this.belongsTo(Workspace, 'workspace_id', 'id');
