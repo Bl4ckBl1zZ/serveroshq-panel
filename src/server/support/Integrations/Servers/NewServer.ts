@@ -19,8 +19,11 @@ export interface NewServerInput {
 }
 
 export class NewServer {
-    /** What a server can be called, as a `regex:` rule's pattern. */
-    static readonly NAME = '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/iD';
+    /**
+     * What a server can be called, as a `regex:` rule's pattern. Both cases are spelled out:
+     * JavaScript's `iu` also matches "ſ" for s, which PHP's `i` alone doesn't.
+     */
+    static readonly NAME = '/^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$/D';
 
     readonly name: string;
     readonly location: string;

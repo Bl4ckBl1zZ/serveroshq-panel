@@ -28,6 +28,9 @@ export function nextSort(current: SortState, key: ServiceSortKey): SortState {
     return { key, dir: naturalDir(key) };
 }
 
+// The server and the browser must agree on the order, or the page doesn't hydrate.
+const LOCALE = 'en';
+
 /** The direction a column starts in: numbers biggest first, names A to Z, status worst first. */
 export function naturalDir(key: ServiceSortKey): SortDir {
     return key === 'cpu' || key === 'memory' || key === 'uptime'
@@ -51,7 +54,7 @@ export function sortRows<T>(
         const order = compareValues(value(a), value(b), sort.dir);
         if (order !== 0) return order;
 
-        return name(a).localeCompare(name(b), undefined, {
+        return name(a).localeCompare(name(b), LOCALE, {
             numeric: true,
             sensitivity: 'base',
         });
@@ -70,7 +73,7 @@ function compareValues(
     const order =
         typeof a === 'number' && typeof b === 'number'
             ? a - b
-            : String(a).localeCompare(String(b), undefined, {
+            : String(a).localeCompare(String(b), LOCALE, {
                   numeric: true,
                   sensitivity: 'base',
               });
@@ -121,7 +124,7 @@ export function serviceValue(
 ): number | string | null {
     switch (key) {
         case 'name':
-            return service.name.toLocaleLowerCase();
+            return service.name.toLowerCase();
         case 'status':
             return offline ? null : statusRank(service.status);
         case 'cpu':

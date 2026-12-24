@@ -62,8 +62,11 @@ export const resolveCustomDomain: Middleware = async (req, next) => {
  * when nothing is rewritten or the domain answers 404.
  */
 export async function routedUrl(method: string, url: string): Promise<string> {
+    // The restarting screen's probe is never rewritten, and must not wait on the domain map.
+    const { hostname, pathname } = new URL(url);
+    if (pathname === PANEL_HEALTH_PATH) return url;
     // Our own hosts (but the status host) never change: skip the boot and the domain map.
-    const host = new URL(url).hostname.toLowerCase();
+    const host = hostname.toLowerCase();
     const domain = String(config('app.domain') ?? '');
     const statusPage = config<unknown>('serveros.status_page');
     const statusHost = typeof statusPage === 'string' && statusPage !== '' && host === `status.${domain}`;

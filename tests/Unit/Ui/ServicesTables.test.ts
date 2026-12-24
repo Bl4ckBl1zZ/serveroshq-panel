@@ -55,10 +55,14 @@ test('a machine’s Services tab sorts groups by their sum and marks the sorted 
             services: services.filter((item) => item.machine.id === 1),
             stats: Object.fromEntries(services.flatMap((item) => (item.stat ? [[item.key, item.stat]] : []))),
             machineId: 1,
-            groups: [{ id: 1, name: 'Outer', services: ['docker:direct', 'docker:inner-low', 'docker:inner-high'] }],
+            // Saved with the lighter group first: the heavier one has to move up.
+            groups: [
+                { id: 1, name: 'Light', services: ['docker:direct', 'docker:inner-low'] },
+                { id: 2, name: 'Heavy', services: ['docker:inner-high'] },
+            ],
         }),
     );
 
-    expect(order(html, ['idle', 'alone', 'Outer'])).toEqual(['Outer', 'alone', 'idle']);
+    expect(order(html, ['idle', 'alone', 'Light', 'Heavy'])).toEqual(['Heavy', 'Light', 'alone', 'idle']);
     expect(sorted(html)).toEqual(['none', 'none', 'descending', 'none', 'none', 'none']);
 });

@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import yaml from 'js-yaml';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { NewServer } from '@/server/support/Integrations/Servers/NewServer';
 import { db } from '@/server/db';
 import { Plan } from '@/server/enums/Plan';
 import { AdvanceIntegrationOperation } from '@/server/jobs/AdvanceIntegrationOperation';
@@ -191,6 +192,13 @@ test('a server that can’t be made says why, and gives its join token back', as
     expect((await DaemonEnrolment.query().sole()).expires_at!.isPast()).toBe(true);
     expect(await IntegrationOperation.query().count()).toBe(0);
     expect(await Activity.query().where('action', 'machine.server_create').count()).toBe(0);
+});
+
+test('a server’s name takes only plain letters, digits and hyphens', () => {
+    const [, body, flags] = /^\/(.*)\/(\w*)$/.exec(NewServer.NAME)!;
+    const name = new RegExp(body, flags.replace('D', '') + 'u');
+    for (const good of ['web', 'Web-01', 'a']) expect(name.test(good)).toBe(true);
+    for (const bad of ['ſerver', 'web_1', '-web', 'web-', 'wéb', '']) expect(name.test(bad)).toBe(false);
 });
 
 test('a workspace at its machine limit can’t make one', async () => {

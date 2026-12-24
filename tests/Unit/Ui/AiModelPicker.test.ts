@@ -60,6 +60,18 @@ async function type(text: string) {
     });
 }
 
+test('the arrows open it from the closed button', async () => {
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+        await act(async () => root.render(createElement(AiModelPicker, { value: 'Fable', groups: few, label: 'Model', onValueChange: () => {} })));
+        await act(async () => box.querySelector('button')!.focus());
+        expect(options()).toHaveLength(0);
+        await press(key);
+        expect(options()).toHaveLength(3);
+        await act(async () => root.unmount());
+        root = createRoot(box);
+    }
+});
+
 test('a long list draws only the rows in view, and the search finds the rest', async () => {
     const picked = await open('openrouter:vendor/model-400', many);
 

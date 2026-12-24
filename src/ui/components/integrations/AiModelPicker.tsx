@@ -242,14 +242,23 @@ export default function AiModelPicker({ value, onValueChange, groups, label, dis
     return (
         // Modal, like the menus it replaces: inside Ask AI's sheet the list would not scroll otherwise.
         <Popover modal open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild disabled={disabled}>
+            <PopoverTrigger
+                asChild
+                disabled={disabled}
+                // The arrows open it, as they open a select.
+                onKeyDown={(event) => {
+                    if (disabled || open || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+                    event.preventDefault();
+                    setOpen(true);
+                }}
+            >
                 {trigger ? (
                     trigger(controls)
                 ) : (
                     <button
                         type="button"
                         className={cn(
-                            'group inline-flex min-w-0 cursor-pointer items-center gap-2 text-left outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                            'group inline-flex min-w-0 cursor-pointer items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-(--ds-ring) disabled:cursor-not-allowed disabled:opacity-60',
                             className
                                 ? null
                                 : 'h-9 w-full rounded-[8px] border border-(--ds-border) bg-(--ds-field) px-3 text-[13px]/5 text-(--ds-text) transition-colors hover:border-(--ds-border-hover) focus-visible:border-(--ds-ring) data-[state=open]:border-(--ds-border-hover)',

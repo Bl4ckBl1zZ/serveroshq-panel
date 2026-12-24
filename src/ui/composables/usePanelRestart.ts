@@ -1,7 +1,7 @@
 'use client';
 
 /** resources/js/composables/usePanelRestart.ts */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { isNetworkError } from '@/ui/lib/errors';
 import { trans } from '@/ui/lib/i18n';
 import { router } from '@/ui/lib/inertia';
@@ -48,9 +48,25 @@ const keptError = createKeptError(() =>
 
 const input = createUnsavedInput();
 
+// Unsaved work no field shows: images dropped on Ask AI, a choice in a custom menu.
+const unsaved = new Set<symbol>();
+
 /** Whether a reload now would throw away unsaved work on this page. */
 export const holdsUnsavedInput = (): boolean =>
-    input.has() || asksBeforeUnload(window);
+    input.has() || unsaved.size > 0 || asksBeforeUnload(window);
+
+/** Keeps the page from reloading by itself while `dirty`, for work that isn't typed into a field. */
+export function useUnsavedWork(dirty: boolean): void {
+    useEffect(() => {
+        if (!dirty) return;
+        const id = Symbol('unsaved');
+        unsaved.add(id);
+
+        return () => {
+            unsaved.delete(id);
+        };
+    }, [dirty]);
+}
 
 const watch = createPanelWatch({
     probe: () => pingPanel(),

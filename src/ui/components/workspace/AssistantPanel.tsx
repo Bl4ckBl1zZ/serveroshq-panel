@@ -7,6 +7,7 @@ import AssistantModelPicker from '@/ui/components/workspace/AssistantModelPicker
 import { useAssistant } from '@/ui/composables/useAssistant';
 import type { AssistantStep } from '@/ui/composables/useAssistant';
 import { useFileDrop } from '@/ui/composables/useFileDrop';
+import { useUnsavedWork } from '@/ui/composables/usePanelRestart';
 import { createCodeCopier } from '@/ui/lib/codeCopy';
 import { listenForAssistantDrops } from '@/ui/lib/fileDrag';
 import { useWatch } from '@/ui/lib/hooks';
@@ -70,6 +71,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
     const [attachments, setAttachments] = useState<string[]>([]);
     /** The images as they are now: reading one takes a moment, and the message may be sent meanwhile. */
     const attached = useRef<string[]>([]);
+    useUnsavedWork(attachments.length > 0);
     const [attachNote, setAttachNote] = useState<string | null>(null);
     const [copied, setCopied] = useState<number | null>(null);
     // The copied state lives on the button itself (see createCodeCopier), so the

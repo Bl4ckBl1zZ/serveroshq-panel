@@ -1,5 +1,5 @@
 /** resources/js/pages/workspace/settings/Profile.vue */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/ui/components/InputError';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
@@ -79,8 +79,13 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
     }
 
     const [news, setNews] = useState(marketingEmails === true);
+    const savingNews = useRef(false);
 
     function saveNews(on: boolean): void {
+        // One save at a time, so the switch always ends on what the server kept.
+        if (savingNews.current) return;
+        savingNews.current = true;
+        let saved = false;
         setNews(on);
         router.put(
             marketingEmailsRoutes.update.url(),
@@ -89,11 +94,16 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: () => {
+                    saved = true;
                     toast.success(trans('Saved'));
                 },
                 onError: () => {
-                    setNews(!on);
                     toast.error(trans('Couldn’t save that. Try again.'));
+                },
+                // A lost connection ends here too, without onError.
+                onFinish: () => {
+                    savingNews.current = false;
+                    if (!saved) setNews(!on);
                 },
             },
         );
