@@ -1722,10 +1722,10 @@
             "result": ":label and retry"
         },
         {
-            "key": ":left of :limit messages left this hour",
+            "key": ":left of :limit messages left this hour.",
             "replace": {},
             "locale": "en",
-            "result": ":left of :limit messages left this hour"
+            "result": ":left of :limit messages left this hour."
         },
         {
             "key": ":length of :limit monitors on your plan.",
@@ -8696,10 +8696,10 @@
             "result": ":label y reintentar"
         },
         {
-            "key": ":left of :limit messages left this hour",
+            "key": ":left of :limit messages left this hour.",
             "replace": {},
             "locale": "es",
-            "result": "Te quedan :left de :limit mensajes esta hora"
+            "result": "Te quedan :left de :limit mensajes esta hora."
         },
         {
             "key": ":length of :limit monitors on your plan.",
@@ -15670,10 +15670,10 @@
             "result": ":label und erneut versuchen"
         },
         {
-            "key": ":left of :limit messages left this hour",
+            "key": ":left of :limit messages left this hour.",
             "replace": {},
             "locale": "de",
-            "result": "Noch :left von :limit Nachrichten in dieser Stunde"
+            "result": "Noch :left von :limit Nachrichten in dieser Stunde."
         },
         {
             "key": ":length of :limit monitors on your plan.",
@@ -22644,10 +22644,10 @@
             "result": ":label और फिर से कोशिश करें"
         },
         {
-            "key": ":left of :limit messages left this hour",
+            "key": ":left of :limit messages left this hour.",
             "replace": {},
             "locale": "hi",
-            "result": "इस घंटे :limit में से :left मैसेज बाकी"
+            "result": "इस घंटे :limit में से :left मैसेज बाकी हैं।"
         },
         {
             "key": ":length of :limit monitors on your plan.",
@@ -29618,10 +29618,10 @@
             "result": ":label 并重试"
         },
         {
-            "key": ":left of :limit messages left this hour",
+            "key": ":left of :limit messages left this hour.",
             "replace": {},
             "locale": "zh-CN",
-            "result": "本小时还剩 :left / :limit 条消息"
+            "result": "本小时还剩 :left / :limit 条消息。"
         },
         {
             "key": ":length of :limit monitors on your plan.",
@@ -36262,10 +36262,10 @@
             "result": ":label and retry"
         },
         {
-            "key": ":left of :limit messages left this hour",
+            "key": ":left of :limit messages left this hour.",
             "replace": {},
             "locale": "fr",
-            "result": ":left of :limit messages left this hour"
+            "result": ":left of :limit messages left this hour."
         },
         {
             "key": ":length of :limit monitors on your plan.",
