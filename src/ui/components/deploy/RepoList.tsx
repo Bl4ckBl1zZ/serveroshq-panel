@@ -1,6 +1,7 @@
 /** resources/js/components/deploy/RepoList.vue */
 import { Check } from 'lucide-react';
 import { useState } from 'react';
+import BootLoader from '@/ui/components/dash/BootLoader';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
@@ -245,7 +246,9 @@ export default function RepoList({
             </div>
 
             {(available && github === null) || gitlab === null ? (
-                <div className="h-[121px] animate-pulse rounded-[8px] bg-[#f2f2f2] dark:bg-[#1c1c1c]" aria-label={trans('Loading your repositories')} />
+                <div className="flex h-[168px] items-center justify-center rounded-[8px] border-[0.5px] border-[#e2e2e2] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06)] dark:border-[#2a2a2a] dark:bg-[#1c1c1c] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_3px_6px_-2px_rgb(0_0_0/0.3),0_1px_1.5px_rgb(0_0_0/0.5)]">
+                    <BootLoader size="sm" label={available && github === null ? trans('Fetching from GitHub…') : trans('Fetching from GitLab…')} />
+                </div>
             ) : (searchless ? !pasted && connected : pasted || matches.length || connected) ? (
                 <ul className="overflow-clip rounded-[8px] border-[0.5px] border-[#e2e2e2] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06)] dark:border-[#2a2a2a] dark:bg-[#1c1c1c] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_3px_6px_-2px_rgb(0_0_0/0.3),0_1px_1.5px_rgb(0_0_0/0.5)]">
                     {pasted ? (
