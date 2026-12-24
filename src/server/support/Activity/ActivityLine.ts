@@ -15,6 +15,7 @@ import type { ImpersonationSession } from '@/server/models/ImpersonationSession'
 import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import { AuditContext } from '@/server/support/Audit/AuditContext';
+import { Platform } from '@/server/support/Imports/Platform';
 import { RailwaySize } from '@/server/support/Integrations/Railway/RailwaySize';
 import { MonitorAlerts } from '@/server/support/Monitors/MonitorAlerts';
 
@@ -509,18 +510,36 @@ export const ActivityLine = {
                 break;
             case 'machine_policy.default': set('made the default machine policy'); break;
             case 'machine_policy.reorder': set('changed which machine policy comes first'); break;
-            case 'import.create': set(was('source', 'file') ? 'started an import from the Dokploy export' : 'started an import from Dokploy at'); break;
+            case 'import.create':
+                set(
+                    was('source', 'file')
+                        ? 'started an import from the Dokploy export'
+                        : was('platform', Platform.COOLIFY)
+                          ? 'started an import from Coolify at'
+                          : 'started an import from Dokploy at',
+                );
+                break;
             case 'import.update':
                 if (has('machine')) set('chose the machine for the import from', t('(:name)', { name: s('machine') }));
                 else set('cleared the machine for the import from');
                 break;
-            case 'import.read': set(was('source', 'file') ? 'read the import again from the Dokploy export' : 'read the import again from Dokploy at'); break;
+            case 'import.read':
+                set(
+                    was('source', 'file')
+                        ? 'read the import again from the Dokploy export'
+                        : was('platform', Platform.COOLIFY)
+                          ? 'read the import again from Coolify at'
+                          : 'read the import again from Dokploy at',
+                );
+                break;
             case 'import.delete': set('discarded the import from', null, 'warn'); break;
             case 'import.move': set('started moving the services from'); break;
-            case 'import.service': set('started moving', has('as') ? t('from Dokploy, as :name in :project', { name: s('as'), project: s('project') }) : null); break;
-            case 'import.failed': set('couldn’t move', t('from Dokploy'), 'bad'); break;
+            case 'import.service':
+                set('started moving', has('as') ? t('from :platform, as :name in :project', { name: s('as'), project: s('project'), platform: Platform.name(meta.platform) }) : null);
+                break;
+            case 'import.failed': set('couldn’t move', t('from :platform', { platform: Platform.name(meta.platform) }), 'bad'); break;
             case 'import.copy': set('started copying the databases’ data from'); break;
-            case 'import.data': set('copied the data of', t('from Dokploy') + (typeof meta.note === 'string' ? ` (${meta.note})` : '')); break;
+            case 'import.data': set('copied the data of', t('from :platform', { platform: Platform.name(meta.platform) }) + (typeof meta.note === 'string' ? ` (${meta.note})` : '')); break;
             case 'tag.create': set('created the tag'); break;
             case 'tag.update':
                 if (has('from')) set('renamed a tag to', t('(was :name)', { name: s('from') }));

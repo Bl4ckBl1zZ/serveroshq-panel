@@ -2398,7 +2398,7 @@
     },
     "cloudServer": null,
     "tailnet": null,
-    "dokploy": true,
+    "importPlatform": "dokploy",
     "serviceGroups": [
         {
             "id": 1,

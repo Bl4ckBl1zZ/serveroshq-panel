@@ -5,17 +5,17 @@
             {
                 "id": 2,
                 "name": "db-1",
-                "dokploy": false
+                "platform": null
             },
             {
                 "id": 3,
                 "name": "stage-1",
-                "dokploy": false
+                "platform": null
             },
             {
                 "id": 1,
                 "name": "web-1",
-                "dokploy": false
+                "platform": null
             }
         ],
         "imports": []

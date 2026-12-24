@@ -1,8 +1,8 @@
 /**
  * App\Http\Controllers\ImportController (app/Http/Controllers/ImportController.php): moving
- * another platform's projects into ServerOS, starting with reading them: a Dokploy install
- * through its API, or a project it exported, then moving its ready services onto a machine next
- * to Dokploy. Reading takes a workspace admin, since it brings in every app's secrets.
+ * another platform's projects into ServerOS, starting with reading them: a Dokploy or
+ * Coolify install through its API, or a project Dokploy exported, then moving its ready services
+ * onto a machine next to it. Reading takes a workspace admin, since it brings in every app's secrets.
  */
 import { Gate } from '@/server/auth/gate';
 import { MoveImport } from '@/server/jobs/MoveImport';
@@ -15,12 +15,14 @@ import type { Machine } from '@/server/models/Machine';
 import type { User } from '@/server/models/User';
 import type { Workspace } from '@/server/models/Workspace';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
+import { CoolifyApi } from '@/server/support/Imports/Coolify/CoolifyApi';
 import { DokployApi } from '@/server/support/Imports/Dokploy/DokployApi';
 import { DokployBundle } from '@/server/support/Imports/Dokploy/DokployBundle';
 import { DokployData } from '@/server/support/Imports/Dokploy/DokployData';
 import { DokployMove } from '@/server/support/Imports/Dokploy/DokployMove';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import { Imports, type ImportCredentials } from '@/server/support/Imports/Imports';
+import { Platform } from '@/server/support/Imports/Platform';
 import { inertia } from '../inertia';
 import { back, toRoute } from '../redirect';
 import type { Request, UploadedFile } from '../Request';
@@ -53,9 +55,12 @@ async function contentsOf(file: UploadedFile): Promise<string> {
 export const store: Handler = async (req) => {
     const workspace = req.routeParameter<Workspace>('workspace');
     await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
+    const asked = req.input('platform');
+    const platform = typeof asked === 'string' && Platform.ALL.includes(asked) ? asked : Platform.DOKPLOY;
     const data = await req.validate(
         {
-            source: ['required', Rule.in(['api', 'file'])],
+            platform: ['nullable', 'string', Rule.in([...Platform.ALL])],
+            source: ['required', Rule.in(Platform.sources(platform))],
             url: ['required_if:source,api', 'nullable', 'string', 'max:500'],
             api_key: ['required_if:source,api', 'nullable', 'string', 'max:500'],
             file: ['required_if:source,file', 'nullable', 'file', `max:${DokployBundle.MAX_UPLOAD_KB}`],
@@ -68,13 +73,22 @@ export const store: Handler = async (req) => {
     let credentials: ImportCredentials;
     let label: string;
     if (data.source === 'api') {
-        const url = DokployApi.normalise(String(data.url ?? ''));
+        const coolify = platform === Platform.COOLIFY;
+        const url = (coolify ? CoolifyApi : DokployApi).normalise(String(data.url ?? ''));
         if (url === null) {
-            throw ValidationException.withMessages({ url: __('Enter the address you open Dokploy at, like https://dokploy.example.com.') });
+            throw ValidationException.withMessages({
+                url: coolify
+                    ? __('Enter the address you open Coolify at, like https://coolify.example.com.')
+                    : __('Enter the address you open Dokploy at, like https://dokploy.example.com.'),
+            });
         }
         // It's kept as the import's label, to read it again from.
         if ([...url].length > 255) {
-            throw ValidationException.withMessages({ url: __('That address is too long. Use the one Dokploy opens at, like https://dokploy.example.com.') });
+            throw ValidationException.withMessages({
+                url: coolify
+                    ? __('That address is too long. Use the one Coolify opens at, like https://coolify.example.com.')
+                    : __('That address is too long. Use the one Dokploy opens at, like https://dokploy.example.com.'),
+            });
         }
         credentials = { url, key: String(data.api_key ?? '').trim() };
         label = url;
@@ -93,8 +107,8 @@ export const store: Handler = async (req) => {
         throw ValidationException.withMessages({ source: __('An import is still being read. Wait for it to finish, then start another.') });
     }
     const machine = data.machine !== null && data.machine !== undefined ? ((await workspace.machines().whereKey(data.machine).first()) as Machine | null) : null;
-    const record = await Imports.start(workspace, req.user<User>(), machine, String(data.source), label, credentials);
-    await Activity.record(workspace, 'import.create', record.label, null, null, { platform: 'dokploy', source: record.source });
+    const record = await Imports.start(workspace, req.user<User>(), machine, String(data.source), label, credentials, platform);
+    await Activity.record(workspace, 'import.create', record.label, null, null, { platform, source: record.source });
 
     return toRoute('workspace.imports.show', [workspace, record]);
 };
@@ -137,7 +151,7 @@ export const update: Handler = async (req) => {
 };
 
 /**
- * Reads it again, from the same Dokploy or a new export of the same project: what's read isn't
+ * Reads it again, from the same install or a new export of the same project: what's read isn't
  * kept with what it was read with, so the key, or the file and its passphrase, come again.
  */
 export const read: Handler = async (req) => {
@@ -155,7 +169,7 @@ export const read: Handler = async (req) => {
 
     let credentials: ImportCredentials;
     if (record.source === 'api') {
-        const url = DokployApi.normalise(record.label);
+        const url = (record.platform === Platform.COOLIFY ? CoolifyApi : DokployApi).normalise(record.label);
         if (url === null) {
             throw ValidationException.withMessages({ import: __('ServerOS can’t read that address again. Import it again from the Projects page.') });
         }
@@ -168,7 +182,7 @@ export const read: Handler = async (req) => {
         credentials = { bundle: contents, passphrase: String(data.passphrase ?? '') };
     }
     await Imports.readAgain(record, credentials);
-    await Activity.record(workspace, 'import.read', record.label, null, null, { source: record.source });
+    await Activity.record(workspace, 'import.read', record.label, null, null, { source: record.source, platform: record.platform });
 
     return back();
 };
@@ -235,7 +249,7 @@ export const copyData: Handler = async (req) => {
 export const destroy: Handler = async (req) => {
     const { workspace, record } = scope(req);
     await Gate.forUser(req.user<User>()).authorize('manageSettings', workspace);
-    // Its items are what lets go of a Dokploy container a copy adopted: deleted, it would stay ServerOS's.
+    // Its items are what lets go of the old container a copy adopted: deleted, it would stay ServerOS's.
     // Without its machine, there's nothing left to let go of.
     const holding = await record
         .items()
@@ -245,7 +259,9 @@ export const destroy: Handler = async (req) => {
         })
         .exists();
     if (holding) {
-        throw ValidationException.withMessages({ import: __('Wait until its data has copied and ServerOS has let go of Dokploy’s database containers, then discard it.') });
+        throw ValidationException.withMessages({
+            import: __('Wait until its data has copied and ServerOS has let go of :platform’s database containers, then discard it.', { platform: Platform.name(record.platform) }),
+        });
     }
 
     await record.delete();

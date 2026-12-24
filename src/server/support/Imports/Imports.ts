@@ -19,6 +19,7 @@ import { mbSubstr } from '@/server/support/Integrations/php';
 import { Placement } from '@/server/support/Projects/Placement';
 import { ProjectNetwork } from '@/server/support/Projects/ProjectNetwork';
 import type { Preview } from './Dokploy/DokployPreview';
+import { Platform } from './Platform';
 
 export type ImportCredentials = { url: string; key: string } | { bundle: string; passphrase: string };
 
@@ -43,7 +44,7 @@ export interface ImportMove {
     service: string | null;
     error: string | null;
     project: string | null;
-    /** For a database: where copying its data from Dokploy stands. */
+    /** For a database: where copying its data from the platform stands. */
     data: { state: string; note: string | null; at: string | null } | null;
 }
 
@@ -74,13 +75,26 @@ export const Imports = {
             .exists();
     },
 
-    /** Keeps what the import was given and reads it in the background. The caller records it, as the page or the MCP tool it came from. */
-    async start(workspace: Workspace, user: User | null, machine: Machine | null, source: string, label: string, credentials: ImportCredentials): Promise<Import> {
+    /**
+     * Keeps what the import was given and reads it in the background. The caller records it, as the
+     * page or the MCP tool it came from.
+     *
+     * @param platform one of Platform.ALL
+     */
+    async start(
+        workspace: Workspace,
+        user: User | null,
+        machine: Machine | null,
+        source: string,
+        label: string,
+        credentials: ImportCredentials,
+        platform: string = Platform.DOKPLOY,
+    ): Promise<Import> {
         const created = await Import.query().forceCreate({
             workspace_id: workspace.id,
             user_id: user?.id ?? null,
             machine_id: machine?.id ?? null,
-            platform: 'dokploy',
+            platform,
             source,
             label: mbSubstr(label, 0, 255),
             status: Import.READING,
@@ -94,7 +108,8 @@ export const Imports = {
 
     /**
      * Reads an import again with what it's given anew (the key or the passphrase isn't kept once
-     * it's read), keeping what it read until the new read is in.
+     * it's read), keeping what it read until the new read is in. Changes made on the platform since show in
+     * what would move.
      */
     async readAgain(record: Import, credentials: ImportCredentials): Promise<Import> {
         await record.forceFill({ status: Import.READING, credentials, error: null, error_field: null }).save();
@@ -156,6 +171,7 @@ export const Imports = {
             await record.related<Machine | null>('machine'),
             await Imports.own(record),
             await Imports.pinned(record),
+            Platform.name(record.platform),
         ).build();
     },
 
@@ -287,7 +303,7 @@ export const Imports = {
                 await ProjectNetwork.make().sync(project, user);
             }
         }
-        await Activity.system(record.workspace_id, 'import.failed', item.service, machine, { error: item.error });
+        await Activity.system(record.workspace_id, 'import.failed', item.service, machine, { error: item.error, platform: record.platform });
     },
 };
 

@@ -29,9 +29,11 @@ import type { User } from '@/server/models/User';
 import { DaemonFacts } from '@/server/support/DaemonFacts';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { RuntimeException } from '@/server/support/daemon/RuntimeException';
+import { Platform } from '@/server/support/Imports/Platform';
 import { mbSubstr } from '@/server/support/Integrations/php';
 import { Placement } from '@/server/support/Projects/Placement';
 import { DokployMove } from './DokployMove';
+import { DATABASES } from './DokployPreview';
 import type { Snapshot, SnapshotEnvironment, SnapshotProject, SnapshotService } from './DokploySnapshot';
 
 type Bag = Record<string, unknown>;
@@ -144,6 +146,7 @@ export class DokployData {
             );
         }
         const services = DokployData.services(snapshot);
+        const platform = Platform.name(record.platform);
         let started = 0;
         for (const item of (await record.items().where('state', ImportItem.DONE).whereNotNull('service').orderBy('id').get()) as ImportItem[]) {
             const [kind] = item.key.split(':', 1);
@@ -175,14 +178,23 @@ export class DokployData {
             }
             await item.refresh();
             if (!DokployData.ENGINES.includes(kind)) {
-                await item.forceFill({ data_state: 'skipped', data_note: __('Redis starts empty: it’s a cache. Copy it yourself if it holds more.') }).save();
+                const engine = DATABASES[kind];
+                await item
+                    .forceFill({
+                        data_state: 'skipped',
+                        data_note:
+                            DokployMove.DATABASES[kind].kind === 'cache'
+                                ? __(':engine starts empty: it’s a cache. Copy it yourself if it holds more.', { engine })
+                                : __(':engine starts empty: ServerOS doesn’t copy its data yet. Copy it yourself.', { engine }),
+                    })
+                    .save();
 
                 continue;
             }
             // Once apps that use it serve from ServerOS, its copy there holds data Dokploy's doesn't.
             const live = await DokployData.live(item, machine, snapshot);
             if (live.length > 0) {
-                await item.forceFill({ data_state: 'skipped', data_note: DokployData.liveWhy(live) }).save();
+                await item.forceFill({ data_state: 'skipped', data_note: DokployData.liveWhy(live, platform) }).save();
 
                 continue;
             }
@@ -191,7 +203,7 @@ export class DokployData {
                 await item
                     .forceFill({
                         data_state: 'failed',
-                        data_note: __('Dokploy’s :name isn’t running on :machine, so there’s nothing to copy from.', { name: service.name, machine: machine.name }),
+                        data_note: __(':platform’s :name isn’t running on :machine, so there’s nothing to copy from.', { name: service.name, machine: machine.name, platform }),
                     })
                     .save();
 
@@ -243,6 +255,7 @@ export class DokployData {
         const record = await item.related<Import>('import');
         const user = (await job.related<User | null>('user')) ?? (await record.related<User | null>('user'));
         const machine = await record.related<Machine | null>('machine');
+        const platform = Platform.name(record.platform);
 
         if (job.kind === 'adopt') {
             const adopted = job.state === 'succeeded';
@@ -259,7 +272,7 @@ export class DokployData {
             const service = DokployData.services(((await item.related<Import>('import')).snapshot as Snapshot | null) ?? null)[item.key] ?? null;
             if (!adopted || service === null || user === null || machine === null) {
                 const message = errorOf(job).message;
-                await this.fail(item, typeof message === 'string' ? message : __('ServerOS couldn’t take over Dokploy’s container to copy from it.'));
+                await this.fail(item, typeof message === 'string' ? message : __('ServerOS couldn’t take over :platform’s container to copy from it.', { platform }));
                 await this.release(item, user, machine);
 
                 return;
@@ -283,9 +296,10 @@ export class DokployData {
                 .whereIn('data_state', DokployData.BUSY)
                 .update({
                     data_note: __(
-                        'ServerOS stopped waiting on the copy, but it may still be running in Dokploy’s container. It counts as copying until it has stopped itself, within :minutes minutes.',
+                        'ServerOS stopped waiting on the copy, but it may still be running in :platform’s container. It counts as copying until it has stopped itself, within :minutes minutes.',
                         {
                             minutes: String(DokployData.minutes(job)),
+                            platform,
                         },
                     ),
                 });
@@ -295,7 +309,7 @@ export class DokployData {
         const output = ServiceView.output(job);
         // Only the script's own exit code of 0: a job that reports none didn't copy.
         const copied = job.state === 'succeeded' && resultOf(job).exit_code === 0;
-        const note = copied ? DokployData.checked(item, output) : DokployData.why(item, job, output);
+        const note = copied ? DokployData.checked(item, output, platform) : DokployData.why(item, job, output, platform);
         const won = await ImportItem.query()
             .whereKey(item.id)
             .where('data_job_id', job.id)
@@ -307,7 +321,7 @@ export class DokployData {
         await item.refresh();
         await this.release(item, user, machine);
         if (copied) {
-            await Activity.system(record.workspace_id, 'import.data', item.service, machine, { note: item.data_note });
+            await Activity.system(record.workspace_id, 'import.data', item.service, machine, { note: item.data_note, platform: record.platform });
         }
     }
 
@@ -323,14 +337,14 @@ export class DokployData {
         DokployMove.assertOwnMachine(record, machine);
         const live = await DokployData.live(item, machine, (record.snapshot as Snapshot | null) ?? null);
         if (live.length > 0) {
-            await item.forceFill({ data_state: 'skipped', data_note: DokployData.liveWhy(live) }).save();
+            await item.forceFill({ data_state: 'skipped', data_note: DokployData.liveWhy(live, Platform.name(record.platform)) }).save();
             await this.release(item, user, machine);
 
             return false;
         }
         const target = await DokployData.target(item, machine);
         if (`docker:${target.id}` === source) {
-            throw new RuntimeException(__('ServerOS’s :name and Dokploy’s are the same container, so nothing was copied.', { name: String(item.service) }));
+            throw new RuntimeException(__('ServerOS’s :name and :platform’s are the same container, so nothing was copied.', { name: String(item.service), platform: Platform.name(record.platform) }));
         }
         const env = DokployData.env(service, DaemonFacts.dockerBridge((machine.facts ?? {}) as never), target.port, target.id);
         const timeout = DokployData.timeout();
@@ -443,9 +457,10 @@ export class DokployData {
         });
     }
 
-    private static liveWhy(live: string[]): string {
-        return __('Not copied: :apps serve from ServerOS with a domain, so ServerOS’s copy may hold newer data than Dokploy’s. Copying would replace it.', {
+    private static liveWhy(live: string[], platform: string): string {
+        return __('Not copied: :apps serve from ServerOS with a domain, so ServerOS’s copy may hold newer data than :platform’s. Copying would replace it.', {
             apps: live.join(', '),
+            platform,
         });
     }
 
@@ -467,13 +482,15 @@ export class DokployData {
             .get()) as ImportItem[];
         for (const database of copying) {
             if (await DokployData.stale(database)) continue;
-            const snapshot = ((await database.related<Import>('import')).snapshot as Snapshot | null) ?? null;
+            const record = await database.related<Import>('import');
+            const snapshot = (record.snapshot as Snapshot | null) ?? null;
             if ((await DokployData.users(database, snapshot)).some((app) => app.service === service)) {
                 return __(
-                    ':app may use :database, whose data is copying from Dokploy now. The copy would replace what a domain writes to it. Add the domain once the copy has finished.',
+                    ':app may use :database, whose data is copying from :platform now. The copy would replace what a domain writes to it. Add the domain once the copy has finished.',
                     {
                         app: service,
                         database: String(database.service),
+                        platform: Platform.name(record.platform),
                     },
                 );
             }
@@ -651,7 +668,7 @@ export class DokployData {
      * Dokploy's database keeps taking writes; how far the dump was one moment; and what it didn't
      * copy (Dokploy's other databases on the same server).
      */
-    private static checked(item: ImportItem, output: string[]): string {
+    private static checked(item: ImportItem, output: string[], platform: string): string {
         let tables: number | null = null;
         const others: string[] = [];
         for (const line of output) {
@@ -674,7 +691,7 @@ export class DokployData {
                     ? __('Rows match in 1 table.')
                     : __('Rows match in :count tables.', { count: String(tables) });
         if (tables !== null) {
-            note += ' ' + __('Counts are from the dump: Dokploy keeps taking writes.');
+            note += ' ' + __('Counts are from the dump: :platform keeps taking writes.', { platform });
         }
         // mysqldump's --single-transaction holds only InnoDB still, and mongodump runs without --oplog.
         if (kind === 'mysql' || kind === 'mariadb') {
@@ -683,7 +700,7 @@ export class DokployData {
             note += ' ' + __('Each collection is dumped at its own moment.');
         }
         if (others.length > 0) {
-            note += ' ' + __('Not copied: :names, also on Dokploy’s server. Move them yourself if apps use them.', { names: others.join(', ') });
+            note += ' ' + __('Not copied: :names, also on :platform’s server. Move them yourself if apps use them.', { names: others.join(', '), platform });
         }
 
         return note;
@@ -694,7 +711,7 @@ export class DokployData {
      * anything, or its load rolled back (Postgres loads in one transaction), it says ServerOS's copy
      * may now be empty or partial: MySQL's and MongoDB's loads can't be undone.
      */
-    private static why(item: ImportItem, job: DaemonJob, output: string[]): string {
+    private static why(item: ImportItem, job: DaemonJob, output: string[], platform: string): string {
         const code = resultOf(job).exit_code ?? null;
         const name = String(item.service);
         // Only Postgres's load is one transaction.
@@ -721,9 +738,9 @@ export class DokployData {
                 case 4:
                     return elsewhere;
                 case 5:
-                    return __('An earlier copy from Dokploy’s database is still running. Wait for it to finish, then copy the data again.');
+                    return __('An earlier copy from :platform’s database is still running. Wait for it to finish, then copy the data again.', { platform });
                 case 6:
-                    return __('Nothing changed: Dokploy’s container has no timeout command that works, and without one nothing would stop the copy at its time limit.');
+                    return __('Nothing changed: :platform’s container has no timeout command that works, and without one nothing would stop the copy at its time limit.', { platform });
                 case 124:
                     return partly(__('The copy took longer than :minutes minutes and stopped itself.', { minutes: String(DokployData.minutes(job)) }));
             }

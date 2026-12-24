@@ -28,7 +28,7 @@ import { ExternalServices } from '@/server/support/ExternalServices/ExternalServ
 import { FileJobs } from '@/server/support/Files/FileJobs';
 import { Firewall } from '@/server/support/Firewall';
 import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
-import { DokployInstalls } from '@/server/support/Imports/Dokploy/DokployInstalls';
+import { Installs } from '@/server/support/Imports/Installs';
 import { CloudServers } from '@/server/support/Integrations/Servers/CloudServers';
 import { TailscaleDevices } from '@/server/support/Integrations/Tailscale/TailscaleDevices';
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
@@ -120,7 +120,7 @@ export const show: Handler = async (req) => {
         access: () => SshAccess.view(workspace, machine, req.user<User>()),
         cloudServer: () => (seesConsole ? CloudServers.machineProps(machine) : null),
         tailnet: () => (seesConsole ? TailscaleDevices.machineProps(machine) : null),
-        dokploy: async () => (await Gate.allows('manageSettings', workspace)) && DokployInstalls.on(machine),
+        importPlatform: async () => ((await Gate.allows('manageSettings', workspace)) ? Installs.on(machine) : null),
         // The workspace's groups that hold something here, each with only what is on this machine.
         serviceGroups: async () => {
             const shown = ServiceGroup.onMachine(await ServiceGroup.of(workspace), machine.id);

@@ -633,22 +633,22 @@ test('a machine running Dokploy offers the import, and the dialog picks it', asy
     const plain = await MachineFactory.new().for(workspace).create({ name: 'new-box' });
     await plain.forceFill({ inventory: { services: [{ key: 'docker:1a2b', name: 'web', details: { image: 'nginx:1.27' } }] } }).save();
 
-    (await actingAs(owner).get(`${workspace.url()}/machines/${dokploy.id}`)).assertInertia((p) => p.where('dokploy', true));
-    (await actingAs(owner).get(`${workspace.url()}/machines/${plain.id}`)).assertInertia((p) => p.where('dokploy', false));
+    (await actingAs(owner).get(`${workspace.url()}/machines/${dokploy.id}`)).assertInertia((p) => p.where('importPlatform', 'dokploy'));
+    (await actingAs(owner).get(`${workspace.url()}/machines/${plain.id}`)).assertInertia((p) => p.where('importPlatform', null));
 
     (await actingAs(owner).get(`${workspace.url()}/projects`)).assertInertia((page) => page.missing('importSetup'));
     (await reloadOnly(owner, `${workspace.url()}/projects`, 'workspace/Projects', 'importSetup')).assertInertia((reload) =>
         reload
             .where('importSetup.machines', [
-                { id: plain.id, name: 'new-box', dokploy: false },
-                { id: dokploy.id, name: 'old-box', dokploy: true },
+                { id: plain.id, name: 'new-box', platform: null },
+                { id: dokploy.id, name: 'old-box', platform: 'dokploy' },
             ])
             .where('importSetup.imports', []),
     );
 
     const member = await UserFactory.new().create();
     await workspace.members().attach(member, { role: 'member' });
-    (await actingAs(member).get(`${workspace.url()}/machines/${dokploy.id}`)).assertInertia((p) => p.where('dokploy', false));
+    (await actingAs(member).get(`${workspace.url()}/machines/${dokploy.id}`)).assertInertia((p) => p.where('importPlatform', null));
 });
 
 test('a key, an export or a passphrase isn’t kept after a read that failed either', async () => {

@@ -1,7 +1,7 @@
-/** resources/js/components/imports/DokployImportDialog.vue */
+/** resources/js/components/imports/ImportDialog.vue */
 import { useState } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
-import type { ImportSetup } from '@/ui/components/imports/types';
+import type { ImportPlatform, ImportSetup } from '@/ui/components/imports/types';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
 import { Input } from '@/ui/components/ui/input';
 import { SelectMenu } from '@/ui/components/ui/select';
@@ -19,19 +19,30 @@ const statusLabel: Record<string, string> = {
 
 const fields = ['url', 'api_key', 'file', 'passphrase', 'machine'];
 
-export default function DokployImportDialog({
+const platforms: { value: ImportPlatform; label: string }[] = [
+    { value: 'dokploy', label: 'Dokploy' },
+    { value: 'coolify', label: 'Coolify' },
+];
+
+const nameOf = (platform: ImportPlatform): string => platforms.find((p) => p.value === platform)?.label ?? platform;
+
+export default function ImportDialog({
     workspaceSlug,
     setup,
     machine,
+    platform: wanted = null,
     open,
     onOpenChange,
 }: {
     workspaceSlug: string;
     setup: ImportSetup | null;
     machine?: number | null;
+    /** The platform to start on, when it's opened from a machine that runs one. */
+    platform?: ImportPlatform | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const [platform, setPlatform] = useState<ImportPlatform>(wanted ?? 'dokploy');
     const [source, setSource] = useState<'api' | 'file'>('api');
     const [url, setUrl] = useState('');
     const [apiKey, setApiKey] = useState('');
@@ -43,15 +54,17 @@ export default function DokployImportDialog({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
 
-    const dokploy = (setup?.machines ?? []).filter((m) => m.dokploy);
-    const machineId = picked ? chosen : setup ? (machine ?? (dokploy.length === 1 ? dokploy[0].id : null)) : chosen;
+    const coolify = platform === 'coolify';
+    const platformName = nameOf(platform);
+    const running = (setup?.machines ?? []).filter((m) => m.platform === platform);
+    const machineId = picked ? chosen : setup ? (machine ?? (running.length === 1 ? running[0].id : null)) : chosen;
 
     const machineOptions = [
         { value: 0, label: trans('Choose later') },
         ...(setup?.machines ?? []).map((m) => ({
             value: m.id,
             label: m.name,
-            hint: m.dokploy ? trans('Runs Dokploy') : undefined,
+            hint: m.platform ? trans('Runs :platform', { platform: nameOf(m.platform) }) : undefined,
         })),
     ];
 
@@ -74,6 +87,19 @@ export default function DokployImportDialog({
         setSource(value);
     }
 
+    function pickPlatform(value: ImportPlatform): void {
+        if (value === platform) return;
+        setPlatform(value);
+        // Coolify is only read through its API.
+        if (value === 'coolify') pickSource('api');
+        setErrors({});
+    }
+
+    // Opened for a platform (from a machine that runs it), it starts on that one.
+    useWatch(open ? wanted : null, (value) => {
+        if (value) pickPlatform(value);
+    });
+
     function importUrl(id: number): string {
         return onWorkspace(importRoutes.show({ workspace: workspaceSlug, import: id })).url;
     }
@@ -81,6 +107,7 @@ export default function DokployImportDialog({
     function submit(): void {
         if (!ready || busy) return;
         const data: Record<string, string | number | File | null> = {
+            platform,
             source,
             machine: machineId || null,
         };
@@ -108,7 +135,7 @@ export default function DokployImportDialog({
     }
 
     const sources = [
-        { value: 'api', label: trans('Dokploy address') },
+        { value: 'api', label: trans(':platform address', { platform: platformName }) },
         { value: 'file', label: trans('Export file') },
     ] as const;
 
@@ -123,9 +150,11 @@ export default function DokployImportDialog({
                     }}
                 >
                     <div className="flex flex-col gap-1">
-                        <DialogTitle className="text-base/6 font-semibold">{trans('Import from Dokploy')}</DialogTitle>
+                        <DialogTitle className="text-base/6 font-semibold">{trans('Import from another platform')}</DialogTitle>
                         <DialogDescription className="text-[13px]/5 text-pretty text-(--ds-text-muted)">
-                            {trans('ServerOS reads your Dokploy projects and shows what each one becomes here. Nothing moves and nothing on your machines changes yet.')}
+                            {trans('ServerOS reads your :platform projects and shows what each one becomes here. Nothing moves and nothing on your machines changes yet.', {
+                                platform: platformName,
+                            })}
                         </DialogDescription>
                     </div>
 
@@ -145,26 +174,57 @@ export default function DokployImportDialog({
                         </div>
                     ) : null}
 
-                    <div className="ds-segments" aria-label={trans('Read Dokploy from')}>
-                        {sources.map((option) => (
-                            <button key={option.value} type="button" aria-pressed={source === option.value} onClick={() => pickSource(option.value)}>
-                                {option.label}
-                            </button>
-                        ))}
+                    <div className="flex flex-col gap-1.5">
+                        <span className="text-[13px]/5 font-medium">{trans('Import from')}</span>
+                        <div className="ds-segments" aria-label={trans('Import from')} data-test="import-platform">
+                            {platforms.map((option) => (
+                                <button key={option.value} type="button" aria-pressed={platform === option.value} onClick={() => pickPlatform(option.value)}>
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
+
+                    {platform === 'dokploy' ? (
+                        <div className="ds-segments" aria-label={trans('Read Dokploy from')}>
+                            {sources.map((option) => (
+                                <button key={option.value} type="button" aria-pressed={source === option.value} onClick={() => pickSource(option.value)}>
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
 
                     {source === 'api' ? (
                         <>
                             <label className="flex flex-col gap-1.5">
-                                <span className="text-[13px]/5 font-medium">{trans('Dokploy address')}</span>
-                                <Input id="dokploy-url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} autoComplete="off" placeholder="https://dokploy.example.com" />
+                                <span className="text-[13px]/5 font-medium">{trans(':platform address', { platform: platformName })}</span>
+                                <Input
+                                    id="import-url"
+                                    value={url}
+                                    onChange={(e) => setUrl(e.target.value)}
+                                    maxLength={500}
+                                    autoComplete="off"
+                                    placeholder={coolify ? 'https://coolify.example.com' : 'https://dokploy.example.com'}
+                                />
                                 {errors.url ? <span className="text-[12px]/4 text-(--ds-red)">{errors.url}</span> : null}
                             </label>
                             <label className="flex flex-col gap-1.5">
-                                <span className="text-[13px]/5 font-medium">{trans('API key')}</span>
-                                <Input id="dokploy-key" value={apiKey} onChange={(e) => setApiKey(e.target.value)} type="password" maxLength={500} autoComplete="off" />
+                                <span className="text-[13px]/5 font-medium">{coolify ? trans('API token') : trans('API key')}</span>
+                                <Input
+                                    id="import-key"
+                                    value={apiKey}
+                                    onChange={(e) => setApiKey(e.target.value)}
+                                    type="password"
+                                    maxLength={500}
+                                    autoComplete="off"
+                                />
                                 <span className="text-[12px]/4 text-(--ds-text-muted)">
-                                    {trans('In Dokploy, go to Settings, Profile, API keys and make one as an owner or admin. ServerOS only reads with it.')}
+                                    {coolify
+                                        ? trans(
+                                              'In Coolify, turn on the API under Settings, Advanced, then make a token under Keys & Tokens, API tokens, with read and read:sensitive. ServerOS only reads with it.',
+                                          )
+                                        : trans('In Dokploy, go to Settings, Profile, API keys and make one as an owner or admin. ServerOS only reads with it.')}
                                 </span>
                                 {errors.api_key ? <span className="text-[12px]/4 text-(--ds-red)">{errors.api_key}</span> : null}
                             </label>
@@ -216,7 +276,7 @@ export default function DokployImportDialog({
 
                     <div className="flex justify-end gap-2">
                         <DashButton label={trans('Cancel')} onClick={() => onOpenChange(false)} />
-                        <DashButton type="submit" variant="primary" label={busy ? trans('Starting…') : trans('Read Dokploy')} disabled={busy || !ready} />
+                        <DashButton type="submit" variant="primary" label={busy ? trans('Starting…') : trans('Read :platform', { platform: platformName })} disabled={busy || !ready} />
                     </div>
                 </form>
             </DialogContent>
