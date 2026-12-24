@@ -32,13 +32,7 @@ export const store: Handler = async (req) => {
     await authorizeFor(workspace, machine);
     const data = await req.validate({ token: ['required', 'string', 'max:4096'] });
 
-    const raw = String(data.token);
-    let token = raw.replace(/\s+/g, '');
-    // Pasted the whole install command: the token is its last word.
-    if (raw.includes('cloudflared')) {
-        const words = raw.trim().split(/\s+/);
-        token = words[words.length - 1] ?? '';
-    }
+    const token = CloudflareTunnel.tokenFrom(String(data.token));
     if (CloudflareTunnel.tunnelId(token) === null) {
         throw ValidationException.withMessages({ token: __('That isn’t a Cloudflare Tunnel token. Copy it from the tunnel’s install command in Cloudflare (Networking › Tunnels).') });
     }

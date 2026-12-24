@@ -606,4 +606,13 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.panel-backups.key": {"uri":"{workspace:slug}/settings/panel-backups/key","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.panel-backups.confirm-key": {"uri":"{workspace:slug}/settings/panel-backups/key/confirm","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "marketing-emails.update": {"uri":"settings/profile/marketing-emails","methods":["PUT"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
+    "workspace.machines.machine-file": {"uri":"{workspace:slug}/machines/{machine}/machine-file","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.move-check": {"uri":"{workspace:slug}/machines/{machine}/move-check","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.moves.store": {"uri":"{workspace:slug}/machines/{machine}/moves","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.moves.show": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}","methods":["GET","HEAD"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.moves.switch": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/switch","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.moves.rollback": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/rollback","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.moves.finish": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/finish","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.moves.cancel": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/cancel","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "workspace.machines.moves.retry": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/retry","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
 };

@@ -72,4 +72,14 @@ export class DeploySource extends Model {
     usable(): boolean {
         return this.status === 'ready' && this.expires_at.isFuture();
     }
+
+    /**
+     * Whether the upload's code is still on the panel: ready, and not pruned
+     * yet. It can be past its expiry, since deploy-sources:prune runs hourly
+     * and extends an upload an app was last deployed from instead of
+     * deleting it. Ask it of such an upload; a new deploy needs usable().
+     */
+    onHand(): boolean {
+        return this.status === 'ready';
+    }
 }

@@ -245,6 +245,7 @@ Listen with `Event.listen(DeployQueued, async (event) => { ... })` from the serv
 | `DeployQueued`              | A deploy was handed to a machine's daemon, with the domains it asked for. Listeners run before the call returns. |
 | `WorkspaceCreated`          | A workspace was made for its owner. Listeners run before it's returned.                                         |
 | `EmailUnsubscribed`         | Someone asked to stop getting email at an address (the address normalised).                                    |
+| `MachinesSwapped`           | A move of a whole machine swapped the hardware two machine rows describe: each now has the other's daemon, address and provider. Listeners run in the transaction that swaps them, so a package's own links to the hardware (a cloud server) follow it. |
 
 ## Load balancer drivers
 

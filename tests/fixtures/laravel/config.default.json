@@ -346,6 +346,8 @@
             "coordinated_rollout_since": null,
             "backup_keep_since": null,
             "deploy_secrets_since": null,
+            "move_since": "0.1.1-pre.60",
+            "machine_clone_since": "0.1.1-pre.62",
             "install_url": "https://serveros.test/install.sh",
             "install_script": null,
             "releases_url": "https://releases.serveros.com",
@@ -1274,6 +1276,7 @@
             "dashboard_domain": null,
             "sign_ups": "closed",
             "agents": false,
+            "moves": false,
             "tunnel": null,
             "tunnel_ready_url": "http://cloudflared:20241/ready",
             "brand": {

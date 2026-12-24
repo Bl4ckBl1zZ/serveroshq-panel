@@ -136,6 +136,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_11_000001_add_lookup_indexes',
                 'Migrated  2027_01_11_000002_add_log_count_hours',
                 'Migrated  2027_01_12_000000_add_marketing_emails_at_to_users_table',
+                'Migrated  2027_01_13_000000_create_machine_moves_tables',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 
@@ -225,7 +226,7 @@ describe('schedule', () => {
         extensions();
         const all = (await buildSchedule()).events().map((e) => e.toJSON());
         // The panel’s 36, single sign-on’s metadata refresh (IdentityServiceProvider), then the package’s.
-        expect(all).toHaveLength(38);
+        expect(all).toHaveLength(39);
         expect(all.at(-1)).toMatchObject({ command: 'artisan ledger:sync', expression: '*/5 * * * *', withoutOverlapping: true, expiresAt_minutes: 10 });
 
         const schedule = new Schedule();

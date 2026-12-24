@@ -18,6 +18,11 @@ const serverosConfig = (): Cfg => ({
     sign_ups: env('SERVEROS_SIGN_UPS', 'closed'),
     // The Agents page. A preview: off unless SERVEROS_AGENTS is set.
     agents: boolval(env('SERVEROS_AGENTS', false)),
+    // Moving a machine's apps onto another machine. Off unless SERVEROS_MOVES
+    // is set; the machine file and the move check work either way, and a
+    // move already under way can always be finished, rolled back or cancelled.
+    // true, false, or "staff": only the panel's admins, to try moves on real machines first.
+    moves: env('SERVEROS_MOVES', false),
     // Self-hosted behind a Cloudflare Tunnel (SERVEROS_TUNNEL=cloudflare).
     tunnel: env('SERVEROS_TUNNEL'),
     // cloudflared's ready check, on its metrics port next to the panel.

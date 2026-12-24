@@ -404,6 +404,30 @@
         ]
     },
     {
+        "class": "App\\Jobs\\ResendMachineSettings",
+        "file": "app/Jobs/ResendMachineSettings.php:26",
+        "interfaces": [
+            "ShouldQueue"
+        ],
+        "queued": true,
+        "unique": false,
+        "traits": [
+            "Dispatchable",
+            "InteractsWithQueue",
+            "Queueable",
+            "InteractsWithTime"
+        ],
+        "tries": 1,
+        "timeout": null,
+        "backoff": null,
+        "queue": null,
+        "uniqueFor": null,
+        "has_middleware": false,
+        "constructor": [
+            "int $machineId"
+        ]
+    },
+    {
         "class": "App\\Jobs\\RunN8nWorkflow",
         "file": "app/Jobs/RunN8nWorkflow.php:13",
         "interfaces": [

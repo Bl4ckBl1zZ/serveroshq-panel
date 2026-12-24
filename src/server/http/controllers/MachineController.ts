@@ -10,6 +10,7 @@ import { Activity } from '@/server/models/Activity';
 import type { Machine } from '@/server/models/Machine';
 import type { Workspace } from '@/server/models/Workspace';
 import type { WorkspaceStatusPage } from '@/server/models/WorkspaceStatusPage';
+import { AuditContext } from '@/server/support/Audit/AuditContext';
 import { Audited, type ControllerAudit } from '@/server/support/Audit/AuditCoverage';
 import { Tags } from '@/server/support/Tags/Tags';
 // show()
@@ -31,6 +32,7 @@ import { WorkspaceHealth } from '@/server/support/Health/WorkspaceHealth';
 import { DokployInstalls } from '@/server/support/Imports/Dokploy/DokployInstalls';
 import { CloudServers } from '@/server/support/Integrations/Servers/CloudServers';
 import { TailscaleDevices } from '@/server/support/Integrations/Tailscale/TailscaleDevices';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { PackageUpdates } from '@/server/support/Machines/PackageUpdates';
 import { MachineReadmes } from '@/server/support/Machines/Readme/MachineReadmes';
 import { SshAccess } from '@/server/support/Machines/SshAccess';
@@ -39,7 +41,7 @@ import { SavedViews } from '@/server/support/SavedViews/SavedViews';
 import { ServiceTemplateCatalog } from '@/server/support/ServiceTemplates/ServiceTemplateCatalog';
 import { Impersonation } from '../impersonation';
 import { Inertia, inertia } from '../inertia';
-import { toRoute } from '../redirect';
+import { back, toRoute } from '../redirect';
 import { MachineResource } from '../resources/MachineResource';
 import { abortUnless } from '../responses';
 import type { Handler } from '../types';
@@ -237,6 +239,13 @@ export const destroy: Handler = async (req) => {
     const machine = req.routeParameter<Machine>('machine');
     abortUnless(machine.workspace_id === workspace.id, 404);
     await Gate.authorize('manageMachines', workspace);
+    const moving = await MachineMoves.blocksRemoval(machine);
+    if (moving !== null) {
+        AuditContext.nothingChanged();
+        Inertia.flash('toast', { type: 'error', message: moving });
+
+        return back();
+    }
 
     const name = machine.name;
     await Activity.record(workspace, 'machine.remove', name);

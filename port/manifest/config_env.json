@@ -546,6 +546,18 @@
         "file": "config/daemon.php:78"
     },
     {
+        "env": "DAEMON_MOVE_SINCE",
+        "default": "'0.1.1-pre.60'",
+        "config": "daemon.move_since",
+        "file": "config/daemon.php:116"
+    },
+    {
+        "env": "DAEMON_MACHINE_CLONE_SINCE",
+        "default": "'0.1.1-pre.62'",
+        "config": "daemon.machine_clone_since",
+        "file": "config/daemon.php:122"
+    },
+    {
         "env": "DAEMON_INSTALL_URL",
         "default": "rtrim((string) env('APP_URL', ''), '/').'/install.sh'",
         "config": "daemon.install_url",
@@ -2182,6 +2194,12 @@
         "default": "false",
         "config": "serveros.agents",
         "file": "config/serveros.php:21"
+    },
+    {
+        "env": "SERVEROS_MOVES",
+        "default": "false",
+        "config": "serveros.moves",
+        "file": "config/serveros.php:27"
     },
     {
         "env": "SERVEROS_TUNNEL",

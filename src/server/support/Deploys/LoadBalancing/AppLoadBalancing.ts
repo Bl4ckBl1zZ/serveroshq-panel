@@ -122,13 +122,13 @@ export class AppLoadBalancing {
 
         if (entryCopies > 0) {
             origins.push(
-                this.makeOrigin(entry, entryCopies, totalReplicas, wgByMachine.get(entry.id) ?? null, await AppLoadBalancing.entryPorts(entry, appName), true, entry.isReporting()),
+                await this.makeOrigin(entry, entryCopies, totalReplicas, wgByMachine.get(entry.id) ?? null, await AppLoadBalancing.entryPorts(entry, appName), true, entry.isReporting()),
             );
         }
 
         for (const row of remoteRows) {
             const node = await row.related<Machine>('node');
-            origins.push(this.makeOrigin(node, Math.trunc(Number(row.replicas)), totalReplicas, wgByMachine.get(node.id) ?? null, row.serving(), false, node.isReporting()));
+            origins.push(await this.makeOrigin(node, Math.trunc(Number(row.replicas)), totalReplicas, wgByMachine.get(node.id) ?? null, row.serving(), false, node.isReporting()));
         }
 
         return origins;
@@ -643,9 +643,9 @@ export class AppLoadBalancing {
         return true;
     }
 
-    private makeOrigin(machine: Machine, replicas: number, totalReplicas: number, wireguardIp: string | null, ports: number[], isEntry: boolean, healthy: boolean): LoadBalancerOrigin {
+    private async makeOrigin(machine: Machine, replicas: number, totalReplicas: number, wireguardIp: string | null, ports: number[], isEntry: boolean, healthy: boolean): Promise<LoadBalancerOrigin> {
         const tunnel = CloudflareTunnel.active(machine) ? CloudflareTunnel.target(machine) : null;
-        const target = CloudflareDns.target(machine);
+        const target = await CloudflareDns.target(machine);
         const publicIp = target !== null && target[0] !== 'CNAME' ? target[1] : null;
         const weight = Math.round((replicas / Math.max(1, totalReplicas)) * 10000) / 10000;
 
