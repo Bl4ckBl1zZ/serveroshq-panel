@@ -17,8 +17,10 @@ export type SubscriptionNotice = {
     promo: { code: string; offer: string } | null;
     href?: string;
     external?: boolean;
+    newTab?: boolean;
     image?: string | null;
     dismiss?: () => void;
+    dismissLabel?: string;
 };
 
 const QUIET_UNTIL_DAYS = 7;
@@ -81,6 +83,39 @@ function hideCredit(workspaceId: number): void {
     changed();
 }
 
+// A notice the server sends (workspaceNotice) can be hidden for a number of
+// days. It's remembered in this browser by the notice's own key, so hiding it
+// in one workspace hides it in the others on the same address too.
+let noticeHiddenAt: Record<string, number> = {};
+
+function noticeStorageKey(key: string): string {
+    return `workspace-notice-hidden:${key}`;
+}
+
+function noticeHidden(key: string, days: number): boolean {
+    let at = noticeHiddenAt[key];
+    if (at === undefined) {
+        try {
+            at = Number(localStorage.getItem(noticeStorageKey(key))) || 0;
+        } catch {
+            at = 0;
+        }
+    }
+
+    return at > 0 && Date.now() - at < days * 86_400_000;
+}
+
+function hideNotice(key: string): void {
+    const at = Date.now();
+    noticeHiddenAt = { ...noticeHiddenAt, [key]: at };
+    try {
+        localStorage.setItem(noticeStorageKey(key), String(at));
+    } catch {
+        // private mode: hidden for this visit
+    }
+    changed();
+}
+
 export function dismissSubscriptionNotice(workspaceId: number): void {
     dismissedOn = { ...dismissedOn, [workspaceId]: today() };
     try {
@@ -107,17 +142,23 @@ export function useSubscriptionNotice(): SubscriptionNotice | null {
     const promo = page.props.promo ?? null;
 
     const notice = page.props.workspaceNotice;
-    if (notice) {
+    const hideFor = notice?.dismiss ?? null;
+    // One that can be hidden waits for the browser to say whether it is.
+    if (notice && hideFor && !mounted) return null;
+    if (notice && !(hideFor && noticeHidden(hideFor.key, hideFor.days))) {
         return {
             text: notice.text,
             action: notice.action,
             choose: null,
-            tone: 'brand',
-            dismissible: false,
+            tone: notice.tone ?? 'brand',
+            dismissible: hideFor !== null,
             promo: null,
             href: notice.href,
             external: true,
+            newTab: notice.newTab === true,
             image: notice.image ?? null,
+            dismiss: hideFor ? () => hideNotice(hideFor.key) : undefined,
+            dismissLabel: hideFor ? trans('Hide for :count days', { count: String(hideFor.days) }) : undefined,
         };
     }
 

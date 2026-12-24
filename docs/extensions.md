@@ -148,7 +148,7 @@ extensions.addSharedProps((req) => ({
 
 They come after the panel's own shared props, so they never move or replace one. Give a function as a value to work it out only when it's sent. When two packages share the same prop, the later one's value is used; if both give functions and the later one's comes to null, the earlier one's stays.
 
-One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?}` or null). When a package sends one, the bar at the top of the workspace shows it, ahead of any billing notice.
+One shared prop the panel reads itself: `workspaceNotice` (`{text, action, href, image?, tone?, newTab?, dismiss?}` or null; `image` is a background URL). When a package sends one, the bar at the top of the workspace shows it with a link out, ahead of any billing notice. `tone` is `brand` (the default, the brand colour) or `calm` (the plain panel colour); `newTab: true` opens the link in a new tab; `dismiss: {key, days}` adds a close button that hides it for that many days, remembered in the browser under `key` (so every workspace on the same address shares it).
 
 ## Parts of panel pages
 

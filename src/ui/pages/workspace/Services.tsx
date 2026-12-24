@@ -789,6 +789,7 @@ export default function Services({ workspace, services, groups, machines, templa
                     onEdit={editable ? () => openGroupDialog(group) : undefined}
                     onAddInside={editable ? () => openGroupDialog(null, group.id) : undefined}
                     onDelete={editable ? () => deleteGroup(group) : undefined}
+                    whole={row.kind === 'stack' ? stackServices(row.services, services) : undefined}
                     onAction={canManage && row.kind === 'stack' ? (action) => void stackAction(row, action) : undefined}
                 />
                 {expanded

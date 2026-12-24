@@ -36,11 +36,14 @@ export default function ServiceListGroupRow({
     onAddInside,
     onDelete,
     onAction,
+    whole = services,
 }: {
     name: string;
     kind: 'group' | 'stack';
     iconUrl?: string | null;
     services: WorkspaceService[];
+    /** Everything in a stack, also what the page's filters hide: what its menu acts on. */
+    whole?: WorkspaceService[];
     /** How many groups sit directly inside this one. */
     groups?: number;
     /** How many external services it holds, the groups inside it included. */
@@ -67,8 +70,8 @@ export default function ServiceListGroupRow({
     const memory = offline ? null : memoryOf(stats, machine?.memoryBytes ?? null);
     const ports = portsLabel(services.flatMap((service) => service.ports));
     const count = services.length + externals;
-    const anyRunning = services.some((service) => service.status === 'running');
-    const allRunning = services.every((service) => service.status === 'running');
+    const anyRunning = whole.some((service) => service.status === 'running');
+    const allRunning = whole.every((service) => service.status === 'running');
     const actionable = onAction && kind === 'stack' && !offline && services.length > 0;
     const machineLabel = machines > 1 ? trans(':count machines', { count: String(machines) }) : machines === 0 ? (externals > 0 ? trans('External') : '') : machine?.name;
 

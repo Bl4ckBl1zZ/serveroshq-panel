@@ -195,7 +195,7 @@
                     "id": 1,
                     "name": "Production",
                     "preview": false,
-                    "state": "live",
+                    "state": "deploying",
                     "app": 1,
                     "kind": null,
                     "image": "serveros/shop:abc",

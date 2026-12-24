@@ -11,9 +11,9 @@ const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
 const IPV4 = `${OCTET}(?:\\.${OCTET}){3}`;
 const HEX = '[0-9a-fA-F]{1,4}';
 // Written out in full, or shortened with "::". Times (12:30:45), MAC addresses and
-// Class::method don't match.
+// Class::method don't match. A full stop after an address ends the sentence, not the address.
 const IPV6 = [`(?:${HEX}:){7}${HEX}`, `${HEX}(?::${HEX}){0,6}::(?:${HEX}(?::${HEX}){0,6})?`, `::${HEX}(?::${HEX}){0,6}`].join('|');
-const PATTERN = new RegExp(`(?<!\\w|\\d\\.)${IPV4}(?!\\w|\\.\\d)|(?<![\\w:.])(?:${IPV6})(?![\\w:.])`, 'g');
+const PATTERN = new RegExp(`(?<!\\w|\\d\\.)${IPV4}(?!\\w|\\.\\d)|(?<![\\w:.])(?:${IPV6})(?![\\w:]|\\.\\w)`, 'g');
 
 /** Addresses that say nothing about anyone's servers, so they stay readable. */
 const HARMLESS = /^(?:0\.0\.0\.0|127\.\d+\.\d+\.\d+|::1)$/;

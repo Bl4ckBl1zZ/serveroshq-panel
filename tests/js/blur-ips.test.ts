@@ -17,6 +17,10 @@ test('IPv4 addresses are found wherever they sit in the text', () => {
 test('IPv6 addresses are found, full or shortened', () => {
     assert.deepEqual(ips('2001:0db8:85a3:0000:0000:8a2e:0370:7334'), ['2001:0db8:85a3:0000:0000:8a2e:0370:7334']);
     assert.deepEqual(ips('listening on [2001:db8::1]:443'), ['2001:db8::1']);
+    // The full stop ends the sentence.
+    assert.deepEqual(ips('Connected from 2001:db8::1.'), ['2001:db8::1']);
+    assert.deepEqual(ips('2001:db8::1. 192.0.2.4.'), ['2001:db8::1', '192.0.2.4']);
+    assert.deepEqual(ips('2001:db8::1.example'), []);
     assert.deepEqual(ips('fe80::1ff:fe23:4567:890a%eth0'), ['fe80::1ff:fe23:4567:890a']);
     assert.deepEqual(ips('::ffff:203.0.113.7'), ['203.0.113.7']);
 });

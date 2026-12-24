@@ -229,7 +229,7 @@
                 },
                 "status": "running",
                 "failed": false,
-                "state": "live",
+                "state": "deploying",
                 "software": null,
                 "image": "serveros/shop:abc",
                 "icon": null,
@@ -308,7 +308,7 @@
                 },
                 "status": null,
                 "failed": false,
-                "state": "deploying",
+                "state": "pending",
                 "software": null,
                 "image": null,
                 "icon": null,
@@ -319,7 +319,7 @@
         ],
         "overview": {
             "1": {
-                "state": "live",
+                "state": "deploying",
                 "app": 1,
                 "kind": null,
                 "image": "serveros/shop:abc",

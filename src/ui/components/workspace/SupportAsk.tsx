@@ -52,7 +52,7 @@ export default function SupportAsk({ ask, workspaceId }: { ask: { donateUrl: str
                 <h2 className="text-[14px]/5 font-medium">{trans('Enjoying ServerOS? Help keep it going.')}</h2>
                 <p className="mt-0.5 text-[13px]/5 text-(--ds-text-muted)">
                     {trans(
-                        'Self-hosting is free and the code is open. A donation pays for the time that goes into it, and a Business license adds single sign-on, custom roles and a status page for every machine.',
+                        'Self-hosting is free and the code is open. A donation pays for the time that goes into it. A license gets your team priority email support and a private Slack channel with the team.',
                     )}
                 </p>
             </div>
