@@ -127,6 +127,73 @@ test('the daemon’s fresh read of the firewall replaces the old one when the ch
     expect(Firewall.exposedDatabases((await machine.fresh())!).map((p) => p.port)).toStrictEqual([]);
 });
 
+const ingestInventory = async (machine: Machine, payload: Bag) =>
+    (
+        await withHeaders({ 'X-Gateway-Secret': 'test-gateway-secret' }).postJson('/api/gateway/machines/' + machine.uid + '/ingest', { envelopes: [{ v: 1, kind: 'inventory', payload }] })
+    ).assertOk();
+
+test('the firewall a scan reports is kept, so the machine page can open and close ports', async () => {
+    const [, reported] = await firewallMachine();
+    const [workspace, machine, url] = await firewallMachine(false);
+
+    await ingestInventory(machine, { ...(reported.inventory as Bag), scanned_at: now().getTimestamp() + 1 });
+
+    await machine.refresh();
+    expect(Firewall.view(machine)).toEqual(Firewall.view(reported));
+    expect(Firewall.unavailable(Firewall.report(machine))).toBeNull();
+    const view = (((await actingAs(await ownerOf(workspace)).get(`${url}/ports`)).assertOk().inertiaProps() as Bag).machine as Bag).firewall as Bag;
+    expect(view.supported).toBe(true);
+    expect(view.unavailable).toBeNull();
+    expect((view.ports as Bag[]).find((p) => p.port === 6379)!.exposure).toBe('blocked');
+});
+
+test('a firewall report is kept in the shape the protocol says, from a scan or a change', async () => {
+    const [, machine] = await firewallMachine(false);
+    const sent = {
+        backend: 'ufw',
+        installed: 'yes',
+        active: true,
+        default_incoming: 'maybe',
+        rules: [
+            'junk',
+            { verdict: 'accept', text: 'not a verdict' },
+            { verdict: 'allow', ports: [{ start: '5432' }, { end: 9 }, 'x', { start: 8000, end: 8010 }], proto: ['tcp'], source: '10.0.0.0/8', ipv6: 'yes', managed: true, text: 5, extra: ['x'] },
+        ],
+        ports: [{ port: '5432', proto: 'tcp', exposure: 'wide open', because: ['x'] }, { proto: 'tcp' }, { port: 80 }],
+        unreadable: 'many',
+        notes: ['one', ['two']],
+        extra: 'kept out',
+    };
+    const kept = {
+        backend: 'ufw',
+        installed: false,
+        active: true,
+        default_incoming: null,
+        rules: [{ verdict: 'allow', ports: [{ start: 5432, end: 5432 }, { start: 8000, end: 8010 }], proto: null, source: '10.0.0.0/8', ipv6: false, managed: true, opaque: false, text: '' }],
+        ports: [{ port: 5432, proto: 'tcp', exposure: 'unknown', because: null }],
+        unreadable: 0,
+        notes: ['one'],
+    };
+    const firewallOf = async () => ((await machine.refresh()).inventory as Bag).firewall as unknown;
+    const change = async (firewall: unknown) => {
+        const job = await DaemonJob.query().create({ id: crypto.randomUUID(), machine_id: machine.id, kind: 'firewall_rule', command: [], state: 'running', log: [] });
+        await ingest(machine, { job_id: job.id, state: 'succeeded', result: { firewall } });
+    };
+
+    await ingestInventory(machine, { ...(machine.inventory as Bag), scanned_at: now().getTimestamp() + 1, firewall: sent });
+    expect(await firewallOf()).toStrictEqual(kept);
+
+    // Something that isn't a report at all isn't kept, and doesn't replace the one there is.
+    await change({ backend: ['ufw'] });
+    expect(await firewallOf()).toStrictEqual(kept);
+
+    await change({ ...sent, installed: true });
+    expect(await firewallOf()).toStrictEqual({ ...kept, installed: true });
+
+    await ingestInventory(machine, { ...(machine.inventory as Bag), scanned_at: now().getTimestamp() + 2, firewall: 'ufw' });
+    expect((await machine.refresh()).inventory).not.toHaveProperty('firewall');
+});
+
 test('SSH, Docker’s ports, and a firewall that’s off are refused before anything is sent', async () => {
     let [workspace, , url] = await firewallMachine();
     const owner = await ownerOf(workspace);

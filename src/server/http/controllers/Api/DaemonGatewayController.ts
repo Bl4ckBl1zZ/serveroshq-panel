@@ -678,10 +678,11 @@ export const ingest: Handler = async (req) => {
                     changes.proxy = proxy;
                 }
 
-                if (state === 'succeeded' && job.kind === 'firewall_rule' && isRecord(result?.firewall)) {
+                const firewall = state === 'succeeded' && job.kind === 'firewall_rule' ? InventoryShape.firewall(result?.firewall) : null;
+                if (firewall !== null) {
                     const inventory = (changes.inventory ?? machine.inventory) as Bag | null;
                     if (isRecord(inventory)) {
-                        changes.inventory = { ...inventory, firewall: result.firewall };
+                        changes.inventory = { ...inventory, firewall };
                     }
                 }
 
