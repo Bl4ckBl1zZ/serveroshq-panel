@@ -140,7 +140,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_14_000000_add_dashboard_performance_indexes',
                 'Migrated  2027_01_15_000000_add_blur_ips_to_users_table',
                 'Migrated  2027_01_16_000000_widen_legacy_tag_names',
-                'Migrated  2027_01_13_000000_create_machine_moves_tables',
+                'Migrated  2027_01_17_000000_create_machine_moves_tables',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 

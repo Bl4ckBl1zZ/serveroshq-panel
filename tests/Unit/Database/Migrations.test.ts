@@ -33,7 +33,7 @@ import { addDeploySecretsPathToMachines } from '@/server/db/migrations/2027_01_0
 import { addKeepToBackups } from '@/server/db/migrations/2027_01_07_000200_add_keep_to_backups';
 import { addFailedAfterSnapshotToBackups } from '@/server/db/migrations/2027_01_07_000300_add_failed_after_snapshot_to_backups';
 import { addUpdateRestartsAndProtectedServices } from '@/server/db/migrations/2027_01_07_001100_add_update_restarts_and_protected_services';
-import { createMachineMovesTables } from '@/server/db/migrations/2027_01_13_000000_create_machine_moves_tables';
+import { createMachineMovesTables } from '@/server/db/migrations/2027_01_17_000000_create_machine_moves_tables';
 import { columnListing, dropColumns, hasColumn, hasTable } from '@/server/db/migrations/alter';
 import { LATER_COLUMNS } from '@/server/db/migrations/laterColumns';
 

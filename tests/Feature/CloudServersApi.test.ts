@@ -16,6 +16,7 @@ import { Integration } from '@/server/models/Integration';
 import { IntegrationOperation } from '@/server/models/IntegrationOperation';
 import { IntegrationServer } from '@/server/models/IntegrationServer';
 import { Machine } from '@/server/models/Machine';
+import { MachineMove } from '@/server/models/MachineMove';
 import { McpToken } from '@/server/models/McpToken';
 import { McpToolCall } from '@/server/models/McpToolCall';
 import { Tag } from '@/server/models/Tag';
@@ -336,4 +337,16 @@ test('a machine with no cloud server, or one being changed, isn’t deleted', as
         .assertJsonPath('error.message', 'Something else is changing this server. Wait for it to finish.');
     expect(hetzner.called('DELETE')).toStrictEqual([]);
     expect(await Machine.query().count()).toBe(2);
+});
+
+test('a machine in a move under way keeps its cloud server', async () => {
+    const machine = await cloudMachine();
+    const to = await MachineFactory.new().for(workspace).create({ name: 'web-2' });
+    await MachineMove.query().create({ workspace_id: workspace.id, from_machine_id: machine.id, to_machine_id: to.id, state: 'copying' });
+
+    (await cloudApi('DELETE', `machines/${machine.id}/cloud-server`, { confirm: 'web-1' }))
+        .assertUnprocessable()
+        .assertJsonPath('error.message', 'A move from web-1 to web-2 is under way. Finish, roll back or cancel it before removing web-1. Nothing was changed.');
+    expect(hetzner.called('DELETE')).toStrictEqual([]);
+    expect(await machine.fresh()).not.toBeNull();
 });
