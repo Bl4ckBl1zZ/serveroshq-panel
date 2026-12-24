@@ -308,6 +308,35 @@ updater() {
     finish_update "$id" --failed="The update stopped partway. See /var/log/serveros-panel-update.log on the server."
 }
 
+pull_images() {
+    # pull_images IMAGE: what the install runs, with IMAGE as the panel's.
+    # The shell's SERVEROS_IMAGE comes before .env's, so .env needn't change yet.
+    local target="$1" status=0 here
+    say "Pulling $target"
+    SERVEROS_IMAGE="$target" compose pull || status=$?
+    [ "$status" -ne 0 ] || return 0
+    # Stopped by Ctrl-C or a signal, not a pull that failed.
+    [ "$status" -lt 128 ] || exit "$status"
+    # An image built on this server (the community edition, docker build)
+    # has nowhere to come from, as in the install script, so the one already
+    # here will do. The official one always does, so not reaching it stops
+    # the upgrade.
+    status=0
+    docker pull -q "$target" >/dev/null 2>&1 || status=$?
+    [ "$status" -lt 128 ] || exit "$status"
+    [ "$status" -ne 0 ] || fail "couldn't pull every image. Nothing changed: try again."
+    case "$target" in ghcr.io/serveroshq/*) fail "couldn't pull $target. Nothing changed: .env still names $(image)." ;; esac
+    here="$(docker image inspect -f '{{.Id}}' "$target" 2>/dev/null)" \
+        || fail "couldn't pull $target, and there's no image by that name here. Nothing changed: .env still names $(image)."
+    # Unless it's what runs now: a registry that's down mustn't look like an upgrade.
+    [ "$here" != "$(docker inspect -f '{{.Image}}' "$(compose ps -q web)" 2>/dev/null)" ] \
+        || fail "couldn't pull $target, and the one here is already running, so there's nothing to upgrade to. Nothing changed."
+    say "Couldn't pull $target: using the one already here."
+    # The others (the database, Redis) too, as far as they can be: starting
+    # the panel pulls any that's missing.
+    SERVEROS_IMAGE="$target" compose pull --ignore-pull-failures
+}
+
 upgrade() {
     local version="${1:-}" target
     target="$(image)"
@@ -317,15 +346,7 @@ upgrade() {
     fi
     say "Backing up first"
     backup quiet
-    say "Pulling $target"
-    if ! SERVEROS_IMAGE="$target" compose pull; then
-        # An image built on this server (the community edition, docker build)
-        # has nowhere to come from, as in the install script. The official
-        # one always does, so not reaching it stops the upgrade.
-        case "$target" in ghcr.io/serveroshq/*) fail "couldn't pull $target." ;; esac
-        docker image inspect "$target" >/dev/null 2>&1 || fail "couldn't pull $target, and there's no image by that name here."
-        say "Couldn't pull $target: using the one already here."
-    fi
+    pull_images "$target"
     # Read both files before changing the image pin or replacing either file.
     docker run --rm --entrypoint cat "$target" /app/docker/self-hosted/compose.yaml > compose.yaml.new \
         || fail "couldn't read the compose file from $target. Nothing changed: .env still names $(image)."

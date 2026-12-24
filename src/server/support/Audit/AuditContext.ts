@@ -27,7 +27,12 @@ interface HasId {
     getAttribute(key: string): unknown;
 }
 
+/** Set while `detached()` runs its work. On globalThis, as the `within()` stack is. */
+const detachedShared = globalThis as unknown as Record<symbol, AsyncLocalStorage<true> | undefined>;
+const detachedStorage = (detachedShared[Symbol.for('serveros.audit.detached')] ??= new AsyncLocalStorage<true>());
+
 function request(): Request | null {
+    if (detachedStorage.getStore()) return null;
     const req = scoped<Request>('request');
     return req && req.route ? req : null;
 }
@@ -86,7 +91,18 @@ export const AuditContext = {
         return await viaStorage.run([...viaStack(), via], work);
     },
 
+    /**
+     * Runs `work` as if no request were making it: for an entry about something the panel did
+     * later, which the request that happened to set it off (someone else's cancel) doesn't own.
+     * Nothing of it (its source, client, address, browser) goes in, and it isn't marked as what
+     * that request recorded.
+     */
+    async detached<T>(work: () => T | Promise<T>): Promise<T> {
+        return await detachedStorage.run(true, work);
+    },
+
     via(): Record<string, unknown> {
+        if (detachedStorage.getStore()) return {};
         const stack = viaStack();
         return stack.length === 0 ? {} : stack[stack.length - 1];
     },

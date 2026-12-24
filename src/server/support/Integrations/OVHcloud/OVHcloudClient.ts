@@ -126,10 +126,10 @@ export class OVHcloudClient extends ProviderClient {
 
         const refused = [400, 401, 403].includes(status);
         if (code === 'INVALID_SIGNATURE' || (refused && said.includes('invalid signature'))) {
-            return new IntegrationFailed(this.t('OVHcloud turned the application secret down. Check it’s copied in full.'), IntegrationFailed.CREDENTIALS, status, 'application_secret');
+            return IntegrationFailed.hint(this.t('OVHcloud turned the application secret down. Check it’s copied in full.'), IntegrationFailed.CREDENTIALS, status, 'application_secret');
         }
         if (code === 'INVALID_KEY' || (refused && said.includes('application key'))) {
-            return new IntegrationFailed(
+            return IntegrationFailed.hint(
                 this.t('OVHcloud doesn’t know this application key. Check it’s copied in full and that the region is where you made it.'),
                 IntegrationFailed.CREDENTIALS,
                 status,
@@ -137,7 +137,7 @@ export class OVHcloudClient extends ProviderClient {
             );
         }
         if (code === 'INVALID_CREDENTIAL' || code === 'NOT_CREDENTIAL' || (refused && said.includes('credential'))) {
-            return new IntegrationFailed(
+            return IntegrationFailed.hint(
                 this.t('OVHcloud turned the consumer key down. It may have expired or been revoked. Make new keys and connect again.'),
                 IntegrationFailed.CREDENTIALS,
                 status,
@@ -145,7 +145,7 @@ export class OVHcloudClient extends ProviderClient {
             );
         }
         if (code === 'NOT_GRANTED_CALL' || (refused && said.includes('not been granted'))) {
-            return new IntegrationFailed(this.t('These keys aren’t allowed to do that. Make new keys from the link in the connect form, which asks for what ServerOS needs.'), IntegrationFailed.PERMISSION, status);
+            return IntegrationFailed.hint(this.t('These keys aren’t allowed to do that. Make new keys from the link in the connect form, which asks for what ServerOS needs.'), IntegrationFailed.PERMISSION, status);
         }
         if (status === 401) return new IntegrationFailed(this.t('OVHcloud turned the keys down. Check all three are copied in full.'), IntegrationFailed.CREDENTIALS, status);
 

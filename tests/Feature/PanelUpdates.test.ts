@@ -315,6 +315,22 @@ test('checking finds a newer release on GitHub, and an unreachable GitHub keeps 
     expect(await PanelUpdates.available()).toBeNull();
 });
 
+test('releases named for their day come after the numbered ones, and a second one that day after the first', async () => {
+    await selfHostedPanel();
+    const checked = async (running: string, released: string) => {
+        fs.writeFileSync(versionFile, running + '\n');
+        panelReleases(released);
+        await artisan('panel:check-updates').assertSuccessful();
+
+        return (await PanelUpdates.available())?.version ?? null;
+    };
+
+    expect(await checked('4.1.0', 'v2026.12.15')).toBe('2026.12.15');
+    expect(await checked('2026.12.15', 'v2026.12.15.1')).toBe('2026.12.15.1');
+    expect(await checked('2026.12.15.1', 'v2027.1.5')).toBe('2027.1.5');
+    expect(await checked('2027.1.5', 'v2026.12.15.1')).toBeNull();
+});
+
 test('the release check runs every hour on self-hosted installs only', async () => {
     const scheduled = async () => (await buildSchedule()).events().some((event) => String(event.command).includes('panel:check-updates'));
 

@@ -37,7 +37,7 @@ export class PanelReleases {
             }
 
             const tag: unknown = response.json('tag_name');
-            const m = typeof tag === 'string' ? /^v?(\d+\.\d+\.\d+)$/.exec(tag) : null;
+            const m = typeof tag === 'string' ? /^v?(\d+\.\d+\.\d+(?:\.\d+)?)$/.exec(tag) : null;
             if (!response.successful() || typeof tag !== 'string' || m === null) return false;
 
             const published: unknown = response.json('published_at');

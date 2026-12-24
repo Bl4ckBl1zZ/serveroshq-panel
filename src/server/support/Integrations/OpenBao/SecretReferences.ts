@@ -60,14 +60,26 @@ export class SecretReferences {
      */
     static readonly WRAP_TTL = 180;
 
-    /** The daemon's event for a token OpenBao turned down before it ran out: something else unwrapped it first. */
+    /**
+     * The daemon's event for a token OpenBao turned down while it still had time left: it may
+     * already have been used. Neither OpenBao's answer nor the clock can prove it was.
+     */
     static readonly TOKEN_USED = 'secret_token_used';
 
-    /** How long, in seconds, the same app on the same machine gets no second entry for that event. */
+    /** The daemon's event for a token made for another path, or by sys/wrapping/wrap: it stopped the deploy without unwrapping it. */
+    static readonly TOKEN_MISMATCH = 'secret_token_mismatch';
+
+    /** The daemon's event for any other token OpenBao turned down: it may have run out, been revoked or been used. */
+    static readonly TOKEN_INVALID = 'secret_token_invalid';
+
+    /** How long, in seconds, the same app on the same machine gets no second entry for one of those events. */
     static readonly TOKEN_USED_QUIET = 300;
 
     /** How many apps the panel can't name (no deploy of theirs there lately) get an entry per machine in that time. */
     static readonly TOKEN_USED_UNNAMED = 5;
+
+    /** Why a daemon says a token wasn't made for its path: made for another one, or by sys/wrapping/wrap. */
+    private static readonly MISMATCH_REASONS = ['other_path', 'wrap_route'];
 
     // $ without the m flag only matches at the very end, as PHP's \z: a newline there is refused, as the daemon would.
     private static readonly PATH = /^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.-]*)+$/;
@@ -465,22 +477,51 @@ export class SecretReferences {
     }
 
     /**
-     * A machine says OpenBao turned down one of a deploy's tokens before it ran out, so
-     * something else unwrapped it first and may have read the secret. The deploy failed on
-     * the machine; this puts it in the activity log, naming the settings, never a value or a
-     * token. `event` is the daemon's event: service, and data with host and settings.
+     * A machine says OpenBao turned down one of a deploy's tokens while it still had time left,
+     * so it may already have been used. The deploy failed on the machine; this puts it in the
+     * activity log, naming the settings, never a value or a token. `event` is the daemon's
+     * event: service, and data with host and settings.
      */
     static async tokenUsed(machine: Machine, event: Bag): Promise<void> {
+        await SecretReferences.tokenEvent(machine, event, 'used');
+    }
+
+    /**
+     * A machine says one of a deploy's tokens wasn't made for the path the panel named, or was
+     * made by sys/wrapping/wrap, so it stopped the deploy without unwrapping it. `event` is the
+     * daemon's event: service, and data with host, settings, path and reason.
+     */
+    static async tokenMismatch(machine: Machine, event: Bag): Promise<void> {
+        const { path, reason } = isRecord(event.data) ? event.data : ({} as Bag);
+        await SecretReferences.tokenEvent(machine, event, 'mismatch', {
+            // The panel's own API path, as it sent it. Anything that isn't one is dropped, not stored.
+            ...(typeof path === 'string' && path.length <= SecretReferences.MAX_PATH + 5 && SecretReferences.PATH.test(path) ? { path } : {}),
+            ...(typeof reason === 'string' && SecretReferences.MISMATCH_REASONS.includes(reason) ? { reason } : {}),
+        });
+    }
+
+    /**
+     * A machine says OpenBao turned down one of a deploy's tokens with no time left, or with no
+     * expiry to tell: it may have run out, been revoked or been used. `event` is the daemon's
+     * event: service, and data with host and settings.
+     */
+    static async tokenInvalid(machine: Machine, event: Bag): Promise<void> {
+        await SecretReferences.tokenEvent(machine, event, 'invalid');
+    }
+
+    /** `extra` is what else of the event's data to keep, already checked. */
+    private static async tokenEvent(machine: Machine, event: Bag, kind: 'used' | 'mismatch' | 'invalid', extra: Record<string, string> = {}): Promise<void> {
         const named = typeof event.service === 'string' ? mbSubstr(event.service, 0, 100) : null;
         const app = await SecretReferences.deployedApp(machine, named);
-        // Once per app and machine every few minutes: a daemon that sends the event again adds nothing.
+        // Once per app, machine and kind every few minutes: a daemon that sends the event again adds nothing.
         // An app the panel deployed there is keyed on its own name. A name it doesn't know is keyed on
         // that name too, but only a few such names get an entry per machine, so a machine can't fill
         // the activity log by changing the name it sends.
-        const key = 'openbao:token-used:' + machine.id + ':' + createHash('sha256').update(app ?? named ?? '').digest('hex');
+        const quiet = `openbao:token-${kind}:${machine.id}`;
+        const key = quiet + ':' + createHash('sha256').update(app ?? named ?? '').digest('hex');
         if (!(await Cache.add(key, true, SecretReferences.TOKEN_USED_QUIET))) return;
         if (app === null) {
-            const unnamed = 'openbao:token-used:' + machine.id + ':unnamed';
+            const unnamed = quiet + ':unnamed';
             await Cache.add(unnamed, 0, SecretReferences.TOKEN_USED_QUIET);
             if (Number(await Cache.increment(unnamed)) > SecretReferences.TOKEN_USED_UNNAMED) return;
         }
@@ -489,15 +530,16 @@ export class SecretReferences {
             .split(',')
             .map((name) => mbSubstr(name.trim(), 0, 100))
             .filter((name) => name !== '');
-        await Activity.system(machine.workspace_id, 'secret.token_used', app ?? named, machine, {
+        await Activity.system(machine.workspace_id, `secret.token_${kind}`, app ?? named, machine, {
             host: typeof data.host === 'string' ? mbSubstr(data.host, 0, 255) : null,
             settings: settings.slice(0, 50),
+            ...extra,
         });
     }
 
     /**
      * The app `service` names, as the panel knows it: one it sent this machine a deploy for
-     * lately. Tokens are only good for minutes, so the deploy that carried the used one is
+     * lately. Tokens are only good for minutes, so the deploy that carried this one is
      * recent. Null for any other name.
      */
     private static async deployedApp(machine: Machine, service: string | null): Promise<string | null> {

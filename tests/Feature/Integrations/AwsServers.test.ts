@@ -207,10 +207,10 @@ test('keys AWS turns down are never saved, and each reason lands on the field to
         'You are not authorized to perform this operation. User: ' + FakeAws.ARN + ' is not authorized to perform: ec2:DescribeRegions because no identity-based policy allows the ec2:DescribeRegions action.',
     );
     (await awsConnect(workspace)).assertSessionHasErrors({
-        'credentials.secret_access_key': 'This access key isn’t allowed to use ec2:DescribeRegions. Add it to the key’s IAM policy.',
+        'credentials.secret_access_key': 'AWS says these details aren’t allowed to do that. Check their permissions.',
     });
     (await awsConnect(workspace, { region: 'ap-southeast-2' })).assertSessionHasErrors({
-        'credentials.region': 'Sydney (ap-southeast-2) isn’t turned on for this AWS account. Pick another, or turn it on under Account › AWS Regions.',
+        'credentials.region': 'AWS couldn’t use these details. Check them and try again.',
     });
     (await awsConnect(workspace, { region: 'mars-north-1' })).assertSessionHasErrors('credentials.region');
 

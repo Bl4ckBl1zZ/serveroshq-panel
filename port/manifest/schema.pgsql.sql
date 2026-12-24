@@ -3849,8 +3849,8 @@ CREATE TABLE public.taggables (
 CREATE TABLE public.tags (
     id bigint NOT NULL,
     workspace_id bigint NOT NULL,
-    name character varying(100) NOT NULL,
-    key character varying(100) NOT NULL,
+    name character varying(141) NOT NULL,
+    key character varying(141) NOT NULL,
     color character varying(20) DEFAULT 'gray'::character varying NOT NULL,
     description character varying(200),
     created_at timestamp(0) without time zone,

@@ -103,19 +103,19 @@ test('a token that can’t use R2, a turned down token and one that reaches R2 i
     });
 
     (await r2Connect(workspace, { credentials: { token: 'fake-r2-token-nobody-knows-about' } })).assertSessionHasErrors({
-        'credentials.token': 'Cloudflare turned the token down. Check it’s copied in full and hasn’t been deleted.',
+        'credentials.token': 'Cloudflare R2 turned these details down. Check they’re copied in full and still valid.',
     });
 
     r2.token('fake-r2-token-for-two-accounts', { [FakeR2.ACCOUNT]: 'Acme', cd34cd34cd34cd34cd34cd34cd34cd34: 'Acme EU' });
     (await r2Connect(workspace, { credentials: { token: 'fake-r2-token-for-two-accounts' } })).assertSessionHasErrors({
-        'credentials.account_id': 'This token reaches R2 in Acme, Acme EU. Fill in the account ID to pick one.',
+        'credentials.account_id': 'Cloudflare R2 couldn’t use these details. Check them and try again.',
     });
     (await r2Connect(workspace, { credentials: { token: 'fake-r2-token-for-two-accounts', account_id: 'cd34cd34cd34cd34cd34cd34cd34cd34' } })).assertSessionHasNoErrors();
     expect(((await Integration.query().sole()).credentials as Row).account_id).toBe('cd34cd34cd34cd34cd34cd34cd34cd34');
 
     r2.failNext('GET', 'accounts/' + FakeR2.ACCOUNT + '/r2/buckets', 403, FakeCloudflare.error(10042, 'Please enable R2 through the Cloudflare Dashboard.'));
     (await r2Connect(await r2Workspace('other'))).assertSessionHasErrors({
-        'credentials.token': 'R2 isn’t turned on for this Cloudflare account yet. Open R2 in the Cloudflare dashboard and turn it on first.',
+        'credentials.token': 'Cloudflare R2 says these details aren’t allowed to do that. Check their permissions.',
     });
 });
 

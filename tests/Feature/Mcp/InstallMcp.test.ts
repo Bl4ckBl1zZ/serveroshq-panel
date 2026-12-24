@@ -1,6 +1,6 @@
 /** tests/Feature/Mcp/InstallMcpTest.php */
 import { beforeEach, expect, test } from 'vitest';
-import { Http } from '@/server/httpClient';
+import { Factory, Http } from '@/server/httpClient';
 import { app } from '@/server/laravel/container';
 import { InstallChecks, type PortState } from '@/server/mcp/Install/InstallChecks';
 import { config, getJson, withServerVariables, type TestResponse } from '@tests/harness';
@@ -100,6 +100,18 @@ test('the plan asks where first, then what a server install needs', async () => 
     expect(plan.steps[3].confirm_first).toContain('only after they say yes');
     expect(plan.steps.filter((s: Row) => 'tool' in s).map((s: Row) => s.tool)).toEqual(['check_dns', 'check_ports', 'check_panel']);
     expect(plan.afterwards.upgrade).toBe("ssh root@203.0.113.10 'sudo serveros-panel upgrade'");
+});
+
+test('a second release on one day has a fourth number, as the latest or the version asked for', async () => {
+    Http.swap(new Factory());
+    Http.fake({ 'api.github.com/repos/serveroshq/panel/releases/latest': Http.response({ tag_name: 'v2026.12.15.1' }) });
+
+    let plan = await installTool('plan_install', { target: 'local' });
+    expect(plan.release.version).toBe('2026.12.15.1');
+    expect(plan.steps[1].run).toContain('--version=2026.12.15.1');
+
+    plan = await installTool('plan_install', { target: 'local', version: 'v2026.12.14.2' });
+    expect(plan.steps[1].run).toContain('--version=2026.12.14.2');
 });
 
 test('a local install needs no questions past where', async () => {

@@ -483,9 +483,9 @@ export const ingest: Handler = async (req) => {
                 await LogIngest.store(machine, payload);
                 break;
             case 'event':
-                if (payload.kind === SecretReferences.TOKEN_USED) {
-                    await SecretReferences.tokenUsed(machine, payload);
-                }
+                if (payload.kind === SecretReferences.TOKEN_USED) await SecretReferences.tokenUsed(machine, payload);
+                else if (payload.kind === SecretReferences.TOKEN_MISMATCH) await SecretReferences.tokenMismatch(machine, payload);
+                else if (payload.kind === SecretReferences.TOKEN_INVALID) await SecretReferences.tokenInvalid(machine, payload);
                 break;
             case 'facts':
                 changes.facts = payload;
@@ -678,10 +678,11 @@ export const ingest: Handler = async (req) => {
                     changes.proxy = proxy;
                 }
 
-                if (state === 'succeeded' && job.kind === 'firewall_rule' && isRecord(result?.firewall)) {
+                const firewall = state === 'succeeded' && job.kind === 'firewall_rule' ? InventoryShape.firewall(result?.firewall) : null;
+                if (firewall !== null) {
                     const inventory = (changes.inventory ?? machine.inventory) as Bag | null;
                     if (isRecord(inventory)) {
-                        changes.inventory = { ...inventory, firewall: result.firewall };
+                        changes.inventory = { ...inventory, firewall };
                     }
                 }
 

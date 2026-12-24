@@ -116,6 +116,22 @@ function deployCause(trigger: unknown, t: (text: string, values?: Replace) => st
     return t('after :trigger', { trigger: trigger.replace(/[._\-:]/g, ' ') });
 }
 
+/** A value that should be a list, as text. */
+function listOf(value: unknown): string[] {
+    return (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]).map(strval);
+}
+
+/**
+ * Names for a line or a spreadsheet cell: the first few, then how many more, so an app with a
+ * lot of references doesn't make a line of them.
+ */
+function someNames(value: unknown, t: (text: string, values?: Replace) => string, show = 5): string {
+    const names = listOf(value);
+    if (names.length <= show) return names.join(', ');
+
+    return t(':names and :count more', { names: names.slice(0, show).join(', '), count: names.length - show });
+}
+
 function billed(meta: Record<string, unknown>): string | null {
     if (meta.interval === 'monthly') return '(billed monthly)';
     if (meta.interval === 'annual') return '(billed yearly)';
@@ -795,20 +811,27 @@ export const ActivityLine = {
             case 'registry.add': set('added a login for the registry', has('username') ? t('as :username', { username: s('username') }) : null); break;
             case 'registry.update': set('changed the login for the registry', has('username') ? t('to :username', { username: s('username') }) : null); break;
             case 'registry.remove': set('removed the login for the registry', null, 'warn'); break;
+            // What a machine says of a one-time token. None of it shows the token was used, or by whom.
             case 'secret.token_used':
-                set(
-                    'found a one-time OpenBao token already used for',
-                    t('(:settings from OpenBao at :host). Something else unwrapped it first, so the deploy stopped. OpenBao’s audit log shows who.', {
-                        settings: (Array.isArray(meta.settings) ? meta.settings : meta.settings === undefined || meta.settings === null ? [] : [meta.settings]).map(strval).join(', '),
-                        host: s('host'),
-                    }),
-                    'bad',
-                );
+            case 'secret.token_invalid':
+            case 'secret.token_mismatch': {
+                const words = { settings: someNames(meta.settings, t), host: s('host') };
+                if (a.action === 'secret.token_used') {
+                    set('stopped a deploy of', t('(:settings from OpenBao at :host): OpenBao turned down its one-time token before it was due to run out, so it may already have been used. Have an OpenBao operator look for its wrap and any unwrap of it in the audit log.', words), 'bad');
+                } else if (a.action === 'secret.token_invalid') {
+                    set('stopped a deploy of', t('(:settings from OpenBao at :host): OpenBao says its one-time token is invalid or unavailable. It may have run out, been revoked or been used. Check whether the deploy waited until the token ran out, and look in OpenBao’s audit log for a revoke or unwrap of it.', words), 'warn');
+                } else {
+                    set('stopped a deploy of', t(meta.reason === 'wrap_route'
+                        ? '(:settings from OpenBao at :host): its one-time token was made with sys/wrapping/wrap, which wraps whatever it is given, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.'
+                        : meta.reason === 'other_path' && has('path')
+                          ? '(:settings from OpenBao at :host): its one-time token wasn’t made for :path, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.'
+                          : '(:settings from OpenBao at :host): its one-time token wasn’t made for the path ServerOS read, so it wasn’t unwrapped. Have an OpenBao operator look for its wrap in the audit log.', { ...words, path: s('path') }), 'bad');
+                }
                 break;
+            }
             case 'secret.read': {
-                const list = (key: string): string => (Array.isArray(meta[key]) ? (meta[key] as unknown[]) : meta[key] === undefined || meta[key] === null ? [] : [meta[key]]).map(strval).join(', ');
                 const parts = [
-                    trim(t(':settings from :secrets', { settings: list('settings'), secrets: list('secrets') }) + (has('account') ? ' ' + t('(OpenBao at :account)', { account: s('account') }) : '')),
+                    trim(t(':settings from :secrets', { settings: someNames(meta.settings, t), secrets: someNames(meta.secrets, t) }) + (has('account') ? ' ' + t('(OpenBao at :account)', { account: s('account') }) : '')),
                     // What started the deploy: a push runs as whoever turned it on, so the person alone doesn't say.
                     b('retry') ? t('for a deploy sent again') : null,
                     deployCause(meta.trigger ?? null, t),

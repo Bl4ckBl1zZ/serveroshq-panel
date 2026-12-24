@@ -100,13 +100,13 @@ export class OpenBaoProvider extends Provider {
         const address = OpenBaoClient.normalise(credentials.url ?? null);
         if (address === null) throw new IntegrationFailed(Provider.t('That isn’t an OpenBao address. Use the https:// address its API answers at.'), IntegrationFailed.INVALID, null, 'url');
         const mount = OpenBaoProvider.path(credentials.mount ?? null, OpenBaoProvider.DEFAULT_MOUNT);
-        if (mount === null) throw new IntegrationFailed(Provider.t('Use the mount’s path, like secret or apps/kv.'), IntegrationFailed.INVALID, null, 'mount');
+        if (mount === null) throw IntegrationFailed.hint(Provider.t('Use the mount’s path, like secret or apps/kv.'), IntegrationFailed.INVALID, null, 'mount');
         const namespace = OpenBaoProvider.path(credentials.namespace ?? null, '');
         // No longer than machines take (the daemon's valid_namespace), since they send it too.
-        if (namespace === null || Buffer.byteLength(namespace) > 256) throw new IntegrationFailed(Provider.t('Use the namespace’s path, like team-a or team-a/prod.'), IntegrationFailed.INVALID, null, 'namespace');
+        if (namespace === null || Buffer.byteLength(namespace) > 256) throw IntegrationFailed.hint(Provider.t('Use the namespace’s path, like team-a or team-a/prod.'), IntegrationFailed.INVALID, null, 'namespace');
         // Taken as it is, never with a leading auth/ dropped: Check again reads back what was saved, so dropping one would turn a path saved as auth/team-login into team-login.
         const authMount = OpenBaoProvider.path(credentials.auth_mount ?? null, OpenBaoProvider.DEFAULT_AUTH_MOUNT);
-        if (authMount === null) throw new IntegrationFailed(Provider.t('Use the AppRole’s path, like approle or apps-approle.'), IntegrationFailed.INVALID, null, 'auth_mount');
+        if (authMount === null) throw IntegrationFailed.hint(Provider.t('Use the AppRole’s path, like approle or apps-approle.'), IntegrationFailed.INVALID, null, 'auth_mount');
         const roleId = String(credentials.role_id ?? '').trim();
         const secret = String(credentials.secret ?? '');
 
@@ -117,18 +117,18 @@ export class OpenBaoProvider extends Provider {
         } catch (e) {
             if (!(e instanceof IntegrationFailed)) throw e;
             throw e.status !== null && e.status < 500
-                ? new IntegrationFailed(Provider.t('That address answered, but not the way OpenBao does. Check it’s your OpenBao’s API address.'), IntegrationFailed.INVALID, e.status, 'url')
-                : new IntegrationFailed(e.message, e.reason, e.status, 'url');
+                ? IntegrationFailed.hint(Provider.t('That address answered, but not the way OpenBao does. Check it’s your OpenBao’s API address.'), IntegrationFailed.INVALID, e.status, 'url')
+                : new IntegrationFailed(e.message, e.reason, e.status, 'url', e.hint);
         }
         const version = health.version ?? null;
         if (typeof version !== 'string' || version === '') {
             throw new IntegrationFailed(Provider.t('That address answered, but not the way OpenBao does. Check it’s your OpenBao’s API address.'), IntegrationFailed.INVALID, null, 'url');
         }
         if ((health.initialized ?? true) === false) {
-            throw new IntegrationFailed(Provider.t('That OpenBao isn’t set up yet. Initialize it, then try again.'), IntegrationFailed.UNAVAILABLE, null, 'url');
+            throw IntegrationFailed.hint(Provider.t('That OpenBao isn’t set up yet. Initialize it, then try again.'), IntegrationFailed.UNAVAILABLE, null, 'url');
         }
         if ((health.sealed ?? false) === true) {
-            throw new IntegrationFailed(Provider.t('That OpenBao is sealed. Unseal it, then try again.'), IntegrationFailed.UNAVAILABLE, null, 'url');
+            throw IntegrationFailed.hint(Provider.t('That OpenBao is sealed. Unseal it, then try again.'), IntegrationFailed.UNAVAILABLE, null, 'url');
         }
 
         let expires: string | null = null;
@@ -145,7 +145,7 @@ export class OpenBaoProvider extends Provider {
         let kv: number;
         try {
             if (policies.includes('root')) {
-                throw new IntegrationFailed(Provider.t('That signs in as root. Use an AppRole or token with a policy that only reads your secrets mount.'), IntegrationFailed.PERMISSION, null, 'secret');
+                throw IntegrationFailed.hint(Provider.t('That signs in as root. Use an AppRole or token with a policy that only reads your secrets mount.'), IntegrationFailed.PERMISSION, null, 'secret');
             }
             kv = await this.keyValue(client, mount);
         } finally {
@@ -264,18 +264,18 @@ export class OpenBaoProvider extends Provider {
             if (!(e instanceof IntegrationFailed)) throw e;
             if (e.field !== null) throw e; // the namespace or the address, said already
             if (e.status === 403) {
-                throw new IntegrationFailed(Provider.t('That sign-in can’t see :mount. Give its policy read on that mount, or check the mount’s path.', { mount }), IntegrationFailed.PERMISSION, 403, 'mount');
+                throw new IntegrationFailed(Provider.t('That sign-in can’t see :mount. Give its policy read on that mount, or check the mount’s path.', { mount }), IntegrationFailed.PERMISSION, 403, 'mount', Provider.t('That sign-in can’t see that mount. Give its policy read on it, or check the mount’s path.'));
             }
             if (e.status === 400 || e.status === 404) {
-                throw new IntegrationFailed(Provider.t('OpenBao has no mount at :mount.', { mount }), IntegrationFailed.NOT_FOUND, e.status, 'mount');
+                throw new IntegrationFailed(Provider.t('OpenBao has no mount at :mount.', { mount }), IntegrationFailed.NOT_FOUND, e.status, 'mount', Provider.t('OpenBao has no mount at that path.'));
             }
             throw e;
         }
         if (found.path !== '' && found.path !== mount) {
-            throw new IntegrationFailed(Provider.t(':mount is inside the mount :path. Use :path.', { mount, path: found.path }), IntegrationFailed.INVALID, null, 'mount');
+            throw new IntegrationFailed(Provider.t(':mount is inside the mount :path. Use :path.', { mount, path: found.path }), IntegrationFailed.INVALID, null, 'mount', Provider.t('That path is inside another mount. Use the mount’s own path.'));
         }
         if (found.type !== 'kv') {
-            throw new IntegrationFailed(Provider.t(':mount isn’t a key-value mount. Use the mount your secrets are in.', { mount }), IntegrationFailed.INVALID, null, 'mount');
+            throw new IntegrationFailed(Provider.t(':mount isn’t a key-value mount. Use the mount your secrets are in.', { mount }), IntegrationFailed.INVALID, null, 'mount', Provider.t('That isn’t a key-value mount. Use the mount your secrets are in.'));
         }
 
         return found.version;

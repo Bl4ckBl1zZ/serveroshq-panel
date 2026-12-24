@@ -62,7 +62,7 @@ export const update: Handler = async (req) => {
     abortUnless(tag.workspace_id === workspace.id, 404);
     await Gate.authorize('manageMachines', workspace);
     const data = await req.validate({
-        name: ['sometimes', 'required', 'string', `max:${Tags.MAX_NAME}`],
+        name: [Rule.excludeIf(req.input('name') === tag.name), 'sometimes', 'required', 'string', `max:${Tags.MAX_NAME}`],
         color: ['sometimes', 'required', Rule.in([...Tags.COLORS])],
         description: ['sometimes', 'nullable', 'string', `max:${Tags.MAX_DESCRIPTION}`],
     });

@@ -41,7 +41,7 @@ import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 
 type Bag = Record<string, unknown>;
 /** How a job was sent, for the activity log: sent again, or once the deploy before it finished. */
-type SendHow = { retry?: true; held?: true; unconfirmed?: true };
+type SendHow = { retry?: true; held?: true };
 
 const isRecord = (value: unknown): value is Bag => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -222,7 +222,7 @@ export class DaemonJobQueue {
         }
 
         try {
-            await this.send(machine, record, command, {}, {}, { held: true });
+            await DaemonJobQueue.recordSecretRead(machine, record, await this.send(machine, record, command, {}, {}, { held: true }), { held: true });
         } catch (e) {
             // send() has marked it refused, with why.
             if (!(e instanceof RuntimeException)) throw e;
@@ -285,13 +285,13 @@ export class DaemonJobQueue {
         record.setAttribute('then', then);
         await record.save();
 
-        if (!hold) {
-            await this.send(machine, record, command, secretEnv, secretJob);
-        }
+        const read = hold ? null : await this.send(machine, record, command, secretEnv, secretJob);
         // A scheduled command is recorded once, when it's saved, not every run.
         if (audit) {
             await this.recordActivity(machine, user, kind, job, service, meta);
         }
+        // After the deploy's own line, so newest first the hand-off reads above "deployed".
+        await DaemonJobQueue.recordSecretRead(machine, record, read, {});
 
         return record;
     }
@@ -513,6 +513,9 @@ export class DaemonJobQueue {
             const { AppScaling } = await import('@/server/support/Deploys/AppScaling');
             command = { ...command, job: await AppScaling.forJob(machine, command.job) };
         }
+        // What started the deploy before it still did: a push, a hook, a copy kept in step. Not a move's mark
+        // (Imports.trigger()): tidying takes a deploy with it for the move's own, and takes a failed one off with its data.
+        const trigger = strval(job.trigger).startsWith('import:') ? null : job.trigger;
 
         const record = await DaemonJob.query().create({
             id: Str.uuid(),
@@ -525,10 +528,12 @@ export class DaemonJobQueue {
             state: 'queued',
             log: [],
             mcp_call_id: DaemonJobQueue.callId(),
+            trigger,
         });
 
-        await this.send(machine, record, command, {}, {}, { retry: true });
-        await this.recordActivity(machine, user, job.kind, isRecord(command.job) ? command.job : {}, job.service, { retry: true });
+        const read = await this.send(machine, record, command, {}, {}, { retry: true });
+        await this.recordActivity(machine, user, job.kind, isRecord(command.job) ? command.job : {}, job.service, { retry: true, ...(trigger ? { trigger } : {}) });
+        await DaemonJobQueue.recordSecretRead(machine, record, read, { retry: true });
 
         return record;
     }
@@ -632,19 +637,33 @@ export class DaemonJobQueue {
     }
 
     /**
-     * Who was handed which secret, and when, once the gateway took the job: OpenBao's own
-     * audit log has the other half, the machine unwrapping it.
+     * Who was handed which secret, and when, once the gateway took the job (or may have, without
+     * an answer: then `unconfirmed` says so): OpenBao's own audit log has the other half, the
+     * machine unwrapping it. Nothing when `read` is null (no secrets, or the send was deferred and
+     * records this itself once it goes).
      *
      * What started the deploy goes with it, since a push or a deploy hook runs as the person
      * who turned it on (or the workspace's owner).
+     *
+     * A held deploy is sent when something else lets it go (the deploy before it finishing, or
+     * someone cancelling that deploy), so it's recorded apart from the request that happened to do
+     * it: the source, client, address and browser of a cancel don't belong to this entry.
      */
-    private static async recordSecretRead(machine: Machine, record: DaemonJob, read: Bag, how: SendHow): Promise<void> {
+    private static async recordSecretRead(machine: Machine, record: DaemonJob, read: Bag | null, how: SendHow): Promise<void> {
+        if (read === null) return;
         const meta = Object.fromEntries(Object.entries({ ...read, ...how, trigger: record.trigger, job: record.id }).filter(([, value]) => value !== null && value !== undefined && value !== ''));
         const user = record.user_id === null ? null : await record.related<User>('user');
-        if (user === null) {
-            await Activity.system(machine.workspace_id, 'secret.read', record.service, machine, meta);
-        } else {
-            await Activity.record(machine.workspace_id, 'secret.read', record.service, machine, user, meta);
+        const write = async (): Promise<void> => {
+            if (user === null) await Activity.system(machine.workspace_id, 'secret.read', record.service, machine, meta);
+            else await Activity.record(machine.workspace_id, 'secret.read', record.service, machine, user, meta);
+        };
+        await (how.held ? AuditContext.detached(write) : write());
+        // A deploy that reported finished before its read was written was skipped by SecretRotation.deployed().
+        try {
+            const { SecretRotation } = await import('@/server/support/Integrations/OpenBao/SecretRotation');
+            await SecretRotation.deployed(await record.refresh());
+        } catch (e) {
+            report(e);
         }
     }
 
@@ -668,7 +687,7 @@ export class DaemonJobQueue {
     /**
      * Why a machine isn't sent secrets. The gateway passes the daemon's hello on, and one older
      * than deploy_secrets drops it, so a missing deploy_secrets can be either side. With the first
-     * daemon release that says it set (DAEMON_DEPLOY_SECRETS_SINCE), a daemon at or past it points
+     * daemon release that says it set (daemon.deploy_secrets_since), a daemon at or past it points
      * at the gateway. Otherwise the panel can't tell, and says both.
      */
     private static whyNoSecrets(machine: Machine): string {
@@ -952,13 +971,18 @@ export class DaemonJobQueue {
         return /^\d+\.\d+\.\d+/.test(version) && DaemonRelease.compare(version, since) >= 0;
     }
 
-    /** `secretJob`: job fields sent but never stored. `how`: sent again, or after waiting for the deploy before it, for the activity log. */
-    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}, secretJob: Bag = {}, how: SendHow = {}): Promise<void> {
+    /**
+     * `secretJob`: job fields sent but never stored. `how`: sent again, or after waiting for the
+     * deploy before it, for the activity log. Returns what the job was handed from OpenBao, for the
+     * caller to record (null when it was deferred, which records it), with `unconfirmed` when the
+     * gateway didn't answer.
+     */
+    private async send(machine: Machine, record: DaemonJob, command: Bag, secretEnv: Record<string, string> = {}, secretJob: Bag = {}, how: SendHow = {}): Promise<Bag | null> {
         const sends = deferred.getStore();
         if (sends !== undefined) {
             // Recorded now, sent once the transaction commits (afterCommit()).
-            sends.push(() => deferred.exit(() => this.send(machine, record, command, secretEnv, secretJob, how)));
-            return;
+            sends.push(() => deferred.exit(async () => DaemonJobQueue.recordSecretRead(machine, record, await this.send(machine, record, command, secretEnv, secretJob, how), how)));
+            return null;
         }
         if (Object.keys(secretEnv).length > 0 && isRecord(command.job)) {
             command = { ...command, job: { ...command.job, env: { ...(asArray(command.job.env) as Bag), ...secretEnv } } };
@@ -972,6 +996,7 @@ export class DaemonJobQueue {
         }
 
         let read: Bag | null = null;
+        let unconfirmed = false;
         try {
             // Asked of every deploy however it's sent (queued, retried, or released after waiting), so none gives a domain to an app whose database is copying.
             // Imported here: DokployData imports this file.
@@ -988,7 +1013,7 @@ export class DaemonJobQueue {
         } catch (e) {
             if (!(e instanceof RuntimeException)) throw e;
             // A report, even just an acknowledgement, takes precedence over a lost gateway answer.
-            const unconfirmed = e instanceof DispatchUnconfirmed;
+            unconfirmed = e instanceof DispatchUnconfirmed;
             const refused = unconfirmed ? 0 : await DaemonJob.query().whereKey(record.id).where('state', 'queued').whereNull('acknowledged_at').update({
                 state: 'refused', error: JSON.stringify({ phase: 'queue', message: e.message }), finished_at: now().format(DaemonJob.dateFormat),
             });
@@ -998,17 +1023,10 @@ export class DaemonJobQueue {
                 await DaemonJob.query().whereKey(record.id).where('updated_at', record.getRawOriginal('updated_at')).update({
                     log: JSON.stringify([...(record.log ?? []), e.message]),
                 });
-                how = { ...how, unconfirmed: true };
             }
         }
-        if (read !== null) {
-            await DaemonJobQueue.recordSecretRead(machine, record, read, how);
-            try {
-                const { SecretRotation } = await import('@/server/support/Integrations/OpenBao/SecretRotation');
-                await SecretRotation.deployed(await record.refresh());
-            } catch (e) {
-                report(e);
-            }
-        }
+
+        // Only a job the gateway took (or may have) was handed its tokens: the caller records it.
+        return read !== null && unconfirmed ? { ...read, unconfirmed: true } : read;
     }
 }
