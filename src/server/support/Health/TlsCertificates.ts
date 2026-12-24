@@ -24,6 +24,11 @@ export class TlsCertificates {
         return app.make<TlsCertificates>(TlsCertificates.phpClass, () => new TlsCertificates());
     }
 
+    /** Where to connect: Node takes an IPv6 address without the brackets a URL needs. */
+    static address(host: string, port: number): { host: string; port: number } {
+        return { host: host.replace(/^\[+|\]+$/g, ''), port };
+    }
+
     static matchesHost(raw: Buffer, host: string): boolean {
         try {
             const cert = new X509Certificate(raw);
@@ -42,7 +47,7 @@ export class TlsCertificates {
                 settled = true;
                 resolve(value);
             };
-            const socket = tls.connect({ host: connectHost ?? host, port, servername: isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 5000 }, () => {
+            const socket = tls.connect({ ...TlsCertificates.address(connectHost ?? host, port), servername: isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 5000 }, () => {
                 const cert = socket.getPeerCertificate();
                 socket.end();
                 if (!cert || !cert.valid_to) return done(null);
