@@ -70,6 +70,9 @@ export class ListTemplates extends DeployTool {
             ...ListTemplates.row(template),
             healthPath: template.health,
             notes: template.notesFor(null),
+            cloudflareUrl: template.cloudflareUrl,
+            cloudflareNotes: template.cloudflareNotes,
+            setupWarnings: template.setupWarnings,
             settings: template.env.map((field) => {
                 const f = field as unknown as Bag;
                 const fallback = String(f.default ?? '');

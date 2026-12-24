@@ -8016,6 +8016,81 @@
             "compose.yaml": "services:\n  oracle:\n    image: gvenzl/oracle-free:23-slim\n    restart: unless-stopped\n    environment:\n      ORACLE_PASSWORD: ${ORACLE_PASSWORD}\n      APP_USER: ${APP_USER}\n      APP_USER_PASSWORD: ${APP_USER_PASSWORD}\n    ports:\n      - \"127.0.0.1:${PORT}:1521\"\n      - \"${DOCKER_BRIDGE}:${PORT}:1521\"\n    volumes:\n      - data:/opt/oracle/oradata\nvolumes:\n  data:"
         }
     },
+    "orangepost": {
+        "name": "OrangePost",
+        "category": "Self-hosted",
+        "description": "Email API and dashboard. Install on your server with SMTP or deploy to Cloudflare.",
+        "icon": "mail",
+        "kind": "compose",
+        "port": 8787,
+        "web": true,
+        "port_editable": true,
+        "health": "/health",
+        "cloudflare_url": "https://deploy.workers.cloudflare.com/?url=https://github.com/0xpratzyy/orangepost/tree/60ce0d9d5a2f8b56d92c9594efed2cffd8364480",
+        "cloudflare_notes": "Run OrangePost in your Cloudflare account with D1, Queues and Email Service. Cloudflare guides you through setup. A sending domain and Workers Paid are needed to email arbitrary recipients.",
+        "setup_warnings": [
+            "No published image is available for this local runtime. Installation builds pinned upstream source, needs network access and can be slow or run out of memory on a 1 to 2 GB server.",
+            "Set a public HTTPS domain for tracking and unsubscribe links. Without a domain, the generated URL is local to this server and email links will not work for recipients.",
+            "Inbound email, delivery feedback, gradual broadcasts and broadcasts to more than 100 recipients require Cloudflare."
+        ],
+        "notes": "Sign in with the generated admin token. Local installs store data on this server and send through your SMTP provider. Cloudflare inbound email and delivery, bounce and complaint events are only available with the Cloudflare install. Gradual broadcasts and broadcasts to more than 100 recipients require Cloudflare delivery feedback. For smaller local broadcasts, select all-at-once delivery. Configure sender DNS with your SMTP provider. Use a public HTTPS domain for tracking and unsubscribe links.",
+        "env": [
+            {
+                "key": "ADMIN_TOKEN",
+                "label": "Admin token",
+                "default": "{random:64}",
+                "secret": true
+            },
+            {
+                "key": "PUBLIC_URL",
+                "label": "Public URL",
+                "default": "{url}"
+            },
+            {
+                "key": "SMTP_HOST",
+                "label": "SMTP host",
+                "required": true
+            },
+            {
+                "key": "SMTP_PORT",
+                "label": "SMTP port",
+                "default": "587"
+            },
+            {
+                "key": "SMTP_USER",
+                "label": "SMTP username"
+            },
+            {
+                "key": "SMTP_PASSWORD",
+                "label": "SMTP password",
+                "secret": true
+            },
+            {
+                "key": "SMTP_SECURE",
+                "label": "SMTP implicit TLS",
+                "default": "false",
+                "hint": "Use true for port 465. Port 587 uses STARTTLS."
+            },
+            {
+                "key": "SMTP_REQUIRE_TLS",
+                "label": "Require SMTP TLS",
+                "default": "true",
+                "hint": "Keep true for remote SMTP servers."
+            }
+        ],
+        "files_from": {
+            "Dockerfile": "orangepost/Dockerfile",
+            "runtime/package.json": "orangepost/package.json",
+            "runtime/package-lock.json": "orangepost/package-lock.json",
+            "runtime/server.mjs": "orangepost/server.mjs",
+            "runtime/database.mjs": "orangepost/database.mjs",
+            "runtime/queue.mjs": "orangepost/queue.mjs",
+            "runtime/smtp.mjs": "orangepost/smtp.mjs"
+        },
+        "files": {
+            "compose.yaml": "services:\n  orangepost:\n    build: .\n    restart: unless-stopped\n    init: true\n    environment:\n      ADMIN_TOKEN: ${ADMIN_TOKEN}\n      PUBLIC_URL: ${PUBLIC_URL}\n      SMTP_HOST: ${SMTP_HOST}\n      SMTP_PORT: ${SMTP_PORT}\n      SMTP_USER: ${SMTP_USER}\n      SMTP_PASSWORD: ${SMTP_PASSWORD}\n      SMTP_SECURE: ${SMTP_SECURE}\n      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS}\n    ports:\n      - \"127.0.0.1:${PORT}:8787\"\n    volumes:\n      - data:/data\nvolumes:\n  data:"
+        }
+    },
     "orientdb": {
         "name": "OrientDB",
         "category": "Databases",

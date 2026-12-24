@@ -28,6 +28,12 @@ const phpTemplates = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname
 /** templates.json is where templates are added now, so the catalog can have more than PHP did. */
 const phpSlugs = new Set(fixture.slugs);
 
+/** Without the Cloudflare fields, which came after the fixture. */
+function withoutCloudflare<T extends object>(row: T): Record<string, unknown> {
+    const { cloudflareUrl: _url, cloudflareNotes: _notes, setupWarnings: _warnings, ...rest } = row as Record<string, unknown>;
+    return rest;
+}
+
 test('templates.json has every template file', () => {
     const files = phpTemplates.templates;
     const data = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../src/server/support/ServiceTemplates/templates.json'), 'utf8')) as Record<string, unknown>;
@@ -36,7 +42,7 @@ test('templates.json has every template file', () => {
 
 test('the catalog lists the templates in PHP’s order with PHP’s page props', () => {
     const catalog = new ServiceTemplateCatalog();
-    const props = catalog.toPageProps().filter((t) => phpSlugs.has(String(t.slug)));
+    const props = catalog.toPageProps().filter((t) => phpSlugs.has(String(t.slug))).map(withoutCloudflare);
     expect(props).toHaveLength(fixture.count);
     expect(props.map((t) => t.slug)).toStrictEqual(fixture.slugs);
     expect(props.slice(0, 3)).toStrictEqual(fixture.first);
@@ -61,10 +67,16 @@ test('search, controlsHost and the other fields match PHP', () => {
     const catalog = new ServiceTemplateCatalog();
     // Templates added since the port (Beszel matches "monitoring") rank among PHP's; PHP's own still come back in its order.
     for (const [query, expected] of Object.entries(fixture.search)) {
-        expect(catalog.search(query, Number.MAX_SAFE_INTEGER).filter((t) => phpSlugs.has(t.slug)).slice(0, 7), query).toStrictEqual(expected);
+        expect(catalog.search(query, Number.MAX_SAFE_INTEGER).filter((t) => phpSlugs.has(t.slug)).slice(0, 7).map(withoutCloudflare), query).toStrictEqual(expected);
     }
     const hosts = Object.fromEntries([...catalog.all()].filter(([slug]) => phpSlugs.has(slug)).map(([slug, t]) => [slug, [t.controlsHost(), t.healthRetries, t.dockerfile !== null]]));
     expect(hosts).toStrictEqual(fixture.controlsHost);
     expect(catalog.find('postgres')?.name).toBe('PostgreSQL');
     expect(catalog.find('nope')).toBeNull();
+});
+
+test('OrangePost keeps its Cloudflare option on its catalogue entry', () => {
+    const cloudflare = new ServiceTemplateCatalog().forMarketing().filter((app) => app.cloudflareUrl !== null);
+    expect(cloudflare.map((app) => app.slug)).toEqual(['orangepost']);
+    expect(cloudflare[0].cloudflareUrl!.endsWith('/tree/60ce0d9d5a2f8b56d92c9594efed2cffd8364480')).toBe(true);
 });
