@@ -2,6 +2,7 @@
 import { trans } from '@/ui/lib/i18n';
 import { translated } from '@/ui/lib/translated';
 import { passes } from '@/ui/components/machines/serviceFormat';
+import type { ServiceSortKey } from '@/ui/components/machines/serviceSort';
 import type {
     Service,
     ServiceFilter,
@@ -9,7 +10,6 @@ import type {
 } from '@/ui/components/machines/serviceFormat';
 
 export type StatusFilter = ServiceFilter;
-export type ServiceSortKey = 'cpu' | 'memory' | 'uptime' | 'name';
 
 export type WorkspaceService = Service & {
     machine: { id: number; name: string };
@@ -34,9 +34,12 @@ export function statusTabs(
     }));
 }
 
+/** The columns the table can be sorted by, in the order the Sort menu lists them. */
 export const serviceSortOptions = translated((): { value: ServiceSortKey; label: string }[] => [
     { value: 'cpu', label: trans('CPU usage') },
     { value: 'memory', label: trans('Memory') },
     { value: 'uptime', label: trans('Uptime') },
     { value: 'name', label: trans('Name') },
+    { value: 'status', label: trans('Status') },
+    { value: 'ports', label: trans('Ports') },
 ]);
