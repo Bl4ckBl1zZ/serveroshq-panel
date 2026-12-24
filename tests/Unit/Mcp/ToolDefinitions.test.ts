@@ -37,7 +37,13 @@ function phpDescription(tool: ManifestTool): string {
     return tool.description.replace(change[0], change[1]);
 }
 
+// These take an existing tag, whose name can be 141 characters when it was made from a machine label.
+const takesTag = ['update_tag', 'delete_tag', 'merge_tags', 'tag_resources', 'untag_resources', 'list_machines', 'list_projects'];
+
 function phpInputSchema(tool: ManifestTool): unknown {
+    if (takesTag.includes(tool.name)) {
+        return JSON.parse(JSON.stringify(tool.inputSchema).replace(/("description":"[^"]*\bid or name(?:[^"\\]|\\.)*","maxLength":)100/g, '$1141'));
+    }
     if (tool.name !== 'get_site_traffic') return tool.inputSchema;
     // The one-hour range was added after the port.
     const schema = tool.inputSchema as { properties: Record<string, unknown> };

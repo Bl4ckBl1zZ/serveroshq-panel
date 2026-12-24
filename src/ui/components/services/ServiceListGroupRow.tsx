@@ -7,6 +7,7 @@ import FilledIcon from '@/ui/components/icons/FilledIcon';
 import { bytesLabel } from '@/ui/components/machines/machineFormat';
 import type { WorkspaceService } from '@/ui/components/machines/serviceFilters';
 import UsageMeter from '@/ui/components/machines/UsageMeter';
+import { stackRunning } from '@/ui/components/services/composeStack';
 import { cpuOf, groupStatus, memoryOf, portsLabel } from '@/ui/components/services/serviceList';
 import type { ListMachine } from '@/ui/components/services/serviceList';
 import TreeGuide, { TREE_STEP, TreeGuides } from '@/ui/components/services/TreeGuide';
@@ -70,8 +71,7 @@ export default function ServiceListGroupRow({
     const memory = offline ? null : memoryOf(stats, machine?.memoryBytes ?? null);
     const ports = portsLabel(services.flatMap((service) => service.ports));
     const count = services.length + externals;
-    const anyRunning = whole.some((service) => service.status === 'running');
-    const allRunning = whole.every((service) => service.status === 'running');
+    const { anyRunning, allRunning } = stackRunning(whole);
     const actionable = onAction && kind === 'stack' && !offline && services.length > 0;
     const machineLabel = machines > 1 ? trans(':count machines', { count: String(machines) }) : machines === 0 ? (externals > 0 ? trans('External') : '') : machine?.name;
 

@@ -431,6 +431,7 @@ export default function MovePanel({ machineId, machineName, targets, move, enabl
 
     return (
         <DashTray
+            stacked
             panelClass="gap-1 px-[18px] pt-3 pb-1"
             icon="machines-fill"
             title={trans('Move to another machine')}

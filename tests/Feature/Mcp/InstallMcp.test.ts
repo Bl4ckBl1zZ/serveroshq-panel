@@ -112,6 +112,11 @@ test('a second release on one day has a fourth number, as the latest or the vers
 
     plan = await installTool('plan_install', { target: 'local', version: 'v2026.12.14.2' });
     expect(plan.steps[1].run).toContain('--version=2026.12.14.2');
+
+    // The version asked for is kept while the questions are answered.
+    plan = await installTool('plan_install', { version: 'v2026.12.14.2' });
+    plan = await installTool('plan_install', { ...plan.answers, target: 'local' });
+    expect(plan.steps[1].run).toContain('--version=2026.12.14.2');
 });
 
 test('a local install needs no questions past where', async () => {

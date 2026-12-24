@@ -24,7 +24,7 @@ export class ListProjects extends Tool {
 
     override inputSchema(): JsonSchema {
         return Schema.object({
-            tags: Schema.array(Schema.string('A tag: its id or name.', null, 100), 'Only projects with these tags.', 30),
+            tags: Schema.array(TagRefs.schema('A tag: its id or name.'), 'Only projects with these tags.', 30),
             match: Schema.string('With tags: any (the default) or all of them.', ['any', 'all']),
         });
     }

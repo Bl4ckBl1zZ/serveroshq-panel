@@ -3,17 +3,23 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import type { WorkspaceService } from '@/ui/components/machines/serviceFilters';
-import { removeBody, removeTargets, stackServices } from '@/ui/components/services/composeStack';
+import { removeBody, removeTargets, stackRunning, stackServices } from '@/ui/components/services/composeStack';
 import ServiceListGroupRow from '@/ui/components/services/ServiceListGroupRow';
 
 const service = (name: string, origin: string, machine = 1, project: string | null = 'shop'): WorkspaceService =>
-    ({ key: `docker:${name}`, name, origin, status: 'running', ports: [], stat: null, details: { compose_project: project }, machine: { id: machine, name: `m${machine}` } }) as unknown as WorkspaceService;
+    ({ key: `docker:${name}`, name, origin, status: 'running', ports: [], stat: null, details: { compose_project: project, managed: origin === 'created' ? 'true' : undefined }, machine: { id: machine, name: `m${machine}` } }) as unknown as WorkspaceService;
 
 test('the menu acts on the whole stack on its machine, also what the page filters out', () => {
     const web = service('web', 'created');
     const db = service('db', 'created');
     const all = [web, db, service('web', 'created', 2), service('other', 'created', 1, 'blog')];
     expect(stackServices([web], all)).toEqual([web, db]);
+});
+
+test('start and stop are offered for the services ServerOS manages', () => {
+    const stopped = { ...service('found', 'discovered'), status: 'stopped' } as WorkspaceService;
+    expect(stackRunning([service('web', 'created'), service('db', 'created'), stopped])).toEqual({ anyRunning: true, allRunning: true });
+    expect(stackRunning([{ ...service('web', 'created'), status: 'stopped' } as WorkspaceService, service('found', 'discovered')])).toEqual({ anyRunning: false, allRunning: false });
 });
 
 test('a stack ServerOS deployed gets one remove, one set up by hand a remove for each container', () => {
