@@ -1,11 +1,15 @@
 /** resources/js/components/workspace/CommandPalette.vue */
-import { CornerDownLeft, Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentType, KeyboardEvent } from 'react';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { FilledIconName } from '@/ui/components/icons/filledIcons';
+import ReIcon from '@/ui/components/icons/ReIcon';
+import type { ReiconName } from '@/ui/components/icons/reicons';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
-import { useWorkspaceNav } from '@/ui/components/workspace/workspaceNav';
+import { useSettingsNav } from '@/ui/components/workspace/settingsNav';
+import { navReicon, useGroupedNav } from '@/ui/components/workspace/shell/groupedNav';
+import { useDashboardDesign } from '@/ui/composables/useDashboardDesign';
 import { useUpgradeLink } from '@/ui/composables/useUpgradeLink';
 import { useWorkspaceSwitch } from '@/ui/composables/useWorkspaceSwitch';
 import { useEventListener } from '@/ui/lib/hooks';
@@ -32,7 +36,7 @@ import workflowsRoutes from '@/ui/routes/workspace/workflows';
 import { index as workspacesIndex } from '@/ui/routes/workspaces';
 import type { SharedProps, Workspace, WorkspaceSummary } from '@/ui/types';
 
-const GROUPS = ['Machines', 'Services', 'Monitors', 'Workflows', 'Actions', 'Pages', 'Workspaces'] as const;
+const GROUPS = ['Machines', 'Services', 'Monitors', 'Workflows', 'Actions', 'Pages', 'Settings', 'Workspaces'] as const;
 
 type Group = (typeof GROUPS)[number];
 
@@ -45,6 +49,8 @@ type Command = {
     hint?: string;
     icon?: IconComponent;
     filledIcon?: FilledIconName;
+    /** The filled Reicon the new dashboard draws instead. */
+    reicon?: ReiconName;
     workspace?: WorkspaceSummary;
     run: () => void;
 };
@@ -52,6 +58,9 @@ type Command = {
 type Found = { label: string; hint: string | null; url: string };
 
 const listId = 'command-palette-list';
+
+const kbd =
+    'flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border-[0.5px] border-edge-control bg-surface-badge px-[5px] font-ui-mono text-[10.5px]/3.5 text-fg-tertiary dark:border-white/12 dark:bg-white/[0.06]';
 
 type Props = {
     open?: boolean;
@@ -71,7 +80,7 @@ export default function CommandPalette({ open = false, onOpenChange, manageShort
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="ds-modal top-[20%] translate-y-0 gap-0 overflow-hidden p-0 font-ui text-(--ds-text) sm:max-w-lg" showCloseButton={false}>
+            <DialogContent className="ds-modal top-[18%] translate-y-0 gap-0 overflow-hidden p-0 font-ui text-fg-primary sm:max-w-[600px]" showCloseButton={false}>
                 <DialogTitle className="sr-only">{trans('Search')}</DialogTitle>
                 <DialogDescription className="sr-only">{' ' + trans('Jump to a page or switch workspace.') + ' '}</DialogDescription>
                 {/* The content mounts on each open, so the query starts empty like the Vue watch(open) reset. */}
@@ -85,7 +94,9 @@ function Palette({ close }: { close: () => void }) {
     const page = usePage<SharedProps & { workspace?: Workspace }>();
     const { switchTo } = useWorkspaceSwitch();
     const upgrade = useUpgradeLink();
-    const nav = useWorkspaceNav();
+    const nav = useGroupedNav();
+    const settingsNav = useSettingsNav();
+    const { isNew } = useDashboardDesign();
 
     const [query, setQuery] = useState('');
     const [activeIndex, setActiveIndex] = useState(0);
@@ -105,6 +116,7 @@ function Palette({ close }: { close: () => void }) {
         window.open(url, '_blank', 'noopener');
     }
 
+    // Every page the sidebar has, then every settings page, each with its own icon.
     const pages = ((): Command[] => {
         const slug = page.props.workspace?.slug;
 
@@ -114,35 +126,39 @@ function Palette({ close }: { close: () => void }) {
 
         const entries: Command[] = [];
         const seen = new Set<string>();
-        const add = (label: string, url: string, icon: FilledIconName | IconComponent | undefined, external = false): void => {
-            if (seen.has(url)) {
+        const add = (group: Group, key: string, label: string, url: string, icon: FilledIconName | IconComponent | undefined, external = false): void => {
+            if (url === '' || seen.has(url)) {
                 return;
             }
 
             seen.add(url);
             entries.push({
-                id: `page:${label}`,
-                group: 'Pages',
+                id: `page:${key}:${label}`,
+                group,
                 label,
                 filledIcon: typeof icon === 'string' ? icon : undefined,
                 icon: typeof icon === 'string' ? undefined : icon,
+                reicon: navReicon(key),
                 run: () => (external ? openExternal(url) : visit(url)),
             });
         };
 
-        for (const item of nav) {
-            add(item.label, item.href, item.icon as FilledIconName | IconComponent, item.external);
-
-            for (const child of item.children ?? []) {
-                add(child.label, child.href, item.icon as FilledIconName | IconComponent);
-            }
+        const { top, groups, more, setup, help } = nav;
+        for (const leaf of [...top, ...groups.flatMap((group) => group.items), ...more.filter((entry) => entry.key !== 'settings'), ...(setup ? [setup] : []), ...(help ? [help] : [])]) {
+            add('Pages', leaf.key, leaf.label, leaf.href, leaf.icon as FilledIconName | IconComponent, leaf.external);
         }
 
         if (upgrade) {
-            add(upgrade.label, upgrade.href, CreditCard);
+            add('Pages', 'workspace/Billing', upgrade.label, upgrade.href, CreditCard);
         }
 
-        add(trans('Profile'), onWorkspace(settingsRoutes.profile(slug)).url, User);
+        for (const group of settingsNav) {
+            for (const item of group.items) {
+                add('Settings', item.key, item.label, item.href, item.icon as FilledIconName | IconComponent);
+            }
+        }
+
+        add('Settings', 'workspace/settings/Profile', trans('Profile'), onWorkspace(settingsRoutes.profile(slug)).url, User);
 
         return entries;
     })();
@@ -174,6 +190,7 @@ function Palette({ close }: { close: () => void }) {
             group: 'Workspaces',
             label: trans('All workspaces'),
             icon: LayoutGrid,
+            reicon: 'grid',
             run: () => {
                 close();
                 window.location.assign(new URL(workspacesIndex.url(), page.props.appUrl).href);
@@ -214,6 +231,12 @@ function Palette({ close }: { close: () => void }) {
             monitors: Activity,
             workflows: Workflow,
         };
+        const reicons: Record<string, ReiconName> = {
+            machines: 'server',
+            services: 'layers',
+            monitors: 'activity',
+            workflows: 'hierarchy',
+        };
         const groups: Record<string, Group> = {
             machines: 'Machines',
             services: 'Services',
@@ -228,6 +251,7 @@ function Palette({ close }: { close: () => void }) {
                 label: item.label,
                 hint: item.hint ?? undefined,
                 icon: icons[kind],
+                reicon: reicons[kind],
                 run: () => visit(item.url),
             })),
         );
@@ -246,6 +270,7 @@ function Palette({ close }: { close: () => void }) {
                     needle: String(needle),
                 }),
                 icon: ScrollText,
+                reicon: 'document-text',
                 run: () => visit(onWorkspace(logsRoutes.index(slug, { query: { q: needle } })).url),
             });
         }
@@ -255,6 +280,7 @@ function Palette({ close }: { close: () => void }) {
                 group: 'Actions',
                 label: trans('New monitor'),
                 icon: Plus,
+                reicon: 'add-circle',
                 run: () => visit(onWorkspace(monitorsRoutes.index(slug, { query: { new: 1 } })).url),
             },
             {
@@ -262,6 +288,7 @@ function Palette({ close }: { close: () => void }) {
                 group: 'Actions',
                 label: trans('New workflow'),
                 icon: Plus,
+                reicon: 'add-circle',
                 run: () => visit(onWorkspace(workflowsRoutes.index(slug, { query: { new: 1 } })).url),
             },
         );
@@ -308,8 +335,8 @@ function Palette({ close }: { close: () => void }) {
 
     return (
         <>
-            <label className="flex h-12 items-center gap-2.5 border-b border-(--ds-border) px-4">
-                <Search className="size-4 shrink-0 text-(--ds-text-muted)" strokeWidth={1.5} />
+            <label className="flex h-[52px] items-center gap-3 border-b-[0.5px] border-edge-row px-4">
+                <ReIcon name="search-outline" size={17} className="shrink-0 text-fg-muted" />
                 <span className="sr-only">{trans('Search pages and workspaces')}</span>
                 <input
                     value={query}
@@ -323,20 +350,17 @@ function Palette({ close }: { close: () => void }) {
                     autoComplete="off"
                     spellCheck="false"
                     placeholder={trans('Search pages and workspaces…')}
-                    className="h-full min-w-0 grow bg-transparent text-sm text-(--ds-text) outline-none placeholder:text-(--ds-text-faint)"
+                    className="h-full min-w-0 grow bg-transparent text-[14.5px] tracking-[-0.01em] text-fg-primary outline-none placeholder:text-fg-faint"
                     onKeyDown={onInputKeydown}
                 />
-                <kbd className="rounded-[5px] border border-(--ds-border-hover) px-1.25 py-px text-[11px]/3.5 text-(--ds-text-muted)" aria-hidden="true">
-                    Esc
-                </kbd>
             </label>
 
-            <div id={listId} role="listbox" aria-label={trans('Results')} className="max-h-80 overflow-y-auto p-1.5">
-                {results.length === 0 ? <p className="px-3 py-8 text-center text-[13px]/5 text-(--ds-text-muted)">{' ' + trans('Nothing matches “:query”.', { query }) + ' '}</p> : null}
+            <div id={listId} role="listbox" aria-label={trans('Results')} className="max-h-[min(420px,56vh)] scroll-py-2 overflow-y-auto p-2">
+                {results.length === 0 ? <p className="px-3 py-10 text-center text-[13px]/5 text-fg-muted">{' ' + trans('Nothing matches “:query”.', { query }) + ' '}</p> : null}
 
-                {grouped.map((section) => (
-                    <div key={section.group}>
-                        <p className="px-2.5 pt-2 pb-1.5 text-xs/4 font-medium text-(--ds-text-muted)" aria-hidden="true">
+                {grouped.map((section, sectionIndex) => (
+                    <div key={section.group} className={cn(sectionIndex > 0 && 'mt-2')}>
+                        <p className="px-2.5 pt-1.5 pb-1 text-[11.5px]/4 font-medium text-fg-muted" aria-hidden="true">
                             {trans(section.group)}
                         </p>
                         {section.items.map(({ command, index }) => {
@@ -348,40 +372,53 @@ function Palette({ close }: { close: () => void }) {
                                     role="option"
                                     aria-selected={index === activeIndex}
                                     className={cn(
-                                        'flex h-9 cursor-pointer items-center gap-2.5 rounded-[7px] px-2.5 text-[13px]/4',
-                                        index === activeIndex ? 'bg-(--ds-hover) text-(--ds-text)' : 'text-(--ds-text-secondary)',
+                                        'group/cmd flex h-9 cursor-pointer items-center gap-3 rounded-[8px] px-2.5 text-[13.5px]/5 tracking-[-0.005em]',
+                                        index === activeIndex ? 'bg-black/[0.055] text-fg-primary dark:bg-white/[0.075]' : 'text-fg-secondary',
                                     )}
                                     onMouseMove={() => setActiveIndex(index)}
                                     onClick={() => command.run()}
                                 >
-                                    {command.workspace ? (
-                                        <span
-                                            className={cn(
-                                                'flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-[4px] text-[10px]/none font-semibold',
-                                                workspaceTileColor(command.workspace.id),
-                                            )}
-                                            aria-hidden="true"
-                                        >
-                                            {command.workspace.logoUrl ? (
-                                                // eslint-disable-next-line @next/next/no-img-element
-                                                <img src={command.workspace.logoUrl} alt="" className="size-full object-cover" />
-                                            ) : (
-                                                workspaceInitial(command.workspace.name)
-                                            )}
-                                        </span>
-                                    ) : command.filledIcon ? (
-                                        <FilledIcon name={command.filledIcon} className="text-(--ds-text-muted)" />
-                                    ) : Icon ? (
-                                        <Icon className="size-4 shrink-0 text-(--ds-text-muted)" strokeWidth={1.5} />
-                                    ) : null}
-                                    <span className="truncate">{command.label}</span>
-                                    {command.hint ? <span className="truncate text-xs text-(--ds-text-muted)">{command.hint}</span> : null}
-                                    {index === activeIndex ? <CornerDownLeft className="ml-auto size-3.5 shrink-0 text-(--ds-text-muted)" strokeWidth={1.5} /> : null}
+                                    <span className={cn('flex size-4 shrink-0 items-center justify-center', index === activeIndex ? 'text-fg-primary' : 'text-fg-muted')} aria-hidden="true">
+                                        {command.workspace ? (
+                                            <span className={cn('flex size-4 items-center justify-center overflow-hidden rounded-[4px] text-[9px]/none font-semibold', workspaceTileColor(command.workspace.id))}>
+                                                {command.workspace.logoUrl ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img src={command.workspace.logoUrl} alt="" className="size-full object-cover" />
+                                                ) : (
+                                                    workspaceInitial(command.workspace.name)
+                                                )}
+                                            </span>
+                                        ) : command.reicon && (isNew || !(command.filledIcon || Icon)) ? (
+                                            <ReIcon name={command.reicon} size={16} />
+                                        ) : command.filledIcon ? (
+                                            <FilledIcon name={command.filledIcon} size={16} />
+                                        ) : Icon ? (
+                                            <Icon className="size-4" strokeWidth={1.6} />
+                                        ) : null}
+                                    </span>
+                                    <span className="min-w-0 truncate">{command.label}</span>
+                                    {command.hint ? <span className="ml-auto min-w-0 shrink truncate pl-3 text-[12px]/4 text-fg-muted">{command.hint}</span> : null}
                                 </div>
                             );
                         })}
                     </div>
                 ))}
+            </div>
+
+            <div className="flex h-10 items-center gap-4 border-t-[0.5px] border-edge-row px-4 text-[11.5px]/4 text-fg-muted pointer-coarse:hidden" aria-hidden="true">
+                <span className="flex items-center gap-1.5">
+                    <kbd className={kbd}>↑</kbd>
+                    <kbd className={kbd}>↓</kbd>
+                    {trans('Move')}
+                </span>
+                <span className="flex items-center gap-1.5">
+                    <kbd className={kbd}>↵</kbd>
+                    {trans('Open')}
+                </span>
+                <span className="ml-auto flex items-center gap-1.5">
+                    <kbd className={kbd}>Esc</kbd>
+                    {trans('Close')}
+                </span>
             </div>
         </>
     );

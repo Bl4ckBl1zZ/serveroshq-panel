@@ -9,8 +9,8 @@ import SectionLabel from '@/ui/components/dash/SectionLabel';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
 import AccountMenu from '@/ui/components/workspace/AccountMenu';
 import SidebarItem from '@/ui/components/workspace/shell/SidebarItem';
+import SidebarNewDashboard from '@/ui/components/workspace/shell/SidebarNewDashboard';
 import SidebarSubItem from '@/ui/components/workspace/shell/SidebarSubItem';
-import SidebarUpgrade from '@/ui/components/workspace/shell/SidebarUpgrade';
 import { openGroupFor, useWorkspaceNav } from '@/ui/components/workspace/workspaceNav';
 import type { WorkspaceNavGroupKey, WorkspaceNavItem } from '@/ui/components/workspace/workspaceNav';
 import { useAssistant } from '@/ui/composables/useAssistant';
@@ -219,9 +219,9 @@ export default function AppSidebar({
                 </div>
 
                 <div className="min-h-4 grow" />
-
-                {!collapsed ? <SidebarUpgrade /> : null}
             </nav>
+
+            {!collapsed ? <SidebarNewDashboard /> : null}
 
             <div className={cn('shrink-0 border-t-[0.5px] border-edge', collapsed && 'flex justify-center py-2')}>
                 <AccountMenu display={collapsed ? 'avatar' : 'sidebar'} side={collapsed ? 'right' : 'top'} align={collapsed ? 'end' : 'start'} />

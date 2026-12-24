@@ -621,7 +621,7 @@ export const finish: Handler = async (req) => {
 
     const user = await transaction(async () => {
         const created = await User.query().create({ name: owner.name, email: owner.email, password: owner.password });
-        await created.forceFill({ email_verified_at: now(), password_set_at: now() }).save();
+        await created.forceFill({ email_verified_at: now(), password_set_at: now(), dashboard_design: User.NEW_ACCOUNT_DASHBOARD }).save();
         await createWorkspace().create(created, owner.slug, owner.workspace);
 
         return created;

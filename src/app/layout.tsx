@@ -37,6 +37,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     const locale = String(page?.props.locale ?? config('app.locale') ?? 'en').replace('_', '-');
     // Covers the page until PageRenderer's initializeBlurIps has found the addresses on it.
     const blurIps = (page?.props.auth as { user?: { blur_ips?: boolean } | null } | undefined)?.user?.blur_ips === true;
+    // The new dashboard's colours are there from the first paint; WorkspaceLayout keeps the class after that.
+    const dashNew =
+        (page?.component ?? '').startsWith('workspace/') && (page?.props.auth as { user?: { dashboard_design?: string | null } | null } | undefined)?.user?.dashboard_design === 'new';
     const local = config('app.env') === 'local';
     const component = page?.component ?? '';
     const authTitle = ({ 'auth/Login': 'Sign in', 'auth/Register': 'Create account', 'auth/ForgotPassword': 'Forgot password', 'auth/ResetPassword': 'Reset password' } as Record<string, string>)[component];
@@ -44,7 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     return (
         <html
             lang={locale}
-            className={dark ? 'dark' : undefined}
+            className={[dark && 'dark', dashNew && 'dash-new'].filter(Boolean).join(' ') || undefined}
             data-appearance={appearance}
             {...(themeAppearance ? { 'data-theme-appearance': themeAppearance } : {})}
             {...(blurIps ? { 'data-blur-ips': 'waiting' } : {})}

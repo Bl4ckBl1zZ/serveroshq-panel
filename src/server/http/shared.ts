@@ -21,6 +21,7 @@ import { getLocale } from '@/server/laravel/translator';
 import { PanelReleases } from '@/server/mcp/Install/PanelReleases';
 import { Edition } from '@/server/support/Edition';
 import { Dashboard } from '@/server/support/Workspaces/Dashboard';
+import { DashboardRail } from '@/server/support/Workspaces/DashboardRail';
 import { rolePermissions, roleOf } from '@/server/policies/workspaceAccess';
 import { CustomDomains } from '@/server/support/Domains/CustomDomains';
 import { extensions as packageExtensions } from '@/server/support/Extensions/Extensions';
@@ -92,7 +93,7 @@ export function brandShared(): Record<string, string | null> {
         const v = config(`serveros.brand.${key}`);
         return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
     };
-    return { company: f('company'), terms: f('terms_url'), privacy: f('privacy_url'), source: f('source_url') };
+    return { company: f('company'), terms: f('terms_url'), privacy: f('privacy_url'), source: f('source_url'), discord: f('discord_url') };
 }
 
 /** DocsUrl::home(). */
@@ -224,6 +225,10 @@ export async function sharedProps(req: Request): Promise<Props> {
             const ws = workspacePage(req);
             const u = user() as User | null;
             return ws === null || u === null ? null : dashboardTheme().shared(ws as unknown as Workspace, u, req);
+        },
+        rail: () => {
+            const ws = req.routeParameter<unknown>('workspace', null);
+            return DashboardRail.for(req, isWorkspaceModel(ws) ? (ws as Workspace) : null);
         },
         setupGuide: async () => (await setupGuide())?.guide ?? null,
         setupStepsLeft: async () => (await setupGuide())?.left ?? null,

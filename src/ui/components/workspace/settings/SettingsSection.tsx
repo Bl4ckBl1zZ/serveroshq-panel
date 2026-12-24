@@ -45,6 +45,8 @@ export default function SettingsSection({
     const resolved = trayIcon(icon);
     const filled = typeof resolved === 'string' ? resolved : undefined;
     const Component = typeof resolved === 'string' ? undefined : resolved;
+    // A long description wraps badly beside the title, so it gets a line of its own under it.
+    const stacked = (description?.length ?? 0) > 80;
     const panelClass =
         'pt-3 [--tile-bg:var(--dash-bg-tray-panel)] [--tile-edge:var(--dash-edge-row)] [--tile-head:var(--dash-bg-tray-panel)] [--tile-inner:var(--dash-bg-card-footer)] [--tile-rule:var(--dash-edge-row)]' +
         (danger ? ' border-status-down/60!' : '');
@@ -60,10 +62,11 @@ export default function SettingsSection({
                     title={head !== undefined && head !== null ? head : (title ?? '')}
                     icon={iconNode}
                     panelClass={panelClass}
-                    meta={description ? <span className="hidden whitespace-normal sm:inline">{description}</span> : null}
+                    stacked={stacked}
+                    meta={description ? stacked ? <span>{description}</span> : <span className="hidden whitespace-normal sm:inline">{description}</span> : null}
                     actions={actions ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : undefined}
                 >
-                    {description ? <p className="px-[18px] pt-1 text-[12.5px]/[18px] tracking-[-0.005em] text-pretty text-fg-tertiary sm:hidden">{description}</p> : null}
+                    {description && !stacked ? <p className="px-[18px] pt-1 text-[12.5px]/[18px] tracking-[-0.005em] text-pretty text-fg-tertiary sm:hidden">{description}</p> : null}
                     <div className={cn('flex grow flex-col', padded && 'px-[18px] py-4')}>{children}</div>
                     {footer ? <div className="dash-card-footer flex-wrap">{footer}</div> : null}
                 </DashTray>

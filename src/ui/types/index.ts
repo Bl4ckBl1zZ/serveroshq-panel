@@ -20,6 +20,7 @@ export type SharedProps = {
         terms: string | null;
         privacy: string | null;
         source: string | null;
+        discord: string | null;
     };
     docsUrl: string;
     feedbackUrl: string | null;

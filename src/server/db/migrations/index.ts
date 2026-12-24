@@ -55,6 +55,7 @@ import { addDashboardPerformanceIndexes } from './2027_01_14_000000_add_dashboar
 import { addBlurIpsToUsers } from './2027_01_15_000000_add_blur_ips_to_users_table';
 import { widenLegacyTagNames } from './2027_01_16_000000_widen_legacy_tag_names';
 import { createMachineMovesTables } from './2027_01_17_000000_create_machine_moves_tables';
+import { addDashboardDesignToUsers } from './2027_01_18_000000_add_dashboard_design_to_users_table';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -103,4 +104,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_15_000000_add_blur_ips_to_users_table': addBlurIpsToUsers,
     '2027_01_16_000000_widen_legacy_tag_names': widenLegacyTagNames,
     '2027_01_17_000000_create_machine_moves_tables': createMachineMovesTables,
+    '2027_01_18_000000_add_dashboard_design_to_users_table': addDashboardDesignToUsers,
 };

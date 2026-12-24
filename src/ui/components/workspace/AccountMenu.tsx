@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- a person's avatar and locale flags, as in the Vue component */
 /** resources/js/components/workspace/AccountMenu.vue */
 import { DropdownMenu as Menu } from 'radix-ui';
+import type { ComponentType } from 'react';
+import ExtensionSlot from '@/ui/components/ExtensionSlot';
 import DashAvatar from '@/ui/components/dash/DashAvatar';
 import serverosMark from '@/ui/components/dash/assets/serveros-mark.svg';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
@@ -13,6 +15,7 @@ import { useAppearance } from '@/ui/composables/useAppearance';
 import type { Appearance } from '@/ui/composables/useAppearance';
 import { useAssistant } from '@/ui/composables/useAssistant';
 import { useWhatsNew } from '@/ui/composables/useWhatsNew';
+import { packageModules } from '@/ui/extensions';
 import { docsUrl } from '@/ui/lib/docs';
 import { flagUrl } from '@/ui/lib/flags';
 import { trans } from '@/ui/lib/i18n';
@@ -24,6 +27,9 @@ import { logout } from '@/ui/routes';
 import { edit } from '@/ui/routes/profile';
 import { profile as workspaceProfile } from '@/ui/routes/workspace/settings';
 import type { SharedProps, Workspace } from '@/ui/types';
+
+// Items an extension adds to the menu (each one a DropdownMenuItem, styled with row and icon).
+const slotParts = packageModules<ComponentType<Record<string, unknown>>>('slots/workspace/AccountMenu');
 
 type Props = {
     display?: 'full' | 'avatar' | 'sidebar';
@@ -116,24 +122,6 @@ export default function AccountMenu({ display = 'full', side = 'top', align = 's
 
         if (!workspace || !link || !canManage || workspace.billing.selfHosted) {
             return null;
-        }
-
-        const { onTrial, plan, planLabel } = workspace.billing;
-
-        if (onTrial && planLabel) {
-            return {
-                label: trans('Upgrade to :plan', { plan: planLabel }),
-                href: link.href,
-                highlight: true,
-            };
-        }
-
-        if (plan === null) {
-            return {
-                label: trans('Pick a plan'),
-                href: link.href,
-                highlight: true,
-            };
         }
 
         return { label: trans('Billing'), href: link.href, highlight: false };
@@ -312,6 +300,8 @@ export default function AccountMenu({ display = 'full', side = 'top', align = 's
                                 </Menu.SubContent>
                             </Menu.Portal>
                         </Menu.Sub>
+
+                        <ExtensionSlot name="workspace/AccountMenu/items" parts={slotParts} row={row} icon={icon} />
 
                         {upgrade ? (
                             <Menu.Item asChild>

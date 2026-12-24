@@ -17134,6 +17134,22 @@
                 "workspace": "App\\Models\\Workspace",
                 "machine": "App\\Models\\Machine"
             }
+        },
+        {
+            "order": 719,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "settings/appearance/dashboard",
+            "domain": null,
+            "name": "dashboard-design.update",
+            "action": "App\\Http\\Controllers\\Settings\\DashboardDesignController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
         }
     ]
 }

@@ -617,4 +617,5 @@ export const routes: Record<string, ClientRoute> = {
     "workspace.machines.moves.switch": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/switch","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.moves.rollback": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/rollback","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
     "workspace.machines.moves.finish": {"uri":"{workspace:slug}/machines/{machine}/moves/{move}/finish","methods":["POST"],"domain":{"cloud":"dashboard","self-hosted":"dashboard"},"bindingFields":{"workspace":"slug"}},
+    "dashboard-design.update": {"uri":"settings/appearance/dashboard","methods":["PUT"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
 };

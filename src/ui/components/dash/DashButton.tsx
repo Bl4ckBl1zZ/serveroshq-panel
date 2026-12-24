@@ -15,6 +15,8 @@ export type DashButtonProps = {
     label?: string;
     href?: string;
     external?: boolean;
+    /** The link is a file to save (a ZIP, a CSV), not a page to visit. */
+    download?: boolean;
     type?: 'button' | 'submit' | 'reset';
     disabled?: boolean;
     loading?: boolean;
@@ -33,6 +35,7 @@ export default function DashButton({
     label,
     href,
     external = false,
+    download = false,
     type = 'button',
     disabled = false,
     loading = false,
@@ -60,10 +63,11 @@ export default function DashButton({
     const linkClick = inactive ? (event: MouseEvent<Element>) => event.preventDefault() : onClick;
 
     // Inertia's Link only visits the panel's own pages: a mail or phone link it would
-    // turn into a page address under the workspace, so those are plain anchors.
-    if (href && (external || /^(mailto|tel):/i.test(href))) {
+    // turn into a page address under the workspace, and a file it fetches in the
+    // background and drops instead of saving, so those are plain anchors.
+    if (href && (external || download || /^(mailto|tel):/i.test(href))) {
         return (
-            <a {...attrs} href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined} className={classes} aria-disabled={inactive || undefined} onClick={linkClick}>
+            <a {...attrs} href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined} download={download ? '' : undefined} className={classes} aria-disabled={inactive || undefined} onClick={linkClick}>
                 {iconNode}
                 {content}
             </a>

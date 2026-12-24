@@ -2307,6 +2307,7 @@ CREATE TABLE `users` (
   `appearance_version` int unsigned NOT NULL DEFAULT '0',
   `marketing_emails_at` timestamp NULL DEFAULT NULL,
   `blur_ips` tinyint(1) NOT NULL DEFAULT '0',
+  `dashboard_design` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

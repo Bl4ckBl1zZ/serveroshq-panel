@@ -4328,7 +4328,8 @@ CREATE TABLE public.users (
     appearance character varying(16),
     appearance_version integer DEFAULT 0 NOT NULL,
     marketing_emails_at timestamp(0) without time zone,
-    blur_ips boolean DEFAULT false NOT NULL
+    blur_ips boolean DEFAULT false NOT NULL,
+    dashboard_design character varying(16)
 );
 
 
