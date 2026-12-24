@@ -1,14 +1,17 @@
 /** resources/js/components/workspace/AssistantPanel.vue */
 import { ArrowUp, ArrowUpRight, Check, Copy, Eye, EyeOff, ImagePlus, Maximize2, Minimize2, Minus, SquarePen, X } from 'lucide-react';
 import { Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { ChangeEvent, ClipboardEvent, CSSProperties, DragEvent, KeyboardEvent, Ref } from 'react';
+import type { ChangeEvent, ClipboardEvent, CSSProperties, KeyboardEvent, Ref } from 'react';
 import AssistantAnswer, { codeLabels } from '@/ui/components/workspace/AssistantAnswer';
 import AssistantModelPicker from '@/ui/components/workspace/AssistantModelPicker';
 import { useAssistant } from '@/ui/composables/useAssistant';
 import type { AssistantStep } from '@/ui/composables/useAssistant';
+import { useFileDrop } from '@/ui/composables/useFileDrop';
 import { createCodeCopier } from '@/ui/lib/codeCopy';
+import { listenForAssistantDrops } from '@/ui/lib/fileDrag';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
+import { attachImages } from '@/ui/lib/imageAttach';
 import { imageForAi } from '@/ui/lib/imageForAi';
 import { Link } from '@/ui/lib/inertia';
 import { pagePath } from '@/ui/lib/pagePath';
@@ -57,6 +60,7 @@ function stateLabel(item: AssistantStep): string {
 export default function AssistantPanel({ onClose, ref }: Props) {
     const { items, expanded, setExpanded, follow, setFollow, streaming, activity, allowance, send, decide, stop, clear, composer: draft, setComposer: setDraft } = useAssistant();
 
+    const panel = useRef<HTMLElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
     const filePicker = useRef<HTMLInputElement>(null);
     const scroller = useRef<HTMLDivElement>(null);
@@ -64,8 +68,9 @@ export default function AssistantPanel({ onClose, ref }: Props) {
     const atBottom = useRef(true);
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [attachments, setAttachments] = useState<string[]>([]);
+    /** The images as they are now: reading one takes a moment, and the message may be sent meanwhile. */
+    const attached = useRef<string[]>([]);
     const [attachNote, setAttachNote] = useState<string | null>(null);
-    const [dropping, setDropping] = useState(false);
     const [copied, setCopied] = useState<number | null>(null);
     // The copied state lives on the button itself (see createCodeCopier), so the
     // answer is not rendered again and keeps focus, selection and scroll.
@@ -110,11 +115,16 @@ export default function AssistantPanel({ onClose, ref }: Props) {
         el.style.height = `${Math.min(el.scrollHeight, 148)}px`;
     }
 
+    function showAttachments(images: string[]) {
+        attached.current = images;
+        setAttachments(images);
+    }
+
     function ask(text = draft) {
         if ((!text.trim() && attachments.length === 0) || streaming) return;
         void send(text, attachments);
         setDraft('');
-        setAttachments([]);
+        showAttachments([]);
         setAttachNote(null);
         requestAnimationFrame(resize);
     }
@@ -122,26 +132,26 @@ export default function AssistantPanel({ onClose, ref }: Props) {
     // Reference images: picked, pasted or dropped, shrunk to what a model reads.
     async function attach(files: Iterable<File>) {
         setAttachNote(null);
-        let count = attachments.length;
-        for (const file of files) {
-            if (!file.type.startsWith('image/')) continue;
-            if (count >= MAX_IMAGES) {
-                setAttachNote(
-                    trans('Up to :count images a message.', {
-                        count: String(MAX_IMAGES),
-                    }),
-                );
-                break;
-            }
-            try {
-                const image = await imageForAi(file);
-                count++;
-                // Another paste or drop may have filled the list while this one was shrinking.
-                setAttachments((list) => (list.length >= MAX_IMAGES ? list : [...list, image]));
-            } catch {
-                setAttachNote(trans('That image couldn’t be read.'));
-            }
-        }
+        const note = await attachImages(
+            files,
+            {
+                count: () => attached.current.length,
+                add: (src) => {
+                    // Another paste or drop may have filled the list while this one was shrinking.
+                    if (attached.current.length < MAX_IMAGES) showAttachments([...attached.current, src]);
+                },
+            },
+            MAX_IMAGES,
+            imageForAi,
+        );
+        if (note === 'only-images') setAttachNote(trans('Only images can be attached here.'));
+        else if (note === 'limit')
+            setAttachNote(
+                trans('Up to :count images a message.', {
+                    count: String(MAX_IMAGES),
+                }),
+            );
+        else if (note === 'unreadable') setAttachNote(trans('That image couldn’t be read.'));
     }
 
     function onPick(event: ChangeEvent<HTMLInputElement>) {
@@ -157,11 +167,9 @@ export default function AssistantPanel({ onClose, ref }: Props) {
         void attach(files);
     }
 
-    function onDrop(event: DragEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setDropping(false);
-        void attach(Array.from(event.dataTransfer?.files ?? []));
-    }
+    // Dropped anywhere on the panel or in the gap beside it.
+    const { over: dropping, refused: dropRefused, listen } = useFileDrop((files) => void attach(files), { imagesOnly: true });
+    useEffect(() => (panel.current ? listenForAssistantDrops(panel.current, listen) : undefined), [listen]);
 
     function onKeydown(event: KeyboardEvent<HTMLTextAreaElement>) {
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -211,7 +219,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
     useImperativeHandle(ref, () => ({ focus }), []);
 
     return (
-        <section className="relative isolate flex h-full min-h-0 flex-col overflow-hidden font-ui text-(--ds-text)" aria-label={trans('Ask AI')}>
+        <section ref={panel} className="relative isolate flex h-full min-h-0 flex-col overflow-hidden font-ui text-(--ds-text)" aria-label={trans('Ask AI')}>
             <div className="assistant-glow pointer-events-none absolute inset-0 -z-10" style={{ '--assistant-glow': glow } as CSSProperties} aria-hidden="true" />
             <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-(--ds-divider) pr-2 pl-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -471,12 +479,6 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                     e.preventDefault();
                     ask();
                 }}
-                onDragOver={(e) => {
-                    e.preventDefault();
-                    setDropping(true);
-                }}
-                onDragLeave={() => setDropping(false)}
-                onDrop={onDrop}
             >
                 {attachments.length ? (
                     <div className="mb-2 flex flex-wrap gap-1.5" aria-label={trans('Images to send')}>
@@ -491,7 +493,7 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                                         focusRing,
                                     )}
                                     aria-label={trans('Remove image :n', { n: String(n + 1) })}
-                                    onClick={() => setAttachments((list) => list.filter((_, i) => i !== n))}
+                                    onClick={() => showAttachments(attached.current.filter((_, i) => i !== n))}
                                 >
                                     <X className="size-3" strokeWidth={2.4} />
                                 </button>
@@ -504,7 +506,15 @@ export default function AssistantPanel({ onClose, ref }: Props) {
                         {attachNote}
                     </p>
                 ) : null}
-                <div className={cn('assistant-input rounded-[10px] px-3 pt-2 pb-1.5', dropping && 'outline-2 outline-(--ds-ring)')}>
+                <div className={cn('assistant-input relative rounded-[10px] px-3 pt-2 pb-1.5', dropping && 'outline-2 outline-(--ds-ring)')}>
+                    {dropping ? (
+                        <span
+                            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[10px] bg-(--ds-frame) text-[13px]/5 font-medium text-(--ds-text)"
+                            aria-hidden="true"
+                        >
+                            {dropRefused ? trans('Only images can be attached here.') : trans('Drop images to attach')}
+                        </span>
+                    ) : null}
                     <label htmlFor="assistant-input" className="sr-only">
                         {trans('Ask or tell Ask AI what to do')}
                     </label>
