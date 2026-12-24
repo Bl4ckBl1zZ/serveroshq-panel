@@ -2,8 +2,10 @@
 
 /** resources/js/composables/usePanelUpdates.ts */
 import { useEffect, useRef } from 'react';
+import { suspectRestart } from '@/ui/composables/usePanelRestart';
 import { trans } from '@/ui/lib/i18n';
 import { router, usePage } from '@/ui/lib/inertia';
+import { isAwayStatus } from '@/ui/lib/panelHealth';
 import { toast } from '@/ui/lib/toast';
 import { workspacePath } from '@/ui/lib/workspaceRoute';
 
@@ -28,12 +30,16 @@ export function usePanelUpdates(): void {
                     headers: { Accept: 'application/json' },
                     cache: 'no-store',
                 });
-                if (!response.ok) return;
+                if (!response.ok) {
+                    if (isAwayStatus(response.status)) suspectRestart();
+                    return;
+                }
                 const { version: latest } = (await response.json()) as {
                     version?: string | null;
                 };
                 if (!latest || latest === version.current) return;
             } catch {
+                suspectRestart();
                 return;
             }
 

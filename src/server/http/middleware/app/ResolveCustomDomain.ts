@@ -11,12 +11,17 @@ import { CustomDomains, STATUS } from '@/server/support/Domains/CustomDomains';
 import { Dashboard } from '@/server/support/Workspaces/Dashboard';
 import { runScoped } from '@/server/context';
 import { bootHttp } from '../../boot';
+import { PANEL_HEALTH_PATH } from '../../controllers/PanelHealthController';
 import { Request } from '../../Request';
 import { HttpException, HttpResponse } from '../../responses';
 import { dashboardRoutes, rewriteRequest, workspaceAt } from '../../workspaceRoutes';
 import type { Middleware } from '../../types';
 
 export const resolveCustomDomain: Middleware = async (req, next) => {
+    // The restarting screen's health probe: the same answer on every host, not a page of a status
+    // page or of the dashboard. Before the domain map, which needs the database it reports on.
+    if (['GET', 'HEAD'].includes(req.method) && req.pathInfo() === PANEL_HEALTH_PATH) return next(req);
+
     await CustomDomains.preload();
     const host = req.host().toLowerCase();
     const target = await CustomDomains.resolve(host);

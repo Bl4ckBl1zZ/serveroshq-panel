@@ -511,6 +511,7 @@ export const routes: Record<string, ClientRoute> = {
     "api.v1.index": {"uri":"api/v1","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "api.v1.tools": {"uri":"api/v1/tools","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "api.v1.tool": {"uri":"api/v1/tools/{name}","methods":["POST"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
+    "panel.health": {"uri":"_health","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "oauth.redirect": {"uri":"auth/{provider}/redirect","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "oauth.credential": {"uri":"auth/{provider}/credential","methods":["POST"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
     "oauth.callback": {"uri":"auth/{provider}/callback","methods":["GET","HEAD"],"domain":{"cloud":null,"self-hosted":null},"bindingFields":{}},
