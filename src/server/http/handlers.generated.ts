@@ -66,6 +66,7 @@ export const controllerModules: Record<string, () => Promise<unknown>> = {
     "App\\Http\\Controllers\\MachineFileController": () => import("./controllers/MachineFileController"),
     "App\\Http\\Controllers\\MachineFirewallController": () => import("./controllers/MachineFirewallController"),
     "App\\Http\\Controllers\\MachineMetadataController": () => import("./controllers/MachineMetadataController"),
+    "App\\Http\\Controllers\\MachineMoveController": () => import("./controllers/MachineMoveController"),
     "App\\Http\\Controllers\\MachineReadmeController": () => import("./controllers/MachineReadmeController"),
     "App\\Http\\Controllers\\MachineScanController": () => import("./controllers/MachineScanController"),
     "App\\Http\\Controllers\\MachineServerController": () => import("./controllers/MachineServerController"),

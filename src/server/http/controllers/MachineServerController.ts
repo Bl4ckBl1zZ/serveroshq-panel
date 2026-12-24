@@ -34,6 +34,7 @@ import { ServerSize } from '@/server/support/Integrations/Servers/ServerSize';
 import type { ServerType } from '@/server/support/Integrations/Servers/ServerType';
 import { sizesFreely, type SizesFreely } from '@/server/support/Integrations/Servers/SizesFreely';
 import type { Provider } from '@/server/support/Integrations/Provider';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { Inertia } from '../inertia';
 import type { Request } from '../Request';
 import { back, toRoute } from '../redirect';
@@ -313,6 +314,11 @@ export const destroy: Handler = async (req) => {
     }
     if (await ServerOperations.busy(machine)) {
         throw ValidationException.withMessages({ confirm: __(BUSY) });
+    }
+    // Keeping the panel's record still deletes the server itself.
+    const moving = await MachineMoves.blocksRemoval(machine);
+    if (moving !== null) {
+        throw ValidationException.withMessages({ confirm: moving });
     }
 
     const provider = providerName(integration);

@@ -12,6 +12,7 @@
 import { transaction, afterCommit } from '@/server/db';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
+import { ValidationException } from '@/server/laravel/validation/ValidationException';
 import { report } from '@/server/log';
 import { Activity } from '@/server/models/Activity';
 import { AgentFix } from '@/server/models/AgentFix';
@@ -33,6 +34,7 @@ import { WorkspaceStatusPage } from '@/server/models/WorkspaceStatusPage';
 import { BackupReceivers } from '@/server/support/Backups/BackupReceivers';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
 import { AppNodes } from '@/server/support/Deploys/AppNodes';
+import { MachineMoves } from '@/server/support/Machines/MachineMoves';
 import { MachinePolicies } from '@/server/support/Machines/MachinePolicies';
 import { ProjectNetwork } from '@/server/support/Projects/ProjectNetwork';
 
@@ -69,6 +71,14 @@ export class MoveMachines {
 
         await transaction(async () => {
             const movingIds = machines.map((machine) => machine.id);
+            // A move of apps between machines stays with the workspace it was
+            // started in. The rows are locked first, as starting a move locks
+            // them, so one can't start while this checks.
+            await Machine.query().whereKey(movingIds).orderBy('id').lockForUpdate().get();
+            for (const machine of machines) {
+                const moving = await MachineMoves.blocksWorkspaceMove(machine);
+                if (moving !== null) throw ValidationException.withMessages({ machines: moving });
+            }
             const copies = new Map<number, number>();
             notes = await this.moveReceivers(to, movingIds, rotate);
 

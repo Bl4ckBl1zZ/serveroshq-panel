@@ -124,17 +124,27 @@ export class DaemonJobQueue {
     }
 
     async unavailable(machine: Machine, kind: string | null = null, job: Bag = {}): Promise<string | null> {
+        const reason = await this.unavailableReason(machine, kind, job);
+
+        return reason === null ? null : reason[0].replaceAll(':machine', () => machine.name);
+    }
+
+    /**
+     * What unavailable() says, as the sentence and its values (:machine), so
+     * a caller can put it in the reader's language.
+     */
+    async unavailableReason(machine: Machine, kind: string | null = null, job: Bag = {}): Promise<[string, Record<string, string>] | null> {
         if (!config('daemon.commands_enabled')) {
-            return 'Sending work to machines isn’t turned on for this panel.';
+            return ['Sending work to machines isn’t turned on for this panel.', {}];
         }
 
         if (kind !== null) {
             const reason = await DaemonJobQueue.needsPlan(machine, kind, job);
-            if (reason !== null) return reason;
+            if (reason !== null) return [reason, {}];
         }
 
         if (machine.uid == null || machine.disconnected_at != null || machine.last_seen_at == null || machine.last_seen_at.lt(now().subSeconds(60))) {
-            return `${machine.name} is offline, so it can’t take work right now. Check the machine is on and the ServerOS daemon is running.`;
+            return [':machine is offline, so it can’t take work right now. Check the machine is on and the ServerOS daemon is running.', { machine: machine.name }];
         }
 
         return null;
@@ -207,7 +217,8 @@ export class DaemonJobQueue {
         await record.forceFill({ held: false, phase: null, log: [...(record.log ?? []), 'The deploy before it finished: starting now.'] }).save();
 
         const machine = await record.related<Machine>('machine');
-        const reason = await DaemonJobQueue.needsPlan(machine, record.kind);
+        const { MachineMoves } = await import('@/server/support/Machines/MachineMoves');
+        const reason = (await DaemonJobQueue.needsPlan(machine, record.kind)) ?? (record.kind === 'deploy' ? await MachineMoves.deployRefusal(machine, record.service) : null);
         if (reason !== null) {
             await record.forceFill({ state: 'refused', error: { phase: 'queue', message: reason }, finished_at: now() }).save();
             return;
@@ -242,6 +253,14 @@ export class DaemonJobQueue {
         const { AppNodes } = await import('@/server/support/Deploys/AppNodes');
         if (trigger !== AppNodes.TRIGGER) {
             reason = (await AppNodes.copyRefusal(machine, kind, job, service)) ?? (then !== null ? await AppNodes.copyRefusal(machine, then.kind, then.job, then.service) : null);
+            if (reason !== null) throw new RuntimeException(reason);
+        }
+        // An app a move is switching over from here would start again: pushes,
+        // deploy hooks and Docker Hub redeploys all come through here.
+        // Nor are its copies changed while a move switches it over, on either machine.
+        if (kind === 'deploy' || kind === 'scale') {
+            const { MachineMoves } = await import('@/server/support/Machines/MachineMoves');
+            reason = kind === 'deploy' ? await MachineMoves.deployRefusal(machine, service) : await MachineMoves.scalingRefusal(machine, service);
             if (reason !== null) throw new RuntimeException(reason);
         }
         if (hold && (Object.keys(secretEnv).length > 0 || Object.keys(secretJob).length > 0)) {
@@ -711,6 +730,27 @@ export class DaemonJobQueue {
 
     static canSkipLogs(machine: Machine): boolean {
         return DaemonJobQueue.atLeast(machine, strval(config('daemon.log_skip_since')));
+    }
+
+    /**
+     * Whether the daemon restores a snapshot another machine sent to its
+     * receiver, and takes the receiver's keys as an exact list: v0.1.1-pre.60
+     * and later (daemon.move_since). Set empty, no move with data starts.
+     */
+    static canReceiveMoves(machine: Machine): boolean {
+        const since = config('daemon.move_since');
+
+        return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
+    }
+
+    /**
+     * Whether the daemon copies a whole machine to another (the clone_*
+     * jobs): daemon.machine_clone_since and later. Set empty, none does.
+     */
+    static canCloneMachine(machine: Machine): boolean {
+        const since = config('daemon.machine_clone_since');
+
+        return typeof since === 'string' && since !== '' && DaemonJobQueue.atLeast(machine, since);
     }
 
     static canRunTunnel(machine: Machine): boolean {

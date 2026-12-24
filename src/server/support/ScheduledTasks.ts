@@ -29,6 +29,41 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 const CALENDAR_DAYS: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
+/** A system crontab line that only runs a periodic folder, as Debian, Ubuntu and RHEL ship them. */
+const RUN_PARTS = /^(?:test\s+-x\s+\/usr\/sbin\/anacron\s*\|\|\s*)?[({]?\s*(?:cd\s+\/\s*&&\s*)?run-parts\s+(?:--report\s+)?\/etc\/cron\.(?:hourly|daily|weekly|monthly)\/?\s*;?\s*[)}]?$/;
+
+/** Scripts distro packages put in /etc/cron.{hourly,daily,weekly,monthly}. */
+const SYSTEM_SCRIPTS = [
+    '0anacron', '0yum-daily.cron', '0yum-hourly.cron', 'apache2', 'apport', 'apt-compat', 'aptitude', 'bsdmainutils',
+    'cracklib-runtime', 'dpkg', 'exim4-base', 'fstrim', 'locate', 'logrotate', 'man-db', 'man-db.cron', 'mlocate',
+    'passwd', 'plocate', 'popularity-contest', 'raid-check', 'rhsmd', 'standard', 'sysstat', 'tmpwatch',
+    'ubuntu-advantage-tools', 'update-notifier-common',
+];
+
+/** Files distro packages put in /etc/cron.d, with what their lines run. */
+const SYSTEM_CRON_D: Record<string, RegExp> = {
+    anacron: /\banacron\b/,
+    certbot: /\bcertbot\b/,
+    e2scrub_all: /\be2scrub_all/,
+    mdadm: /\/checkarray\b/,
+    php: /\/usr\/lib\/php\/sessionclean\b/,
+    'popularity-contest': /\bpopularity-contest\b/,
+    'raid-check': /\braid-check\b/,
+    sysstat: /\bsa[12]\b/,
+};
+
+/** Timers distro packages install. The daemon already leaves out systemd's own (systemd-*). */
+const SYSTEM_TIMERS = [
+    'anacron.timer', 'apport-autoreport.timer', 'apt-daily-upgrade.timer', 'apt-daily.timer', 'atop-rotate.timer',
+    'certbot.timer', 'dnf-makecache.timer', 'dpkg-db-backup.timer', 'e2scrub_all.timer', 'exim4-base.timer',
+    'fstrim.timer', 'fwupd-refresh.timer', 'google-oslogin-cache.timer', 'logrotate.timer', 'man-db.timer',
+    'mdcheck_continue.timer', 'mdcheck_start.timer', 'mdmonitor-oneshot.timer', 'mlocate-updatedb.timer',
+    'motd-news.timer', 'phpsessionclean.timer', 'plocate-updatedb.timer', 'raid-check.timer',
+    'snap.certbot.renew.timer', 'snapd.snap-repair.timer', 'sysstat-collect.timer', 'sysstat-rotate.timer',
+    'sysstat-summary.timer', 'ua-timer.timer', 'unbound-anchor.timer', 'update-notifier-download.timer',
+    'update-notifier-motd.timer', 'xfs_scrub_all.timer',
+];
+
 function values(value: unknown): unknown[] {
     if (Array.isArray(value)) return value;
     return value !== null && typeof value === 'object' ? Object.values(value) : [];
@@ -86,6 +121,30 @@ export class ScheduledTasks {
         rows.sort((a, b) => compareStrings(a.kind, b.kind) || compareStrings(a.command, b.command));
 
         return rows;
+    }
+
+    /**
+     * Whether the machine's OS or one of its packages put the task there,
+     * so any machine has its own: a system crontab line that only runs a
+     * periodic folder, a script a package put in one of those folders or
+     * in /etc/cron.d, or a timer a package installs. A task that isn't
+     * known to be one of these counts as someone's own.
+     */
+    static fromSystem(task: Pick<ScheduledTask, 'kind' | 'source' | 'command' | 'user'>): boolean {
+        if (task.kind === 'timer') return SYSTEM_TIMERS.includes(task.source);
+        if (task.user !== 'root') return false;
+
+        const source = task.source;
+        const command = phpTrim(task.command);
+        const cronD = source.startsWith('/etc/cron.d/') ? source.slice('/etc/cron.d/'.length) : null;
+        if ((source === '/etc/crontab' || cronD !== null) && RUN_PARTS.test(command)) return true;
+        if (/^\/etc\/cron\.(hourly|daily|weekly|monthly)$/.test(source)) {
+            const name = command.slice(command.lastIndexOf('/') + 1);
+
+            return command === `${source}/${name}` && SYSTEM_SCRIPTS.includes(name);
+        }
+
+        return cronD !== null && Object.hasOwn(SYSTEM_CRON_D, cronD) && SYSTEM_CRON_D[cronD].test(command);
     }
 
     static describeCron(schedule: string): string | null {

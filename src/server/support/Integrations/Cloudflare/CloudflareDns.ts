@@ -115,8 +115,13 @@ export class CloudflareDns {
         return best;
     }
 
-    /** Where an app's records point: the machine's public address, or its Cloudflare Tunnel (a CNAME that has to be proxied). [type, content, forced] */
-    static target(machine: Machine): [string, string, boolean] | null {
+    /** Where an app's records point: the machine's public address, or its Cloudflare Tunnel (a CNAME that has to be proxied), or the tunnel a move is taking to or from it. [type, content, forced] */
+    static async target(machine: Machine): Promise<[string, string, boolean] | null> {
+        // A move taking a tunnel from one machine to another keeps both on it until it's over.
+        // Imported here: MachineMoves imports this file.
+        const { MachineMoves } = await import('@/server/support/Machines/MachineMoves');
+        const moving = await MachineMoves.tunnelThrough(machine);
+        if (moving !== null) return ['CNAME', `${moving}.cfargotunnel.com`, true];
         const tunnel = CloudflareTunnel.active(machine) ? CloudflareTunnel.target(machine) : null;
         if (tunnel !== null) return ['CNAME', tunnel, true];
 
@@ -268,7 +273,7 @@ export class CloudflareDns {
         if (match === null) return null;
 
         const row = await IntegrationDnsRecord.query().where('integration_id', match.integration.id).where('hostname', hostname.toLowerCase()).with('machine').first();
-        const target = CloudflareDns.target(machine);
+        const target = await CloudflareDns.target(machine);
 
         return {
             account: match.integration.label,
@@ -297,7 +302,7 @@ export class CloudflareDns {
                 record: row === null ? null : await CloudflareDns.props(row, machine, service),
             });
         }
-        const target = CloudflareDns.target(machine);
+        const target = await CloudflareDns.target(machine);
 
         return {
             domains: out,
@@ -367,7 +372,7 @@ export class CloudflareDns {
         const row = await IntegrationDnsRecord.query().firstOrNew({ integration_id: integration.id, hostname });
         row.forceFill({ machine_id: machine.id, service, zone_id: zone.id, zone_name: zone.name });
 
-        const target = CloudflareDns.target(machine);
+        const target = await CloudflareDns.target(machine);
         if (target === null) {
             await row.forceFill({ status: IntegrationDnsRecord.FAILED, error: t('ServerOS doesn’t know a public address for :machine to point :host at.', { machine: machine.name, host: hostname }), synced_at: now() }).save();
 

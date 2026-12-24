@@ -296,6 +296,14 @@ export const ActivityLine = {
             case 'machine.ssh_access.failed': set('didn’t get SSH access', null, 'bad'); break;
             case 'machine.ssh_access.end': set('lost SSH access'); break;
             case 'machine.remove': set('removed the machine', null, 'bad'); break;
+            case 'machine.file': set('downloaded the machine file of'); break;
+            // A move of the whole machine, or of only its apps.
+            case 'machine.move_start': set(meta.mode === 'machine' ? 'started moving' : 'started moving the apps of', has('to') ? t('to :name', { name: s('to') }) : null); break;
+            case 'machine.move_switch': set(meta.mode === 'machine' ? 'switched over' : 'switched over the apps of', has('to') ? t('to :name', { name: s('to') }) : null, 'warn'); break;
+            case 'machine.move_rollback': set('rolled back the move of', has('to') ? t('from :name', { name: s('to') }) : null, 'warn'); break;
+            case 'machine.move_finish': set(meta.mode === 'machine' ? 'finished moving' : 'finished moving the apps of', has('to') ? t('to :name', { name: s('to') }) : null, 'good'); break;
+            case 'machine.move_cancel': set('cancelled the move of', has('to') ? t('to :name', { name: s('to') }) : null); break;
+            case 'machine.move_retry': set('tried the move of', has('to') ? t('to :name again', { name: s('to') }) : null); break;
             case 'machine.readme_write': set('asked ServerOS to write the readme again for'); break;
             case 'machine.server_create':
                 set(
