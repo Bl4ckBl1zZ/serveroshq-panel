@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { expect, test } from 'vitest';
-import { Http } from '@/server/httpClient';
+import { ConnectionException, type FakeValue, Http, type Request } from '@/server/httpClient';
 import { Sleep } from '@/server/laravel/sleep';
 import { openBackup } from '@/server/console/commands/PanelBackupDecrypt';
 import { S3Bucket } from '@/server/support/Backups/S3Bucket';
@@ -12,11 +12,11 @@ import { FakeS3Bucket } from '@tests/Support/FakeS3Bucket';
 
 const stamp = '20261219-120000';
 const prefix = 'team/serveros-panel/install/';
-function sender(size: number) {
+function sender(size?: number, prefix = 'team') {
     const resolver = new class extends HostResolver {
         protected override async addresses() { return ['52.95.150.10']; }
     }();
-    const bucket = new S3Bucket({ endpoint: 'storage.example.com', region: 'auto', bucket: 'panel-test', access_key: 'test', secret_key: 'test', path_style: false, prefix: 'team' }, resolver);
+    const bucket = new S3Bucket({ endpoint: 'storage.example.com', region: 'auto', bucket: 'panel-test', access_key: 'test', secret_key: 'test', path_style: false, prefix }, resolver);
     return new PanelOffsite(bucket, 'install', size);
 }
 
@@ -95,4 +95,73 @@ test('retention only touches this install’s backups after seeing the new objec
     fake.objects[sent] = 'new';
     expect(await target.finish(stamp, 1)).toBe(1);
     expect(fake.objects).toEqual({ [sent]: 'new', [other]: 'other', [unrelated]: 'keep' });
+});
+
+const open = async (data: string, key: string) => buffer(cipher.decrypt(Readable.from(Buffer.from(data, 'latin1')), key));
+
+test('a backup that was sent is discarded alone, and every other object stays', async () => {
+    const fake = FakeS3Bucket.fake();
+    const { key, public: pk } = await cipher.makeKey();
+    const others = {
+        [prefix + '20261101-031700.tar.enc']: 'an older backup',
+        [prefix + 'notes.txt']: 'not a backup',
+        'team/serveros-panel/install0/20261203-031700.tar.enc': 'another install, same name',
+        'team/acme/game-box/docker-mc/snapshot.tar.gz': 'a machine backup',
+    };
+    fake.objects = { ...others };
+    const target = sender(65536);
+    const kept = await target.send(Readable.from([archive()]), pk, '20261202-031700');
+    const sent = await target.send(Readable.from([archive()]), pk, '20261203-031700');
+    expect(Object.keys(fake.objects)).toHaveLength(6);
+    expect(fake.objects[sent.key]).toBeDefined();
+
+    fake.requests = [];
+    await target.discard('20261203-031700');
+
+    expect(fake.requests).toEqual(['DELETE /' + prefix + '20261203-031700.tar.enc']);
+    expect(fake.objects).toEqual({ ...others, [kept.key]: expect.any(String) });
+    expect((await open(fake.objects[kept.key], key)).equals(archive())).toBe(true);
+});
+
+test('discarding a backup that isn’t there removes nothing and isn’t an error', async () => {
+    const fake = FakeS3Bucket.fake();
+    const before = {
+        [prefix + '20261202-031700.tar.enc']: 'a backup',
+        'team/serveros-panel/install0/20261203-031700.tar.enc': 'another install, same name',
+    };
+    fake.objects = { ...before };
+
+    // Without a prefix the key starts at the folder, and S3 answers 204 for a key that isn't there.
+    await sender(undefined, '').discard('20261203-031700');
+    expect(fake.requests).toEqual(['DELETE /serveros-panel/install/20261203-031700.tar.enc']);
+
+    await sender().discard('20261203-031700');
+    expect(fake.objects).toEqual(before);
+});
+
+test('a backup is only discarded by its own name, and the bucket’s errors are said, not swallowed', async () => {
+    Sleep.fake();
+    const fake = FakeS3Bucket.fake();
+    const key = prefix + '20261203-031700.tar.enc';
+    fake.objects = { [key]: 'a backup' };
+    const target = sender();
+
+    // Not a backup's name: nothing is asked of the bucket, so a folder or a path can't be removed.
+    for (const name of ['../etc', '20261203-031700.tar.enc', '20261203', '', '*']) {
+        await expect((async () => target.discard(name))()).rejects.toThrow(`${name} isn’t a backup’s name.`);
+    }
+    expect(fake.requests).toEqual([]);
+
+    const answers: [() => FakeValue, string][] = [
+        [() => Http.response('<Error><Code>AccessDenied</Code></Error>', 403), 'The keys can\'t write to panel-test.'],
+        [() => Http.response('<Error><Code>NoSuchBucket</Code></Error>', 404), 'There\'s no bucket called panel-test there.'],
+        [() => { throw new ConnectionException('timed out'); }, 'Couldn\'t reach storage.example.com.'],
+    ];
+    for (const [answer, said] of answers) {
+        fake.fail = answer;
+        await expect(target.discard('20261203-031700')).rejects.toThrow(said);
+    }
+
+    // Each failed answer left the backup where it was.
+    expect(fake.objects).toEqual({ [key]: 'a backup' });
 });

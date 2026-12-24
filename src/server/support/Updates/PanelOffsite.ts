@@ -24,7 +24,7 @@ export class PanelOffsite {
     }
 
     private key(stamp: string) {
-        if (!/^\d{8}-\d{6}$/.test(stamp)) throw new Error('Invalid backup name.');
+        if (!/^\d{8}-\d{6}$/.test(stamp)) throw new RuntimeException(`${stamp} isn’t a backup’s name.`);
         return this.prefix + stamp + '.tar.enc';
     }
 
