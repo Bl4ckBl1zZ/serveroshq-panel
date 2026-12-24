@@ -221,24 +221,70 @@ test('a shared theme shows its preview', async ({ browser, page }, info) => {
 test('a new workspace starts with the welcome', async ({ page }, info) => {
     const problems = watchConsole(page, info);
 
-    await page.goto(`/${WELCOME_SLUG}/welcome`);
-    await expect(page).toHaveURL(new RegExp(`/${WELCOME_SLUG}/welcome`));
-    const next = page.getByRole('button', { name: 'Continue' });
-    await expect(next).toBeVisible();
-    await shot(page, info, '05-welcome');
-
-    // The first step's answers. Continue posts them (WorkspaceWelcomeController@about,
-    // not ported yet), so the spec stops before it.
-    await page.getByRole('button', { name: /My own apps and sites/ }).click();
-    await page.getByRole('button', { name: '2-5', exact: true }).click();
-    await page.getByRole('button', { name: 'Just me', exact: true }).click();
-    await expect(page.getByRole('button', { name: /My own apps and sites/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: '2-5', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await shot(page, info, '12-welcome-answered');
-
     // An onboarded workspace goes home instead.
     await page.goto('/acme/welcome');
     await expect(page).not.toHaveURL(/\/acme\/welcome/);
+
+    await page.goto(`/${WELCOME_SLUG}/welcome`);
+    await expect(page).toHaveURL(new RegExp(`/${WELCOME_SLUG}/welcome`));
+    const next = page.getByRole('button', { name: 'Continue' });
+    await expect(page.getByText('Step 1 of 3')).toBeVisible();
+    // Drawn on the navy, whatever the dashboard's theme.
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await shot(page, info, '05-welcome');
+
+    // It says what's still to answer, one at a time.
+    await next.click();
+    await expect(page.locator('main').getByRole('alert')).toHaveText('Choose what you’re running.');
+    await page.getByText('My own apps and sites').click();
+    await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /My own apps and sites/ })).toBeChecked();
+    await next.click();
+    await expect(page.locator('main').getByRole('alert')).toHaveText('Choose how many servers.');
+    await page.getByText('2–5', { exact: true }).click();
+    await next.click();
+    await expect(page.locator('main').getByRole('alert')).toHaveText('Choose who’ll use it.');
+    await page.getByText('Just me', { exact: true }).click();
+    await shot(page, info, '12-welcome-answered');
+    await next.click();
+
+    // The e2e server can't make install commands (DAEMON_INSTALL_READY), so the page is told it can
+    // and a stubbed daemon connects.
+    await page.route(`**/${WELCOME_SLUG}/welcome/control`, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        await route.fulfill({ response, json: { ...body, props: { ...body.props, canConnect: true } } });
+    });
+    let status = { state: 'waiting', machineName: null as string | null, services: 0, discovery: true };
+    await page.route(/\/machines\/connect$/, (route) =>
+        route.fulfill({
+            json: { command: "curl -fsSL https://panel.example/install.sh | sudo sh -s -- --token='e2e-token'", enrolmentId: 1, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
+        }),
+    );
+    await page.route(/\/machines\/connect\/1(\/|$)/, (route) => route.fulfill({ json: status }));
+
+    await expect(page.getByRole('heading', { name: 'What should ServerOS do?' })).toBeVisible();
+    await expect(page.getByText('Step 2 of 3')).toBeVisible();
+    await page.getByRole('switch', { name: /Error reports/ }).click();
+    await shot(page, info, '13-welcome-control');
+    await next.click();
+
+    // The last step follows the first server as it connects and its services are found.
+    await expect(page.getByRole('heading', { name: 'Connect your first server' })).toBeVisible();
+    await expect(page.getByText('Step 3 of 3')).toBeVisible();
+    await expect(page.getByText(/Works once · 1[45]:\d\d left/)).toBeVisible();
+    await expect(page.getByText('Waiting for your server')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I’ll do this later' })).toBeVisible();
+    await shot(page, info, '14-welcome-connect');
+    status = { ...status, state: 'connected', machineName: 'web-01' };
+    await expect(page.getByText('web-01 is connected')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Finding what’s running')).toBeVisible();
+    status = { ...status, state: 'discovered', services: 6 };
+    await expect(page.getByText('Found 6 services')).toBeVisible({ timeout: 10_000 });
+    await shot(page, info, '15-welcome-connected');
+
+    await page.getByRole('button', { name: 'Open dashboard' }).click();
+    await expect(page).toHaveURL(new RegExp(`/${WELCOME_SLUG}$`));
 
     expect(problems).toEqual([]);
 });
