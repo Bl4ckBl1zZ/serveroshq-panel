@@ -92,7 +92,7 @@ export const IMPORT_ITEMS_DATA: readonly ColumnSpec[] = [
 /** users.marketing_emails_at (2027_01_12_000000_add_marketing_emails_at_to_users_table). */
 export const USERS_MARKETING_EMAILS_AT: ColumnSpec = { name: 'marketing_emails_at', type: 'timestamp', nullable: true };
 
-/** users.blur_ips (2027_01_13_000000_add_blur_ips_to_users_table). */
+/** users.blur_ips (2027_01_15_000000_add_blur_ips_to_users_table). */
 export const USERS_BLUR_IPS: ColumnSpec = { name: 'blur_ips', type: 'boolean', default: '0' };
 
 export const DAEMON_JOBS_ACKNOWLEDGED_AT: ColumnSpec = { name: 'acknowledged_at', type: 'timestamp', nullable: true };

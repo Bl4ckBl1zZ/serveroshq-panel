@@ -52,7 +52,7 @@ import { addLogCountHours } from './2027_01_11_000002_add_log_count_hours';
 import { addMarketingEmailsAtToUsers } from './2027_01_12_000000_add_marketing_emails_at_to_users_table';
 import { addDockerCleanupToMachinePolicies } from './2027_01_13_000000_add_docker_cleanup_to_machine_policies';
 import { addDashboardPerformanceIndexes } from './2027_01_14_000000_add_dashboard_performance_indexes';
-import { addBlurIpsToUsers } from './2027_01_13_000000_add_blur_ips_to_users_table';
+import { addBlurIpsToUsers } from './2027_01_15_000000_add_blur_ips_to_users_table';
 
 export const BASELINE_MIGRATION = '2027_01_01_000001_baseline';
 
@@ -98,5 +98,5 @@ export const migrations: Record<string, Migration> = {
     '2027_01_12_000000_add_marketing_emails_at_to_users_table': addMarketingEmailsAtToUsers,
     '2027_01_13_000000_add_docker_cleanup_to_machine_policies': addDockerCleanupToMachinePolicies,
     '2027_01_14_000000_add_dashboard_performance_indexes': addDashboardPerformanceIndexes,
-    '2027_01_13_000000_add_blur_ips_to_users_table': addBlurIpsToUsers,
+    '2027_01_15_000000_add_blur_ips_to_users_table': addBlurIpsToUsers,
 };

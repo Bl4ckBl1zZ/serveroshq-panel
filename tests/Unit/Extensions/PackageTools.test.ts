@@ -138,7 +138,7 @@ describe('migrations', () => {
                 'Migrated  2027_01_12_000000_add_marketing_emails_at_to_users_table',
         'Migrated  2027_01_13_000000_add_docker_cleanup_to_machine_policies',
                 'Migrated  2027_01_14_000000_add_dashboard_performance_indexes',
-                'Migrated  2027_01_13_000000_add_blur_ips_to_users_table',
+                'Migrated  2027_01_15_000000_add_blur_ips_to_users_table',
                 'Migrated  2027_06_01_000000_add_ledger_synced_at_to_workspaces',
             ]);
 
