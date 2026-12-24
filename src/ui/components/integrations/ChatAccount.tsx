@@ -9,6 +9,7 @@ import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { ChatAccountProps, ChatPostRow, DiscordAccount, SlackAccount, TeamsAccount } from '@/ui/components/integrations/chat';
 import { jsonRequest } from '@/ui/components/integrations/request';
 import { SelectMenu } from '@/ui/components/ui/select';
+import { useUnsavedWork } from '@/ui/composables/usePanelRestart';
 import { errorMessage } from '@/ui/lib/errors';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
@@ -109,6 +110,7 @@ export default function ChatAccount({ account, integrationId, disabled = false }
 
     const picker = discord ? discordForm : slackForm;
     const form = teams ? teamsForm : picker;
+    useUnsavedWork(form.isDirty);
     const channelsError = slack?.channelsError ?? discord?.error ?? null;
 
     const channelOptions = [
@@ -269,6 +271,7 @@ export default function ChatAccount({ account, integrationId, disabled = false }
                                             className="ds-raised-button h-8 w-52 shrink-0 text-[13px] max-sm:w-full"
                                             options={channelOptions}
                                             placeholder={trans('No channel')}
+                                            aria-label={purpose === 'alerts' ? trans('Alerts') : trans('Deploys')}
                                             disabled={disabled}
                                         />
                                     </div>
