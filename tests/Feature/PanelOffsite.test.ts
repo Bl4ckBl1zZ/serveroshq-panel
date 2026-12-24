@@ -165,3 +165,74 @@ test('a backup is only discarded by its own name, and the bucket’s errors are 
     // Each failed answer left the backup where it was.
     expect(fake.objects).toEqual({ [key]: 'a backup' });
 });
+
+test('starting an upload is tried again, like each part', async () => {
+    Sleep.fake();
+    const fake = FakeS3Bucket.fake();
+    const { key, public: pk } = await cipher.makeKey();
+    let starts = 0;
+    fake.fail = (_, query) => (query.uploads !== undefined && ++starts === 1 ? Http.response('<Error><Code>InternalError</Code></Error>', 500) : null);
+
+    const sent = await sender(65536).send(Readable.from([archive()]), pk, stamp);
+    expect((await open(fake.objects[sent.key], key)).equals(archive())).toBe(true);
+    expect(starts).toBe(2);
+    expect(fake.requests.some((r) => r.startsWith('DELETE'))).toBe(false);
+});
+
+test('an upload that finished while its answer was lost counts as sent, and isn’t called off', async () => {
+    Sleep.fake();
+    const fake = FakeS3Bucket.fake();
+    const { key: secret, public: pk } = await cipher.makeKey();
+    const target = sender(65536);
+    const key = prefix + '20261203-031700.tar.enc';
+    const finish = `POST /${key}?uploadId=upload-0`;
+    const finishes = () => fake.requests.filter((r) => r === finish).length;
+    fake.fail = (request) => {
+        if (fake.requests.at(-1) !== finish || finishes() > 1) return null;
+        // The bucket puts the parts together, but its answer never arrives; trying again gets NoSuchUpload.
+        fake.objects[key] = Object.values(fake.uploads['upload-0']).join('');
+        delete fake.uploads['upload-0'];
+
+        return Http.failedConnection()(request);
+    };
+
+    const sent = await target.send(Readable.from([archive()]), pk, '20261203-031700');
+    expect(sent.key).toBe(key);
+    expect((await open(fake.objects[key], secret)).equals(archive())).toBe(true);
+    expect(finishes()).toBe(3);
+    expect(fake.requests.some((r) => r.startsWith('GET '))).toBe(true);
+    expect(fake.requests.some((r) => r.startsWith('DELETE'))).toBe(false);
+
+    // Finishing fails every time and the backup isn't there at its size: the upload is called
+    // off, with finishing's own error, even when the list fails too.
+    const next = prefix + '20261204-031700.tar.enc';
+    const finishFails = (request: Request, query: Record<string, string>) =>
+        request.method() === 'POST' && query.uploadId !== undefined ? Http.response('<Error><Code>InternalError</Code></Error>', 500) : null;
+    const cases: [Record<string, string>, typeof fake.fail][] = [
+        [{ [next + '.old']: 'x'.repeat(sent.bytes) }, finishFails],
+        [{ [next]: 'an older one, of another size' }, finishFails],
+        [{}, (request, query) => (request.method() === 'GET' ? Http.response('<Error><Code>AccessDenied</Code></Error>', 403) : finishFails(request, query))],
+    ];
+    for (const [there, fail] of cases) {
+        fake.objects = { ...there };
+        fake.requests = [];
+        fake.fail = fail;
+        await expect(target.send(Readable.from([archive()]), pk, '20261204-031700')).rejects.toThrow('The storage answered HTTP 500');
+        expect(fake.objects).toEqual(there);
+        expect(fake.requests).toContain('GET /?list-type=2&prefix=' + encodeURIComponent(next));
+        expect(fake.requests.some((r) => r.startsWith(`DELETE /${next}?uploadId=`))).toBe(true);
+        expect(fake.uploads).toEqual({});
+    }
+});
+
+test('discarding a backup is tried again, so one passing error doesn’t leave it there', async () => {
+    Sleep.fake();
+    const fake = FakeS3Bucket.fake();
+    const key = prefix + '20261203-031700.tar.enc';
+    fake.objects = { [key]: 'a backup' };
+    fake.fail = () => (fake.requests.length === 1 ? Http.response('<Error><Code>ServiceUnavailable</Code></Error>', 503) : null);
+
+    await sender().discard('20261203-031700');
+    expect(fake.objects).toEqual({});
+    expect(fake.requests).toEqual([`DELETE /${key}`, `DELETE /${key}`]);
+});
