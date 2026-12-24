@@ -6,7 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { expect, test, type Page, type Response } from '@playwright/test';
-import { openSecurity, shot, watchConsole } from '../support';
+import { fillSignIn, openSecurity, shot, watchConsole } from '../support';
 import { SECURITY_USER } from '../users';
 
 const NEW_PASSWORD = 'Plain-Text-Battery-42';
@@ -37,13 +37,12 @@ test('settings writes: profile, sessions, passkey, two-factor, password', async 
 
     // Sign in through the two-factor challenge.
     await page.goto('/login');
-    await page.locator('#email').fill(SECURITY_USER.email);
-    await page.locator('#password').fill(SECURITY_USER.password);
+    await fillSignIn(page, SECURITY_USER.email, SECURITY_USER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL('**/two-factor-challenge');
-    await page.locator('#otp').click();
+    await page.locator('#code').click();
     await page.keyboard.type(totp(SECURITY_USER.totpSecret));
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Verify' }).click();
     await page.waitForURL((url) => !/two-factor-challenge|login/.test(url.pathname));
 
     // Profile: the form posts /settings/profile?_method=PATCH.
@@ -93,8 +92,7 @@ test('settings writes: profile, sessions, passkey, two-factor, password', async 
     // The new password signs in, with no code asked for now.
     await page.context().clearCookies();
     await page.goto('/login');
-    await page.locator('#email').fill(SECURITY_USER.email);
-    await page.locator('#password').fill(NEW_PASSWORD);
+    await fillSignIn(page, SECURITY_USER.email, NEW_PASSWORD);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
     expect(new URL(page.url()).pathname).not.toContain('two-factor-challenge');

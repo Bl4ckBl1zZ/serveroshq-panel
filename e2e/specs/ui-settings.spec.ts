@@ -12,7 +12,7 @@
  */
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { setAppearance, shotsDir, watchConsole } from '../support';
+import { fillSignIn, setAppearance, shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const shots = shotsDir('ui-settings');
@@ -32,8 +32,7 @@ async function signIn(page: Page): Promise<void> {
     // full run: on a 429, wait out its Retry-After and sign in again.
     for (let attempt = 0; ; attempt++) {
         await page.goto('/login');
-        await page.locator('#email').fill(MAIN_USER.email);
-        await page.locator('#password').fill(MAIN_USER.password);
+        await fillSignIn(page, MAIN_USER.email, MAIN_USER.password);
         const answer = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/login');
         await page.locator('button[type="submit"]').click();
         const response = await answer;
@@ -52,7 +51,7 @@ async function open(page: Page, slug: string): Promise<void> {
     await page.goto(`/acme/settings/${slug}`);
     if (new URL(page.url()).pathname === '/user/confirm-password') {
         await page.locator('#password').fill(MAIN_USER.password);
-        await page.getByRole('button', { name: 'Confirm password' }).click();
+        await page.locator('[data-test="confirm-password-button"]').click();
         await page.waitForURL(`**/acme/settings/${slug}`);
     }
 }

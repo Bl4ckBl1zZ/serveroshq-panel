@@ -4,7 +4,7 @@
  * addresses are found, Back to a page from before keeps it on, and turning it off clears it.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { watchConsole } from '../support';
+import { fillSignIn, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const blurred = (page: Page) =>
@@ -16,8 +16,7 @@ test('blurring IP addresses: on, reloaded, back, off', async ({ page }, info) =>
     const html = page.locator('html');
 
     await page.goto('/login');
-    await page.locator('#email').fill(MAIN_USER.email);
-    await page.locator('#password').fill(MAIN_USER.password);
+    await fillSignIn(page, MAIN_USER.email, MAIN_USER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => url.pathname !== '/login');
 

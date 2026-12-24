@@ -9,7 +9,7 @@
  */
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { setAppearance, shotsDir, watchConsole } from '../support';
+import { fillSignIn, setAppearance, shotsDir, watchConsole } from '../support';
 import { MAIN_USER } from '../users';
 
 const shots = shotsDir('ui-shared');
@@ -21,8 +21,7 @@ async function shot(page: Page, info: TestInfo, step: string): Promise<void> {
 
 async function signIn(page: Page): Promise<void> {
     await page.goto('/login');
-    await page.locator('#email').fill(MAIN_USER.email);
-    await page.locator('#password').fill(MAIN_USER.password);
+    await fillSignIn(page, MAIN_USER.email, MAIN_USER.password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 }

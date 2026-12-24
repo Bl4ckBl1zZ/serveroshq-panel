@@ -32,6 +32,7 @@ import { expect, test, type Browser, type BrowserContext, type Page, type Reques
 import { execFileSync } from 'node:child_process';
 import { remove as removeObservability, seed as seedObservability } from '../observabilityData';
 import { remove as removeSweep, SWEEP } from '../sweepData';
+import { fillSignIn } from '../support';
 import { visits, type Edition, type SweepUser, type Visit } from '../sweep/pages';
 
 const edition = (process.env.SWEEP_EDITION ?? 'self-hosted') as Edition;
@@ -149,8 +150,7 @@ function baseOf(app: App, fresh = false): string {
 async function signIn(page: Page, user: { email: string; password: string }): Promise<void> {
     for (let attempt = 0; ; attempt++) {
         await page.goto('/login');
-        await page.locator('#email').fill(user.email);
-        await page.locator('#password').fill(user.password);
+        await fillSignIn(page, user.email, user.password);
         const answer = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/login');
         await page.locator('button[type="submit"]').click();
         const response = await answer;
@@ -277,7 +277,7 @@ async function visit(browser: Browser, app: App, v: Visit, theme: Theme, dialog:
         let response = await page.goto(v.url, { waitUntil: 'load' });
         if (v.confirm && new URL(page.url()).pathname === '/user/confirm-password') {
             await page.locator('#password').fill(USERS[v.as as Exclude<SweepUser, 'guest'>].password);
-            await page.getByRole('button', { name: 'Confirm password' }).click();
+            await page.locator('[data-test="confirm-password-button"]').click();
             await page.waitForURL((url) => url.pathname !== '/user/confirm-password');
             response = null;
         }

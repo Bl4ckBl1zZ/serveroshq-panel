@@ -76,6 +76,9 @@ async function waitFor<T>(what: string, fn: () => Promise<T | null | undefined |
 async function browserSignIn(page: Page, email: string, password: string): Promise<void> {
     await page.goto(`${base}/login`);
     await page.locator('#email').fill(email);
+    // "Continue with email" opens the password; the same button then signs in.
+    await page.locator('[data-test="login-button"]').click();
+    await page.locator('[inert] #password').waitFor({ state: 'detached' });
     await page.locator('#password').fill(password);
     await page.locator('[data-test="login-button"]').click();
 }
@@ -111,9 +114,9 @@ async function main(): Promise<void> {
         const page = await ctx.newPage();
         await browserSignIn(page, m.old.tess.email, m.old.tess.password);
         await page.waitForURL('**/two-factor-challenge', { timeout: 20_000 });
-        await page.locator('#otp').click();
+        await page.locator('#code').click();
         await page.keyboard.type(totp(m.old.tess.secret));
-        await page.getByRole('button', { name: 'Continue' }).click();
+        await page.getByRole('button', { name: 'Verify' }).click();
         await page.waitForURL((u) => u.pathname.startsWith(ws), { timeout: 20_000 });
         await ctx.close();
     });
@@ -123,9 +126,9 @@ async function main(): Promise<void> {
         const page = await ctx.newPage();
         await browserSignIn(page, m.new.nina.email, m.new.nina.password);
         await page.waitForURL('**/two-factor-challenge', { timeout: 20_000 });
-        await page.getByRole('button', { name: 'login using a recovery code' }).click();
+        await page.getByRole('button', { name: 'Use a recovery code instead' }).click();
         await page.locator('input[name="recovery_code"]').fill(m.new.nina.recovery_codes[0]);
-        await page.getByRole('button', { name: 'Continue' }).click();
+        await page.getByRole('button', { name: 'Verify' }).click();
         await page.waitForURL((u) => u.pathname.startsWith(ws), { timeout: 20_000 });
         await ctx.close();
         const [row] = await q<{ two_factor_recovery_codes: string }>('select two_factor_recovery_codes from users where id = $1', [m.new.nina.id]);
