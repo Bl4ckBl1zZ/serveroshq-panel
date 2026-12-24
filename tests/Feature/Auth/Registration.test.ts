@@ -2,7 +2,8 @@
  * tests/Feature/Auth/RegistrationTest.php (a PHPUnit class; setUp skips unless
  * Fortify has registration).
  */
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { User } from '@/server/models/User';
 import { assertAuthenticated, fortifyLacks, get, post, route } from '@tests/harness';
 
 const skip = fortifyLacks('registration');
@@ -22,5 +23,7 @@ test.skipIf(skip)('New users can register', async () => {
     });
 
     await assertAuthenticated();
+    // New accounts start on the new dashboard.
+    expect((await User.query().where('email', 'test@example.com').sole()).dashboard_design).toBe('new');
     response.assertRedirect(route('dashboard', {}, false));
 });

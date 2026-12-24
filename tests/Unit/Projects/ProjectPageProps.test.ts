@@ -19,7 +19,7 @@ import { ownerOf, projectDeploy, projectMachine, reloadOnly } from '../../Featur
 
 type Bag = Record<string, unknown>;
 
-const SHARED = new Set(['errors', 'name', 'celebrate', 'appUrl', 'selfHostedEdition', 'changelogLinks', 'dashboardUrl', 'siteOrigin', 'openSource', 'statusUrl', 'brand', 'docsUrl', 'feedbackUrl', 'auth', 'workspaces', 'extensions', 'upgrade', 'workspaceBase', 'workspaceAccess', 'viewingAs', 'workspaceTheme', 'setupGuide', 'setupStepsLeft', 'locale', 'locales', 'githubApp', 'githubAppSetup', 'agentsPreview', 'panelVersion', 'sidebarOpen', 'staff', 'workspace', 'flash']);
+const SHARED = new Set(['errors', 'name', 'celebrate', 'appUrl', 'selfHostedEdition', 'changelogLinks', 'dashboardUrl', 'siteOrigin', 'openSource', 'statusUrl', 'brand', 'docsUrl', 'feedbackUrl', 'auth', 'workspaces', 'extensions', 'upgrade', 'workspaceBase', 'workspaceAccess', 'viewingAs', 'workspaceTheme', 'setupGuide', 'setupStepsLeft', 'locale', 'locales', 'githubApp', 'githubAppSetup', 'agentsPreview', 'panelVersion', 'rail', 'sidebarOpen', 'staff', 'workspace', 'flash']);
 
 const fixture = (name: string): Bag => JSON.parse(readFileSync(join(__dirname, '../../fixtures/projects-code', `${name}.json`), 'utf8')) as Bag;
 

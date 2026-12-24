@@ -11,6 +11,7 @@ import { currentPage } from './_server/requirePage';
 import { packageRootView } from '@/ui/extensions';
 import { savedAppearance } from '@/ui/lib/savedAppearance';
 import { BRIDGE_ID, STYLE_ID } from '@/ui/lib/themeBridge';
+import { wearsNewDashboard } from '@/ui/lib/dashNewHead';
 import { workspaceThemeHead } from '@/ui/lib/workspaceThemeHead';
 import { HeadTags } from './_components/HeadTags';
 import '@/ui/styles/app.css';
@@ -38,8 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // Covers the page until PageRenderer's initializeBlurIps has found the addresses on it.
     const blurIps = (page?.props.auth as { user?: { blur_ips?: boolean } | null } | undefined)?.user?.blur_ips === true;
     // The new dashboard's colours are there from the first paint; WorkspaceLayout keeps the class after that.
-    const dashNew =
-        (page?.component ?? '').startsWith('workspace/') && (page?.props.auth as { user?: { dashboard_design?: string | null } | null } | undefined)?.user?.dashboard_design === 'new';
+    const dashNew = wearsNewDashboard(page);
     const local = config('app.env') === 'local';
     const component = page?.component ?? '';
     const authTitle = ({ 'auth/Login': 'Sign in', 'auth/Register': 'Create account', 'auth/ForgotPassword': 'Forgot password', 'auth/ResetPassword': 'Reset password' } as Record<string, string>)[component];

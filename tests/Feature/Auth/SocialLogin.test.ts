@@ -53,6 +53,7 @@ test('a new person gets an account and a workspace', async () => {
     expect(user.name).toBe('Ada Lovelace');
     expect(await user.ownedWorkspaces().count()).toBe(1);
     expect(await user.socialAccounts().where('provider', 'google').value('provider_id')).toBe('123');
+    expect(user.dashboard_design).toBe('new');
 });
 
 test('an existing account with the same email is linked, then found by the link', async () => {
@@ -62,6 +63,7 @@ test('an existing account with the same email is linked, then found by the link'
     await get('/auth/github/callback');
     await assertAuthenticatedAs(user);
     expect(await SocialAccount.query().count()).toBe(1);
+    expect((await user.refresh()).dashboard_design).toBeNull();
 
     await logout();
     returnsFrom('github', providerUser('new@example.com', '42'));
