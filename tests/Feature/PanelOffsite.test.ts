@@ -52,6 +52,30 @@ test.each([4096, 200000])('uploads an encrypted tar in parts of %i bytes and ope
     expect(fake.objects).toEqual({});
 });
 
+test('a backup that does not open says why', async () => {
+    const { key, public: pk } = await cipher.makeKey();
+    const data = await buffer(cipher.encrypt(Readable.from([Buffer.alloc(65536, 1), Buffer.alloc(10, 2)]), pk));
+    const open = (bytes: Buffer, recovery = key) => buffer(cipher.decrypt(Readable.from([bytes]), recovery));
+    const changed = (at: number) => {
+        const copy = Buffer.from(data);
+        copy[at] ^= 1;
+        return copy;
+    };
+    const frame = 65536 + 17;
+
+    expect((await open(data)).length).toBe(65546);
+    await expect(open(data, (await cipher.makeKey()).key)).rejects.toThrow(`This backup was locked with another recovery key (${cipher.fingerprint(pk)}). Use the key that was made for it.`);
+    await expect(open(data, 'nonsense')).rejects.toThrow('That isn’t a recovery key.');
+    await expect(open(Buffer.from('a plain tar'))).rejects.toThrow('This isn’t an encrypted ServerOS backup.');
+    await expect(open(changed(20))).rejects.toThrow('The recovery key doesn’t open this backup.');
+    await expect(open(changed(200))).rejects.toThrow('The backup is damaged, or was changed after it was made.');
+    for (const cut of [117, 117 + frame]) await expect(open(data.subarray(0, cut))).rejects.toThrow('The backup ends early: it’s incomplete.');
+    await expect(open(data.subarray(0, 117 + frame + 5))).rejects.toThrow('The backup is damaged, or was changed after it was made.');
+    // A last frame of full size, so what follows it is read as a frame of its own.
+    const full = await buffer(cipher.encrypt(Readable.from([Buffer.alloc(65536, 1)]), pk));
+    await expect(open(Buffer.concat([full, Buffer.alloc(1)]))).rejects.toThrow('The backup has more after its end, so it was changed after it was made.');
+});
+
 test('a tar cut inside a zero-filled dump and a failed part both abort without publishing', async () => {
     const fake = FakeS3Bucket.fake();
     const { public: pk } = await cipher.makeKey();

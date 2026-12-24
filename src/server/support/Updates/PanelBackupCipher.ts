@@ -5,6 +5,8 @@ const magic = Buffer.from('SOSB\x01');
 const prefix = 'serveros-backup-key-1-';
 const chunk = 65536;
 const id = (key: Uint8Array) => createHash('sha256').update(key).digest().subarray(0, 8);
+/** A key's id as the settings page shows it, so someone with several knows which one to look for. */
+const readable = (keyId: Buffer) => keyId.toString('hex').match(/.{4}/g)!.join(' ');
 
 function publicBytes(value: string) {
     const bytes = Buffer.from(value, 'base64');
@@ -52,7 +54,7 @@ export const PanelBackupCipher = {
     },
 
     fingerprint(value: string) {
-        return id(publicBytes(value)).toString('hex').match(/.{4}/g)!.join(' ');
+        return readable(id(publicBytes(value)));
     },
 
     async publicKeyOf(key: string) {
@@ -93,8 +95,13 @@ export const PanelBackupCipher = {
         let state;
         try {
             const pk = sodium.crypto_scalarmult_base(secret);
-            if (!id(pk).equals(ad.subarray(5))) throw new Error('This backup was locked with another recovery key.');
-            const key = sodium.crypto_box_seal_open(head.subarray(13, 93), pk, secret);
+            if (!id(pk).equals(ad.subarray(5))) throw new Error(`This backup was locked with another recovery key (${readable(ad.subarray(5))}). Use the key that was made for it.`);
+            let key;
+            try {
+                key = sodium.crypto_box_seal_open(head.subarray(13, 93), pk, secret);
+            } catch {
+                throw new Error('The recovery key doesn’t open this backup.');
+            }
             state = sodium.crypto_secretstream_xchacha20poly1305_init_pull(head.subarray(93), key);
             sodium.memzero(key);
         } finally {
@@ -102,12 +109,15 @@ export const PanelBackupCipher = {
         }
         let done = false;
         for await (const frame of stream) {
-            if (done) throw new Error('The backup has more after its end.');
-            const opened = sodium.crypto_secretstream_xchacha20poly1305_pull(state, frame, ad);
+            if (done) throw new Error('The backup has more after its end, so it was changed after it was made.');
+            // Cut right after the header or between two frames.
+            if (!frame.length) break;
+            // The library throws for a frame too short to hold a tag, and answers false for one that doesn't verify.
+            const opened = frame.length < sodium.crypto_secretstream_xchacha20poly1305_ABYTES ? false : sodium.crypto_secretstream_xchacha20poly1305_pull(state, frame, ad);
             if (!opened) throw new Error('The backup is damaged, or was changed after it was made.');
             done = opened.tag === sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
             yield opened.message;
         }
-        if (!done) throw new Error('The backup ends early. It’s incomplete.');
+        if (!done) throw new Error('The backup ends early: it’s incomplete.');
     },
 };
