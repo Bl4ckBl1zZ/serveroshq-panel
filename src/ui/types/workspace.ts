@@ -11,6 +11,8 @@ export type WorkspaceBilling = {
     machineCount: number;
     machineLimit: number | null;
     canAddMachine: boolean;
+    /** Open: it can deploy, run commands and change things. */
+    active: boolean;
     contract?: WorkspaceContract | null;
     selfHosted?: true;
 };

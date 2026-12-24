@@ -466,6 +466,8 @@ export class Workspace extends Model {
             machineCount,
             machineLimit: limit,
             canAddMachine: limit === null || machineCount < limit,
+            // Open: it can deploy, run commands and change things. Not the same as having a plan.
+            active: this.isActive(),
             contract: summary.contract,
             ...(Edition.selfHosted() ? { selfHosted: true as const } : {}),
         };
@@ -530,6 +532,7 @@ export interface WorkspaceBillingSummary {
     machineCount: number;
     machineLimit: number | null;
     canAddMachine: boolean;
+    active: boolean;
     contract: BillingContract | null;
     selfHosted?: true;
 }
