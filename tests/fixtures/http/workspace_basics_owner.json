@@ -3,6 +3,7 @@
     "name": "ServerOS",
     "celebrate": false,
     "appUrl": "https://serveros.test",
+    "selfHostedEdition": false,
     "changelogLinks": {
         "page": "https://serveros.test/changelog",
         "feed": "https://serveros.test/changelog/rss"

@@ -6,11 +6,13 @@ import { SelectMenu } from '@/ui/components/ui/select';
 import AppButton from '@/ui/components/workspace/AppButton';
 import ShellCommand from '@/ui/components/workspace/ShellCommand';
 import Tile from '@/ui/components/workspace/Tile';
+import { suspectRestart, watchForRestart } from '@/ui/composables/usePanelRestart';
 import { appButtonClasses } from '@/ui/lib/appButton';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { router, usePage } from '@/ui/lib/inertia';
 import { localInput, tomorrowEarly } from '@/ui/lib/localInput';
+import { isAwayStatus } from '@/ui/lib/panelHealth';
 import { SolarCopy as Copy, SolarDownload as Download } from '@/ui/lib/solarIcons';
 import { timeAgo } from '@/ui/lib/timeAgo';
 import { toast } from '@/ui/lib/toast';
@@ -162,6 +164,8 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
         }).catch(() => null);
+        // The panel restarting is what this poll is waiting for: no answer, or a proxy's, says it may have gone.
+        if (!response || isAwayStatus(response.status)) suspectRestart();
         if (response?.ok && response.headers.get('content-type')?.includes('application/json')) {
             const next = (await response.json()) as PanelUpdateState;
             // A rollback can bring back a panel from before the version picker.
@@ -170,7 +174,7 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
         }
     }
 
-    function post(url: string, data: Record<string, string | boolean> = {}): void {
+    function post(url: string, data: Record<string, string | boolean> = {}, restarts = false): void {
         router.post(
             url,
             data,
@@ -183,6 +187,8 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
                 },
                 onError: (errors) => setError(errors.update ?? errors.run_at ?? errors.version ?? errors.confirm_rollback ?? null),
                 onSuccess: () => {
+                    // An update that starts now takes the panel down for a minute or two.
+                    if (restarts) watchForRestart();
                     setSelected(null);
                     setLater(null);
                     setRunAt('');
@@ -203,11 +209,15 @@ export default function PanelUpdateTile({ state: initial }: { state: PanelUpdate
             ? trans('Roll back to :version? Database migrations stay in place and the panel may stop working. Restoring a backup manually overwrites the database and storage.', { version: target })
             : trans('Update ServerOS to :version? It backs up first, and the panel is unavailable for a minute or two while it restarts.', { version: target });
         if (window.confirm(date ? message + ' ' + scheduledTime(date) : message)) {
-            post(onWorkspace(panelUpdateRoutes.store(page.props.workspace.slug)).url, {
-                version: target,
-                confirm_rollback: rollingBack,
-                ...(date && { run_at: date.toISOString() }),
-            });
+            post(
+                onWorkspace(panelUpdateRoutes.store(page.props.workspace.slug)).url,
+                {
+                    version: target,
+                    confirm_rollback: rollingBack,
+                    ...(date && { run_at: date.toISOString() }),
+                },
+                date === null,
+            );
         }
     }
 

@@ -7,6 +7,7 @@ import { sendJson, stopChangesIp } from '@/ui/components/integrations/integratio
 import OperationSteps from '@/ui/components/integrations/OperationSteps';
 import { operationActive, useOperation } from '@/ui/components/integrations/useOperation';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
+import { suspectLostReply, watchForRestart } from '@/ui/composables/usePanelRestart';
 import { useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { router, usePage } from '@/ui/lib/inertia';
@@ -55,10 +56,13 @@ export default function PowerDialog({ machine, cloud, kind, open = false, onOpen
         }>('POST', onWorkspace(route).url);
         setSending(false);
         if (!result.ok) {
+            // The machine may host the panel and have gone down before the reply got out.
+            suspectLostReply(result.status);
             setError(result.message || trans('That didn’t work. Try again.'));
 
             return;
         }
+        watchForRestart();
         toast.success(result.data.message);
         if (result.data.operation) {
             follow(result.data.operation);

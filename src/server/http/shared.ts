@@ -175,6 +175,8 @@ export async function sharedProps(req: Request): Promise<Props> {
         celebrate: () =>
             req.routeIs('workspace.*') && !req.routeIs('workspace.welcome.*') && hasVerifiedEmail(user()) ? Boolean(req.session().pull('celebrate_trial', false)) : false,
         appUrl,
+        // Where the restarting screen runs: self-hosted panels only.
+        selfHostedEdition: Edition.selfHosted(),
         changelogLinks: Edition.selfHosted()
             ? { page: `${PanelReleases.PAGE}/latest`, feed: `${PanelReleases.PAGE}.atom` }
             : { page: `${appUrl}/changelog`, feed: `${appUrl}/changelog/rss` },
