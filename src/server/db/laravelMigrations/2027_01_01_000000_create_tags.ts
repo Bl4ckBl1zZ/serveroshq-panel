@@ -119,7 +119,7 @@ class CreateTags {
 
     async up(): Promise<void> {
         const db = this.db;
-        // The baseline's columns are 100 long; 2027_01_13_000000_widen_legacy_tag_names has run by now.
+        // The baseline's columns are 100 long; 2027_01_16_000000_widen_legacy_tag_names has run by now.
         const tags = table('tags');
         await createTable(db, { ...tags, columns: tags.columns.map((column) => (column.name === 'name' || column.name === 'key' ? { ...column, length: MAX_NAME } : column)) });
         await createTable(db, table('taggables'));
