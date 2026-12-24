@@ -10,6 +10,7 @@ import { server } from '@/serverRuntime';
 import { currentPage } from './_server/requirePage';
 import { packageRootView } from '@/ui/extensions';
 import { savedAppearance } from '@/ui/lib/savedAppearance';
+import { BRIDGE_ID, STYLE_ID } from '@/ui/lib/themeBridge';
 import { workspaceThemeHead } from '@/ui/lib/workspaceThemeHead';
 import { HeadTags } from './_components/HeadTags';
 import '@/ui/styles/app.css';
@@ -31,7 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     if (SiteRoot && page) return createElement(SiteRoot, { page, csrfToken: parked?.csrfToken ?? null }, children);
     const jar = await cookies();
     const appearance = savedAppearance(page?.props ?? {}) ?? validAppearance(jar.get('appearance')?.value) ?? 'system';
-    const { appearance: themeAppearance, style: themeStyle } = workspaceThemeHead(page?.props.workspaceTheme);
+    const { appearance: themeAppearance, bridge: themeBridge, style: themeStyle } = workspaceThemeHead(page?.props.workspaceTheme);
     const dark = themeAppearance !== null ? themeAppearance === 'dark' : appearance === 'dark';
     const locale = String(page?.props.locale ?? config('app.locale') ?? 'en').replace('_', '-');
     const local = config('app.env') === 'local';
@@ -78,7 +79,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     />
                 ) : null}
                 {page ? <HeadTags tags={extensions().headTags(page as unknown as Record<string, unknown>)} /> : null}
-                {themeStyle !== null ? <style id="workspace-theme" dangerouslySetInnerHTML={{ __html: themeStyle }} /> : null}
+                {themeBridge !== null ? <style id={BRIDGE_ID} dangerouslySetInnerHTML={{ __html: themeBridge }} /> : null}
+                {themeStyle !== null ? <style id={STYLE_ID} dangerouslySetInnerHTML={{ __html: themeStyle }} /> : null}
             </head>
             <body className="font-sans antialiased">{children}</body>
         </html>
