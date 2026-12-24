@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { WorkspaceRole } from '@/server/enums/WorkspaceRole';
 import { baseDb } from '@/server/db';
-import { addDashboardPerformanceIndexes } from '@/server/db/migrations/2027_01_13_000000_add_dashboard_performance_indexes';
+import { addDashboardPerformanceIndexes } from '@/server/db/migrations/2027_01_14_000000_add_dashboard_performance_indexes';
 import { now } from '@/server/laravel/clock';
 import { Str } from '@/server/laravel/str';
 import { DaemonJob } from '@/server/models/DaemonJob';
