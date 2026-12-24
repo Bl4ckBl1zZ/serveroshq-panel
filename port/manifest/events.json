@@ -48,6 +48,12 @@
             ]
         },
         {
+            "event": "App\\Events\\EmailUnsubscribed",
+            "listeners": [
+                "Closure app/Providers/AppServiceProvider.php:114 (App\\Providers\\AppServiceProvider)"
+            ]
+        },
+        {
             "event": "Illuminate\\Auth\\Events\\CurrentDeviceLogout",
             "listeners": [
                 "App\\Listeners\\RecordAccountEvents@logout",

@@ -5659,7 +5659,8 @@
             "suspended_at": "datetime",
             "signup_source": "array",
             "sessions_ended_at": "integer",
-            "appearance_version": "integer"
+            "appearance_version": "integer",
+            "marketing_emails_at": "datetime"
         },
         "sensitive_casts": {
             "password": "hashed",
@@ -5676,7 +5677,8 @@
             "changelog_seen_at": "datetime",
             "suspended_at": "datetime",
             "sessions_ended_at": "integer",
-            "appearance_version": "integer"
+            "appearance_version": "integer",
+            "marketing_emails_at": "datetime"
         },
         "lifecycle_hooks": [],
         "traits": [

@@ -33938,6 +33938,50 @@
         "cloud",
         "self-hosted"
       ]
+    },
+    {
+      "domain": {
+        "cloud": null,
+        "self-hosted": null
+      },
+      "method": "PUT",
+      "uri": "settings/profile/marketing-emails",
+      "name": "marketing-emails.update",
+      "action": "App\\Http\\Controllers\\Settings\\MarketingEmailsController",
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified",
+        "App\\Http\\Middleware\\ThrottlePerRoute:30,1"
+      ],
+      "middleware_resolved": [
+        "App\\Http\\Middleware\\SecurityHeaders",
+        "App\\Http\\Middleware\\RestoreCustomDomain",
+        "App\\Http\\Middleware\\AdminOnMainDomain",
+        "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+        "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+        "Illuminate\\Session\\Middleware\\StartSession",
+        "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+        "App\\Http\\Middleware\\BindCustomDomainSession",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\ThrottlePerRoute:30,1",
+        "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\HandleAppearance",
+        "App\\Http\\Middleware\\HandleInertiaRequests",
+        "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+        "App\\Http\\Middleware\\AccountGuard",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware",
+        "App\\Http\\Middleware\\TrackViewAs",
+        "App\\Http\\Middleware\\AllowWorkspacePasskeys",
+        "App\\Http\\Middleware\\RunPackageWebMiddleware:web-end",
+        "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified"
+      ],
+      "editions": [
+        "cloud",
+        "self-hosted"
+      ]
     }
   ]
 }

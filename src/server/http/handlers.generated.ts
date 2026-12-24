@@ -107,6 +107,7 @@ export const controllerModules: Record<string, () => Promise<unknown>> = {
     "App\\Http\\Controllers\\ServiceGroupController": () => import("./controllers/ServiceGroupController"),
     "App\\Http\\Controllers\\Settings\\AppearanceModeController": () => import("./controllers/Settings/AppearanceModeController"),
     "App\\Http\\Controllers\\Settings\\AvatarController": () => import("./controllers/Settings/AvatarController"),
+    "App\\Http\\Controllers\\Settings\\MarketingEmailsController": () => import("./controllers/Settings/MarketingEmailsController"),
     "App\\Http\\Controllers\\Settings\\McpTermsController": () => import("./controllers/Settings/McpTermsController"),
     "App\\Http\\Controllers\\Settings\\NavLayoutController": () => import("./controllers/Settings/NavLayoutController"),
     "App\\Http\\Controllers\\Settings\\ProfileController": () => import("./controllers/Settings/ProfileController"),

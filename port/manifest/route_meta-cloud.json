@@ -16758,6 +16758,22 @@
             "model_bindings": {
                 "workspace": "App\\Models\\Workspace"
             }
+        },
+        {
+            "order": 702,
+            "methods": [
+                "PUT"
+            ],
+            "uri": "settings/profile/marketing-emails",
+            "domain": null,
+            "name": "marketing-emails.update",
+            "action": "App\\Http\\Controllers\\Settings\\MarketingEmailsController",
+            "wheres": {},
+            "binding_fields": {},
+            "defaults": {},
+            "without_middleware": [],
+            "scope_bindings": false,
+            "model_bindings": {}
         }
     ]
 }

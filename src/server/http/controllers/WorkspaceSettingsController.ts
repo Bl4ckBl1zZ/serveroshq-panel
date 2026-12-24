@@ -31,6 +31,7 @@ import { Str } from '@/server/laravel/str';
 import { Rule, ValidationException } from '@/server/laravel/validation';
 import { inspectFile } from '@/server/laravel/validation/files';
 import { MailHealth } from '@/server/mail/MailHealth';
+import { MarketingEmails } from '@/server/mail/MarketingEmails';
 import { Activity } from '@/server/models/Activity';
 import { ThemeShare } from '@/server/models/ThemeShare';
 import { Storage } from '@/server/storage';
@@ -265,6 +266,7 @@ export const profile: Handler = async (req) => {
         chatAccounts: await chatAccountProps(workspace, user),
         mustVerifyEmail: true,
         status: req.session().get('status', null),
+        marketingEmails: MarketingEmails.offered() ? user.marketing_emails_at != null : null,
         deleteAccount: {
             hasPassword: user.password_set_at != null,
             email: user.email,

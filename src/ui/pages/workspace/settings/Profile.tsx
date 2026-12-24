@@ -14,10 +14,11 @@ import ToggleSwitch from '@/ui/components/workspace/ToggleSwitch';
 import { getInitials } from '@/ui/composables/useInitials';
 import { appButtonClasses } from '@/ui/lib/appButton';
 import { trans } from '@/ui/lib/i18n';
-import { Form, Head, Link, useForm, useSharedPage } from '@/ui/lib/inertia';
-import { SolarBell as Bell, SolarTriangleAlert as TriangleAlert, SolarUserRound as UserRound } from '@/ui/lib/solarIcons';
+import { Form, Head, Link, router, useForm, useSharedPage } from '@/ui/lib/inertia';
+import { SolarBell as Bell, SolarMail as Mail, SolarTriangleAlert as TriangleAlert, SolarUserRound as UserRound } from '@/ui/lib/solarIcons';
 import { toast } from '@/ui/lib/toast';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
+import marketingEmailsRoutes from '@/ui/routes/marketing-emails';
 import { destroy as destroyProfile, update } from '@/ui/routes/profile';
 import avatar from '@/ui/routes/profile/avatar';
 import { send } from '@/ui/routes/verification';
@@ -34,6 +35,8 @@ type Props = {
         weeklySummary: boolean;
         getsAlerts: boolean;
     };
+    /** Whether they get ServerOS's emails about updates and offers; null where it isn't asked (self-hosted). */
+    marketingEmails: boolean | null;
     deleteAccount: {
         hasPassword: boolean;
         email: string;
@@ -49,7 +52,7 @@ const alertChoices = [
     ['none', 'None'],
 ] as const;
 
-export default function Profile({ workspace, mustVerifyEmail, status, notifications, deleteAccount }: Props) {
+export default function Profile({ workspace, mustVerifyEmail, status, notifications, marketingEmails, deleteAccount }: Props) {
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const deleteForm = useForm({ password: '', confirmation: '' });
     const canConfirm = deleteAccount.hasPassword ? deleteForm.data.password !== '' : deleteForm.data.confirmation === deleteAccount.email;
@@ -73,6 +76,27 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
             preserveScroll: true,
             onSuccess: () => toast.success(trans('Saved')),
         });
+    }
+
+    const [news, setNews] = useState(marketingEmails === true);
+
+    function saveNews(on: boolean): void {
+        setNews(on);
+        router.put(
+            marketingEmailsRoutes.update.url(),
+            { on },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    toast.success(trans('Saved'));
+                },
+                onError: () => {
+                    setNews(!on);
+                    toast.error(trans('Couldn’t save that. Try again.'));
+                },
+            },
+        );
     }
 
     const page = useSharedPage();
@@ -174,6 +198,20 @@ export default function Profile({ workspace, mustVerifyEmail, status, notificati
                     </div>
                 </div>
             </Tile>
+
+            {marketingEmails !== null ? (
+                <Tile id="news" title={trans('Emails from ServerOS')} description={trans('Only for you, in every workspace.')} icon={Mail}>
+                    <div className="flex items-center justify-between gap-4">
+                        <span className="flex flex-col">
+                            <span className="text-[13px]/5 font-medium">{trans('Updates and offers')}</span>
+                            <span className="text-xs/4 text-(--ds-text-muted)">
+                                {trans('Occasional emails about ServerOS updates, new features, community events and exclusive offers.')}
+                            </span>
+                        </span>
+                        <ToggleSwitch value={news} label={trans('Updates and offers')} onValueChange={saveNews} />
+                    </div>
+                </Tile>
+            ) : null}
 
             <Tile id="delete-account" title={trans('Delete your account')} description={trans("Actions here can't be undone.")} icon={TriangleAlert} danger>
                 <div className="flex flex-wrap items-center justify-between gap-4">

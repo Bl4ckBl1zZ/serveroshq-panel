@@ -12,6 +12,7 @@ import PasswordStrength from '@/ui/components/PasswordStrength';
 import TextLink from '@/ui/components/TextLink';
 import TurnstileWidget from '@/ui/components/TurnstileWidget';
 import type { TurnstileWidgetHandle } from '@/ui/components/TurnstileWidget';
+import { Checkbox } from '@/ui/components/ui/checkbox';
 import { Input } from '@/ui/components/ui/input';
 import { Label } from '@/ui/components/ui/label';
 import { Spinner } from '@/ui/components/ui/spinner';
@@ -35,7 +36,7 @@ type Props = {
     inviteOnly?: boolean;
 };
 
-export default function Register({ passwordRules, workspaceDomain, oauthProviders, googleClientId, turnstileSiteKey }: Props) {
+export default function Register({ passwordRules, workspaceDomain, oauthProviders, googleClientId, turnstileSiteKey, selfHosted }: Props) {
     const [step, setStep] = useState<1 | 2>(1);
     const firstStep = useRef<HTMLDivElement>(null);
     const [local, setLocal] = useState<{ name?: string; email?: string }>({});
@@ -185,6 +186,13 @@ export default function Register({ passwordRules, workspaceDomain, oauthProvider
                                     <TurnstileWidget ref={turnstile} siteKey={turnstileSiteKey} />
                                     <InputError message={errors.turnstile} />
                                 </div>
+                            ) : null}
+
+                            {!selfHosted ? (
+                                <Label htmlFor="marketing_emails" className="mt-1 cursor-pointer items-start gap-2.5 text-[12px]/[18px] font-normal text-(--ds-text-muted)">
+                                    <Checkbox id="marketing_emails" name="marketing_emails" value="1" className="mt-px" />
+                                    <span>{trans('Send me occasional emails about ServerOS updates, new features, community events and exclusive offers.')}</span>
+                                </Label>
                             ) : null}
 
                             <div className="mt-1 flex gap-2">

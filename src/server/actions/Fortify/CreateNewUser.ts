@@ -14,6 +14,7 @@ import { config } from '@/server/laravel/config';
 import { RateLimiter } from '@/server/laravel/rateLimiter';
 import { validate, ValidationException } from '@/server/laravel/validation';
 import { phpTrim } from '@/server/laravel/validation/support';
+import { MarketingEmails } from '@/server/mail/MarketingEmails';
 import { User } from '@/server/models/User';
 import { passwordRules } from '@/server/concerns/PasswordValidationRules';
 import { profileRules } from '@/server/concerns/ProfileValidationRules';
@@ -37,6 +38,11 @@ function request(): Request {
 /** PHP 8 strtolower(): ASCII only. */
 function asciiLower(value: string): string {
     return value.replace(/[A-Z]/g, (c) => c.toLowerCase());
+}
+
+/** filter_var($value, FILTER_VALIDATE_BOOLEAN). */
+function ticked(value: unknown): boolean {
+    return value === true || value === 1 || (typeof value === 'string' && ['1', 'true', 'on', 'yes'].includes(value.trim().toLowerCase()));
 }
 
 export class CreateNewUser {
@@ -102,6 +108,8 @@ export class CreateNewUser {
                 ...(owner ? { email_verified_at: now() } : {}),
             });
             await user.save();
+
+            if (MarketingEmails.offered() && ticked(input.marketing_emails)) await MarketingEmails.set(user, true, 'signup');
 
             const ext = extensions();
             await ext.signedUp(request(), user);

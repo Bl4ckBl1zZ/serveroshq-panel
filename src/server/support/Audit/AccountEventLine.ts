@@ -124,6 +124,12 @@ export const AccountEventLine = {
             case 'mcp_terms.accepted':
                 line = ['Accepted the MCP terms', {}];
                 break;
+            case 'marketing_emails.on':
+                line = ['Turned on emails about ServerOS updates and offers', {}];
+                break;
+            case 'marketing_emails.off':
+                line = ['Turned off emails about ServerOS updates and offers', {}];
+                break;
             case 'account.deleted':
                 line = ['Deleted the account', {}];
                 break;

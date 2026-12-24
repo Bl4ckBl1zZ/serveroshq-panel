@@ -4192,7 +4192,8 @@ CREATE TABLE public.users (
     integrations_promo_seen_at timestamp(0) without time zone,
     sessions_ended_at bigint,
     appearance character varying(16),
-    appearance_version integer DEFAULT 0 NOT NULL
+    appearance_version integer DEFAULT 0 NOT NULL,
+    marketing_emails_at timestamp(0) without time zone
 );
 
 

@@ -51,6 +51,7 @@ export interface UsersTable {
     sessions_ended_at: number | null;
     appearance: string | null;
     appearance_version: Generated<number>;
+    marketing_emails_at: Timestamp | null;
 }
 
 export interface PasswordResetTokensTable {
