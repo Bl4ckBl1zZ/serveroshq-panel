@@ -18,13 +18,15 @@ afterEach(() => {
     for (const dir of made.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A fake docker: `docker compose ... pull` fails (nothing to pull from), the rest works. */
+/** A fake docker: `docker pull` and `docker compose ... pull` fail (nothing to pull from), the rest works. */
 const FAKE_DOCKER = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
 if [ "$1" = compose ]; then
     case " $* " in
         *" panel:update-claim "*) echo "17 2.0.0" ;;
         *" pg_restore --file=/dev/null "*) exit 1 ;;
+        *" pull --ignore-pull-failures "*) ;;
+        *" ps -q web "*) echo web ;;
         *" pull"*) echo "pull access denied" >&2; exit 1 ;;
         *" pg_dump "*) echo dump ;;
         *" tar czf "*) echo tar ;;
@@ -33,9 +35,11 @@ if [ "$1" = compose ]; then
     exit 0
 fi
 if [ "$1" = image ] && [ "$2" = inspect ]; then
-    for local in $FAKE_LOCAL_IMAGES; do [ "$3" = "$local" ] && exit 0; done
+    for local in $FAKE_LOCAL_IMAGES; do [ "\${@: -1}" = "$local" ] && echo "id-of-$local" && exit 0; done
     exit 1
 fi
+if [ "$1" = inspect ]; then echo id-of-the-build-before; exit 0; fi
+if [ "$1" = pull ]; then exit 1; fi
 if [ "$1" = run ]; then
     file="\${@: -1}"
     [ "$file" != "$FAKE_UNREADABLE" ] || exit 1
