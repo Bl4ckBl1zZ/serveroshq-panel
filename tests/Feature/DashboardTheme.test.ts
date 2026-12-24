@@ -2,7 +2,7 @@
  * tests/Feature/DashboardThemeTest.php.
  *
  * The root view (app.blade.php) is src/app/layout.tsx here, so the handler's HTML shell doesn't
- * carry `<style id="workspace-theme">` or `data-theme-appearance`. themeHead() builds those two
+ * carry the theme's two style tags or `data-theme-appearance`. themeHead() builds those
  * from the page's workspaceTheme prop with workspaceThemeHead(), the function layout.tsx renders, and
  * the assertSee checks run on it.
  */
@@ -16,6 +16,7 @@ import { dashboardTheme } from '@/server/support/Theme/DashboardTheme';
 import { ThemeCss } from '@/server/support/Theme/ThemeCss';
 import { themeSharing } from '@/server/support/Theme/ThemeSharing';
 import { themeTemplates } from '@/server/support/Theme/ThemeTemplates';
+import { themeBridgeCss } from '@/ui/lib/themeBridge';
 import { workspaceThemeHead } from '@/ui/lib/workspaceThemeHead';
 import { UserFactory, WorkspaceFactory } from '@tests/factories';
 import { actingAs, config, get, mcpCall, mcpKey, pestTest, Storage, UploadedFile, type AssertableInertia, type TestResponse } from '@tests/harness';
@@ -37,12 +38,13 @@ async function fresh(workspace: Workspace): Promise<Workspace> {
     return (await workspace.fresh())!;
 }
 
-/** What layout.tsx renders into the head for this page: the theme's style tag and the html element's data-theme-appearance. */
+/** What layout.tsx renders into the head for this page: the theme's style tags and the html element's data-theme-appearance. */
 function themeHead(res: TestResponse): string {
     // The values come from the function src/app/layout.tsx renders, so a change there shows here.
-    const { appearance, style } = workspaceThemeHead(res.inertiaProps('workspaceTheme'));
+    const { appearance, bridge, style } = workspaceThemeHead(res.inertiaProps('workspaceTheme'));
     const html = appearance ? `<html data-theme-appearance="${appearance}">` : '<html>';
-    return style !== null ? `${html}<style id="workspace-theme">${style}</style>` : html;
+    const bridgeTag = bridge !== null ? `<style id="workspace-theme-bridge">${bridge}</style>` : '';
+    return html + bridgeTag + (style !== null ? `<style id="workspace-theme">${style}</style>` : '');
 }
 
 function sees(res: TestResponse, value: string): TestResponse {
@@ -89,6 +91,76 @@ test('a draft shows only to the person editing it, and publishing shows it to ev
     (await actingAs(owner).delete(themeUrl(workspace))).assertSessionHasNoErrors();
     expect((await fresh(workspace)).theme_css).toBeNull();
     expect(await Activity.query().where('action', 'workspace.theme_off').exists()).toBe(true);
+});
+
+test('a themed dashboard renders the token bridge before the theme CSS', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const owner = await ownerOf(workspace);
+    const css =
+        "@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk&display=swap');\n" +
+        'html:root { --ds-text: #2e3440; --ds-sidebar: #d8dee9; --ds-frame: #e5e9f0; --ds-card: #eceff4; --ds-border: #d8dee9; --ds-accent: #5e81ac; --ds-primary-bg: #5e81ac; --ds-primary-bg-hover: #4c6f99; --ds-primary-text: #eceff4; }\n' +
+        'html.dark { --ds-text: #eceff4; --ds-sidebar: #242933; --ds-frame: #2e3440; --ds-card: #3b4252; --ds-border: #4c566a; --ds-accent: #88c0d0; --ds-primary-bg: #88c0d0; --ds-primary-bg-hover: #6da7b8; --ds-primary-text: #2e3440; }\n' +
+        ':root { --dash-bg-main: #123456; }\n';
+
+    (await actingAs(owner).put(themeUrl(workspace, '/draft'), { css })).assertSessionHasNoErrors();
+
+    const head = themeHead(await actingAs(owner).get(`${workspace.url()}/machines`));
+    let at = 0;
+    for (const value of [
+        '<style id="workspace-theme-bridge">',
+        '--dash-fg-primary: var(--ds-text);',
+        '--dash-bg-sidebar: var(--ds-sidebar);',
+        '--dash-bg-main: var(--ds-frame);',
+        '--dash-edge-card: var(--ds-border);',
+        '--dash-blue: var(--ds-accent);',
+        '--dash-blue-text: var(--ds-primary-text);',
+        '--dash-blue-from: var(--ds-primary-bg);',
+        '--dash-blue-to: var(--ds-primary-bg);',
+        '--dash-blue-hover-from: var(--ds-primary-bg-hover);',
+        '--dash-blue-hover-to: var(--ds-primary-bg-hover);',
+        '<style id="workspace-theme">',
+        "@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk&display=swap');",
+        'html.dark { --ds-text: #eceff4; --ds-sidebar: #242933;',
+        ':root { --dash-bg-main: #123456; }',
+    ]) {
+        const found = head.indexOf(value, at);
+        expect(found, value).toBeGreaterThanOrEqual(at);
+        at = found + value.length;
+    }
+});
+
+test('a theme that only sets a few colours leaves the other dashboard tokens alone', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const owner = await ownerOf(workspace);
+
+    (await actingAs(owner).put(themeUrl(workspace, '/draft'), { css: 'html:root { --ds-accent: #00cc88; }\n' })).assertSessionHasNoErrors();
+
+    const res = await actingAs(owner).get(`${workspace.url()}/machines`);
+    sees(res, '<style id="workspace-theme-bridge">');
+    sees(res, '--dash-blue: var(--ds-accent);');
+    doesntSee(res, '--dash-bg-main:');
+    doesntSee(res, '--dash-blue-from:');
+    doesntSee(res, '--dash-blue-text:');
+});
+
+test('buttons follow the card colour when a theme sets no button colour', () => {
+    const bridge = themeBridgeCss('html:root { --ds-card: #111111; }');
+    expect(bridge).toContain('--dash-button-from: var(--ds-button-bg, var(--ds-card));');
+    expect(bridge).toContain('--dash-bg-control: var(--ds-button-bg, var(--ds-card));');
+    expect(bridge).not.toContain('--dash-bg-main:');
+});
+
+test('secondary buttons take the button text colour a theme sets', () => {
+    const bridge = themeBridgeCss('html:root { --ds-button-bg: #151515; --ds-button-text: #ffffff; }');
+    expect(bridge).toContain('--dash-button-from: var(--ds-button-bg, var(--ds-card));');
+    expect(bridge).toContain('--dash-button-text: var(--ds-button-text, var(--ds-text));');
+});
+
+test('the token bridge is not rendered without a workspace theme', async () => {
+    const workspace = await WorkspaceFactory.new().create();
+    const res = await actingAs(await ownerOf(workspace)).get(`${workspace.url()}/machines`);
+    res.assertOk();
+    doesntSee(res, 'workspace-theme-bridge');
 });
 
 test('the theme page starts from the draft, lists the templates, and is only for people who manage settings', async () => {
