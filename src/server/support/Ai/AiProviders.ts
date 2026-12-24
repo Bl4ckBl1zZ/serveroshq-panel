@@ -92,7 +92,10 @@ export class AiProviders {
 
     private static readonly ANTHROPIC_VERSION = '2023-06-01';
 
-    private static readonly MAX_MODELS: Record<string, number> = { openrouter: 200, ollama: 100 };
+    /** How many models of a provider's list are kept, newest first: all of OpenRouter's (about 500) with room to grow. */
+    private static readonly MAX_MODELS: Record<string, number> = { openrouter: 1000, custom: 500, ollama: 200 };
+
+    private static readonly MAX_MODELS_OTHER = 100;
 
     constructor(private readonly endpoint: CompatibleEndpoint = new CompatibleEndpoint()) {}
 
@@ -270,7 +273,7 @@ export class AiProviders {
         }
         if (!response.successful()) return [];
 
-        return AiProviders.readModels(provider, response).slice(0, AiProviders.MAX_MODELS[provider] ?? 30);
+        return AiProviders.readModels(provider, response).slice(0, AiProviders.MAX_MODELS[provider] ?? AiProviders.MAX_MODELS_OTHER);
     }
 
     /** Every model a provider listed, newest first. */
@@ -549,7 +552,7 @@ export class AiProviders {
                 found = { meta: { models: listed.length }, models: listed };
         }
 
-        return { meta: found.meta, models: found.models.slice(0, AiProviders.MAX_MODELS[provider] ?? 30) };
+        return { meta: found.meta, models: found.models.slice(0, AiProviders.MAX_MODELS[provider] ?? AiProviders.MAX_MODELS_OTHER) };
     }
 
     private async openRouterAccount(key: string, response: Response): Promise<{ meta: Meta; models: ModelOption[] }> {

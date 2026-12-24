@@ -1,15 +1,7 @@
 /** resources/js/components/workspace/AssistantModelPicker.vue */
 import { ChevronDown } from 'lucide-react';
-import { Fragment, useEffect } from 'react';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/ui/components/ui/dropdown-menu';
+import { useEffect } from 'react';
+import AiModelPicker from '@/ui/components/integrations/AiModelPicker';
 import { useAssistant } from '@/ui/composables/useAssistant';
 import { trans } from '@/ui/lib/i18n';
 import { Link, usePage } from '@/ui/lib/inertia';
@@ -49,42 +41,45 @@ export default function AssistantModelPicker({ mode }: { mode: 'button' | 'note'
     })();
 
     if (mode === 'button' && modelOptions?.length) {
+        const groups = modelOptions.map((option) => ({
+            label: trans('Your :provider key', { provider: option.label }),
+            name: option.label,
+            options: option.models.map((m) => ({
+                value: `${option.provider}:${m.id}`,
+                label: m.label,
+                id: m.id,
+                hint: m.id === option.default ? trans('default') : undefined,
+            })),
+        }));
+
         return (
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+            <AiModelPicker
+                value={value}
+                onValueChange={(next) => setModel(next || null)}
+                groups={groups}
+                label={trans('Model: :model', { model: current })}
+                disabled={streaming}
+                align="end"
+                side="top"
+                width="w-72"
+                trigger={(controls) => (
                     <button
                         type="button"
                         className={cn(
-                            'flex h-8 max-w-[150px] min-w-0 cursor-pointer items-center gap-1 rounded-[7px] px-2 text-[12px]/4 text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text) disabled:cursor-default disabled:opacity-60',
+                            'flex h-8 max-w-[220px] min-w-0 cursor-pointer items-center gap-1 rounded-[7px] px-2 text-[12px]/4 text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text) disabled:cursor-default disabled:opacity-60',
                             focusRing,
                         )}
                         disabled={streaming}
+                        aria-haspopup="listbox"
+                        aria-controls={controls}
                         title={trans('Model: :model', { model: current })}
                         aria-label={trans('Model: :model', { model: current })}
                     >
                         <span className="truncate">{current}</span>
                         <ChevronDown className="size-3 shrink-0" strokeWidth={2} />
                     </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="top" className="max-h-80 w-64 overflow-y-auto font-ui">
-                    <DropdownMenuRadioGroup value={value} onValueChange={(next) => setModel(next || null)}>
-                        {modelOptions.map((option, index) => (
-                            <Fragment key={option.provider}>
-                                {index > 0 ? <DropdownMenuSeparator /> : null}
-                                <DropdownMenuLabel className="text-[11px]/4 font-medium text-(--ds-text-faint)">
-                                    {trans('Your :provider key', { provider: option.label })}
-                                </DropdownMenuLabel>
-                                {option.models.map((m) => (
-                                    <DropdownMenuRadioItem key={m.id} value={`${option.provider}:${m.id}`} className="text-[13px]/5">
-                                        <span className="truncate">{m.label}</span>
-                                        {m.id === option.default ? <span className="ml-auto pl-2 text-[11px]/4 text-(--ds-text-faint)">{trans('default')}</span> : null}
-                                    </DropdownMenuRadioItem>
-                                ))}
-                            </Fragment>
-                        ))}
-                    </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
+                )}
+            />
         );
     }
 
@@ -92,7 +87,7 @@ export default function AssistantModelPicker({ mode }: { mode: 'button' | 'note'
         return (
             <>
                 {' ' + trans('Runs on ServerOS AI.') + ' '}
-                <Link href={mcpHref} className="underline decoration-(--ds-text-faint)/50 underline-offset-2 hover:text-(--ds-text)">
+                <Link href={mcpHref} className="underline decoration-(--ds-text-muted)/50 underline-offset-2 hover:text-(--ds-text)">
                     {trans('Use your own key')}
                 </Link>
                 {' ' + trans('to pick a model.') + ' '}

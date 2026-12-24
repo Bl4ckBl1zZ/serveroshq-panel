@@ -10,6 +10,7 @@ import { Cache } from '@/server/laravel/cache';
 import { now } from '@/server/laravel/clock';
 import { app } from '@/server/laravel/container';
 import { Str } from '@/server/laravel/str';
+import { Http } from '@/server/httpClient';
 import { Activity } from '@/server/models/Activity';
 import { rawDb } from '@/server/orm/db';
 import { AgentFix } from '@/server/models/AgentFix';
@@ -278,6 +279,57 @@ test('model lists come live from the provider and are kept for an hour', async (
     expect(fake.callsTo('openai', '/v1/models')).toHaveLength(1);
     expect(await AiProviders.make().models(key, true)).toHaveLength(2);
     expect(fake.callsTo('openai', '/v1/models')).toHaveLength(2);
+});
+
+/** A provider's model list, newest first: model-0 is the newest. */
+const aipList = (count: number): Bag[] => Array.from({ length: count }, (_, i) => ({ id: `vendor/model-${i}`, name: `Vendor: Model ${i}`, created: 1790000000 - i }));
+
+test('every model OpenRouter lists is kept up to a limit, so a search finds one past the first 200 and it can be picked', async () => {
+    await Cache.flush();
+    Http.fake({ 'openrouter.ai/*': Http.response({ data: aipList(1200) }) });
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const key = await aipKey(workspace, 'openrouter', FakeAiProviders.OPENROUTER);
+
+    const ids = (await AiProviders.make().modelOptions(workspace))[0].models.map((m) => m.id);
+
+    expect(ids).toHaveLength(1001);
+    expect(ids).toEqual(expect.arrayContaining(['vendor/model-480', 'vendor/model-999']));
+    expect(ids).not.toContain('vendor/model-1000');
+    expect(await AiProviders.make().models(key)).toHaveLength(1000);
+
+    const owner = await ownerOf(workspace);
+    (await actingAs(owner).put(workspace.url('/settings/ai/models'), { feature: 'assistant', choice: 'openrouter:vendor/model-480' })).assertSessionHasNoErrors();
+    expect(await AiFeatures.choice(workspace, 'assistant')).toEqual({ provider: 'openrouter', model: 'vendor/model-480' });
+});
+
+test('an OpenAI-compatible gateway keeps more than 30 models, and Ollama more than 100', async () => {
+    await Cache.flush();
+    Http.fake({
+        'gateway.example.com/*': Http.response({ data: aipList(250) }),
+        'ollama.acme.dev/*': Http.response({ models: Array.from({ length: 150 }, (_, i) => ({ name: `tiny-${i}:latest`, modified_at: '2026-10-01T10:00:00Z' })) }),
+    });
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await aipKey(workspace, 'custom', 'gateway-key-for-tests', 'https://gateway.example.com/v1', 'vendor/model-0');
+    await aipKey(workspace, 'ollama', '', FakeAiProviders.OLLAMA);
+
+    const options = await AiProviders.make().modelOptions(workspace);
+
+    expect(options.find((o) => o.provider === 'custom')?.models).toHaveLength(250);
+    expect(options.find((o) => o.provider === 'ollama')?.models).toHaveLength(150);
+});
+
+test('Ask AI runs a message on an OpenRouter or Ollama model picked in its chat', async () => {
+    const fake = FakeAiProviders.install();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    await aipKey(workspace, 'openrouter', FakeAiProviders.OPENROUTER);
+    await aipKey(workspace, 'ollama', '', FakeAiProviders.OLLAMA);
+    const owner = await ownerOf(workspace);
+
+    (await actingAs(owner).post(workspace.url('/assistant'), { message: 'Hi', model: 'openrouter:vendor/model-300' })).assertOk();
+    (await actingAs(owner).post(workspace.url('/assistant'), { message: 'Hi', model: 'ollama:qwen3-coder:30b' })).assertOk();
+
+    expect(fake.callsTo('openrouter', '/api/v1/chat/completions')[0].body.model).toBe('vendor/model-300');
+    expect(fake.callsTo('ollama', '/v1/chat/completions')[0].body.model).toBe('qwen3-coder:30b');
 });
 
 test('each feature runs on the provider and model picked for it', async () => {
