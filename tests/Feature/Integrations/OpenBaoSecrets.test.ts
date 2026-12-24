@@ -29,7 +29,7 @@ import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretRe
 import { SecretRotation } from '@/server/support/Integrations/OpenBao/SecretRotation';
 import { HostResolver } from '@/server/support/Monitors/HostResolver';
 import { MachineFactory, WorkspaceFactory } from '@tests/factories';
-import { config, freezeTime, pestTest, postJson, travel } from '@tests/harness';
+import { actingAs, config, freezeTime, pestTest, postJson, travel } from '@tests/harness';
 import { FakeOpenBao } from '@tests/Support/FakeOpenBao';
 import { Exceptions } from '@tests/Support/Socialite';
 
@@ -1524,4 +1524,81 @@ test('no lookup of OpenBao’s host is started once the deadline has passed', as
 
     expect(resolver.lookups).toBe(0);
     expect(bao.calls).toEqual([]);
+});
+
+/** The machine's scan lists the app's container, so its page opens. */
+async function shopScanned(machine: Machine): Promise<void> {
+    await machine.forceFill({ inventory: { scanned_at: now().getTimestamp(), complete: true, listeners: [], services: [
+        { key: 'docker:shop00000001', name: 'serveros-shop-0123456789ab', kind: 'container', manager: 'docker', status: 'running', ports: [], confidence: 90, details: { managed: 'true' } },
+    ] } }).save();
+}
+
+test('the app’s page says which secret changed', async () => {
+    const [bao, workspace, , machine] = await rotatingApp();
+    await shopScanned(machine);
+    const owner = await ownerOf(workspace);
+    const page = async () => (await actingAs(owner).get(`${workspace.url()}/machines/${machine.id}/services/app:shop`)).assertOk();
+
+    (await page()).assertInertia((p) => p.component('workspace/ServiceShow').where('app.secrets', { newer: [], gone: [], account: 'bao.example.com' }));
+
+    bao.versions[SHOP] = 4;
+    await secretsCheck();
+    (await page()).assertInertia((p) => p.where('app.secrets.newer', ['secret/shop']));
+
+    // Its newest version deleted or destroyed, or the secret gone: each said on the page too, by the one row for all three.
+    const breaks: Record<string, () => void> = {
+        deleted: () => void (bao.deleted = { [SHOP]: '2026-12-07T09:00:00Z' }),
+        destroyed: () => void (bao.destroyed = [SHOP]),
+        missing: () => void (bao.versions = {}),
+    };
+    for (const [reason, broken] of Object.entries(breaks)) {
+        broken();
+        await secretsCheck();
+        (await page()).assertInertia((p) => p.where('app.secrets', { newer: [], gone: ['secret/shop'], account: 'bao.example.com' }));
+        expect((await saidOf('secret.unreadable')).at(-1)?.reason).toBe(reason);
+        [bao.versions, bao.deleted, bao.destroyed] = [{ [SHOP]: 4 }, {}, []];
+        await secretsCheck();
+        (await page()).assertInertia((p) => p.where('app.secrets.gone', []));
+    }
+
+    // Rolled back, even to the same release: what's kept is about the deploy, not the rollback, so nothing to say about it.
+    const rollback = (at: number) => DaemonJob.query().create({
+        id: randomUUID(), machine_id: machine.id, user_id: workspace.owner_id, service: 'shop', log: [],
+        kind: 'rollback', state: 'succeeded', command: { job: { type: 'rollback', service: 'shop', release: 'a'.repeat(40) } },
+        created_at: now().addSeconds(at), finished_at: now().addSeconds(at),
+    });
+    await rollback(1);
+    (await page()).assertInertia((p) => p.where('app.secrets.newer', []));
+
+    // An app without a bao:// setting has nothing to say.
+    const plain = await secretsDeploy(machine, { APP_ENV: 'production' }, { commit: 'b'.repeat(40) });
+    await plain.forceFill({ state: 'succeeded', finished_at: now().addSeconds(2) }).save();
+    (await page()).assertInertia((p) => p.where('app.secrets', null));
+
+    // Rolled back to the release that reads OpenBao: the card is back, from the live release's settings.
+    await rollback(3);
+    (await page()).assertInertia((p) => p.where('app.secrets.account', 'bao.example.com'));
+});
+
+test('the app’s page doesn’t look up the live release when the workspace has no OpenBao', async () => {
+    secretsBao();
+    const workspace = await WorkspaceFactory.new().onPlan(Plan.Pro).create();
+    const machine = await secretsMachine(workspace);
+    await shopScanned(machine);
+    // Without OpenBao, bao://… is a plain value: nothing on the page is about it.
+    await shopDeployed(machine);
+    const owner = await ownerOf(workspace);
+    const lookup = vi.spyOn(AppNodes, 'liveRelease');
+    const page = async () => (await actingAs(owner).get(`${workspace.url()}/machines/${machine.id}/services/app:shop`)).assertOk();
+    try {
+        (await page()).assertInertia((p) => p.component('workspace/ServiceShow').where('app.secrets', null));
+        const without = lookup.mock.calls.length;
+        lookup.mockClear();
+
+        await secretsAccount(workspace);
+        await page();
+        expect(lookup.mock.calls.length).toBe(without + 1);
+    } finally {
+        lookup.mockRestore();
+    }
 });

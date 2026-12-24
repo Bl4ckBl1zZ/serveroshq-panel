@@ -47,6 +47,7 @@ import ServiceDomain from '@/ui/components/service/ServiceDomain';
 import ServiceImage from '@/ui/components/service/ServiceImage';
 import ServiceLogs from '@/ui/components/service/ServiceLogs';
 import ServiceRail from '@/ui/components/service/ServiceRail';
+import ServiceSecrets from '@/ui/components/service/ServiceSecrets';
 import ServiceUsage from '@/ui/components/service/ServiceUsage';
 import ServiceVariables from '@/ui/components/service/ServiceVariables';
 import type { AppVersion, LinkedDatabase, LogSummary, ServiceApp, ServiceDomainInfo, ServiceStack, ServiceUsage as Usage, UsagePoint } from '@/ui/components/service/serviceTypes';
@@ -1366,6 +1367,15 @@ export default function ServiceShow(props: Props) {
                             onDrop={dropVersion}
                         />
                         {app && dockerHub !== null ? <ServiceImage image={dockerHub} workspaceSlug={workspace.slug} machineId={machineId} app={app.service} canManage={canManage} online={online} /> : null}
+                        {app?.secrets && (app.secrets.newer.length > 0 || app.secrets.gone.length > 0) ? (
+                            <ServiceSecrets
+                                secrets={app.secrets}
+                                canManage={canManage}
+                                canRedeploy={online && working === null && hasPlan && !!liveVersion}
+                                redeploying={redeploying}
+                                onRedeploy={() => void redeploy()}
+                            />
+                        ) : null}
                         <ServiceVariables
                             variables={app?.variables ?? null}
                             linked={linked}

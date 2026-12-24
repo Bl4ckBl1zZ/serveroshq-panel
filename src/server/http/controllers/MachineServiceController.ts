@@ -58,6 +58,8 @@ import { FileJobs } from '@/server/support/Files/FileJobs';
 import { CloudflareDns } from '@/server/support/Integrations/Cloudflare/CloudflareDns';
 import { phpRound } from '@/server/support/Integrations/cloud';
 import { DockerHubApps } from '@/server/support/Integrations/DockerHub/DockerHubApps';
+import { SecretReferences } from '@/server/support/Integrations/OpenBao/SecretReferences';
+import { SecretRotation } from '@/server/support/Integrations/OpenBao/SecretRotation';
 import { parseUrl } from '@/server/support/Integrations/php';
 import { SentryReleases } from '@/server/support/Integrations/Sentry/SentryReleases';
 import { escapeLike } from '@/server/support/Logs/LogDeletion';
@@ -244,6 +246,18 @@ export const show: Handler = async (req) => {
     });
 };
 
+/**
+ * The app's Secrets card, from the release that's live: after a rollback, its settings, not
+ * the last deploy's. Null without an OpenBao connected, and then the release isn't looked up
+ * at all.
+ */
+async function secretsProps(workspace: Workspace, machine: Machine, app: string): Promise<Bag | null> {
+    if (!(await SecretReferences.usedBy(workspace))) return null;
+    const release = await AppNodes.liveRelease(machine, app);
+
+    return release === null ? null : SecretRotation.forApp(machine, app, isRecord(release.spec.env) ? release.spec.env : {}, release.id);
+}
+
 async function appProps(workspace: Workspace, machine: Machine, deploy: DaemonJob, spec: Bag): Promise<Bag> {
     const repo = String(spec.repo ?? '');
     const uploaded = repo.includes('/api/deploy-sources/');
@@ -268,6 +282,7 @@ async function appProps(workspace: Workspace, machine: Machine, deploy: DaemonJo
         site: await SiteSwitches.props(machine, app, domains),
         traffic: await SiteTraffic.state(machine, app, domains),
         limits: AppVersionController.limitsProps(machine, deploy),
+        secrets: await secretsProps(workspace, machine, app),
         versions: await Promise.all(versions.map(async (v) => {
             const job = jobOf(v.job);
             return {

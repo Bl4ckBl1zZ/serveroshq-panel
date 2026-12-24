@@ -19,6 +19,7 @@ import { Activity } from '@/server/models/Activity';
 import { DaemonJob } from '@/server/models/DaemonJob';
 import { Integration } from '@/server/models/Integration';
 import { Machine } from '@/server/models/Machine';
+import { RuntimeException } from '@/server/support/daemon/RuntimeException';
 import type { SecretMetadata } from './OpenBaoClient';
 import { OpenBaoProvider } from './OpenBaoProvider';
 import { SecretReferences } from './SecretReferences';
@@ -141,6 +142,35 @@ export const SecretRotation = {
         }
 
         return out;
+    },
+
+    /**
+     * What the app's page says about its secrets: the ones newer in OpenBao than it was
+     * deployed with, and the ones that can't be read there any more. Only when what's kept is
+     * for `live`, the job that's live, since after a rollback or a newer deploy it's about
+     * another release. Null for an app with no setting that points at OpenBao.
+     *
+     * `env` is the live deploy's settings.
+     */
+    async forApp(machine: Machine, service: string, env: Bag, live: string): Promise<{ newer: string[]; gone: string[]; account: string | null } | null> {
+        try {
+            if (!Object.keys(SecretReferences.in(env)).length) return null;
+        } catch (e) {
+            if (e instanceof RuntimeException) return null;
+            throw e;
+        }
+        let newer: string[] = [];
+        let gone: string[] = [];
+        let account: string | null = null;
+        const accounts: Integration[] = await Integration.query().where('workspace_id', machine.workspace_id).where('provider', 'openbao').orderBy('id').get();
+        for (const integration of accounts) {
+            const app = SecretRotation.apps(integration)[machine.id + ':' + service];
+            if (!app) continue;
+            account = integration.label;
+            if (app.job === live) [newer, gone] = [Object.keys(app.newer), Object.keys(app.gone ?? {})];
+        }
+
+        return { newer, gone, account };
     },
 
     async check(integration: Integration): Promise<number> {
