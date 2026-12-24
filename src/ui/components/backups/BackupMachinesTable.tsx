@@ -338,7 +338,7 @@ export default function BackupMachinesTable({
                             </DashTd>
 
                             <DashTd className="[&>div]:max-w-[140px]">
-                                <LogoStack names={serviceNames(machine)} max={2} />
+                                <LogoStack names={serviceNames(machine)} titles={machine.serviceList.map((service) => service.name)} max={2} />
                                 <span
                                     className={cn('font-medium tracking-[-0.01em]', !machine.services && 'text-fg-faint')}
                                     title={machine.services ? undefined : trans('Only services ServerOS manages are backed up. Deploy or adopt one first.')}
