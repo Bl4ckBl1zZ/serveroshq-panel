@@ -136,7 +136,9 @@ extensions.addAdminNavItem(new AdminNavItem({
 }));
 ```
 
-Groups are `home`, `customers`, `growth`, `content`, `platform` and `tools`, in that order; one with nothing in it isn't shown. `components` are the pages it's the current one on, and one ending in `*` matches every page that starts with the rest. `visible` gets the user; without it, anyone who can `viewAdmin` sees it. `badge` names a page prop with a count, which the package shares itself (below). `external: true` is a full page load. Icons are names from `src/ui/lib/adminIcons.ts`.
+Groups are `home`, `customers`, `growth`, `content`, `platform` and `tools`, in that order; one with nothing in it isn't shown. `components` are the pages it's the current one on, and one ending in `*` matches every page that starts with the rest. `visible` gets the user; without it, anyone who can `viewAdmin` sees it. `badge` names a page prop with a count, which the package shares itself (below). `external: true` is a full page load. `after` and `before` place it next to another item, whichever was added first. Icons are names from `src/ui/lib/adminIcons.ts`; the keys in `src/ui/components/admin/adminNav.ts` get a filled icon instead.
+
+The admin's search (⌘K or /) lists these pages. A package can also share `adminSearch`, the address of an endpoint that answers `?q=` with `{people, workspaces, machines}`, and what it finds shows as you type (the `Found` type in `src/ui/components/admin/AdminSearch.tsx` has the fields). `AdminTable` keeps a list's search in the address as `?q=`.
 
 ## Props on every page
 

@@ -149,8 +149,11 @@ export function useGroupedNav(): GroupedNav {
     const settingsGroups = useSettingsNav();
     const page = usePage<{ workspace?: { slug: string } }>();
 
-    const slug = page.props.workspace?.slug ?? '';
+    const slug = page.props.workspace?.slug;
     const component = page.component;
+    // The search on the list of workspaces asks too, and there is no workspace there.
+    if (!slug) return { top: [], groups: [], more: [], setup: null, help: null };
+
     const byKey = new Map(items.map((item) => [item.key, item]));
 
     const own = (key: string): NavLeaf | null => {

@@ -85,10 +85,13 @@ function extensionNavIcon(name: string): NavIcon {
 /** The settings groups (Vue returned a computed ref; this is the value). */
 export function useSettingsNav(): Group[] {
     const page = usePage<{
-        workspace: Workspace;
+        workspace?: Workspace;
         githubAppSetup?: boolean;
         extensions?: { settings: ExtensionSettingsItem[] } | null;
     }>();
+
+    // The search on the list of workspaces asks too, and there is no workspace there.
+    if (!page.props.workspace) return [];
 
     return withExtensions(
             ownGroups(
