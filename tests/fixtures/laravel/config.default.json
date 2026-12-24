@@ -1278,6 +1278,7 @@
             "sign_ups": "closed",
             "agents": false,
             "moves": false,
+            "mobile": false,
             "tunnel": null,
             "tunnel_ready_url": "http://cloudflared:20241/ready",
             "brand": {

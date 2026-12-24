@@ -194,6 +194,7 @@
     "githubApp": false,
     "githubAppSetup": false,
     "agentsPreview": false,
+    "mobileLayout": false,
     "panelVersion": "dev",
     "sidebarOpen": true,
     "staff": {

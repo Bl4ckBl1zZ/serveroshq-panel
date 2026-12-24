@@ -12,7 +12,7 @@ const X = { 'x-inertia': 'true', accept: 'text/html, application/xhtml+xml' };
 /** The PHP keys of HandleInertiaRequests::share (plus Inertia's `errors`). */
 const SHARED_KEYS = [
     'errors', 'name', 'celebrate', 'appUrl', 'selfHostedEdition', 'changelogLinks', 'dashboardUrl', 'siteOrigin', 'openSource', 'statusUrl', 'brand', 'docsUrl',
-    'feedbackUrl', 'auth', 'workspaces', 'extensions', 'upgrade', 'workspaceBase', 'workspaceAccess', 'viewingAs',
+    'feedbackUrl', 'mobileLayout', 'auth', 'workspaces', 'extensions', 'upgrade', 'workspaceBase', 'workspaceAccess', 'viewingAs',
     'workspaceTheme', 'setupGuide', 'setupStepsLeft', 'locale', 'locales', 'githubApp', 'githubAppSetup', 'agentsPreview',
     'panelVersion', 'sidebarOpen', 'staff',
 ];
