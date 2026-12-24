@@ -96,7 +96,14 @@ test('a status page on its own hostname answers the probe too', async () => {
     (await get('https://status.acme.test/')).assertOk();
     (await get('https://status.acme.test/_health')).assertOk().assertExactJson({ ok: true });
     // The proxy picks page or dispatch by this: the probe is no page of the status page.
-    expect(await routedUrl('GET', 'https://status.acme.test/_health')).toBe('https://status.acme.test/_health');
+    // And it says so without the domain map, which can be slow while the panel comes back.
+    const resolve = vi.spyOn(CustomDomains, 'resolve');
+    try {
+        expect(await routedUrl('GET', 'https://status.acme.test/_health')).toBe('https://status.acme.test/_health');
+        expect(resolve).not.toHaveBeenCalled();
+    } finally {
+        resolve.mockRestore();
+    }
 });
 
 test('a HEAD probe is answered on custom hostnames too, for uptime checks', async () => {
