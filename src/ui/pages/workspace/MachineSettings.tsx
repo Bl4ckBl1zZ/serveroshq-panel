@@ -6,6 +6,8 @@ import DashHeader from '@/ui/components/dash/DashHeader';
 import type { MachineCloudServer } from '@/ui/components/integrations/integrations';
 import type { MachineTailnet } from '@/ui/components/integrations/tailscale';
 import type { Machine } from '@/ui/components/machines/machines';
+import MovePanel from '@/ui/components/machines/MovePanel';
+import type { Move } from '@/ui/components/machines/MovePanel';
 import CloudServerTray from '@/ui/components/machines/server/CloudServerTray';
 import MachineServerActions from '@/ui/components/machines/server/MachineServerActions';
 import type { MachineServerActionsHandle, ServerAction } from '@/ui/components/machines/server/MachineServerActions';
@@ -35,6 +37,9 @@ type Props = {
     workspace: Workspace;
     machine: Machine;
     canManage: boolean;
+    moveTargets: { id: number; name: string }[];
+    move: Move | null;
+    movesEnabled: boolean;
     deployEnabled: boolean;
     detected: {
         provider: string | null;
@@ -65,6 +70,9 @@ export default function MachineSettings({
     workspace,
     machine,
     canManage,
+    moveTargets,
+    move,
+    movesEnabled,
     deployEnabled,
     detected,
     providers,
@@ -249,6 +257,9 @@ export default function MachineSettings({
                                 {machine.id ? <TrafficSettings machineId={machine.id} machineName={machine.name} traffic={traffic} canManage={canManage} /> : null}
                                 {tailnet && canManage && machine.id ? <TailnetTray machineId={machine.id} machineName={machine.name} tailnet={tailnet} /> : null}
                                 {tunnel && machine.id ? <TunnelSettings machineId={machine.id} machineName={machine.name} tunnel={tunnel} canManage={canManage} /> : null}
+                                {canManage && machine.id && (movesEnabled || move) ? (
+                                    <MovePanel machineId={machine.id} machineName={machine.name} targets={moveTargets} move={move} enabled={movesEnabled} />
+                                ) : null}
                             </div>
                             <SettingsRail
                                 machine={machine}
