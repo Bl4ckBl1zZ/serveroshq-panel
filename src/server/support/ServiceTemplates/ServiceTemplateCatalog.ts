@@ -3,7 +3,8 @@
  *
  * PHP required resources/service-templates/*.php. templates.json holds the same arrays, by
  * slug in glob order, as PHP wrote them (port/scripts/make-templates-json.php); it is where
- * templates are added and changed now.
+ * templates are added and changed now. `files_from` names files read from
+ * resources/service-templates instead, for a template whose files are run and tested on their own.
  */
 import { app } from '@/server/laravel/container';
 import type { Machine } from '@/server/models/Machine';
@@ -18,6 +19,7 @@ export interface MarketingTemplate {
     category: string;
     description: string;
     fromRepo: boolean;
+    cloudflareUrl: string | null;
 }
 
 export class ServiceTemplateCatalog {
@@ -65,6 +67,7 @@ export class ServiceTemplateCatalog {
             category: template.category,
             description: template.description,
             fromRepo: template.kind === ServiceTemplate.KIND_APP,
+            cloudflareUrl: template.cloudflareUrl,
         }));
     }
 

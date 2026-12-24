@@ -41,6 +41,7 @@ import {
     siWordpress,
 } from 'simple-icons';
 import type { SimpleIcon } from 'simple-icons';
+import { siChainos } from '@/ui/lib/customBrandIcons';
 
 const matches: [RegExp, SimpleIcon][] = [
     [/clickhouse/, siClickhouse],
@@ -61,6 +62,7 @@ const matches: [RegExp, SimpleIcon][] = [
     [/pterodactyl/, siPterodactyl],
     [/\bgitea\b/, siGitea],
     [/\bn8n\b/, siN8n],
+    [/\bchainos\b/, siChainos],
     [/\bollama\b/, siOllama],
     [/\bumami\b/, siUmami],
     [/syncthing/, siSyncthing],

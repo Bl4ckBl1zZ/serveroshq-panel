@@ -1,6 +1,8 @@
 /**
  * App\Support\ServiceTemplates\ServiceTemplate (app/Support/ServiceTemplates/ServiceTemplate.php).
  */
+import fs from 'node:fs';
+import { resourcePath } from '@/server/laravel/paths';
 import type { Machine } from '@/server/models/Machine';
 import { DaemonFacts } from '@/server/support/DaemonFacts';
 import { DaemonJobQueue } from '@/server/support/DaemonJobQueue';
@@ -48,6 +50,9 @@ export class ServiceTemplate {
         readonly healthRetries: number | null = null,
         readonly compose: string | null = null,
         readonly build: string | null = null,
+        readonly cloudflareUrl: string | null = null,
+        readonly cloudflareNotes: string | null = null,
+        readonly setupWarnings: string[] = [],
     ) {}
 
     static fromArray(slug: string, data: Record<string, unknown>): ServiceTemplate {
@@ -65,7 +70,12 @@ export class ServiceTemplate {
 
         // PHP's [] decodes to a JSON array: no files.
         const rawFiles = data.files ?? {};
-        const files = (Array.isArray(rawFiles) ? {} : rawFiles) as Record<string, string>;
+        const files: Record<string, string> = {};
+        // Files kept as files in resources/service-templates, where they are run and tested too: name => path.
+        for (const [name, file] of Object.entries((data.files_from ?? {}) as Record<string, string>)) {
+            files[name] = fs.readFileSync(resourcePath(`service-templates/${file}`), 'utf8');
+        }
+        Object.assign(files, Array.isArray(rawFiles) ? {} : rawFiles);
         if (kind === ServiceTemplate.KIND_COMPOSE && files['compose.yaml'] === undefined) {
             throw new InvalidArgumentException(`Service template ${slug} needs a compose.yaml.`);
         }
@@ -91,6 +101,9 @@ export class ServiceTemplate {
             isset('health_retries') ? Math.trunc(Number(data.health_retries)) : null,
             kind === ServiceTemplate.KIND_APP && isset('compose') ? String(data.compose) : null,
             kind === ServiceTemplate.KIND_APP && (data.build ?? null) === ServiceTemplate.BUILD_RAILPACK ? ServiceTemplate.BUILD_RAILPACK : null,
+            isset('cloudflare_url') ? String(data.cloudflare_url) : null,
+            isset('cloudflare_notes') ? String(data.cloudflare_notes) : null,
+            [...((data.setup_warnings ?? []) as string[])],
         );
     }
 
@@ -139,6 +152,9 @@ export class ServiceTemplate {
             description: this.description,
             icon: this.icon,
             kind: this.kind,
+            cloudflareUrl: this.cloudflareUrl,
+            cloudflareNotes: this.cloudflareNotes,
+            setupWarnings: this.setupWarnings,
             port: this.port,
             web: this.web,
             portEditable: this.portEditable,

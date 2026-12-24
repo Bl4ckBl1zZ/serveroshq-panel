@@ -5,6 +5,7 @@
 .env.*
 !.env.example
 /node_modules/
+/resources/service-templates/orangepost/node_modules/
 
 # Builds
 /.next/
