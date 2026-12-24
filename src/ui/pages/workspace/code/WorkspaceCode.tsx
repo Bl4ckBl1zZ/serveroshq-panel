@@ -17,7 +17,8 @@ import FilledIcon from '@/ui/components/icons/FilledIcon';
 import type { FilledIconName } from '@/ui/components/icons/filledIcons';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/ui/components/ui/tooltip';
 import { trans } from '@/ui/lib/i18n';
-import { Head, router } from '@/ui/lib/inertia';
+import { Head, Link, router } from '@/ui/lib/inertia';
+import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import codeRoutes from '@/ui/routes/workspace/code';
 import machinesRoutes from '@/ui/routes/workspace/machines';
@@ -55,10 +56,44 @@ type Props = {
 
 const NEEDS_LOOK_SHOWN = 4;
 
+function counted(count: number, one: string, many: string): string {
+    return count === 1 ? trans(one) : trans(many, { count: String(count) });
+}
+
 export default function WorkspaceCode({ workspace, code, github, repository, defaults, canManage, needsLook }: Props) {
     const paths = code.files.map((file) => file.path);
     const folderNames = [...new Set(paths.filter((path) => path.includes('/')).map((path) => path.slice(0, path.indexOf('/'))))];
     const flagged = needsLook.map((item) => item.path);
+
+    // What this page is for, as three steps, each ticked once it's done.
+    const steps = [
+        {
+            title: trans('Read the files'),
+            body: trans(':machines, :services and :monitors, in :files files below.', {
+                machines: counted(code.machines, '1 machine', ':count machines'),
+                services: counted(code.services, '1 service', ':count services'),
+                monitors: counted(code.monitors, '1 monitor', ':count monitors'),
+                files: String(code.files.length),
+            }),
+            done: false,
+            href: null,
+            action: null,
+        },
+        {
+            title: trans('Send them to GitHub'),
+            body: repository ? trans('They go to :repo.', { repo: repository.repo }) : trans('Connect GitHub and pick a repository on the right.'),
+            done: repository !== null,
+            href: null,
+            action: null,
+        },
+        {
+            title: trans('Change things by pull request'),
+            body: trans('Pull requests that change these files show up here for review before anything changes.'),
+            done: false,
+            href: onWorkspace(codeRoutes.changes(workspace.slug)).url,
+            action: trans('Review changes'),
+        },
+    ];
 
     const [selected, setSelected] = useState<string | null>(code.open);
     const [openFolders, setOpenFolders] = useState<string[]>(code.open?.includes('/') ? [code.open.slice(0, code.open.indexOf('/'))] : []);
@@ -118,7 +153,7 @@ export default function WorkspaceCode({ workspace, code, github, repository, def
             <Head title={trans('Workspace as code')} />
 
             <DashHeader
-                crumbs={[{ label: trans('Code') }]}
+                crumbs={[{ label: trans('Config as code') }]}
                 actions={
                     !empty ? (
                         <>
@@ -158,18 +193,39 @@ export default function WorkspaceCode({ workspace, code, github, repository, def
             ) : (
                 <div className="flex min-h-full flex-col xl:h-full">
                     <div className="flex shrink-0 flex-col gap-1 border-b-[0.5px] border-edge-tabs px-6 pt-5 pb-[18px]">
-                        <h1 className="text-[20px]/7 font-medium text-fg-primary">{trans('Your workspace as code')}</h1>
-                        <p className="text-[13px]/5 text-fg-tertiary">
+                        <h1 className="text-[20px]/7 font-medium text-fg-primary">{trans('Your setup as files')}</h1>
+                        <p className="max-w-[720px] text-[13px]/5 text-fg-tertiary">
                             {trans(
-                                'We wrote your :machines machines, :services services and :monitors monitors as :files files. Look through them, then send them to GitHub. Nothing changes on your servers.',
-                                {
-                                    machines: String(code.machines),
-                                    services: String(code.services),
-                                    monitors: String(code.monitors),
-                                    files: String(code.files.length),
-                                },
+                                'ServerOS writes down what runs on your machines as YAML files. Keep them in a GitHub repository and every change to your setup becomes a pull request you can read, review and roll back. Nothing on your servers changes.',
                             )}
                         </p>
+                        <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+                            {steps.map((step, index) => (
+                                <li key={step.title} className="flex min-w-0 gap-3 rounded-[10px] border-[0.5px] border-edge-card bg-surface-card px-3.5 py-3">
+                                    <span
+                                        className={cn(
+                                            'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px]/3.5 font-medium',
+                                            step.done ? 'bg-status-live/15 text-status-live' : 'bg-surface-badge text-fg-tertiary',
+                                        )}
+                                        aria-hidden="true"
+                                    >
+                                        {step.done ? <FilledIcon name="check" size={11} /> : index + 1}
+                                    </span>
+                                    <span className="flex min-w-0 flex-col gap-0.5">
+                                        <span className="text-[13px]/5 font-medium text-fg-primary">{step.title}</span>
+                                        <span className="text-[12.5px]/4.5 text-fg-tertiary">{step.body}</span>
+                                        {step.href ? (
+                                            <Link
+                                                href={step.href}
+                                                className="mt-0.5 self-start text-[12.5px]/4.5 font-medium text-fg-secondary underline-offset-4 hover:text-fg-primary hover:underline"
+                                            >
+                                                {step.action}
+                                            </Link>
+                                        ) : null}
+                                    </span>
+                                </li>
+                            ))}
+                        </ol>
                     </div>
 
                     <div className="flex flex-col xl:min-h-0 xl:flex-1 xl:flex-row">
@@ -256,10 +312,10 @@ export default function WorkspaceCode({ workspace, code, github, repository, def
                             </RailSection>
 
                             {needsLook.length ? (
-                                <RailSection title={trans('Needs a look')} aside={<span className="text-[12px]/4 font-medium text-[#c27c12] dark:text-[#f5a833]">{needsLook.length}</span>}>
+                                <RailSection title={trans('Left out of the files')} aside={<span className="text-[12px]/4 font-medium text-fg-muted">{needsLook.length}</span>}>
                                     {shownNeedsLook.map((item, index) => (
                                         <button key={`${index}-${item.title}`} type="button" className="text-left" onClick={() => lookAt(item.path)}>
-                                            <RailNote icon={item.icon} title={item.title} amber>
+                                            <RailNote icon={item.icon} title={item.title}>
                                                 {item.body}
                                             </RailNote>
                                         </button>

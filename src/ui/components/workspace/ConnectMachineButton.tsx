@@ -1,11 +1,10 @@
-import { ArrowLeft, Check, Plus } from 'lucide-react';
+import { ArrowLeft, Check, Plus, X } from 'lucide-react';
 import { Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { ComponentType, ReactNode, Ref } from 'react';
 import BrandLogo from '@/ui/components/dash/BrandLogo';
 import DashButton from '@/ui/components/dash/DashButton';
 import ExtensionSlot from '@/ui/components/ExtensionSlot';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
-import type { FilledIconName } from '@/ui/components/icons/filledIcons';
 import TagPicker from '@/ui/components/tags/TagPicker';
 import type { Tag } from '@/ui/components/tags/tags';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/ui/components/ui/dialog';
@@ -37,7 +36,7 @@ const slotParts = packageModules<ComponentType<Record<string, unknown>>>('slots'
 
 export type ConnectMachineButtonHandle = { connect: () => Promise<void> };
 
-type Method = 'command' | 'ssh' | 'provider';
+type Method = 'command' | 'provider';
 type State = 'waiting' | 'expired' | 'enrolled' | 'connected' | 'discovered';
 type Options = {
     defaultPolicyId: number;
@@ -57,7 +56,29 @@ type NewPolicy = {
     logs: boolean;
     security_watch: boolean;
 };
-type Token = { text: string; tone: 'plain' | 'string' | 'flag' };
+type Tone = 'plain' | 'command' | 'flag' | 'key' | 'string' | 'operator';
+type Token = { text: string; tone: Tone };
+
+// Shell colours from the website's palette: programs blue, flags violet, quoted values green,
+// and the pipe, the end-of-options -- and line breaks quiet.
+const TONES: Record<Tone, string> = {
+    plain: '',
+    command: 'text-[#4455d9] dark:text-[#8c98ff]',
+    flag: 'text-[#7c4dff] dark:text-[#c4a8ff]',
+    key: 'text-[#7c4dff] dark:text-[#c4a8ff]',
+    string: 'text-[#16794a] dark:text-[#7dd3a8]',
+    operator: 'text-fg-muted',
+};
+const PROGRAMS = new Set(['curl', 'wget', 'sudo', 'bash', 'sh']);
+
+function toneOf(word: string): Tone {
+    if (PROGRAMS.has(word)) return 'command';
+    if (word === '|' || word === '--' || word === '&&') return 'operator';
+    if (/^['"]/.test(word)) return 'string';
+    if (word.startsWith('-')) return 'flag';
+
+    return 'plain';
+}
 
 const fieldClass =
     'h-8 w-full rounded-[7px] border-[0.5px] border-edge-field bg-surface-field px-2.5 font-ui text-[13px]/5 text-fg-primary shadow-field outline-none placeholder:text-fg-faint focus:border-edge-checkbox-hover';
@@ -88,9 +109,9 @@ function commandLines(command: string, full: boolean): Token[][] {
         const line = out[out.length - 1];
         const option = word.match(/^(--?[\w-]+=)(.+)$/);
         if (option) {
-            line.push({ text: option[1], tone: 'flag' }, { text: option[1] === '--token=' ? shorten(option[2], full) : option[2], tone: 'string' });
+            line.push({ text: option[1], tone: 'key' }, { text: option[1] === '--token=' ? shorten(option[2], full) : option[2], tone: 'string' });
         } else {
-            line.push({ text: word, tone: /^['"]/.test(word) ? 'string' : 'plain' });
+            line.push({ text: word, tone: toneOf(word) });
         }
         if (word === '--') split = true;
     }
@@ -177,10 +198,9 @@ export default function ConnectMachineButton({
         setPolicyIdState(value);
     }
 
-    const methods: { value: Method; label: string; icon: FilledIconName }[] = [
-        { value: 'command', label: trans('One command'), icon: 'terminal-fill' },
-        { value: 'ssh', label: trans('Over SSH'), icon: 'key-fill' },
-        { value: 'provider', label: trans('From a provider'), icon: 'globe-fill' },
+    const methods: { value: Method; label: string }[] = [
+        { value: 'command', label: trans('One command') },
+        { value: 'provider', label: trans('From a provider') },
     ];
 
     const chosenPolicy = options?.policies.find((p) => p.id === policyId) ?? null;
@@ -471,31 +491,25 @@ export default function ConnectMachineButton({
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent
                     showCloseButton={false}
-                    className="workspace-panel flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden rounded-[12px] border-[0.5px] border-[#dcdcdc] bg-[#fbfbfb] p-0 font-ui text-fg-primary shadow-[0_24px_48px_-12px_rgb(0_0_0/0.55),0_1px_2px_0_rgb(0_0_0/0.5)] sm:max-w-[600px] dark:border-[#2c2c2c] dark:bg-[#161616]"
+                    className="ds-modal workspace-panel flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden p-0 font-ui text-fg-primary sm:max-w-[560px]"
                 >
-                    <header className="flex shrink-0 items-center gap-3.5 border-b-[0.5px] border-edge-row py-[18px] pr-[18px] pl-5">
-                        <span
-                            className="flex size-[38px] shrink-0 items-center justify-center rounded-[7px] bg-[#efefef] text-fg-secondary shadow-[0_3px_6px_-2px_rgb(0_0_0/0.35),0_1px_1.5px_0_rgb(0_0_0/0.55),inset_0_1px_0_0_rgb(255_255_255/0.06)] dark:bg-[#222]"
-                            aria-hidden="true"
-                        >
-                            <FilledIcon name="machines-fill" size={18} />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-px">
-                            <DialogTitle className="text-[15px]/[22px] font-medium text-fg-primary">{trans('Connect a machine')}</DialogTitle>
-                            <DialogDescription className="text-[13px]/[19px] text-fg-tertiary">{trans('Any Linux server you manage, from any provider.')}</DialogDescription>
+                    <header className="flex shrink-0 items-start gap-3 px-5 pt-5">
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <DialogTitle className="text-[16px]/6 font-medium tracking-[-0.01em] text-fg-primary">{trans('Connect a machine')}</DialogTitle>
+                            <DialogDescription className="text-[13px]/5 text-fg-tertiary">{trans('Any Linux server you manage, from any provider.')}</DialogDescription>
                         </span>
                         <DialogClose
-                            className="cursor-pointer rounded-[5px] border-[0.5px] border-[#d4d4d4] bg-[#f4f4f4] px-[7px] py-0.5 font-ui-mono text-[11px]/4 text-fg-tertiary shadow-[0_1px_1.5px_0_rgb(0_0_0/0.5),inset_0_1px_0_0_rgb(255_255_255/0.05)] hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring) dark:border-[#333] dark:bg-[#1f1f1f]"
+                            className="-mt-1 -mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
                             aria-label={trans('Close')}
                         >
-                            Esc
+                            <X className="size-4" strokeWidth={1.75} />
                         </DialogClose>
                     </header>
 
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         <div className="px-5 pt-4">
                             <div
-                                className="flex gap-0.5 rounded-[8px] border-[0.5px] border-edge-row bg-[#ececec] p-0.5 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.15)] dark:bg-[#101010] dark:shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.5)]"
+                                className="flex gap-0.5 rounded-[9px] bg-black/[0.045] p-0.5 dark:bg-white/[0.05]"
                                 role="tablist"
                                 aria-label={trans('How to connect')}
                             >
@@ -506,14 +520,13 @@ export default function ConnectMachineButton({
                                         role="tab"
                                         aria-selected={method === item.value}
                                         className={cn(
-                                            'flex h-[30px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-[6px] px-3 text-[12.5px]/[18px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-(--ds-ring)',
+                                            'flex h-[30px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[7px] px-3 text-[13px]/5 font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-(--ds-ring)',
                                             method === item.value
-                                                ? 'border-[0.5px] border-[#d4d4d4] bg-white text-fg-primary shadow-[0_1px_2px_0_rgb(0_0_0/0.5)] dark:border-[#404040] dark:bg-[#2b2b2b]'
-                                                : 'text-fg-muted hover:text-fg-secondary',
+                                                ? 'bg-surface-main text-fg-primary shadow-[0_1px_2px_rgb(0_0_0/0.12)] ring-[0.5px] ring-edge-control'
+                                                : 'text-fg-muted hover:text-fg-primary',
                                         )}
                                         onClick={() => setMethod(item.value)}
                                     >
-                                        <FilledIcon name={item.icon} size={14} />
                                         <span className="truncate">{item.label}</span>
                                     </button>
                                 ))}
@@ -522,7 +535,7 @@ export default function ConnectMachineButton({
 
                         {method === 'provider' && options?.clouds?.length ? (
                             <div className="flex flex-col gap-3 p-5">
-                                <p className="text-[13px]/[19px] text-fg-tertiary">{trans('Make a server that joins on its own, or import one you have.')}</p>
+                                <p className="text-[13px]/5 text-fg-tertiary">{trans('Make a server that joins on its own, or import one you have.')}</p>
                                 <div className="flex flex-col rounded-[10px] border-[0.5px] border-edge-card bg-surface-card">
                                     {options.clouds.map((cloud) => (
                                         <div key={cloud.id} className="flex items-center gap-2.5 border-t-[0.5px] border-edge px-3 py-2.5 first:border-t-0">
@@ -566,22 +579,13 @@ export default function ConnectMachineButton({
                                     ))}
                                 </div>
                             </div>
-                        ) : method !== 'command' ? (
-                            <div className="flex flex-col items-start gap-3 p-5">
-                                <p className="text-[13.5px]/[22px] font-medium text-fg-primary">{method === 'ssh' ? trans('Over SSH is coming') : trans('Connect a cloud account first')}</p>
-                                <p className="text-[13px]/[19px] text-fg-tertiary">
-                                    {method === 'ssh'
-                                        ? trans(
-                                              'Soon you can give ServerOS an address, a user and a key, and it installs the daemon for you. For now, run the one command on the server.',
-                                          )
-                                        : trans('Connect Hetzner Cloud in Integrations, then make servers that join on their own, or import the ones you have.')}
+                        ) : method === 'provider' ? (
+                            <div className="flex flex-col items-start gap-2 p-5">
+                                <p className="text-[13.5px]/5 font-medium text-fg-primary">{trans('Connect a cloud account first')}</p>
+                                <p className="text-[13px]/5 text-fg-tertiary">
+                                    {trans('Connect Hetzner Cloud in Integrations, then make servers that join on their own, or import the ones you have.')}
                                 </p>
-                                <div className="flex flex-wrap gap-2">
-                                    {method === 'provider' ? (
-                                        <DashButton size="sm" variant="primary" icon="plug" label={trans('Open Integrations')} href={onWorkspace(workspaceRoutes.integrations(slug)).url} />
-                                    ) : null}
-                                    <DashButton size="sm" icon="terminal-fill" label={trans('Use one command')} onClick={() => setMethod('command')} />
-                                </div>
+                                <DashButton size="sm" variant="primary" className="mt-1" label={trans('Open Integrations')} href={onWorkspace(workspaceRoutes.integrations(slug)).url} />
                             </div>
                         ) : view === 'policy' ? (
                             <form
@@ -639,113 +643,73 @@ export default function ConnectMachineButton({
                                 </div>
                             </form>
                         ) : (
-                            <ol className="flex flex-col gap-[18px] p-5">
-                                <li className="flex gap-3">
-                                    <span
-                                        className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-[#d4d4d4] text-[11px]/3.5 font-medium text-fg-muted dark:border-[#3d3d3d]"
-                                        aria-hidden="true"
-                                    >
-                                        1
-                                    </span>
-                                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                        <p className="text-[13.5px]/[22px] font-medium text-fg-primary">{trans('Run this on the server')}</p>
-                                        <p className="text-[13px]/[19px] text-fg-tertiary">{trans('As root, or with sudo. It installs the ServerOS daemon and starts it.')}</p>
-                                        <div className="mt-1.5 min-h-[104px] overflow-x-auto rounded-[8px] border-[0.5px] border-edge-row bg-[#f1f1f1] px-3.5 py-3 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.12)] dark:bg-[#101010] dark:shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.5)]">
-                                            {loading ? (
-                                                <p className="flex items-center gap-2 text-[13px]/5 text-fg-tertiary">
-                                                    <FilledIcon name="history" className="animate-spin text-fg-muted motion-reduce:animate-none" />
-                                                    {trans('Preparing a one-use install command…')}
-                                                </p>
-                                            ) : error ? (
-                                                <div className="flex flex-col items-start gap-2">
-                                                    <p role="alert" className="text-[13px]/5 text-status-down">
-                                                        {error}
-                                                    </p>
-                                                    <DashButton size="sm" label={trans('Try again')} onClick={() => void makeCommand()} />
-                                                </div>
-                                            ) : command ? (
-                                                <code className={cn('block font-ui-mono text-[12px]/5 whitespace-pre text-fg-primary', full && 'break-all whitespace-pre-wrap')} aria-label={command}>
-                                                    {lines.map((line, index) => (
-                                                        <span key={index} className="block">
-                                                            {line.map((token, at) => (
-                                                                <Fragment key={at}>
-                                                                    <span className={cn(token.tone === 'string' && 'text-fg-secondary', token.tone === 'flag' && 'text-fg-muted')}>{token.text}</span>
-                                                                    {at < line.length - 1 && token.tone !== 'flag' && token.text !== '  ' ? ' ' : ''}
-                                                                </Fragment>
-                                                            ))}
-                                                            {index < lines.length - 1 ? ' \\' : ''}
-                                                        </span>
+                            <div className="flex flex-col gap-2.5 p-5">
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                    <p className="text-[13px]/5 text-fg-secondary">{trans('Run this on the server, as root or with sudo.')}</p>
+                                    {countdown && state !== 'expired' ? (
+                                        <span className="text-[12px]/4 text-fg-faint tabular-nums">{trans('One use · expires in :time', { time: countdown })}</span>
+                                    ) : null}
+                                </div>
+                                <div className="min-h-[100px] overflow-x-auto rounded-[10px] border-[0.5px] border-edge-card bg-surface-well px-4 py-3.5">
+                                    {loading ? (
+                                        <p className="flex items-center gap-2 text-[13px]/5 text-fg-tertiary">{trans('Preparing a one-use install command…')}</p>
+                                    ) : error ? (
+                                        <div className="flex flex-col items-start gap-2">
+                                            <p role="alert" className="text-[13px]/5 text-status-down">
+                                                {error}
+                                            </p>
+                                            <DashButton size="sm" label={trans('Try again')} onClick={() => void makeCommand()} />
+                                        </div>
+                                    ) : command ? (
+                                        <code className={cn('block font-ui-mono text-[12px]/5 whitespace-pre text-fg-primary', full && 'break-all whitespace-pre-wrap')} aria-label={command}>
+                                            {lines.map((line, index) => (
+                                                <span key={index} className="block">
+                                                    {line.map((token, at) => (
+                                                        <Fragment key={at}>
+                                                            <span className={TONES[token.tone]}>{token.text}</span>
+                                                            {at < line.length - 1 && token.tone !== 'key' && token.text !== '  ' ? ' ' : ''}
+                                                        </Fragment>
                                                     ))}
-                                                </code>
-                                            ) : null}
-                                        </div>
-                                        <div className="flex items-center gap-2 pt-1.5">
-                                            <FilledIcon name="activity-fill" size={14} className="text-fg-muted" />
-                                            <span className="text-[12px]/4 text-fg-muted">
-                                                {countdown && state !== 'expired' ? trans('One use · expires in :time', { time: countdown }) : trans('One use · expires after 15 minutes')}
-                                            </span>
-                                            <span className="grow" />
-                                            <DashButton variant="primary" icon="copy" label={trans('Copy command')} disabled={!command || state === 'expired'} onClick={() => void copyCommand()} />
-                                        </div>
-                                    </div>
-                                </li>
-                                <li className="flex gap-3">
-                                    <span
-                                        className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-[#d4d4d4] text-[11px]/3.5 font-medium text-fg-muted dark:border-[#3d3d3d]"
-                                        aria-hidden="true"
-                                    >
-                                        2
-                                    </span>
-                                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                        <p className="text-[13.5px]/[22px] font-medium text-fg-primary">{trans('It connects out and looks around')}</p>
-                                        <p className="text-[13px]/[19px] text-fg-tertiary">
-                                            {trans('The daemon connects to ServerOS over HTTPS and lists what’s already running and the ports it uses. It changes nothing.')}
-                                        </p>
-                                    </div>
-                                </li>
-                                <li className="flex gap-3" aria-live="polite">
+                                                    {index < lines.length - 1 ? <span className="text-fg-muted">{' \\'}</span> : null}
+                                                </span>
+                                            ))}
+                                        </code>
+                                    ) : null}
+                                </div>
+                                <div className="flex items-center gap-3 pt-1" aria-live="polite">
                                     {state === 'expired' ? (
-                                        <span
-                                            className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[#f5a833]/12 text-[12px] font-medium text-[#f5a833]"
-                                            aria-hidden="true"
-                                        >
-                                            !
-                                        </span>
+                                        <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-[12.5px]/5">
+                                            <span className="text-status-pending">{trans('This command expired')}</span>
+                                            <button
+                                                type="button"
+                                                className="cursor-pointer text-fg-secondary underline underline-offset-2 hover:text-fg-primary focus-visible:outline-2 focus-visible:outline-(--ds-ring)"
+                                                onClick={() => void makeCommand()}
+                                            >
+                                                {trans('Make a new command')}
+                                            </button>
+                                        </p>
                                     ) : (
-                                        <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[#87a3ff]/12" aria-hidden="true">
-                                            <svg viewBox="0 0 12 12" className="size-3 animate-spin motion-reduce:animate-none">
-                                                <circle cx="6" cy="6" r="4.8" fill="none" stroke="#87a3ff" strokeOpacity="0.25" strokeWidth="1.6" />
-                                                <path d="M6 1.2a4.8 4.8 0 0 1 4.8 4.8" fill="none" stroke="#87a3ff" strokeWidth="1.6" strokeLinecap="round" />
-                                            </svg>
-                                        </span>
+                                        <p className="flex min-w-0 flex-1 items-center gap-2 text-[12.5px]/5 text-fg-muted">
+                                            <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-dash-blue motion-reduce:animate-none" aria-hidden="true" />
+                                            <span className="truncate">{trans('Waiting for the machine to connect…')}</span>
+                                        </p>
                                     )}
-                                    <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                                        <p className={cn('text-[13.5px]/[22px] font-medium', state === 'expired' ? 'text-[#f5a833]' : 'text-[#4d6fe8] dark:text-[#87a3ff]')}>
-                                            {state === 'expired' ? trans('This command expired') : trans('Waiting for the daemon to enrol…')}
-                                        </p>
-                                        <p className="text-[13px]/[19px] text-fg-tertiary">
-                                            {state === 'expired'
-                                                ? trans('Each command works once and only for 15 minutes. Make a new one and run that instead.')
-                                                : trans('Keep this open. The machine shows up in your list as soon as it says hello, and its setup carries on there.')}
-                                        </p>
-                                        {state === 'expired' ? <DashButton size="sm" className="mt-1" label={trans('Make a new command')} onClick={() => void makeCommand()} /> : null}
-                                    </div>
-                                </li>
-                            </ol>
+                                    <DashButton variant="primary" icon="copy" label={trans('Copy command')} disabled={!command || state === 'expired'} onClick={() => void copyCommand()} />
+                                </div>
+                            </div>
                         )}
                     </div>
 
                     {method === 'command' && view === 'pick' ? (
-                        <div className="flex shrink-0 flex-wrap items-center gap-2 border-y-[0.5px] border-edge-row bg-[#f4f4f4] px-5 py-3 dark:bg-[#131313]">
-                            <span className="text-[12.5px]/[18px] text-fg-tertiary">{trans('Follows')}</span>
+                        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t-[0.5px] border-edge-row px-5 py-3">
+                            <span className="text-[12.5px]/[18px] text-fg-tertiary">{trans('Policy')}</span>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <button
                                         type="button"
-                                        className="flex h-[26px] max-w-48 cursor-pointer items-center gap-1.5 rounded-[6px] border-[0.5px] border-[#d4d4d4] bg-white pr-[7px] pl-[9px] text-[12.5px]/[18px] font-medium text-fg-primary shadow-card focus-visible:outline-2 focus-visible:outline-(--ds-ring) disabled:opacity-60 dark:border-[#333] dark:bg-[#1f1f1f]"
+                                        className="flex h-7 max-w-48 cursor-pointer items-center gap-1.5 rounded-[7px] border-[0.5px] border-edge-control bg-surface-control pr-2 pl-2.5 text-[12.5px]/[18px] font-medium text-fg-primary shadow-card transition-colors hover:border-edge-strong focus-visible:outline-2 focus-visible:outline-(--ds-ring) disabled:opacity-60"
                                         disabled={!options}
                                     >
-                                        <FilledIcon name="sliders" size={13} className="text-fg-muted" />
                                         <span className="truncate">{chosenPolicy?.name ?? trans('Default policy')}</span>
                                         <FilledIcon name="chevrons-up-down" size={12} className="text-fg-muted" />
                                     </button>
@@ -771,7 +735,7 @@ export default function ConnectMachineButton({
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
-                            <span className="text-[12.5px]/[18px] text-fg-tertiary">{trans('Tags')}</span>
+                            <span className="ml-2 text-[12.5px]/[18px] text-fg-tertiary">{trans('Tags')}</span>
                             <TagPicker value={tagNames} onValueChange={setTagNames} tags={options?.tags ?? []} disabled={!options} />
                             <span className="grow" />
                             {optionsError ? (
@@ -784,10 +748,9 @@ export default function ConnectMachineButton({
                         </div>
                     ) : null}
 
-                    {method === 'command' && view === 'pick' ? (
-                        <p className="flex shrink-0 gap-2 px-5 pt-3 pb-3.5 text-[12px]/[18px] text-fg-muted">
-                            <FilledIcon name="info-fill" size={14} className="mt-0.5 text-fg-muted" />
-                            <span>
+                    <footer className="flex shrink-0 flex-col gap-1 border-t-[0.5px] border-edge-row px-5 py-3 text-[12px]/[18px] text-fg-muted">
+                        {method === 'command' ? (
+                            <p>
                                 {trans('Needs Linux with systemd, sudo, curl and outbound HTTPS. The daemon runs as root.') + ' '}
                                 <a
                                     href={`${page.props.appUrl}/install.sh`}
@@ -797,22 +760,10 @@ export default function ConnectMachineButton({
                                 >
                                     {trans('Read the install script')}
                                 </a>
-                                {', ' + trans('or') + ' '}
-                                <a href={`${page.props.appUrl}/security`} target="_blank" rel="noopener" className="text-fg-secondary underline underline-offset-2 hover:text-fg-primary">
-                                    {trans('see what the daemon can and can’t do')}
-                                </a>
                                 .
-                            </span>
-                        </p>
-                    ) : null}
-
-                    <footer className="flex h-[58px] shrink-0 items-center gap-2.5 border-t-[0.5px] border-edge-row bg-[#f4f4f4] pr-3.5 pl-5 dark:bg-[#151515]">
-                        <div className="min-w-0 flex-1">
-                            <ExtensionSlot name="workspace/ConnectMachine/footer" parts={slotParts} />
-                        </div>
-                        <DialogClose asChild>
-                            <DashButton label={trans('Close')} />
-                        </DialogClose>
+                            </p>
+                        ) : null}
+                        <ExtensionSlot name="workspace/ConnectMachine/footer" parts={slotParts} />
                     </footer>
                 </DialogContent>
             </Dialog>

@@ -684,7 +684,7 @@ export default function ProjectShow(props: Props) {
                                 </Fragment>
                             ))}
                             {!titleParts.length ? (
-                                <span className="text-fg-tertiary">
+                                <span className="min-w-0 whitespace-normal text-fg-tertiary">
                                     {trans('Add an app, then what it uses. They’ll share a private network: :cidr.', { cidr: project.cidr })}
                                 </span>
                             ) : null}

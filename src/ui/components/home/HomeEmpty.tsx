@@ -1,8 +1,14 @@
 /** resources/js/components/home/HomeEmpty.vue */
 import { Plug, Plus } from 'lucide-react';
+import type { ComponentType } from 'react';
 import DashButton from '@/ui/components/dash/DashButton';
 import EmptyArt from '@/ui/components/dash/EmptyArt';
+import ExtensionSlot from '@/ui/components/ExtensionSlot';
+import { packageModules } from '@/ui/extensions';
 import { trans } from '@/ui/lib/i18n';
+
+// What a package adds under the buttons of a workspace with no machines yet.
+const slotParts = packageModules<ComponentType<Record<string, unknown>>>('slots/workspace/Home/empty');
 
 export default function HomeEmpty({ canManage, onConnect, onCreate }: { canManage: boolean; onConnect?: () => void; onCreate?: () => void }) {
     return (
@@ -22,6 +28,7 @@ export default function HomeEmpty({ canManage, onConnect, onCreate }: { canManag
                     </div>
                 ) : null}
             </div>
+            <ExtensionSlot name="workspace/Home/empty" parts={slotParts} />
         </section>
     );
 }

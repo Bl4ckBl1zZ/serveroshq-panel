@@ -1,8 +1,11 @@
 /** resources/js/components/home/HomeStartCard.vue */
 import { useEffect, useState } from 'react';
+import type { ComponentType } from 'react';
 import close from '@/ui/components/dash/assets/close-small.svg';
 import DashButton from '@/ui/components/dash/DashButton';
+import ExtensionSlot from '@/ui/components/ExtensionSlot';
 import FilledIcon from '@/ui/components/icons/FilledIcon';
+import { packageModules } from '@/ui/extensions';
 import { docsUrl } from '@/ui/lib/docs';
 import { trans } from '@/ui/lib/i18n';
 import { usePage } from '@/ui/lib/inertia';
@@ -33,6 +36,9 @@ function notDismissed(key: string): boolean {
         return true;
     }
 }
+
+// What a package adds under the card's buttons.
+const slotParts = packageModules<ComponentType<Record<string, unknown>>>('slots/workspace/Home/start');
 
 export default function HomeStartCard({ onConnect }: { onConnect?: () => void }) {
     const page = usePage<{ workspace?: { id: number }; docsUrl?: string | null }>();
@@ -118,6 +124,8 @@ export default function HomeStartCard({ onConnect }: { onConnect?: () => void })
                             <DashButton className="flex-1" icon="plug" label={trans('Connect a server')} onClick={() => onConnect?.()} />
                             {docs ? <DashButton href={docs} external icon="docs-fill" label={trans('Docs')} /> : null}
                         </div>
+
+                        <ExtensionSlot name="workspace/Home/start" parts={slotParts} />
 
                         <button
                             type="button"

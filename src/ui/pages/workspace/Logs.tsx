@@ -1,6 +1,6 @@
 /** resources/js/pages/workspace/Logs.vue */
-import { ArrowDown, ArrowLeft, Check, ChevronDown, Search } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, Check, ChevronDown, Copy, Search, WrapText } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/components/ui/dropdown-menu';
@@ -10,12 +10,14 @@ import DangerButton from '@/ui/components/workspace/DangerButton';
 import LogHistogram from '@/ui/components/workspace/LogHistogram';
 import type { Histogram } from '@/ui/components/workspace/LogHistogram';
 import WorkspacePage from '@/ui/components/workspace/WorkspacePage';
+import { useDashboardDesign } from '@/ui/composables/useDashboardDesign';
 import { useSelfHosted } from '@/ui/composables/useSelfHosted';
 import { describe, errorMessage } from '@/ui/lib/errors';
 import { useMounted, useWatch } from '@/ui/lib/hooks';
 import { trans } from '@/ui/lib/i18n';
 import { Head, router, usePage } from '@/ui/lib/inertia';
 import { SolarScrollText as ScrollText, SolarTextSearch as TextSearch, SolarTrash2 as Trash2 } from '@/ui/lib/solarIcons';
+import { toast } from '@/ui/lib/toast';
 import { cn } from '@/ui/lib/utils';
 import { onWorkspace } from '@/ui/lib/workspaceRoute';
 import agentsRoutes from '@/ui/routes/workspace/agents';
@@ -119,6 +121,50 @@ function fullTime(at: number): string {
     return fullFormat.format(at);
 }
 
+// Each line on one line (cut off, whole on hover), or wrapped in full; remembered on this device.
+const WRAP_KEY = 'logs-wrap';
+let wrapNow: boolean | null = null;
+const wrapListeners = new Set<() => void>();
+
+function readWrap(): boolean {
+    if (wrapNow === null) {
+        try {
+            wrapNow = window.localStorage.getItem(WRAP_KEY) === 'on';
+        } catch {
+            wrapNow = false;
+        }
+    }
+
+    return wrapNow;
+}
+
+function setWrap(on: boolean): void {
+    wrapNow = on;
+    wrapListeners.forEach((listener) => listener());
+    try {
+        window.localStorage.setItem(WRAP_KEY, on ? 'on' : 'off');
+    } catch {
+        // Private mode: it resets next time.
+    }
+}
+
+function subscribeWrap(listener: () => void): () => void {
+    wrapListeners.add(listener);
+    return () => wrapListeners.delete(listener);
+}
+
+// A colour for each service, the same every time, so a busy list is easy to scan.
+const SERVICE_COLORS = ['#6b8cff', '#3fbf8f', '#e0a43a', '#c46bff', '#ff7a6b', '#3fb6d8', '#d9d24a', '#ff6bb5'];
+
+function serviceColor(line: { machineId: number; service: string }): string {
+    let hash = 0;
+    for (const ch of `${line.machineId}|${line.service}`) {
+        hash = (hash * 31 + ch.charCodeAt(0)) | 0;
+    }
+
+    return SERVICE_COLORS[Math.abs(hash) % SERVICE_COLORS.length];
+}
+
 const structuredCache = new WeakMap<LogLine, Structured | null>();
 
 function structured(line: LogLine): Structured | null {
@@ -195,6 +241,8 @@ function Highlighted({ parts }: { parts: { text: string; match: boolean }[] }) {
 
 export default function Logs({ workspace, machines, services, filters, lines: initialLines, hasOlder, searchedTo, retentionDays, canDelete, shipping, histogram, quota, logStore }: Props) {
     const selfHosted = useSelfHosted();
+    const { isNew } = useDashboardDesign();
+    const wrap = useSyncExternalStore(subscribeWrap, readWrap, () => false);
     // Times are in the viewer's time zone, which only the browser knows.
     const mounted = useMounted();
 
@@ -227,6 +275,22 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         { value: 'error', label: trans('Errors'), title: undefined },
     ] as const;
 
+    // How many of each the chart counted, beside the level filter.
+    const counted = (histogram?.buckets ?? []).reduce((sum, b) => ({ warn: sum.warn + b.warn, error: sum.error + b.error }), { warn: 0, error: 0 });
+    const levelCounts = { warn: counted.warn + counted.error, error: counted.error };
+
+    // What the chart covers, after its total: the same window as the lines.
+    const chartWindow = (() => {
+        const range = filters.range;
+        if (range === '15m') return trans('in the last 15 minutes');
+        if (range === '1h') return trans('in the last hour');
+        if (range === '6h') return trans('in the last 6 hours');
+        if (range === '24h') return trans('in the last 24 hours');
+        if (range === '7d') return trans('in the last 7 days');
+
+        return trans(retentionDays === 1 ? 'in the last day' : 'in the last :count days', { count: String(retentionDays) });
+    })();
+
     const ranges = [
         { value: '15m', label: trans('Last 15 minutes') },
         { value: '1h', label: trans('Last hour') },
@@ -258,6 +322,15 @@ export default function Logs({ workspace, machines, services, filters, lines: in
 
     function serviceLabel(line: { machineId: number; service: string }): string {
         return labels.get(`${line.machineId}|${line.service}`) ?? line.service;
+    }
+
+    async function copyLine(line: LogLine): Promise<void> {
+        try {
+            await navigator.clipboard.writeText(`${fullTime(line.at)} ${line.level.toUpperCase()} ${serviceLabel(line)}: ${line.message}`);
+            toast.success(trans('Copied the line'));
+        } catch {
+            toast.error(trans('Couldn’t copy it'));
+        }
     }
 
     const serviceName = serviceOptions.find((s) => s.name === filters.service)?.label ?? filters.service ?? trans('All');
@@ -428,9 +501,14 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         debug: { text: trans('DBG'), class: 'text-(--ds-text-faint)' },
     };
 
+    const [picking, setPicking, pickingRef] = useLive(false);
+
     const rows = (() => {
-        const out: ({ type: 'day'; key: string; label: string } | { type: 'line'; key: number; line: LogLine })[] = [];
+        const out: ({ type: 'day'; key: string; label: string } | { type: 'line'; key: number; line: LogLine; repeats: number; lastAt: number })[] = [];
         let previous = '';
+        // The same line again and again (a retry loop, a health check) folds into one row with a count,
+        // except while picking lines or reading around one, where every line has to be its own.
+        const fold = !picking && !context;
 
         for (const line of shown) {
             const label = mounted ? day(line.at) : '';
@@ -438,7 +516,20 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                 out.push({ type: 'day', key: `day-${line.id}`, label });
                 previous = label;
             }
-            out.push({ type: 'line', key: line.id, line });
+            const last = out.at(-1);
+            if (
+                fold &&
+                last?.type === 'line' &&
+                last.line.machineId === line.machineId &&
+                last.line.service === line.service &&
+                last.line.level === line.level &&
+                last.line.message === line.message
+            ) {
+                last.repeats++;
+                last.lastAt = line.at;
+                continue;
+            }
+            out.push({ type: 'line', key: line.id, line, repeats: 1, lastAt: line.at });
         }
 
         return out;
@@ -474,7 +565,6 @@ export default function Logs({ workspace, machines, services, filters, lines: in
         setOpened(next);
     }
 
-    const [picking, setPicking, pickingRef] = useLive(false);
     const [picked, setPicked] = useState(new Set<number>());
 
     const canDeleteMatching = filters.range !== null || filters.service !== null;
@@ -626,6 +716,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
             <WorkspacePage
                 title={trans('Logs')}
                 toolbar
+                quiet={isNew}
                 descriptionSlot={
                     ' ' +
                     trans('Every line your services write, kept for :retentionDays :value. Search all of them at once, or follow one as it runs.', {
@@ -648,6 +739,11 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                         onClick={() => apply({ level: level.value })}
                                     >
                                         {level.label}
+                                        {level.value && levelCounts[level.value] > 0 ? (
+                                            <span className={cn('ml-1 font-ui-mono text-[11px] tabular-nums', level.value === 'error' ? 'text-(--ds-red)' : 'text-(--ds-amber)')} suppressHydrationWarning>
+                                                {levelCounts[level.value].toLocaleString()}
+                                            </span>
+                                        ) : null}
                                     </button>
                                 ))}
                             </div>
@@ -772,6 +868,16 @@ export default function Logs({ workspace, machines, services, filters, lines: in
 
                             <button
                                 type="button"
+                                className={cn('ds-raised-button cursor-pointer text-[13px]! max-md:hidden', focusRing, !wrap && 'text-(--ds-text-muted)!')}
+                                aria-pressed={wrap}
+                                title={wrap ? trans('Keep each line on one line') : trans('Wrap long lines')}
+                                onClick={() => setWrap(!wrap)}
+                            >
+                                <WrapText className="size-3.5" strokeWidth={1.75} />
+                                {trans('Wrap')}
+                            </button>
+                            <button
+                                type="button"
                                 className={cn('ds-raised-button cursor-pointer text-[13px]!', focusRing)}
                                 aria-pressed={live}
                                 title={live ? trans('Pause following new lines') : trans('Follow new lines')}
@@ -885,7 +991,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                             </div>
                         ) : null}
 
-                        {!context ? <LogHistogram histogram={histogram} searching={filters.q !== null} /> : null}
+                        {!context ? <LogHistogram histogram={histogram} searching={filters.q !== null} window={chartWindow} /> : null}
 
                         <div
                             ref={scroller}
@@ -927,7 +1033,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                     {filtered ? (
                                         <button
                                             type="button"
-                                            className={cn('mt-4 cursor-pointer text-[13px] font-medium text-(--ds-blue) hover:underline hover:underline-offset-4', focusRing)}
+                                            className={cn('mt-4 cursor-pointer text-[13px] font-medium text-(--ds-blue) hover:underline hover:underline-offset-4 disabled:opacity-60', focusRing)}
                                             disabled={loadingOlder}
                                             onClick={() => {
                                                 if (searchFrom) return void loadOlder();
@@ -961,7 +1067,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                     <div
                                         key={row.key}
                                         className={cn(
-                                            'group grid grid-cols-[5.75rem_2.25rem_minmax(0,1fr)] items-start gap-x-3 px-4 py-1 hover:bg-(--ds-row-hover) md:grid-cols-[5.75rem_2.25rem_8.5rem_minmax(0,1fr)_1.25rem]',
+                                            'group relative grid grid-cols-[5.75rem_2.25rem_minmax(0,1fr)] items-start gap-x-3 px-4 py-1 hover:bg-(--ds-row-hover) md:grid-cols-[5.75rem_2.25rem_8.5rem_minmax(0,1fr)_1.25rem]',
                                             rowTone[line.level],
                                             picking ? 'cursor-pointer *:pointer-events-none' : '',
                                             picked.has(line.id) ? 'bg-(--ds-red)/10! shadow-[inset_2px_0_0_var(--ds-red)]!' : '',
@@ -974,8 +1080,13 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                         onClick={() => picking && togglePicked(line.id)}
                                         onKeyDown={(e) => onRowKey(e, line.id)}
                                     >
-                                        <time className="text-(--ds-text-faint) tabular-nums select-none" dateTime={new Date(line.at).toISOString()} title={mounted ? fullTime(line.at) : undefined}>
-                                            {mounted ? clock(line.at) : ''}
+                                        <time className="text-(--ds-text-muted) tabular-nums select-none" dateTime={new Date(line.at).toISOString()} title={mounted ? fullTime(line.at) : undefined}>
+                                            {mounted ? (
+                                                <>
+                                                    {clock(line.at).slice(0, 8)}
+                                                    <span className="text-(--ds-text-faint)">{clock(line.at).slice(8)}</span>
+                                                </>
+                                            ) : null}
                                         </time>
                                         <span className={cn('w-fit rounded-[4px] px-1 text-[11px]/5 font-medium select-none', levelTag[line.level].class)} title={line.stream}>
                                             {levelTag[line.level].text}
@@ -990,6 +1101,7 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                             }
                                             onClick={() => apply({ machine: line.machineId, service: line.service })}
                                         >
+                                            <span className="mr-1.5 inline-block size-1.5 rounded-full align-[2px]" style={{ background: serviceColor(line) }} aria-hidden="true" />
                                             {serviceLabel(line)}
                                         </button>
 
@@ -1007,24 +1119,43 @@ export default function Logs({ workspace, machines, services, filters, lines: in
                                                 ) : null}
                                             </div>
                                         ) : (
-                                            <span className="col-span-3 min-w-0 break-words whitespace-pre-wrap md:col-span-1">
+                                            <span className={cn('col-span-3 min-w-0 md:col-span-1', wrap ? 'break-words whitespace-pre-wrap' : 'truncate whitespace-pre')} title={wrap ? undefined : line.message}>
                                                 <Highlighted parts={parts(line.message)} />
                                             </span>
                                         )}
-                                        {!context ? (
+                                        <span className="hidden h-5 items-center justify-end md:flex">
+                                            {row.repeats > 1 ? (
+                                                <span
+                                                    className="rounded-[4px] bg-(--ds-hover) px-1 font-ui text-[10.5px]/4 font-medium whitespace-nowrap text-(--ds-text-muted) tabular-nums"
+                                                    title={mounted ? trans(':count times, until :time', { count: String(row.repeats), time: fullTime(row.lastAt) }) : undefined}
+                                                >
+                                                    ×{row.repeats}
+                                                </span>
+                                            ) : null}
+                                        </span>
+                                        {/* Copy and look around: over the line on hover, so they take no room from it. */}
+                                        <div className="absolute top-0.5 right-2 hidden items-center gap-0.5 rounded-md bg-(--ds-card) p-0.5 shadow-[0_0_0_0.5px_var(--ds-border),0_2px_6px_rgb(0_0_0/0.25)] group-focus-within:md:flex group-hover:md:flex">
                                             <button
                                                 type="button"
-                                                className={cn(
-                                                    'hidden size-5 cursor-pointer items-center justify-center rounded text-(--ds-text-muted) opacity-0 group-hover:opacity-100 hover:bg-(--ds-hover) hover:text-(--ds-text) focus-visible:opacity-100 md:flex',
-                                                    focusRing,
-                                                )}
-                                                title={trans('Show the lines around this one')}
-                                                aria-label={trans('Show the lines around this one')}
-                                                onClick={() => void showContext(line)}
+                                                className={cn('flex size-5 cursor-pointer items-center justify-center rounded text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text)', focusRing)}
+                                                title={trans('Copy the line')}
+                                                aria-label={trans('Copy the line')}
+                                                onClick={() => void copyLine(line)}
                                             >
-                                                <TextSearch className="size-3.5" strokeWidth={1.75} />
+                                                <Copy className="size-3" strokeWidth={1.75} />
                                             </button>
-                                        ) : null}
+                                            {!context ? (
+                                                <button
+                                                    type="button"
+                                                    className={cn('flex size-5 cursor-pointer items-center justify-center rounded text-(--ds-text-muted) hover:bg-(--ds-hover) hover:text-(--ds-text)', focusRing)}
+                                                    title={trans('Show the lines around this one')}
+                                                    aria-label={trans('Show the lines around this one')}
+                                                    onClick={() => void showContext(line)}
+                                                >
+                                                    <TextSearch className="size-3.5" strokeWidth={1.75} />
+                                                </button>
+                                            ) : null}
+                                        </div>
                                     </div>
                                 );
                             })}

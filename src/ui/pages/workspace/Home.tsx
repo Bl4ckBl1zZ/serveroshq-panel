@@ -7,6 +7,8 @@ import HomeAttention from '@/ui/components/home/HomeAttention';
 import HomeBackups from '@/ui/components/home/HomeBackups';
 import HomeBusiest from '@/ui/components/home/HomeBusiest';
 import HomeEmpty from '@/ui/components/home/HomeEmpty';
+import HomeInfra from '@/ui/components/home/HomeInfra';
+import type { InfraMachine } from '@/ui/components/home/HomeInfra';
 import HomeIssues from '@/ui/components/home/HomeIssues';
 import HomeNotice from '@/ui/components/home/HomeNotice';
 import HomeOverview from '@/ui/components/home/HomeOverview';
@@ -39,6 +41,8 @@ type Props = {
     railway?: Railway | null;
     panelUpdate: { version: string; current: string } | null;
     supportAsk: { donateUrl: string; licenseUrl: string } | null;
+    /** Every machine and what runs on it, on the new dashboard; null on the classic one. */
+    infra?: { machines: InfraMachine[]; more: number } | null;
     licenseMachines?: { allowed: number; connected: number; over: number } | null;
 };
 
@@ -49,7 +53,7 @@ function currentHour(): number {
     return new Date().getHours();
 }
 
-export default function Home({ workspace, overview, issues, busiest, recentDeploys, security, backups, railway = null, panelUpdate, supportAsk, licenseMachines }: Props) {
+export default function Home({ workspace, overview, issues, busiest, recentDeploys, security, backups, railway = null, panelUpdate, supportAsk, licenseMachines, infra = null }: Props) {
     const page = usePage<SharedProps>();
     const mounted = useMounted();
 
@@ -123,7 +127,7 @@ export default function Home({ workspace, overview, issues, busiest, recentDeplo
                             return;
                         }
                         router.reload({
-                            only: ['overview', 'issues', 'busiest', 'recentDeploys', 'security', 'backups', 'railway'],
+                            only: ['overview', 'issues', 'busiest', 'recentDeploys', 'security', 'backups', 'railway', 'infra'],
                             onFinish: poll,
                         });
                     }),
@@ -189,14 +193,23 @@ export default function Home({ workspace, overview, issues, busiest, recentDeplo
                         {notice}
                         {supportAsk ? <SupportAsk ask={supportAsk} workspaceId={workspace.id} /> : null}
                         <HomeOverview overview={overview} workspace={workspace} licenseMachines={licenseMachines} />
-                        <div className="flex min-w-0 flex-col gap-3 @4xl:flex-row">
-                            <HomeAttention issues={issues} canDismiss={canManage} className="@4xl:flex-1" />
-                            <HomeBusiest machines={busiest} className="@4xl:w-[430px] @4xl:shrink-0" />
-                        </div>
-                        <div className="grid min-w-0 gap-3 @3xl:grid-cols-2">
-                            <HomeSecurity security={security} />
-                            <HomeBackups backups={backups} />
-                        </div>
+                        {infra ? (
+                            <>
+                                {issues.length ? <HomeIssues issues={issues} canDismiss={canManage} /> : null}
+                                <HomeInfra infra={infra} slug={workspace.slug} />
+                            </>
+                        ) : (
+                            <>
+                                <div className="flex min-w-0 flex-col gap-3 @4xl:flex-row">
+                                    <HomeAttention issues={issues} canDismiss={canManage} className="@4xl:flex-1" />
+                                    <HomeBusiest machines={busiest} className="@4xl:w-[430px] @4xl:shrink-0" />
+                                </div>
+                                <div className="grid min-w-0 gap-3 @3xl:grid-cols-2">
+                                    <HomeSecurity security={security} />
+                                    <HomeBackups backups={backups} />
+                                </div>
+                            </>
+                        )}
                         <HomeRecentDeploys slug={workspace.slug} deploys={recentDeploys} />
                         {railway ? <HomeRailway railway={railway} /> : null}
                     </div>

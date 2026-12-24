@@ -229,7 +229,7 @@ export default function Api({ workspace, baseUrl, openapiUrl, guideUrl, referenc
                         </div>
 
                         <div className="relative">
-                            <pre className="overflow-x-auto rounded-lg border border-(--ds-border) bg-(--ds-field) px-3.5 py-3 font-ui-mono text-[12px]/5">{example}</pre>
+                            <pre className="overflow-x-auto rounded-lg border border-(--ds-border) bg-(--ds-field) py-3 pr-11 pl-3.5 font-ui-mono text-[12px]/5 max-sm:break-all max-sm:whitespace-pre-wrap">{example}</pre>
                             <button
                                 type="button"
                                 className={cn(
