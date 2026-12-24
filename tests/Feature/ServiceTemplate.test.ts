@@ -38,10 +38,10 @@ function sentJob(): Record<string, any> {
     return JSON.parse(command.body()).command.job;
 }
 
-test('the catalog has four hundred and fifty-three valid templates and every compose variable is provided', () => {
+test('the catalog has four hundred and seventy-one valid templates and every compose variable is provided', () => {
     const templates = ServiceTemplateCatalog.make().all();
 
-    expect(templates.size).toBe(470);
+    expect(templates.size).toBe(471);
 
     for (const template of templates.values()) {
         expect((ServiceTemplate.CATEGORIES as readonly string[]).includes(template.category)).toBe(true);
@@ -190,6 +190,81 @@ test('OpenBao keeps its data in raft on the 2.7 image, since OpenBao 2.7.0 has n
     expect(config).toContain('node_id = "openbao"');
     expect(config).toContain('cluster_addr  = "http://127.0.0.1:8201"');
     expect(config).not.toContain('storage "file"');
+});
+
+test('Next-Identity Server runs its migrations before a pinned release, on https at its domain, with secrets it generates', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    const response = (
+        await actingAs(await ownerOf(workspace)).postJson(url, {
+            template: 'next-identity-server',
+            service: 'auth',
+            domain: 'auth.example.com',
+            port: 3000,
+            env: {
+                EMAIL_FROM: 'Auth <no-reply@example.com>',
+                SMTP_HOST: 'smtp.example.com',
+                SMTP_USER: 'mailer',
+                SMTP_PASSWORD: 'smtp-secret',
+            },
+        })
+    ).assertAccepted();
+
+    const job = sentJob();
+    const compose = job.files['compose.yaml'];
+
+    expect(compose).toContain('image: ghcr.io/sajanv88/auth-server:v1.10.0');
+    expect(compose).not.toContain(':latest');
+    expect(compose).toContain('node packages/db/dist/migrate.mjs && exec node apps/auth-server/server.js');
+    expect(compose).toContain('DATABASE_URL: postgres://auth@db:5432/auth');
+    expect(compose).toContain('PGPASSWORD: ${DB_PASSWORD}');
+    expect(compose).toContain('EMAIL_PROVIDER: smtp');
+    expect(compose).toContain('127.0.0.1:${PORT}:3000');
+    expect(job.env.APP_URL).toBe('https://auth.example.com');
+    expect(job.env.SMTP_PORT).toBe('587');
+    expect(job.env.AUTH_SECRET).toHaveLength(48);
+    expect(job.env.DB_PASSWORD).toHaveLength(24);
+    expect(job.health.path).toBe('/api/ready');
+    expect(job.domains).toEqual(['auth.example.com']);
+    expect(Object.fromEntries((response.json('generated') as { key: string; value: string }[]).map(({ key, value }) => [key, value]))).toEqual({
+        AUTH_SECRET: job.env.AUTH_SECRET,
+        DB_PASSWORD: job.env.DB_PASSWORD,
+    });
+});
+
+test('Next-Identity Server takes a database password with URL characters, since it stays out of the URL', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (
+        await actingAs(await ownerOf(workspace)).postJson(url, {
+            template: 'next-identity-server',
+            service: 'auth',
+            domain: 'auth.example.com',
+            port: 3000,
+            env: {
+                EMAIL_FROM: 'Auth <no-reply@example.com>',
+                SMTP_HOST: 'smtp.example.com',
+                SMTP_USER: 'mailer',
+                SMTP_PASSWORD: 'smtp-secret',
+                DB_PASSWORD: 'p#ss/w@rd:x?y%z',
+            },
+        })
+    ).assertAccepted();
+
+    const job = sentJob();
+
+    expect(job.env.DB_PASSWORD).toBe('p#ss/w@rd:x?y%z');
+    expect(job.files['compose.yaml']).not.toContain(':${DB_PASSWORD}@');
+});
+
+test('Next-Identity Server needs its SMTP settings, since it only sends email over SMTP', async () => {
+    const [workspace, , url] = await templateMachine();
+
+    (await actingAs(await ownerOf(workspace)).postJson(url, { template: 'next-identity-server', service: 'auth' }))
+        .assertUnprocessable()
+        .assertJsonValidationErrors(['env.EMAIL_FROM', 'env.SMTP_HOST', 'env.SMTP_USER', 'env.SMTP_PASSWORD']);
+
+    Http.assertNothingSent();
 });
 
 test('Supabase gets its anon and service role keys signed with the JWT secret it generates', async () => {
