@@ -230,6 +230,7 @@ test('Okta’s flow: look up, create, deactivate, reactivate', async () => {
     expect(created.json()).not.toHaveProperty(['password']);
 
     const ada = await User.query().where('email', 'ada@acme.com').sole();
+    expect(ada.dashboard_design).toBe('new');
     expect(ada.name).toBe('Ada Example');
     expect(ada.email_verified_at).not.toBeNull();
     expect(ada.password_set_at).toBeNull();

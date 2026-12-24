@@ -196,6 +196,6 @@ test('every token the bridge sets is one the dashboard has, and no colour token 
     const left = [...tokens].filter((token) => !(token in THEME_BRIDGE)).sort();
 
     assert.deepEqual(Object.keys(THEME_BRIDGE).filter((token) => !tokens.has(token)), []);
-    // Shadows and the lines drawn with them have no --ds-* variable to follow.
-    assert.deepEqual(left, ['button-inset', 'button-shadow', 'shadow-badge', 'shadow-card', 'shadow-field', 'shadow-tile', 'tray-panel-lip']);
+    // Shadows, the lines drawn with them and the see-through hover on the ground have no --ds-* variable to follow.
+    assert.deepEqual(left, ['button-inset', 'button-shadow', 'ground-hover', 'shadow-badge', 'shadow-card', 'shadow-field', 'shadow-panel', 'shadow-tile', 'tray-panel-lip']);
 });

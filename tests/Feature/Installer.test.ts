@@ -172,6 +172,7 @@ test('the whole install, on SQLite: code, server, database, address, email skipp
         (await post('/install/finish')).assertRedirect(route('dashboard'));
 
         const owner = await User.query().sole();
+        expect(owner.dashboard_design).toBe('new');
         expect(owner.email).toBe('ada@example.com');
         expect(owner.hasVerifiedEmail()).toBe(true);
         expect(await Hash.check('password', String(owner.password))).toBe(true);
