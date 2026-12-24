@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { validAppearance } from '@/appearance';
 import { trans } from '@/ui/lib/i18n';
 import { router, useSharedPage } from '@/ui/lib/inertia';
-import { savedAppearanceSync } from '@/ui/lib/savedAppearance';
+import { followStoredAppearance, savedAppearanceSync, storedWhileShown } from '@/ui/lib/savedAppearance';
 import { toast } from '@/ui/lib/toast';
 import { update } from '@/ui/routes/appearance-mode';
 import type { Appearance, ResolvedAppearance } from '@/ui/types';
@@ -61,8 +61,11 @@ export function initializeTheme(initial: Record<string, unknown>): void {
     appearance = validAppearance(document.documentElement.dataset.appearance) ?? 'system';
     appearance = getStoredAppearance() ?? appearance;
     let starting = true;
+    // Compared with the mode this tab shows, not storage alone, which another tab may
+    // have changed since: a tab that missed that change catches up on its next page.
+    // What the person just picked stays until it has saved.
     const sync = savedAppearanceSync((mode) => {
-        if (!saving && (starting || mode !== appearance)) applyAppearance(mode);
+        if (!saving && (starting || mode !== storedWhileShown(getStoredAppearance, () => appearance))) applyAppearance(mode);
     });
     const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
     sync(initial, navigation?.type !== 'back_forward');
@@ -70,6 +73,9 @@ export function initializeTheme(initial: Record<string, unknown>): void {
     updateTheme(appearance);
     router.on('navigate', (event) => sync(event.detail.page.props));
     router.on('success', (event) => sync(event.detail.page.props));
+    followStoredAppearance((mode) => {
+        if (!saving) showAppearance(mode);
+    });
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
@@ -81,16 +87,21 @@ const subscribe = (l: () => void) => {
     return () => listeners.delete(l);
 };
 
-function applyAppearance(value: Appearance) {
+/** Shows a mode in this tab without saving it: another tab already did. */
+function showAppearance(value: Appearance) {
     appearance = value;
     listeners.forEach((l) => l());
+    updateTheme(value);
+}
+
+function applyAppearance(value: Appearance) {
+    showAppearance(value);
     try {
         localStorage.setItem('appearance', value);
     } catch {
         // Private mode: the cookie still carries it.
     }
     setCookie('appearance', value);
-    updateTheme(value);
 }
 
 export function useAppearance(): UseAppearanceReturn {
