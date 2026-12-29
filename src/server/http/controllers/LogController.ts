@@ -313,14 +313,17 @@ async function newest(connection: string, machines: Machine[], filters: Filters,
     const floor = filters.range ? await LogTextSearch.floor(connection, now().subMinutes(RANGES[filters.range]).getTimestampMs()) : 0;
     if (floor === null || !ids.length) return [[], null];
     const page = async (lower: number, upper: number | null, need: number) => {
-        const found: LogEntry[] = [];
+        let found: LogEntry[] = [];
         for (const id of ids) {
-            const query = queryFor(connection, id, filters).where('id', '>=', lower);
+            // Once there are enough lines, another machine's only count if they're newer than the oldest of them.
+            const least = need > 0 && found.length === need ? Math.max(lower, found[need - 1].id + 1) : lower;
+            const query = queryFor(connection, id, filters).where('id', '>=', least);
             if (upper !== null) query.where('id', '<', upper);
             if (after !== null) query.where('id', '>', after);
-            found.push(...await query.orderByDesc('id').limit(need).get());
+            const more = await query.orderByDesc('id').limit(need).get();
+            if (more.length > 0) found = [...found, ...more].sort((a, b) => b.id - a.id).slice(0, need);
         }
-        return found.sort((a, b) => b.id - a.id).slice(0, need);
+        return found;
     };
     if (after === null && (filters.q || filters.level)) return LogTextSearch.newest(connection, page, limit, before, floor);
     return [await page(floor, before, limit), null];

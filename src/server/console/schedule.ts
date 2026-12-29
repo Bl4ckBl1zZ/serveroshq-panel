@@ -443,6 +443,8 @@ export async function runEvent(event: ScheduledEvent, at: Date = new Date(nowMs(
  */
 export class ScheduleRunner {
     private lastRun = new Map<ScheduledEvent, string>();
+    /** The events due in the current minute: cron ignores seconds, so they're worked out once a minute, not every tick. */
+    private minute: { start: number; due: ScheduledEvent[] } | null = null;
 
     constructor(private readonly schedule: Schedule) {}
 
@@ -451,7 +453,8 @@ export class ScheduleRunner {
         const minuteStart = Math.floor(at.getTime() / 60_000) * 60_000;
         const second = Math.floor((at.getTime() - minuteStart) / 1000);
         const due: ScheduledEvent[] = [];
-        for (const event of this.schedule.dueEvents(at)) {
+        if (this.minute?.start !== minuteStart) this.minute = { start: minuteStart, due: this.schedule.dueEvents(at) };
+        for (const event of this.minute.due) {
             const slot = event.repeatSeconds ? Math.floor(second / event.repeatSeconds) : 0;
             const key = `${minuteStart}:${slot}`;
             if (this.lastRun.get(event) === key) continue;

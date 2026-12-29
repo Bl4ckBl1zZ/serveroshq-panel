@@ -248,6 +248,7 @@ export function snake(value: string, delimiter = '_'): string {
         out = ucwords(value).replace(/[\t-\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/gu, '');
         out = lower(out.replace(/(.)(?=[A-Z])/gsu, `$1${delimiter}`));
     }
+    if (snakeCache.size >= 1000) snakeCache.clear(); // a request can name any key
     snakeCache.set(key, out);
     return out;
 }

@@ -57,7 +57,7 @@ async function liveTokens(): Promise<Set<string>> {
     const tokens = new Set<string>();
     const seen = new Set<string>();
 
-    for await (const job of DaemonJob.query().where('kind', 'deploy').whereIn('state', ['queued', 'running', 'succeeded']).orderByDesc('created_at').lazy()) {
+    for await (const job of DaemonJob.query().where('kind', 'deploy').whereIn('state', ['queued', 'running', 'succeeded']).orderByDesc('created_at').select('id', 'machine_id', 'service', 'state', 'command').lazy(200)) {
         const app = `${job.machine_id}|${job.service}`;
         if (job.state === 'succeeded') {
             if (seen.has(app)) continue;

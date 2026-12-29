@@ -40,18 +40,107 @@ function commitOf(job: DaemonJob): string | null {
     return AppDeploys.isApp(spec) && isRecord(spec) ? strval(spec.commit ?? '').slice(0, 12) : null;
 }
 
-/** The commit each app's newest deploy or rollback left live, from a machine's jobs, oldest first. */
-function liveOf(jobs: DaemonJob[]): Record<string, string> {
-    const out = Object.create(null) as Record<string, string>;
-    for (const job of jobs) {
-        if (typeof job.service !== 'string') continue;
-        const commit = commitOf(job);
-        if (commit !== null) out[job.service] = commit;
-    }
-    return out;
+type Pair = { id: number; app: string };
+type Ranked = { id: string; machine_id: number; kind: string; service: string; command: string | null; result: string | null; pos: number };
+
+/** A service name compared by its bytes, as the keys of live() are. */
+const serviceKey = () => (['mysql', 'mariadb'].includes(driver()) ? sql`binary service` : sql`service`);
+
+/**
+ * The deploy last found live for each app (`machine|app`), and its commit. A finished deploy's
+ * commit never changes, and its command is a few KB to fetch and decrypt on every page view.
+ */
+const known = new Map<string, { id: string; commit: string }>();
+const KNOWN_KEPT = 5000;
+
+/** The columns commitOf() reads, without the command of a deploy whose commit is known. */
+function commandColumns(read: Map<string, string>) {
+    const command = read.size === 0 ? sql`j.command` : sql`case when j.id in (${sql.join([...read.keys()])}) then null else j.command end`;
+    return sql`j.id, j.machine_id, j.kind, j.service, ${command} as command, j.result, ranked.pos`;
 }
 
-const releases = () => DaemonJob.query().whereIn('kind', ['deploy', 'rollback']).where('state', 'succeeded').orderBy('created_at').orderBy('id');
+/** Fills `live` from rows ordered newest first (`read`: the commits known when they were asked for); returns the pairs without a commit that may have deploys past `end`. */
+function settle(live: Map<number, Record<string, string>>, rows: Ranked[], read: Map<string, string>, end: number): Pair[] {
+    const open: Pair[] = [];
+    for (const row of rows) {
+        const id = Number(row.machine_id);
+        const found = live.get(id)!;
+        if (Object.hasOwn(found, row.service)) continue;
+        const key = `${id}|${row.service}`;
+        const commit = read.get(row.id) ?? commitOf(DaemonJob.hydrate([row])[0]);
+        if (commit !== null) {
+            found[row.service] = commit;
+            if (known.size >= KNOWN_KEPT && !known.has(key)) known.clear();
+            known.set(key, { id: row.id, commit });
+        } else if (Number(row.pos) === end) open.push({ id, app: row.service });
+    }
+    return open;
+}
+
+/** Fills `live` with the commit of each pair's newest deploy or rollback that has one, looking past the first `offset`. */
+async function findNewest(live: Map<number, Record<string, string>>, pending: Pair[], offset = 0): Promise<void> {
+    // Deployment commands are encrypted. Validate in the panel, widening the
+    // window only for unresolved pairs. Bound both parameters and rows per read.
+    const key = serviceKey();
+    let width = offset === 0 ? 1 : 32;
+    while (pending.length) {
+        const end = offset + width;
+        const size = Math.floor(2000 / width);
+        const next: typeof pending = [];
+        for (let i = 0; i < pending.length; i += size) {
+            const batch = pending.slice(i, i + size);
+            const ids = batch.map(({ id }) => id);
+            const match = batch.every(({ app }) => app === batch[0].app)
+                ? sql`machine_id in (${sql.join(ids)}) and ${key} = ${batch[0].app}`
+                : sql`(machine_id, ${key}) in (${sql.join(batch.map(({ id, app }) => sql`(${id}, ${app})`))})`;
+            const read = new Map<string, string>();
+            for (const { id, app } of batch) {
+                const last = known.get(`${id}|${app}`);
+                if (last !== undefined) read.set(last.id, last.commit);
+            }
+            const { rows } = await sql<Ranked>`
+                select ${commandColumns(read)}
+                from daemon_jobs j join (
+                    select id, row_number() over (partition by machine_id, ${key} order by created_at desc, id desc) as pos
+                    from daemon_jobs where ${match} and kind in ('deploy', 'rollback') and state = 'succeeded'
+                ) as ranked on ranked.id = j.id
+                where ranked.pos > ${offset} and ranked.pos <= ${end} order by ranked.pos`.execute(db());
+            next.push(...settle(live, rows, read, end));
+        }
+        offset = end;
+        width = Math.min(2000, width * 32);
+        pending = next;
+    }
+}
+
+/**
+ * The commit each app's newest deploy or rollback left live, per machine, in the order the apps
+ * were first deployed. Reads the newest deploy of each app, never the whole history.
+ */
+async function liveOf(ids: number[]): Promise<Map<number, Record<string, string>>> {
+    const mine = new Set(ids);
+    const read = new Map([...known].filter(([key]) => mine.has(Number(key.slice(0, key.indexOf('|'))))).map(([, { id, commit }]) => [id, commit]));
+    const { rows } = await sql<Ranked>`
+        select ${commandColumns(read)}
+        from daemon_jobs j join (
+            select id, row_number() over (partition by machine_id, ${serviceKey()} order by created_at desc, id desc) as pos,
+                min(created_at) over (partition by machine_id, ${serviceKey()}) as first_at
+            from daemon_jobs where machine_id in (${sql.join(ids)}) and kind in ('deploy', 'rollback') and state = 'succeeded' and service is not null
+        ) as ranked on ranked.id = j.id
+        where ranked.pos = 1 order by ranked.first_at, j.service`.execute(db());
+    const found = new Map(ids.map((id) => [id, Object.create(null) as Record<string, string>]));
+    const open = settle(found, rows, read, 1);
+    if (open.length === 0) return found;
+
+    // An app whose newest deploy has no commit: look further back, and keep the apps' order.
+    await findNewest(found, open, 1);
+    const live = new Map(ids.map((id) => [id, Object.create(null) as Record<string, string>]));
+    for (const row of rows) {
+        const id = Number(row.machine_id);
+        if (Object.hasOwn(found.get(id)!, row.service)) live.get(id)![row.service] = found.get(id)![row.service];
+    }
+    return live;
+}
 
 export const AppReleases = {
     /**
@@ -78,7 +167,7 @@ export const AppReleases = {
     /** Resolve only the releases the list can display. Never cache this partial map on a machine. */
     async forList(inventories: Map<number, Machine['inventory']>): Promise<Map<number, Record<string, string>>> {
         const live = new Map<number, Record<string, string>>();
-        let pending: { id: number; app: string }[] = [];
+        const pending: Pair[] = [];
         for (const [id, inventory] of inventories) {
             const apps = new Set<string>();
             for (const service of listOf(inventory?.services)) {
@@ -90,41 +179,7 @@ export const AppReleases = {
             for (const app of apps) pending.push({ id, app });
         }
 
-        // Deployment commands are encrypted. Validate in the panel, widening the
-        // window only for unresolved pairs. Bound both parameters and rows per read.
-        const key = ['mysql', 'mariadb'].includes(driver()) ? sql`binary service` : sql`service`;
-        let offset = 0;
-        let width = 4;
-        while (pending.length) {
-            const end = offset + width;
-            const size = Math.floor(2000 / width);
-            const next: typeof pending = [];
-            for (let i = 0; i < pending.length; i += size) {
-                const batch = pending.slice(i, i + size);
-                const ids = batch.map(({ id }) => id);
-                const match = batch.every(({ app }) => app === batch[0].app)
-                    ? sql`machine_id in (${sql.join(ids)}) and ${key} = ${batch[0].app}`
-                    : sql`(machine_id, ${key}) in (${sql.join(batch.map(({ id, app }) => sql`(${id}, ${app})`))})`;
-                const { rows } = await sql<{ machine_id: number; service: string; pos: number }>`
-                    select j.machine_id, j.kind, j.service, j.command, j.result, ranked.pos
-                    from daemon_jobs j join (
-                        select id, row_number() over (partition by machine_id, ${key} order by created_at desc, id desc) as pos
-                        from daemon_jobs where ${match} and kind in ('deploy', 'rollback') and state = 'succeeded'
-                    ) as ranked on ranked.id = j.id
-                    where ranked.pos > ${offset} and ranked.pos <= ${end} order by ranked.pos`.execute(db());
-                for (const row of rows) {
-                    const id = Number(row.machine_id);
-                    const found = live.get(id)!;
-                    if (Object.hasOwn(found, row.service)) continue;
-                    const commit = commitOf(DaemonJob.hydrate([row])[0]);
-                    if (commit !== null) found[row.service] = commit;
-                    else if (Number(row.pos) === end) next.push({ id, app: row.service });
-                }
-            }
-            offset = end;
-            width = Math.min(2000, width * 8);
-            pending = next;
-        }
+        await findNewest(live, pending);
         return live;
     },
 
@@ -132,18 +187,15 @@ export const AppReleases = {
     async preload(machines: Machine[]): Promise<void> {
         const missing = machines.filter((machine) => !liveCache.has(machine));
         if (missing.length === 0) return;
-        const jobs = new Map<number, DaemonJob[]>(missing.map((machine) => [machine.id, []]));
-        for (const job of await releases().whereIn('machine_id', [...jobs.keys()]).select('machine_id', 'kind', 'service', 'command', 'result').get()) {
-            jobs.get(job.machine_id)?.push(job);
-        }
-        for (const machine of missing) liveCache.set(machine, Promise.resolve(liveOf(jobs.get(machine.id)!)));
+        const live = await liveOf([...new Set(missing.map((machine) => machine.id))]);
+        for (const machine of missing) liveCache.set(machine, Promise.resolve(live.get(machine.id)!));
     },
 
     /** The live commit (12 digits) of each app on the machine, by its deploys and rollbacks. */
     live(machine: Machine): Promise<Record<string, string>> {
         let live = liveCache.get(machine);
         if (live === undefined) {
-            live = (async () => liveOf(await releases().where('machine_id', machine.id).select('kind', 'service', 'command', 'result').get()))();
+            live = liveOf([machine.id]).then((found) => found.get(machine.id)!);
             liveCache.set(machine, live);
         }
         return live;
@@ -198,5 +250,6 @@ export const AppReleases = {
     /** Tests: forget what was read (PHP's WeakMap goes with the models). */
     flush(): void {
         liveCache = new WeakMap();
+        known.clear();
     },
 };

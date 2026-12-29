@@ -41,25 +41,28 @@ export class AppVersions {
     }
 
     static async for(machine: Machine, appName: string): Promise<AppVersion[]> {
-        const deploys = (
-            await DaemonJob.query()
-                .where('machine_id', machine.id)
-                .where('kind', 'deploy')
-                .where('service', appName)
-                .where('state', 'succeeded')
-                .with({ user: (q) => q.select('id', 'name') })
-                .orderByDesc('created_at')
-                .get()
-        ).filter((job) => AppDeploys.isApp((job.command as Bag | null)?.job ?? null) && filled(specOf(job).commit ?? null));
+        // Newest first, a few at a time: only the kept versions are read, not every deploy and its log.
+        const deploys = DaemonJob.query()
+            .where('machine_id', machine.id)
+            .where('kind', 'deploy')
+            .where('service', appName)
+            .where('state', 'succeeded')
+            .with({ user: (q) => q.select('id', 'name') })
+            .orderByDesc('created_at')
+            .orderByDesc('id')
+            .lazy(10);
         const live = (await AppReleases.live(machine))[appName] ?? null;
 
         const versions: AppVersion[] = [];
-        for (const [index, job] of deploys.entries()) {
+        let newer: DaemonJob | null = null;
+        for await (const job of deploys) {
+            if (!AppDeploys.isApp((job.command as Bag | null)?.job ?? null) || !filled(specOf(job).commit ?? null)) continue;
+            const next: DaemonJob | null = newer;
+            newer = job;
             const commit = String(specOf(job).commit);
             if (versions.some((v) => v.commit === commit)) continue;
             if (versions.length >= AppVersions.KEPT) break;
 
-            const next = index > 0 ? deploys[index - 1] : null;
             // A Compose app goes back by deploying again, which can't put its data back.
             const restore = next === null || AppVersions.isCompose(job) ? [] : await AppVersions.keptSnapshots(machine, next, commit);
 

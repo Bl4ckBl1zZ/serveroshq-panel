@@ -206,31 +206,34 @@ export class TrafficRollup extends Model {
                 }
                 const keys = new Set(pending.map((row) => `${row.machine_id}|${row.site}`));
 
-                const minutes = await inHour()
-                    .select('id', 'machine_id', 'site', ...TrafficRollup.COUNTERS, 'p50_ms', 'p95_ms', 'paths', 'referrers', 'rolled')
-                    .get();
-                const groups = new Map<string, TrafficRollup[]>();
-                for (const row of minutes) {
-                    const key = `${row.machine_id}|${row.site}`;
-                    if (!keys.has(key)) continue;
-                    if (!groups.has(key)) groups.set(key, []);
-                    groups.get(key)!.push(row);
-                }
-
+                // One machine at a time, so a big fleet's hour is never all in memory.
                 const rows: Record<string, unknown>[] = [];
-                for (const group of groups.values()) {
-                    const first = group[0];
-                    const hourly = TrafficRollup.combine(group, TrafficRollup.TOP_KEPT);
-                    rows.push({
-                        machine_id: first.machine_id,
-                        site: first.site,
-                        bucket: hour,
-                        seconds: TrafficRollup.HOUR,
-                        ...hourly,
-                        paths: TrafficRollup.encode(hourly.paths),
-                        referrers: TrafficRollup.encode(hourly.referrers),
-                        rolled: true,
-                    });
+                for (const machineId of new Set(pending.map((row) => row.machine_id))) {
+                    const minutes = await inHour()
+                        .where('machine_id', machineId)
+                        .select('id', 'machine_id', 'site', ...TrafficRollup.COUNTERS, 'p50_ms', 'p95_ms', 'paths', 'referrers', 'rolled')
+                        .get();
+                    const groups = new Map<string, TrafficRollup[]>();
+                    for (const row of minutes) {
+                        const key = `${row.machine_id}|${row.site}`;
+                        if (!keys.has(key)) continue;
+                        if (!groups.has(key)) groups.set(key, []);
+                        groups.get(key)!.push(row);
+                    }
+                    for (const group of groups.values()) {
+                        const first = group[0];
+                        const hourly = TrafficRollup.combine(group, TrafficRollup.TOP_KEPT);
+                        rows.push({
+                            machine_id: first.machine_id,
+                            site: first.site,
+                            bucket: hour,
+                            seconds: TrafficRollup.HOUR,
+                            ...hourly,
+                            paths: TrafficRollup.encode(hourly.paths),
+                            referrers: TrafficRollup.encode(hourly.referrers),
+                            rolled: true,
+                        });
+                    }
                 }
 
                 for (const chunk of chunks(rows, 500)) {

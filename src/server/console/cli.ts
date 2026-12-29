@@ -85,7 +85,7 @@ export async function main(argv: string[]): Promise<number> {
     }
 }
 
-const isEntry = process.argv[1] !== undefined && /console[\\/]cli\.ts$/.test(process.argv[1]);
+const isEntry = process.argv[1] !== undefined && /(?:console[\\/]cli\.ts|[\\/]artisan\.mjs)$/.test(process.argv[1]);
 if (isEntry) {
     main(process.argv.slice(2)).then(
         (code) => process.exit(code),
