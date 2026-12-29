@@ -6,6 +6,7 @@
  * PHP sums each slot in SQL (selectRaw ... groupBy slot); here the rows are summed per slot in
  * memory, which gives the same numbers.
  */
+import { sql } from 'kysely';
 import { now } from '@/server/laravel/clock';
 import type { Machine } from '@/server/models/Machine';
 import { TrafficRollup } from '@/server/models/TrafficRollup';
@@ -201,15 +202,17 @@ export class SiteTraffic {
     /** Each site's last 24 hours on the machine, by site key: requests, client and server errors and visitors. */
     static async lastDay(machine: Machine): Promise<Record<string, { requests: number; errors: number; clientErrors: number; visitors: number }>> {
         const from = Math.floor((now().getTimestamp() - 86400) / 60) * 60 + 60;
-        const rows = await TrafficRollup.query().where('machine_id', machine.id).where('seconds', TrafficRollup.MINUTE).where('bucket', '>=', from).get();
+        // Added up by the database: a busy machine has tens of thousands of these minutes a day.
+        const rows = await TrafficRollup.query()
+            .where('machine_id', machine.id)
+            .where('seconds', TrafficRollup.MINUTE)
+            .where('bucket', '>=', from)
+            .select('site', sql`sum(requests) as requests`, sql`sum(status_5xx) as status_5xx`, sql`sum(status_4xx) as status_4xx`, sql`sum(visitors) as visitors`)
+            .groupBy('site')
+            .get();
         const out: Record<string, { requests: number; errors: number; clientErrors: number; visitors: number }> = {};
         for (const row of rows) {
-            const site = String(row.site);
-            const s = (out[site] ??= { requests: 0, errors: 0, clientErrors: 0, visitors: 0 });
-            s.requests += toInt(row.requests);
-            s.errors += toInt(row.status_5xx);
-            s.clientErrors += toInt(row.status_4xx);
-            s.visitors += toInt(row.visitors);
+            out[String(row.site)] = { requests: toInt(row.requests), errors: toInt(row.status_5xx), clientErrors: toInt(row.status_4xx), visitors: toInt(row.visitors) };
         }
 
         return out;

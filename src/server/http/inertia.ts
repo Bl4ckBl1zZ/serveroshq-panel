@@ -120,14 +120,25 @@ export class InertiaResponse {
         // app.blade.php: a status page's link preview tags and favicon (support/StatusPages/statusHead).
         const { statusHead } = await import('@/server/support/StatusPages/statusHead');
         const statusTags = statusHead(page, req.url.origin + req.url.pathname);
-        const html = `<!DOCTYPE html><html><head><meta charset="utf-8">${statusTags}${headTags}</head><body><div id="app" data-page="${escapeHtml(phpJsonEncode(page))}"></div></body></html>`;
+        // A page navigation is drawn from `original` by the App Router and never reads this, a second copy of all its data.
+        const html = () => `<!DOCTYPE html><html><head><meta charset="utf-8">${statusTags}${headTags}</head><body><div id="app" data-page="${escapeHtml(phpJsonEncode(page))}"></div></body></html>`;
         const res = new HttpResponse(html, 200, { 'content-type': 'text/html; charset=UTF-8' });
         res.original = page;
         return res;
     }
 }
 
+/** Whether a prop holds a function or a promise anywhere resolveValue() looks. Most hold neither, and are used as they are. */
+function isPending(value: unknown): boolean {
+    if (typeof value === 'function' || value instanceof Promise) return true;
+    if (Array.isArray(value)) return value.some(isPending);
+    if (value === null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false;
+    for (const key in value) if (Object.hasOwn(value, key) && isPending((value as Record<string, unknown>)[key])) return true;
+    return false;
+}
+
 async function resolveValue(value: unknown): Promise<unknown> {
+    if (!isPending(value)) return value;
     let v = value;
     if (typeof v === 'function') v = await (v as () => unknown)();
     else if (v instanceof Promise) v = await v;

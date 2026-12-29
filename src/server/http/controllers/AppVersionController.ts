@@ -60,8 +60,12 @@ export class AppVersionController {
 
     /** The last deploy of the app on the machine that worked, built from code (not an image). */
     static async lastDeployOf(machine: Machine, service: string): Promise<DaemonJob | null> {
-        const jobs = await DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').where('service', service).where('state', 'succeeded').latest().get();
-        return jobs.find((job) => AppDeploys.isApp((job.command as Bag | null)?.job ?? null)) ?? null;
+        // A few at a time: each holds its log, and the newest is nearly always the one.
+        const jobs = DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').where('service', service).where('state', 'succeeded').latest().orderByDesc('id').lazy(5);
+        for await (const job of jobs) {
+            if (AppDeploys.isApp((job.command as Bag | null)?.job ?? null)) return job;
+        }
+        return null;
     }
 
     static limitsProps(machine: Machine, deploy: DaemonJob): { setting: Limits | null; applied: Limits | null; unavailable: string | null; max: { cpus: number | null; memoryMb: number | null } } {

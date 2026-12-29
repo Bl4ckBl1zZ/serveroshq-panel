@@ -40,6 +40,15 @@ wait_for_database() {
     done
 }
 
+# Node sizes its heap by the whole server and leaves garbage in it until it's
+# nearly full. A limit makes it clean up instead; the panel's live data is a
+# fraction of it. NODE_OPTIONS in .env comes last, so it wins.
+# Fewer malloc arenas for the same reason: by default there are 8 for every CPU.
+heap() {
+    export NODE_OPTIONS="--max-old-space-size=$1 --max-semi-space-size=2 ${NODE_OPTIONS:-}"
+    export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+}
+
 # Laravel's config, route and view caches have no counterpart in Node; kept
 # so this reads like the steps an install has always run.
 optimize() {
@@ -97,7 +106,11 @@ publish_panel_ca() {
 # when either stops, the other is stopped too and the container exits, so
 # Docker starts it again.
 serve() {
-    ./node_modules/.bin/next start --hostname 127.0.0.1 --port "${NEXT_PORT:-3000}" &
+    export GOMEMLIMIT="${GOMEMLIMIT:-48MiB}"
+    heap "${SERVEROS_WEB_HEAP_MB:-256}"
+    # Longer than the 2 minutes Caddy keeps an idle connection: Node's own 5 seconds
+    # let it close one just as Caddy sent a machine's report on it (a 502).
+    ./node_modules/.bin/next start --hostname 127.0.0.1 --port "${NEXT_PORT:-3000}" --keepAliveTimeout 130000 &
     next_pid=$!
     caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
     caddy_pid=$!
@@ -135,14 +148,16 @@ case "$role" in
     queue)
         prepare_storage
         wait_for_database
-        exec node --import tsx worker/index.ts --only=queue
+        heap "${SERVEROS_WORKER_HEAP_MB:-128}"
+        exec node .server/worker.mjs --only=queue
         ;;
     scheduler)
         prepare_storage
         wait_for_database
         # The scheduler stops when the web installer saves new settings
         # (queue:restart), and Docker starts it again on them.
-        exec node --import tsx worker/index.ts --only=scheduler
+        heap "${SERVEROS_WORKER_HEAP_MB:-128}"
+        exec node .server/worker.mjs --only=scheduler
         ;;
     gateway)
         # An older .env points at Caddy's data, which the gateway no longer mounts.

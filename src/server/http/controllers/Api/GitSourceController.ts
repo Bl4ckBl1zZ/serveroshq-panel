@@ -62,13 +62,20 @@ export const __invoke: Handler = async (req) => {
         start(controller) {
             if (rest.length > 0) controller.enqueue(new Uint8Array(rest));
             child.on('error', (error: Error) => controller.error(error));
-            child.stdout.on('data', (chunk: Buffer) => controller.enqueue(new Uint8Array(chunk)));
+            // A slow machine holds git back, rather than filling memory with the rest of the repository.
+            child.stdout.on('data', (chunk: Buffer) => {
+                controller.enqueue(new Uint8Array(chunk));
+                if ((controller.desiredSize ?? 0) <= 0) child.stdout.pause();
+            });
             child.stdout.on('error', (error: Error) => controller.error(error));
             if (child.stdout.readableEnded) {
                 controller.close();
                 return;
             }
             child.stdout.on('end', () => controller.close());
+            child.stdout.resume();
+        },
+        pull() {
             child.stdout.resume();
         },
         cancel() {

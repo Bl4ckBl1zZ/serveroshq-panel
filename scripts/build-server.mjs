@@ -6,6 +6,8 @@
  *   node scripts/build-server.mjs           # once (npm run build runs it before next build)
  *   node scripts/build-server.mjs --watch   # rebuild on change (scripts/dev.mjs uses it)
  *
+ * It also builds the worker (.server/worker.mjs) and the console (.server/artisan.mjs).
+ *
  * SERVEROS_SERVER_DIR builds into (and serverRuntime.ts loads from) another folder.
  */
 import fs from 'node:fs';
@@ -18,7 +20,9 @@ export const outdir = path.resolve(root, process.env.SERVEROS_SERVER_DIR || '.se
 export function options(extra = {}) {
     return {
         absWorkingDir: root,
-        entryPoints: { runtime: 'src/server/runtime.ts' },
+        // worker and artisan: what the self-hosted image runs, so no TypeScript compiler stays in
+        // memory next to them. In development both still run from source through tsx.
+        entryPoints: { runtime: 'src/server/runtime.ts', worker: 'worker/index.ts', artisan: 'src/server/console/cli.ts' },
         outdir,
         bundle: true,
         // Code splitting keeps the lazily imported controllers and commands lazy.

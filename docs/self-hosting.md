@@ -607,6 +607,19 @@ serveros-panel artisan about     # an artisan command in the panel
 serveros-panel restart
 ```
 
+### Memory
+
+The panel limits its own memory. A large install can give it more in `/opt/serveros/.env`, then `cd /opt/serveros && docker compose up -d`:
+
+| Setting                   | Default | What it limits                                                               |
+| ------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `DB_MEMORY`               | `256m`  | The `db` container. More makes searching old logs faster.                    |
+| `DB_SHARED_BUFFERS`       | `48MB`  | PostgreSQL's own cache, inside `DB_MEMORY`. A quarter of it is a good start. |
+| `SERVEROS_WEB_HEAP_MB`    | `256`   | The panel's JavaScript memory.                                               |
+| `SERVEROS_WORKER_HEAP_MB` | `128`   | The same for `queue` and `scheduler`, each.                                  |
+
+"JavaScript heap out of memory" in `serveros-panel logs web`, `queue` or `scheduler` means its limit is too low.
+
 ## When something's wrong
 
 Open Settings › General › Panel health as an install admin. The panel warns admins in Activity once a day for each problem. It checks the volume holding the storage folder hourly and warns at 90% used.

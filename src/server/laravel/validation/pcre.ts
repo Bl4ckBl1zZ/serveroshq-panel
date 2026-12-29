@@ -115,6 +115,7 @@ export function pcre(pattern: string): RegExp {
     } catch (e) {
         throw new PcreError(`preg_match(): Compilation failed: ${(e as Error).message}`);
     }
+    if (cache.size >= 1000) cache.clear(); // people write patterns of their own (log skip rules)
     cache.set(pattern, re);
     return re;
 }

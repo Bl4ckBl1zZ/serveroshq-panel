@@ -144,3 +144,12 @@ test.each([
     expect(result.stdout + result.stderr).toContain(error);
     expect(result.status).toBe(1);
 });
+
+test('the image runs the worker and the console from their bundles, which the build makes', () => {
+    const build = selfHostedFile('scripts/build-server.mjs');
+    expect(build).toContain("worker: 'worker/index.ts'");
+    expect(build).toContain("artisan: 'src/server/console/cli.ts'");
+    expect(selfHostedFile('docker/self-hosted/entrypoint.sh')).toContain('.server/worker.mjs --only=queue');
+    expect(selfHostedFile('docker/self-hosted/entrypoint.sh')).toContain('.server/worker.mjs --only=scheduler');
+    expect(selfHostedFile('docker/self-hosted/artisan')).toContain('/app/.server/artisan.mjs');
+});

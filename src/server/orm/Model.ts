@@ -146,7 +146,7 @@ export class Model {
     protected instanceHidden: string[] | null = null;
     protected instanceVisible: string[] | null = null;
     protected instanceAppends: string[] | null = null;
-    protected decryptCache = new Map<string, string>();
+    protected decryptCache: Map<string, string> | null = null;
 
     constructor(attributes: Attributes = {}) {
         const cls = this.constructor as ModelClass;
@@ -430,6 +430,11 @@ export class Model {
         return currentExtensions()?.modelCasts(cls.phpClass || `App\\Models\\${cls.name}`)[key] as CastType | undefined;
     }
 
+    /** What this model has decrypted so far; only a model with an encrypted attribute read gets a map. */
+    private decrypted(cast: CastType): Map<string, string> | undefined {
+        return typeof cast === 'string' && cast.startsWith('encrypted') ? (this.decryptCache ??= new Map()) : undefined;
+    }
+
     hasCast(key: string): boolean {
         return key in this.getCasts();
     }
@@ -445,7 +450,7 @@ export class Model {
         if (key in this.attributes) {
             const cast = this.castFor(key);
             const raw = this.attributes[key];
-            return cast === undefined ? raw : castGet(this, key, cast, raw, this.attributes, this.decryptCache);
+            return cast === undefined ? raw : castGet(this, key, cast, raw, this.attributes, this.decrypted(cast));
         }
         if (key in this.relations) return this.relations[key];
         return null;
@@ -543,7 +548,7 @@ export class Model {
         if (key === undefined) return { ...this.original };
         const cast = this.getCasts()[key];
         const raw = this.original[key];
-        return cast === undefined ? raw : castGet(this, key, cast, raw, this.original, this.decryptCache);
+        return cast === undefined ? raw : castGet(this, key, cast, raw, this.original, this.decrypted(cast));
     }
 
     getRawOriginal(key?: string): unknown {

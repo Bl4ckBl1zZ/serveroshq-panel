@@ -54,10 +54,6 @@ export function version(req: Request): string | null {
     return marketingSite(req) !== null ? `marketing-${base ?? ''}` : base;
 }
 
-function isEmptyBody(res: HttpResponse): boolean {
-    return res.body === null || res.body === '' || (typeof res.body === 'string' && res.body.length === 0);
-}
-
 async function inertiaResponse(req: Request, next: Next, current: string | null): Promise<HttpResponse> {
     req.attributes.set(VERSION_ATTRIBUTE, current);
     let res = await next(req);
@@ -68,7 +64,7 @@ async function inertiaResponse(req: Request, next: Next, current: string | null)
         res = new HttpResponse('', 409, { 'x-inertia-location': req.fullUrl(), 'x-inertia-version': current ?? '' });
         return res;
     }
-    if (res.status === 200 && isEmptyBody(res)) res = back();
+    if (res.status === 200 && res.isEmpty()) res = back();
     if (res.status === 302 && ['PUT', 'PATCH', 'DELETE'].includes(req.method)) res.status = 303;
     const location = res.headers.get('location') ?? '';
     if (res.isRedirect() && location.includes('#') && !req.prefetch()) {

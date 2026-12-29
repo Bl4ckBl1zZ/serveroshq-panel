@@ -32,15 +32,30 @@ export interface QueuedCookie extends CookieOptions {
 export class HttpResponse {
     status: number;
     headers: Headers;
-    body: BodyInit | null;
+    private content: BodyInit | null | (() => string);
     cookies: QueuedCookie[] = [];
     /** Data for tests (`original` content: JSON value, inertia page...). */
     original: unknown = null;
 
-    constructor(body: BodyInit | null = null, status = 200, headers: HeadersInit = {}) {
-        this.body = body;
+    /** A body given as a function is built the first time it's read. */
+    constructor(body: BodyInit | null | (() => string) = null, status = 200, headers: HeadersInit = {}) {
+        this.content = body;
         this.status = status;
         this.headers = new Headers(headers);
+    }
+
+    get body(): BodyInit | null {
+        if (typeof this.content === 'function') this.content = this.content();
+        return this.content;
+    }
+
+    set body(body: BodyInit | null) {
+        this.content = body;
+    }
+
+    /** Whether there's nothing to send, without building a body that isn't built yet. */
+    isEmpty(): boolean {
+        return this.content === null || this.content === '';
     }
 
     header(name: string, value: string): this {

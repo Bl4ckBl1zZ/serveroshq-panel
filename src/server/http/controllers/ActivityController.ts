@@ -170,8 +170,17 @@ export const exportCsv: Handler = async (req) => {
     const lines = [
         csvLine(['Time (UTC)', 'Who', 'Email', 'By ServerOS Support', 'Source', 'MCP client', 'Action', 'What happened', 'Machine', 'Details', 'IP address', 'User agent', 'Request ID']),
     ];
-    const entries = await queryFor(workspace, filters, people).with('user', 'machine').orderByDesc('id').get();
-    for (const a of entries) {
+    // 500 entries at a time, newest first: only the text is kept.
+    const entries = async function* () {
+        for (let before: number | null = null; ; ) {
+            const query = queryFor(workspace, filters, people).with('user', 'machine').orderByDesc('id').limit(500);
+            const page: Activity[] = await (before === null ? query : query.where('activities.id', '<', before)).get();
+            yield* page;
+            if (page.length < 500) return;
+            before = page[page.length - 1].id;
+        }
+    };
+    for await (const a of entries()) {
         const line = ActivityLine.describe(a, true);
         const actor = await ActivityLine.actor(a);
         const origin = originOf(a);

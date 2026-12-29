@@ -89,17 +89,19 @@ export class AppDomainChange {
      */
     static async liveDeployOf(machine: Machine, service: string): Promise<DaemonJob | null> {
         const live = (await AppReleases.live(machine))[service] ?? null;
-        const deploys = (await DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').where('service', service).where('state', 'succeeded').latest().get()).filter((job) =>
-            AppDeploys.isApp((job.command as Bag | null)?.job ?? null),
-        );
-
         const isLive = (job: DaemonJob): boolean =>
             filled(live) &&
             String(((job.command as Bag).job as Bag).commit ?? '')
                 .toLowerCase()
                 .startsWith(String(live).toLowerCase());
 
-        return deploys.find(isLive) ?? deploys[0] ?? null;
+        let newest: DaemonJob | null = null;
+        for await (const job of DaemonJob.query().where('machine_id', machine.id).where('kind', 'deploy').where('service', service).where('state', 'succeeded').latest().orderByDesc('id').lazy(5)) {
+            if (!AppDeploys.isApp((job.command as Bag | null)?.job ?? null)) continue;
+            if (isLive(job)) return job;
+            newest ??= job;
+        }
+        return newest;
     }
 
     private static others(others: unknown[], main: string): string[] {

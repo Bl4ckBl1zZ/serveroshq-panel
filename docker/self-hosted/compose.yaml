@@ -158,6 +158,10 @@ services:
     db:
         image: postgres:16-bookworm
         restart: unless-stopped
+        # Linux keeps every database file it reads in memory until something limits it:
+        # with weeks of logs that's gigabytes. DB_MEMORY in .env gives it more.
+        mem_limit: ${DB_MEMORY:-256m}
+        command: ['postgres', '-c', 'shared_buffers=${DB_SHARED_BUFFERS:-48MB}']
         environment:
             POSTGRES_DB: serveros
             POSTGRES_USER: serveros

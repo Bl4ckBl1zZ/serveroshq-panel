@@ -95,21 +95,35 @@ function jsonDecode(value: unknown): unknown {
     }
 }
 
+/** `name:argument` of each cast, split once: this runs on every attribute read. */
+const parsedCasts = new Map<string, readonly [name: string, arg: string | undefined]>();
+
+function parseCast(cast: string): readonly [name: string, arg: string | undefined] {
+    let parsed = parsedCasts.get(cast);
+    if (parsed === undefined) {
+        const [name, arg] = cast.split(/:(.*)/s) as [string, string | undefined];
+        parsed = [cast.startsWith('encrypted') ? cast : name, arg];
+        parsedCasts.set(cast, parsed);
+    }
+    return parsed;
+}
+
+function decryptOnce(raw: unknown, cache?: Map<string, string>): string {
+    const s = String(raw);
+    const hit = cache?.get(s);
+    if (hit !== undefined) return hit;
+    const out = decryptString(s);
+    cache?.set(s, out);
+    return out;
+}
+
 /** Cast a raw attribute for reading. `cache` memoises decryption per raw payload. */
 export function castGet(model: unknown, key: string, cast: CastType, raw: unknown, attributes: Record<string, unknown>, cache?: Map<string, string>): unknown {
     if (isCustom(cast)) return cast.get(model, key, raw, attributes);
     if (raw === null || raw === undefined) return raw ?? null;
     if (isEnum(cast)) return raw;
-    const decrypt = (v: unknown) => {
-        const s = String(v);
-        const hit = cache?.get(s);
-        if (hit !== undefined) return hit;
-        const out = decryptString(s);
-        cache?.set(s, out);
-        return out;
-    };
-    const [name, arg] = cast.split(/:(.*)/s) as [string, string | undefined];
-    switch (cast.startsWith('encrypted') ? cast : name) {
+    const [name, arg] = parseCast(cast);
+    switch (name) {
         case 'int':
         case 'integer':
             return typeof raw === 'number' ? Math.trunc(raw) : Number.parseInt(String(raw), 10) || 0;
@@ -138,11 +152,11 @@ export function castGet(model: unknown, key: string, cast: CastType, raw: unknow
         case 'timestamp':
             return asDateTime(raw).timestamp;
         case 'encrypted':
-            return decrypt(raw);
+            return decryptOnce(raw, cache);
         case 'encrypted:array':
         case 'encrypted:collection':
         case 'encrypted:object':
-            return jsonDecode(decrypt(raw));
+            return jsonDecode(decryptOnce(raw, cache));
         case 'hashed':
             return raw;
         default:
