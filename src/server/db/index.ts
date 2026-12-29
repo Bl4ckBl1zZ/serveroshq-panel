@@ -31,6 +31,7 @@ import {
 import { env, envString } from '@/server/laravel/env';
 import { databasePath } from '@/server/laravel/paths';
 import type { DB } from './schema';
+import { logLostConnections } from './poolErrors';
 import { queryLog } from './queryLog';
 
 export type { DB };
@@ -175,7 +176,7 @@ export async function createDb(cfg: DbConfig): Promise<Database> {
         const pool = cfg.url
             ? new Pool({ connectionString: cfg.url, max: 10 })
             : new Pool({ host: cfg.host, port: cfg.port, database: cfg.database, user: cfg.username, password: cfg.password, max: 10, ...pgSslOptions(cfg.sslmode) });
-        return new Kysely<DB>({ dialect: new PostgresDialect({ pool }), plugins, log: queryLog });
+        return new Kysely<DB>({ dialect: new PostgresDialect({ pool: logLostConnections(pool) }), plugins, log: queryLog });
     }
     const mysql = await import('mysql2');
     // PHP's mysqlnd fetches the server's RSA key for caching_sha2_password (MySQL 8 default) over

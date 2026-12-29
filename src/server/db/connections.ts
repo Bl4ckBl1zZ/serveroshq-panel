@@ -20,6 +20,7 @@ import { app } from '@/server/laravel/container';
 import { config } from '@/server/laravel/config';
 import { MYSQL_ATTR_SSL_CA } from '@/server/config/database';
 import { db, driver as defaultDriver, LaravelValuesPlugin, mysqlSslOptions, transaction, type Driver } from './index';
+import { logLostConnections } from './poolErrors';
 import { queryLog } from './queryLog';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -158,7 +159,7 @@ function makeKysely(driverName: Driver, cfg: Record<string, unknown>): AnyKysely
                     const pg = (await import('pg')).default;
                     const sslmode = cfg.sslmode === undefined ? undefined : String(cfg.sslmode);
                     const resolver = cfg.public_only === true ? (await import('@/server/support/Monitors/HostResolver')).hostResolver : null;
-                    return new pg.Pool({
+                    return logLostConnections(new pg.Pool({
                         host: String(cfg.host ?? '127.0.0.1'),
                         port: Number(cfg.port ?? 5432),
                         database: String(cfg.database ?? ''),
@@ -169,7 +170,7 @@ function makeKysely(driverName: Driver, cfg: Record<string, unknown>): AnyKysely
                         ...(resolver ? { stream: () => publicSocket(resolver) } : {}),
                         ...(sslmode === 'require' ? { ssl: { rejectUnauthorized: false } } : {}),
                         ...(timeout > 0 ? { connectionTimeoutMillis: timeout * 1000 } : {}),
-                    });
+                    }));
                 },
             }),
             plugins,

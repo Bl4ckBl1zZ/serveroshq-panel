@@ -220,8 +220,12 @@ export function sendOverNetwork(request: Request, options: TransportOptions): Pr
     const lookup: LookupFunction | undefined = pinned
         ? (_hostname, opts, callback) => {
               const family = isIP(pinned) || 4;
-              if ((opts as { all?: boolean }).all) (callback as unknown as (e: null, a: { address: string; family: number }[]) => void)(null, [{ address: pinned, family }]);
-              else callback(null, pinned, family);
+              // Later, as a DNS lookup answers. Answered at once, a connection that fails at once (IPv6 on a
+              // server without it) does so before Node listens for the socket's errors, which ends the process.
+              setImmediate(() => {
+                  if ((opts as { all?: boolean }).all) (callback as unknown as (e: null, a: { address: string; family: number }[]) => void)(null, [{ address: pinned, family }]);
+                  else callback(null, pinned, family);
+              });
           }
         : undefined;
 

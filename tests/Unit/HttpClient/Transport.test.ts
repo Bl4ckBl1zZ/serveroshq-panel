@@ -141,6 +141,13 @@ describe('plain HTTP', () => {
         expect(response.json('ok')).toBe(true);
         expect(seen[0].headers.host).toBe(`pinned.invalid:${port}`);
     });
+
+    // On Linux this address fails at once, as IPv6 does on a server without it. Vitest fails on the error nobody caught.
+    test.each(['http', 'https'])('a pinned address that fails at once is an ordinary failed request (%s)', async (scheme) => {
+        const pinned = { curl: { [CURLOPT_RESOLVE]: ['pinned.invalid:8443:255.255.255.255'] } };
+        await expect(Http.withOptions(pinned).get(`${scheme}://pinned.invalid:8443/`)).rejects.toBeInstanceOf(ConnectionException);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    });
 });
 
 describe('TLS', () => {
